@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.28.3
+
+- **Feishu follows updated default agent and resets bindings on `/new` and `/close`**: changing the default agent in **Settings › Feishu** (`feishu-agent`) now takes effect on existing chats in background command mode instead of staying stuck on a previously bound agent, starting a fresh session and conversation for the new agent while still preserving explicit `/new <project> <agent>` overrides. Running `/new` or `/close` also resets stale agent and conversation bindings cleanly.
+
 ## 3.28.2
 
 - **Restart `hylad` from the menu bar / tray menu**: the menu bar icon (macOS) and tray icon (Windows and Linux) now include a **Restart hylad Service** item so you can restart the background service directly from the icon menu.
