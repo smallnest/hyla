@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.28.2
+
+- **Restart `hylad` from the menu bar / tray menu**: the menu bar icon (macOS) and tray icon (Windows and Linux) now include a **Restart hylad Service** item so you can restart the background service directly from the icon menu.
+
 ## 3.28.1
 
 - **Fix reconnect after restarting the background service**: clicking **Restart Service** after installing a new version no longer leaves the app stuck connecting while the new `hylad` is already running in the background. Restarting now detaches the old connection cleanly, prevents an in-flight dial from being discarded by a late disconnect callback, sends `SIGTERM` so older daemons save their sessions gracefully (with `hylad` handling both `SIGTERM` and `SIGINT`), and waits for the old daemon to exit before reconnecting.
