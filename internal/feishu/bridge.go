@@ -434,6 +434,7 @@ func (b *Bot) newSession(chatID, rest string) {
 		}
 		agent = w
 	}
+	explicit := agent != ""
 	if agent == "" {
 		agent = b.cfg.Agent
 	}
@@ -450,7 +451,11 @@ func (b *Bot) newSession(chatID, rest string) {
 		b.reply(chatID, "Hyla could not start a session: "+err.Error())
 		return
 	}
-	b.bind(chatID, s)
+	bindAgent := agent
+	if bindAgent == "default" {
+		bindAgent = ""
+	}
+	b.replaceBinding(bindingKey(chatID), binding{Session: s.ID, Agent: bindAgent, Dir: b.cfg.DirPath(), Explicit: explicit})
 	// Its pane's process, if there is one: where it works.
 	where := ""
 	if p := s.Pane; p.Git != nil {
@@ -753,7 +758,7 @@ func (b *Bot) close(chatID string) {
 		b.reply(chatID, err.Error())
 		return
 	}
-	b.unbind(chatID)
+	b.clearBinding(chatID)
 	b.reply(chatID, "Closed. /new starts another.")
 }
 
@@ -838,6 +843,31 @@ func (b *Bot) unbind(chatID string) {
 	if had {
 		b.save()
 	}
+}
+
+// clearBinding removes the chat's binding whole (used on explicit /close).
+func (b *Bot) clearBinding(chatID string) {
+	key := bindingKey(chatID)
+	b.mu.Lock()
+	_, had := b.bindings[key]
+	delete(b.bindings, key)
+	b.mu.Unlock()
+	if had {
+		b.save()
+	}
+}
+
+// replaceBinding replaces the chat's binding whole (or deletes it if empty)
+// and saves, so stale agent or conversation state is never carried over.
+func (b *Bot) replaceBinding(key string, next binding) {
+	b.mu.Lock()
+	if next != (binding{}) {
+		b.bindings[key] = next
+	} else {
+		delete(b.bindings, key)
+	}
+	b.mu.Unlock()
+	b.save()
 }
 
 // bindingOf is a chat's binding, as the turns before this one left it.

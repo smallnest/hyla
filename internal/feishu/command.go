@@ -20,7 +20,17 @@ import (
 func (b *Bot) background(key, chatID, response, text string, t turnInfo) {
 	bnd := b.bindingOf(bindingKey(chatID))
 	agent := bnd.Agent
-	if agent == "" {
+	bndSession := bnd.Session
+	resume := bnd.Conversation
+	if !bnd.Explicit && b.cfg.Agent != "" && b.cfg.Agent != "default" && knownAgent(b.cfg.Agent) {
+		if agent != "" && agent != b.cfg.Agent {
+			// Configured default agent changed: start a fresh session and
+			// conversation for the new agent instead of reusing the old one.
+			bndSession = ""
+			resume = ""
+		}
+		agent = b.cfg.Agent
+	} else if agent == "" {
 		agent = b.cfg.Agent
 	}
 	if agent == "" || agent == "default" || !knownAgent(agent) {
@@ -37,13 +47,12 @@ func (b *Bot) background(key, chatID, response, text string, t turnInfo) {
 	if t.event == "" {
 		t.event = response
 	}
-	session, made, err := b.backgroundSession(chatID, bnd.Session, agent, dir)
+	session, made, err := b.backgroundSession(chatID, bndSession, agent, dir)
 	if err != nil {
 		b.reply(chatID, err.Error())
 		return
 	}
 	// The conversation the chat went on with, as the turn before left it.
-	resume := bnd.Conversation
 	sid := resume
 	if sid == "" {
 		sid = newUUID()
@@ -103,7 +112,7 @@ func (b *Bot) background(key, chatID, response, text string, t turnInfo) {
 		return
 	}
 	// The chat window shows the conversation this turn runs from now on.
-	b.setBinding(bindingKey(chatID), binding{Agent: agent, Dir: dir, Conversation: sid})
+	b.replaceBinding(bindingKey(chatID), binding{Session: session, Agent: agent, Dir: dir, Conversation: sid, Explicit: bnd.Explicit})
 	if made && !t.window {
 		// The user's session shows in the app at once, where its chat
 		// window is: not one a prompt of the app's chat window made, which

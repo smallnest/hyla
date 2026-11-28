@@ -216,6 +216,7 @@ type binding struct {
 	Agent        string `json:"agent,omitempty"`
 	Dir          string `json:"dir,omitempty"`
 	Conversation string `json:"conversation,omitempty"`
+	Explicit     bool   `json:"explicit,omitempty"`
 }
 
 // chat is a Feishu chat, bound to a session as its messages say.

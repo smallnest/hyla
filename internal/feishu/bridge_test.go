@@ -2013,3 +2013,74 @@ func TestUsageOfGemini(t *testing.T) {
 		t.Errorf("the usage reads %q", got)
 	}
 }
+
+// TestBackgroundFollowsChangedDefaultAgent verifies that a chat whose binding
+// holds an earlier default agent (without Explicit) switches to the updated
+// feishu-agent and starts a fresh conversation instead of resuming the old one.
+func TestBackgroundFollowsChangedDefaultAgent(t *testing.T) {
+	b, luna, _ := newBot(t)
+	shortWaits(t)
+	b.cfg.Run = settings.FeishuRunCommand
+	b.cfg.Agent = "claude"
+	b.yolo = true
+	bindChat(b, "c1", binding{Session: "s1", Agent: "dsh", Conversation: "session-old"})
+	b.leave("c1")
+	luna.files = []string{"ok", ""}
+
+	b.onMessage(nil, textMsg("c1", "ou_me", "hello"))
+	if len(luna.ran) != 1 {
+		t.Fatalf("ran %d commands, want 1: %+v", len(luna.ran), luna.ran)
+	}
+	cmd := strings.Join(luna.ran[0].Command, " ")
+	if !strings.HasPrefix(cmd, "claude ") {
+		t.Fatalf("ran %q, want claude", cmd)
+	}
+	if strings.Contains(cmd, "session-old") || strings.Contains(cmd, "--resume") {
+		t.Fatalf("reused stale conversation from previous agent: %q", cmd)
+	}
+	bnd := b.bindingOf("c1")
+	if bnd.Agent != "claude" || bnd.Explicit || bnd.Conversation == "" || bnd.Conversation == "session-old" {
+		t.Fatalf("unexpected updated binding: %+v", bnd)
+	}
+}
+
+// TestNewAndCloseResetBoundAgent verifies /new and /close reset stale agent
+// and conversation bindings, while /new <project> <agent> preserves an
+// explicit override across default agent changes.
+func TestNewAndCloseResetBoundAgent(t *testing.T) {
+	b, luna, _ := newBot(t)
+	shortWaits(t)
+	b.cfg.Run = settings.FeishuRunCommand
+	b.cfg.Agent = "codex"
+	b.yolo = true
+	bindChat(b, "c1", binding{Session: "s1", Agent: "dsh", Conversation: "session-old"})
+	b.leave("c1")
+
+	// /new api claude sets an explicit override and drops the old conversation.
+	b.onMessage(nil, textMsg("c1", "ou_me", "/new api claude"))
+	bnd := b.bindingOf("c1")
+	if bnd.Session != "s-new" || bnd.Agent != "claude" || !bnd.Explicit || bnd.Conversation != "" {
+		t.Fatalf("after /new api claude: binding = %+v", bnd)
+	}
+
+	// Changing configured default agent must not override an explicit /new agent.
+	luna.files = []string{"ok", ""}
+	b.onMessage(nil, textMsg("c1", "ou_me", "hi"))
+	if len(luna.ran) != 1 || luna.ran[0].Command[0] != "claude" {
+		t.Fatalf("explicit /new override lost: ran %+v", luna.ran)
+	}
+
+	// /new without an explicit agent resets to the configured default agent.
+	b.onMessage(nil, textMsg("c1", "ou_me", "/new"))
+	bnd = b.bindingOf("c1")
+	if bnd.Session != "s-new" || bnd.Agent != "codex" || bnd.Explicit || bnd.Conversation != "" {
+		t.Fatalf("after /new: binding = %+v", bnd)
+	}
+
+	// /close clears the entire binding so no stale agent/conversation lingers.
+	luna.sessions = append(luna.sessions, proto.Session{ID: "s-new", Panes: []proto.Pane{{ID: "p-new"}}})
+	b.onMessage(nil, textMsg("c1", "ou_me", "/close"))
+	if got := b.bindingOf("c1"); got != (binding{}) {
+		t.Fatalf("after /close: binding = %+v, want empty", got)
+	}
+}
