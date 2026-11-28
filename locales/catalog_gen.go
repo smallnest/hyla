@@ -2832,6 +2832,16 @@ func (msgs Messages) TrayOpen(app string) string {
 	return Catalog.Format(msgs.locale, "trayOpen", map[string]any{"app": app})
 }
 
+// TrayRestartService says "Restart hylad Service"
+// in the language the app shows.
+func TrayRestartService() string { return In(i18n.Locale()).TrayRestartService() }
+
+// TrayRestartService says "Restart hylad Service"
+// in the language of msgs.
+func (msgs Messages) TrayRestartService() string {
+	return Catalog.Format(msgs.locale, "trayRestartService", nil)
+}
+
 // SetVersionNoUpdate says " · this copy can’t update itself"
 // in the language the app shows.
 func SetVersionNoUpdate() string { return In(i18n.Locale()).SetVersionNoUpdate() }

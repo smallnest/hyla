@@ -432,6 +432,7 @@
   "setAppIconMenuBar": "Menu bar only",
   "setAppIconDetail": "Closing the window keeps Hyla running in the menu bar.",
   "trayOpen": "Open {app}",
+  "trayRestartService": "Restart hylad Service",
   "setVersionNoUpdate": " · this copy can’t update itself",
   "setVersionNotChecked": " · not checked yet",
   "setVersionLastChecked": " · last checked {duration} ago",

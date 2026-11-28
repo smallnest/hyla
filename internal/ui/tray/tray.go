@@ -42,6 +42,8 @@ type App interface {
 	// terminal.
 	OpenSettingsAt()
 	ShowQuick()
+	// RestartDaemon restarts hylad.
+	RestartDaemon()
 	// TrayNow is the tray the app holds, and SetTray holds another, or
 	// none.
 	TrayNow() *mygo.Tray
@@ -118,6 +120,9 @@ func Menu(a App) *mygo.Menu {
 			a.Update(a.OpenSettingsAt)
 		}},
 		check,
+		{Label: locales.TrayRestartService(), Click: func(*mygo.MenuItem, *mygo.Window) {
+			a.Update(a.RestartDaemon)
+		}},
 		mygo.Separator(),
 		{Label: locales.MenuQuitApp(mygo.App.Name()), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})

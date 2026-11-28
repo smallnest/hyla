@@ -284,6 +284,7 @@
   "setAppIconMenuBar": "仅菜单栏",
   "setAppIconDetail": "关闭窗口后，Hyla 会继续在菜单栏中运行。",
   "trayOpen": "打开 {app}",
+  "trayRestartService": "重启 hylad 服务",
   "setVersionNoUpdate": " · 此副本无法自动更新",
   "setVersionNotChecked": " · 尚未检查",
   "setVersionLastChecked": " · 上次检查于 {duration}前",

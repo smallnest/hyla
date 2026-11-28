@@ -282,6 +282,7 @@
   "setAppIconMenuBar": "メニューバーのみ",
   "setAppIconDetail": "ウインドウを閉じても、Hyla はメニューバーで動き続けます。",
   "trayOpen": "{app}を開く",
+  "trayRestartService": "hylad サービスを再起動",
   "setVersionNoUpdate": " · このコピーは自動でアップデートできません",
   "setVersionNotChecked": " · まだ確認していません",
   "setVersionLastChecked": " · 最終確認: {duration}前",
