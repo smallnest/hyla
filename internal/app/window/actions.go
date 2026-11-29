@@ -10,6 +10,7 @@ import (
 
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/checkpointdialog"
+	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/menus"
 	"hyla/internal/ui/mqdialog"
 	"hyla/internal/ui/worktree"
@@ -115,6 +116,8 @@ func (a *App) run(id string, args map[string]string) {
 		a.forkPane(s, "", "right")
 	case "pane.crossReview":
 		a.crossReviewPane(s, "", "right")
+	case "pane.handoff":
+		handoffdialog.Open(a)
 	case "pane.browser":
 		a.openBrowser(args["url"])
 	case "timeline.open":

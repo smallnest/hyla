@@ -66,6 +66,7 @@ type App interface {
 	Arena(c *ui.Context, pal *theme.Palette)
 	MergeQueue(c *ui.Context, pal *theme.Palette)
 	Checkpoint(c *ui.Context, pal *theme.Palette)
+	Handoff(c *ui.Context, pal *theme.Palette)
 	DenyTeach(c *ui.Context, pal *theme.Palette)
 	BrowserReplay(c *ui.Context, pal *theme.Palette)
 	// Undo is a removal's words and what puts back what it took away, and
@@ -153,6 +154,7 @@ func View(x App, c *ui.Context) {
 	x.Arena(c, pal)
 	x.MergeQueue(c, pal)
 	x.Checkpoint(c, pal)
+	x.Handoff(c, pal)
 	x.DenyTeach(c, pal)
 	x.BrowserReplay(c, pal)
 	x.EndFrame(c)

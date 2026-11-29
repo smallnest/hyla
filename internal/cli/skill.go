@@ -117,6 +117,16 @@ Reports are OSC 7501 sequences: Hyla shows them in its sidebar, and
 notifies the user when you are blocked or done while they look elsewhere.
 Report blocked only when you truly cannot go on without them.
 
+## Share context between panes
+
+    hyla context set api-contract "POST /v1/login returns {token}" --files auth.go
+    hyla context note "Decided on JWT + refresh rotation"
+    hyla context ls
+    hyla handoff --to codex "Implement and test the endpoints above"
+
+Entries on the session context board are injected incrementally into sibling
+agent panes when context changes.
+
 ## Etiquette
 
 - Close what you started when it is done: ` + "`hyla close <target>`" + `.

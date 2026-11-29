@@ -263,6 +263,25 @@ var commands = []command{
     stop <run-id>               stop an active factory run
     digest <run-id> [--feishu-chat id]`,
 	},
+	{
+		name: "handoff", group: "agents",
+		summary: "hand off a pane's context to another agent or pane",
+		usage: `hyla handoff [from] [--to <agent>] [--to-pane <pane>] [--direction right|down] [prompt…]
+    Extracts a concise markdown brief from the source pane's timeline, git changes,
+    and session context board, then starts or feeds the target agent pane.`,
+	},
+	{
+		name: "context", group: "agents",
+		summary: "share notes and decisions across panes in a session",
+		usage: `hyla context <set|note|ls|get|rm|clear|auto|delta> [args…]
+    set <key> <content…> [--files a,b]
+    note <content…> [--files a,b]
+    ls                          list shared entries in this session
+    get <key>                   print one entry
+    rm <key>                    remove an entry
+    clear                       clear the session's context board
+    auto <on|off>               toggle automatic turn-summary sync`,
+	},
 
 	{
 		name: "browser", group: "browser",

@@ -96,6 +96,58 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 		}
 		return d.crossReviewPane(p)
 
+	case "pane.handoff":
+		var p proto.HandoffParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		if p.From == "" {
+			return nil, errors.New("pane.handoff: which pane?")
+		}
+		return d.handoffPane(p)
+
+	case "context.set":
+		var p proto.ContextSetParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return d.contextSet(p)
+
+	case "context.list":
+		var p proto.ContextListParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return d.contextList(p)
+
+	case "context.remove":
+		var p proto.ContextRemoveParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return true, d.contextRemove(p)
+
+	case "context.clear":
+		var p proto.ContextClearParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return true, d.contextClear(p)
+
+	case "context.config":
+		var p proto.ContextConfigParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return d.contextConfig(p)
+
+	case "context.delta":
+		var p proto.ContextDeltaParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return d.contextDelta(p)
+
 	case "arena.start":
 		var p proto.ArenaStartParams
 		if err := decode(&p); err != nil {

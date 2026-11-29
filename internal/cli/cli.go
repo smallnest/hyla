@@ -725,6 +725,12 @@ func run(args []string) error {
 	case "factory":
 		return factoryCmd(c, st, args)
 
+	case "handoff":
+		return handoffCmd(c, st, args)
+
+	case "context":
+		return contextBoardCmd(c, st, args)
+
 	case "notify":
 		f, err := parse(args, map[string]string{"session": "target", "s": "target", "title": "title"}, nil)
 		if err != nil {

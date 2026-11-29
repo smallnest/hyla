@@ -102,6 +102,7 @@ type Daemon struct {
 	mergeLanes     []*proto.MergeLane
 	pathClaims     []*proto.PathClaim
 	checkpoints    []*proto.Checkpoint
+	contextBoards  map[string]*sessionContextBoard
 	factoryRuns    []*proto.FactoryRun
 	factoryCancels map[string]context.CancelFunc
 	fetchIssue     func(ctx context.Context, repo string, issue int) (title, body string, err error)
@@ -241,6 +242,7 @@ func Run(opts Options) error {
 	d.loadConversations()
 	d.loadArenas()
 	d.loadMergeQueue()
+	d.loadContextBoards()
 	d.restore()
 	d.ensureDefaultProject()
 

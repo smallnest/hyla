@@ -86,6 +86,7 @@ var titles = map[string]func() string{
 	"pane.split.down":     locales.ActionSplitDown,
 	"pane.fork":           locales.ActionForkSession,
 	"pane.crossReview":    locales.ActionCrossReview,
+	"pane.handoff":        locales.ActionHandoff,
 	"pane.browser":        locales.ActionNewBrowser,
 	"pane.zoom":           locales.ActionZoomPane,
 	"pane.next":           locales.ActionNextPane,
@@ -188,7 +189,7 @@ func Menu(a App) *mygo.Menu {
 // PaneMenuItems builds the items shown under the top-level Pane menu,
 // including enabled plugin actions targeting "Pane".
 func PaneMenuItems(a App) []*mygo.MenuItem {
-	out := Items(a, "Pane", []string{"pane.split.right", "pane.split.down", "pane.fork", "pane.crossReview"})
+	out := Items(a, "Pane", []string{"pane.split.right", "pane.split.down", "pane.fork", "pane.crossReview", "pane.handoff"})
 	out = append(out, mygo.Separator(), Item(a, "pane.browser"), Item(a, "subagents.open"))
 	out = append(out, pluginItemsForMenu(a, "Pane")...)
 	out = append(out, mygo.Separator())

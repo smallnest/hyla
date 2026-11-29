@@ -14,6 +14,7 @@ import (
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/changesview"
 	"hyla/internal/ui/checkpointdialog"
+	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/layout"
 	"hyla/internal/ui/mqdialog"
@@ -61,7 +62,7 @@ func (a *App) UnforcePanel() { a.Side.Forced = false }
 func (a *App) SidebarTakesFiles() bool {
 	h := a.Local()
 	return h.Conn == host.StateReady && h.Client != nil && !a.Prefs.SidebarHidden && !a.Pal.Open && !a.Picker.Open &&
-		a.SshAsk == nil && a.K8sAsk == nil && a.ArenaAsk == nil && a.MQAsk == nil && a.CheckpointAsk == nil && a.ReplayAsk == nil && a.Side.Changes.Deny == nil &&
+		a.SshAsk == nil && a.K8sAsk == nil && a.ArenaAsk == nil && a.MQAsk == nil && a.CheckpointAsk == nil && a.HandoffAsk == nil && a.ReplayAsk == nil && a.Side.Changes.Deny == nil &&
 		(a.Confirm == nil || !a.Confirm.Open)
 }
 
@@ -104,6 +105,9 @@ func (a *App) MergeQueue(c *ui.Context, pal *theme.Palette) {
 }
 func (a *App) Checkpoint(c *ui.Context, pal *theme.Palette) {
 	checkpointdialog.View(a, c, pal, a.CheckpointAsk)
+}
+func (a *App) Handoff(c *ui.Context, pal *theme.Palette) {
+	handoffdialog.View(a, c, pal, a.HandoffAsk)
 }
 func (a *App) DenyTeach(c *ui.Context, pal *theme.Palette) {
 	changesview.DenyView(a, c, pal)

@@ -1877,4 +1877,79 @@ type (
 		Markdown string `json:"markdown"`
 		Sent     bool   `json:"sent,omitempty"`
 	}
+
+	// HandoffParams triggers cross-agent context handoff from a source pane
+	// to either a newly split agent pane or an existing target pane.
+	HandoffParams struct {
+		From      string `json:"from"`
+		ToAgent   string `json:"toAgent,omitempty"`
+		ToPane    string `json:"toPane,omitempty"`
+		Prompt    string `json:"prompt,omitempty"`
+		Direction string `json:"direction,omitempty"`
+		Turns     int    `json:"turns,omitempty"`
+		MaxChars  int    `json:"maxChars,omitempty"`
+		NoGit     bool   `json:"noGit,omitempty"`
+		Cols      int    `json:"cols,omitempty"`
+		Rows      int    `json:"rows,omitempty"`
+	}
+	HandoffResult struct {
+		File          string `json:"file"`
+		TargetPane    string `json:"targetPane"`
+		TargetSession string `json:"targetSession"`
+		TargetAgent   string `json:"targetAgent,omitempty"`
+		SourceAgent   string `json:"sourceAgent,omitempty"`
+		Summary       string `json:"summary,omitempty"`
+	}
+
+	// ContextEntry is one shared context item posted to a Hyla session board.
+	ContextEntry struct {
+		Key         string   `json:"key"`
+		Content     string   `json:"content"`
+		Files       []string `json:"files,omitempty"`
+		AuthorPane  string   `json:"authorPane,omitempty"`
+		AuthorAgent string   `json:"authorAgent,omitempty"`
+		Auto        bool     `json:"auto,omitempty"`
+		Rev         int64    `json:"rev"`
+		UpdatedAt   int64    `json:"updatedAt"`
+	}
+	ContextBoard struct {
+		SessionID string         `json:"sessionId"`
+		Rev       int64          `json:"rev"`
+		AutoSync  bool           `json:"autoSync"`
+		Entries   []ContextEntry `json:"entries"`
+	}
+	ContextSetParams struct {
+		Session string   `json:"session,omitempty"`
+		Pane    string   `json:"pane,omitempty"`
+		Key     string   `json:"key,omitempty"`
+		Content string   `json:"content"`
+		Files   []string `json:"files,omitempty"`
+		Auto    bool     `json:"auto,omitempty"`
+	}
+	ContextListParams struct {
+		Session string `json:"session,omitempty"`
+		Pane    string `json:"pane,omitempty"`
+	}
+	ContextRemoveParams struct {
+		Session string `json:"session"`
+		Key     string `json:"key"`
+	}
+	ContextClearParams struct {
+		Session string `json:"session"`
+	}
+	ContextConfigParams struct {
+		Session  string `json:"session"`
+		AutoSync bool   `json:"autoSync"`
+	}
+	ContextDeltaParams struct {
+		Session string `json:"session,omitempty"`
+		Pane    string `json:"pane,omitempty"`
+		Peek    bool   `json:"peek,omitempty"`
+	}
+	ContextDeltaResult struct {
+		SessionID string         `json:"sessionId"`
+		Rev       int64          `json:"rev"`
+		AutoSync  bool           `json:"autoSync"`
+		Entries   []ContextEntry `json:"entries"`
+	}
 )

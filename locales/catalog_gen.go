@@ -11175,3 +11175,205 @@ func CpSavedToast(id string) string { return In(i18n.Locale()).CpSavedToast(id) 
 func (msgs Messages) CpSavedToast(id string) string {
 	return Catalog.Format(msgs.locale, "cpSavedToast", map[string]any{"id": id})
 }
+
+// ActionHandoff says "Handoff to Another Agent…"
+// in the language the app shows.
+func ActionHandoff() string { return In(i18n.Locale()).ActionHandoff() }
+
+// ActionHandoff says "Handoff to Another Agent…"
+// in the language of msgs.
+func (msgs Messages) ActionHandoff() string {
+	return Catalog.Format(msgs.locale, "actionHandoff", nil)
+}
+
+// HandoffTitle says "Handoff Context to Another Agent"
+// in the language the app shows.
+func HandoffTitle() string { return In(i18n.Locale()).HandoffTitle() }
+
+// HandoffTitle says "Handoff Context to Another Agent"
+// in the language of msgs.
+func (msgs Messages) HandoffTitle() string {
+	return Catalog.Format(msgs.locale, "handoffTitle", nil)
+}
+
+// HandoffSubtitle says "Extract recent turns, git state, and shared notes into a brief and hand it to another agent or pane."
+// in the language the app shows.
+func HandoffSubtitle() string { return In(i18n.Locale()).HandoffSubtitle() }
+
+// HandoffSubtitle says "Extract recent turns, git state, and shared notes into a brief and hand it to another agent or pane."
+// in the language of msgs.
+func (msgs Messages) HandoffSubtitle() string {
+	return Catalog.Format(msgs.locale, "handoffSubtitle", nil)
+}
+
+// HandoffModeSplit says "New Split Agent"
+// in the language the app shows.
+func HandoffModeSplit() string { return In(i18n.Locale()).HandoffModeSplit() }
+
+// HandoffModeSplit says "New Split Agent"
+// in the language of msgs.
+func (msgs Messages) HandoffModeSplit() string {
+	return Catalog.Format(msgs.locale, "handoffModeSplit", nil)
+}
+
+// HandoffModePane says "Existing Pane"
+// in the language the app shows.
+func HandoffModePane() string { return In(i18n.Locale()).HandoffModePane() }
+
+// HandoffModePane says "Existing Pane"
+// in the language of msgs.
+func (msgs Messages) HandoffModePane() string {
+	return Catalog.Format(msgs.locale, "handoffModePane", nil)
+}
+
+// HandoffTargetAgent says "Target Agent"
+// in the language the app shows.
+func HandoffTargetAgent() string { return In(i18n.Locale()).HandoffTargetAgent() }
+
+// HandoffTargetAgent says "Target Agent"
+// in the language of msgs.
+func (msgs Messages) HandoffTargetAgent() string {
+	return Catalog.Format(msgs.locale, "handoffTargetAgent", nil)
+}
+
+// HandoffTargetPane says "Target Pane"
+// in the language the app shows.
+func HandoffTargetPane() string { return In(i18n.Locale()).HandoffTargetPane() }
+
+// HandoffTargetPane says "Target Pane"
+// in the language of msgs.
+func (msgs Messages) HandoffTargetPane() string {
+	return Catalog.Format(msgs.locale, "handoffTargetPane", nil)
+}
+
+// HandoffPromptPlaceholder says "Optional next instruction for the target agent…"
+// in the language the app shows.
+func HandoffPromptPlaceholder() string { return In(i18n.Locale()).HandoffPromptPlaceholder() }
+
+// HandoffPromptPlaceholder says "Optional next instruction for the target agent…"
+// in the language of msgs.
+func (msgs Messages) HandoffPromptPlaceholder() string {
+	return Catalog.Format(msgs.locale, "handoffPromptPlaceholder", nil)
+}
+
+// HandoffSubmit says "Handoff"
+// in the language the app shows.
+func HandoffSubmit() string { return In(i18n.Locale()).HandoffSubmit() }
+
+// HandoffSubmit says "Handoff"
+// in the language of msgs.
+func (msgs Messages) HandoffSubmit() string {
+	return Catalog.Format(msgs.locale, "handoffSubmit", nil)
+}
+
+// HandoffDoneToast says "Handed off to {agent} ({pane})"
+// in the language the app shows.
+func HandoffDoneToast(agent string, pane string) string {
+	return In(i18n.Locale()).HandoffDoneToast(agent, pane)
+}
+
+// HandoffDoneToast says "Handed off to {agent} ({pane})"
+// in the language of msgs.
+func (msgs Messages) HandoffDoneToast(agent string, pane string) string {
+	return Catalog.Format(msgs.locale, "handoffDoneToast", map[string]any{"agent": agent, "pane": pane})
+}
+
+// HandoffNoSiblingPanes says "No other terminal panes in this session."
+// in the language the app shows.
+func HandoffNoSiblingPanes() string { return In(i18n.Locale()).HandoffNoSiblingPanes() }
+
+// HandoffNoSiblingPanes says "No other terminal panes in this session."
+// in the language of msgs.
+func (msgs Messages) HandoffNoSiblingPanes() string {
+	return Catalog.Format(msgs.locale, "handoffNoSiblingPanes", nil)
+}
+
+// ContextTitle says "Shared Context"
+// in the language the app shows.
+func ContextTitle() string { return In(i18n.Locale()).ContextTitle() }
+
+// ContextTitle says "Shared Context"
+// in the language of msgs.
+func (msgs Messages) ContextTitle() string {
+	return Catalog.Format(msgs.locale, "contextTitle", nil)
+}
+
+// ContextEmpty says "No shared context yet. Post decisions here so sibling agents stay aligned."
+// in the language the app shows.
+func ContextEmpty() string { return In(i18n.Locale()).ContextEmpty() }
+
+// ContextEmpty says "No shared context yet. Post decisions here so sibling agents stay aligned."
+// in the language of msgs.
+func (msgs Messages) ContextEmpty() string {
+	return Catalog.Format(msgs.locale, "contextEmpty", nil)
+}
+
+// ContextAutoSync says "Auto-sync"
+// in the language the app shows.
+func ContextAutoSync() string { return In(i18n.Locale()).ContextAutoSync() }
+
+// ContextAutoSync says "Auto-sync"
+// in the language of msgs.
+func (msgs Messages) ContextAutoSync() string {
+	return Catalog.Format(msgs.locale, "contextAutoSync", nil)
+}
+
+// ContextKeyPlaceholder says "Key (optional, e.g. api)"
+// in the language the app shows.
+func ContextKeyPlaceholder() string { return In(i18n.Locale()).ContextKeyPlaceholder() }
+
+// ContextKeyPlaceholder says "Key (optional, e.g. api)"
+// in the language of msgs.
+func (msgs Messages) ContextKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "contextKeyPlaceholder", nil)
+}
+
+// ContextContentPlaceholder says "Share a decision or contract with sibling panes…"
+// in the language the app shows.
+func ContextContentPlaceholder() string { return In(i18n.Locale()).ContextContentPlaceholder() }
+
+// ContextContentPlaceholder says "Share a decision or contract with sibling panes…"
+// in the language of msgs.
+func (msgs Messages) ContextContentPlaceholder() string {
+	return Catalog.Format(msgs.locale, "contextContentPlaceholder", nil)
+}
+
+// ContextAdd says "Share"
+// in the language the app shows.
+func ContextAdd() string { return In(i18n.Locale()).ContextAdd() }
+
+// ContextAdd says "Share"
+// in the language of msgs.
+func (msgs Messages) ContextAdd() string {
+	return Catalog.Format(msgs.locale, "contextAdd", nil)
+}
+
+// ContextClear says "Clear"
+// in the language the app shows.
+func ContextClear() string { return In(i18n.Locale()).ContextClear() }
+
+// ContextClear says "Clear"
+// in the language of msgs.
+func (msgs Messages) ContextClear() string {
+	return Catalog.Format(msgs.locale, "contextClear", nil)
+}
+
+// ContextHandoff says "Handoff…"
+// in the language the app shows.
+func ContextHandoff() string { return In(i18n.Locale()).ContextHandoff() }
+
+// ContextHandoff says "Handoff…"
+// in the language of msgs.
+func (msgs Messages) ContextHandoff() string {
+	return Catalog.Format(msgs.locale, "contextHandoff", nil)
+}
+
+// ContextAutoBadge says "auto"
+// in the language the app shows.
+func ContextAutoBadge() string { return In(i18n.Locale()).ContextAutoBadge() }
+
+// ContextAutoBadge says "auto"
+// in the language of msgs.
+func (msgs Messages) ContextAutoBadge() string {
+	return Catalog.Format(msgs.locale, "contextAutoBadge", nil)
+}

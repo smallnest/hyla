@@ -54,3 +54,31 @@ func TestPreToolUseDecision(t *testing.T) {
 		t.Fatalf("unexpected deny payload: %s", denyBytes)
 	}
 }
+
+func TestUserPromptSubmitContextDelta(t *testing.T) {
+	if _, ok := userPromptSubmitOutput(proto.ContextDeltaResult{}); ok {
+		t.Fatal("expected zero output when delta is empty")
+	}
+	out, ok := userPromptSubmitOutput(proto.ContextDeltaResult{
+		SessionID: "ses_1",
+		Rev:       2,
+		Entries: []proto.ContextEntry{
+			{
+				Key:         "arch",
+				AuthorAgent: "claude",
+				AuthorPane:  "p1",
+				Content:     "Use SQLite WAL mode",
+				Files:       []string{"store.go"},
+			},
+		},
+	})
+	if !ok {
+		t.Fatal("expected UserPromptSubmit output for non-empty delta")
+	}
+	s := string(out)
+	for _, want := range []string{`"hookEventName":"UserPromptSubmit"`, "hyla-session-context", "Use SQLite WAL mode", "store.go"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("expected %q in output %s", want, s)
+		}
+	}
+}

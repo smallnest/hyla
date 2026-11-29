@@ -39,6 +39,7 @@ import (
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/checkpointdialog"
+	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/hosts"
 	"hyla/internal/ui/k8sdialog"
@@ -204,7 +205,9 @@ type App struct {
 	ArenaAsk      *arenadialog.Ask // the Multi-Agent Arena dialog
 	MQAsk         *mqdialog.Ask    // the Local Merge Queue dialog
 	CheckpointAsk *checkpointdialog.Ask
+	HandoffAsk    *handoffdialog.Ask
 	ReplayAsk     *webpane.ReplayAsk
+	ContextBoards map[string]*contextBoardViewState
 	// endedAll shows all of the sidebar's Ended; skillMissing tells, as
 	// of skillsAt, that no kind of agent has Hyla's skill (ended.go).
 	// This fork has no Ended (session history): the fields stay for

@@ -509,6 +509,7 @@ func (d *Daemon) removeSession(ref string) error {
 		p.close()
 		os.Remove(d.historyPath(p.info.ID))
 	}
+	d.removeContextBoard(s.id)
 	d.changed()
 	d.log.Printf("session %s closed", s.id)
 	return nil

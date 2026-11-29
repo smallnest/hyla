@@ -326,19 +326,23 @@ func (s *pane) viewed() bool { return s.d.viewedID() == s.sid }
 
 // setStatus changes the status, waking those waiting on it; s.mu is held.
 func (s *pane) setStatus(st proto.Status) {
-	if s.info.Status == st {
+	prev := s.info.Status
+	if prev == st {
 		return
 	}
 	// An agent going to work from idle starts a turn, which a snapshot of
 	// its worktree marks; one going on after the user answered it, from
 	// waiting, goes on with its turn.
-	if st == proto.Working && (s.info.Status == proto.Idle || s.info.Status == proto.Failed) && len(s.info.Agent) > 0 {
+	if st == proto.Working && (prev == proto.Idle || prev == proto.Failed) && len(s.info.Agent) > 0 {
 		go s.d.git.snapshot(s, s.info.WorkDir(), time.Now())
 	}
 	s.info.Status = st
 	s.info.Since = time.Now().UnixMilli()
 	s.wake()
 	s.d.git.poke(s.info.WorkDir())
+	if prev == proto.Working && st == proto.Idle && len(s.info.Agent) > 0 {
+		go s.d.autoContextSync(s.sid, s.info.ID, s.info.Agent, s.info.WorkDir())
+	}
 }
 
 // wake wakes those waiting on the pane; s.mu is held.

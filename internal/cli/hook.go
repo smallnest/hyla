@@ -52,6 +52,9 @@ func hookCmd(args []string) error {
 	if in.Event == "PreToolUse" {
 		return preToolUseHook(pane, in.Cwd, in.ToolName, in.ToolInput)
 	}
+	if in.Event == "UserPromptSubmit" {
+		return userPromptSubmitHook(pane, os.Getenv("HYLA_SESSION"))
+	}
 	// A subagent's start and its end: the agents the pane's agent gave its
 	// work to, which the Subagents view lists.
 	if in.Event == "SubagentStart" || in.Event == "SubagentStop" {
@@ -299,6 +302,80 @@ func hookContext(c *client.Client, pane, sid string, away bool) string {
 			fmt.Fprintf(&b, " The user knows this session as %q: leave its name alone.", s.Name)
 		}
 	}
+	if sid != "" {
+		var delta proto.ContextDeltaResult
+		if c.Call("context.delta", proto.ContextDeltaParams{Session: sid, Pane: pane}, &delta) == nil {
+			if ctxBlock := formatContextDelta(delta); ctxBlock != "" {
+				b.WriteByte('\n')
+				b.WriteString(ctxBlock)
+			}
+		}
+	}
+	return b.String()
+}
+
+func userPromptSubmitHook(pane, sid string) error {
+	if pane == "" && sid == "" {
+		return nil
+	}
+	c, err := client.Connect(true)
+	if err != nil {
+		return nil
+	}
+	defer c.Close()
+
+	var delta proto.ContextDeltaResult
+	if c.Call("context.delta", proto.ContextDeltaParams{Session: sid, Pane: pane}, &delta) != nil {
+		return nil
+	}
+	payload, ok := userPromptSubmitOutput(delta)
+	if !ok {
+		return nil
+	}
+	_, _ = os.Stdout.Write(append(payload, '\n'))
+	return nil
+}
+
+func userPromptSubmitOutput(delta proto.ContextDeltaResult) ([]byte, bool) {
+	block := formatContextDelta(delta)
+	if block == "" {
+		return nil, false
+	}
+	b, err := json.Marshal(map[string]any{
+		"hookSpecificOutput": map[string]string{
+			"hookEventName":     "UserPromptSubmit",
+			"additionalContext": block,
+		},
+	})
+	if err != nil {
+		return nil, false
+	}
+	return b, true
+}
+
+func formatContextDelta(delta proto.ContextDeltaResult) string {
+	if len(delta.Entries) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("<hyla-session-context>\n")
+	b.WriteString("Shared updates from sibling panes in this Hyla session:\n")
+	for _, e := range delta.Entries {
+		author := e.AuthorAgent
+		if author == "" {
+			author = e.AuthorPane
+		}
+		if author != "" {
+			fmt.Fprintf(&b, "- [%s | %s] %s", e.Key, author, e.Content)
+		} else {
+			fmt.Fprintf(&b, "- [%s] %s", e.Key, e.Content)
+		}
+		if len(e.Files) > 0 {
+			fmt.Fprintf(&b, " (files: %s)", strings.Join(e.Files, ", "))
+		}
+		b.WriteByte('\n')
+	}
+	b.WriteString("</hyla-session-context>")
 	return b.String()
 }
 
@@ -349,7 +426,7 @@ func (h agentHook) command(event string) string {
 // lists.
 func (h agentHook) events() []string {
 	if h.agent == "claude" {
-		return []string{"SessionStart", "Stop", "SubagentStart", "SubagentStop"}
+		return []string{"SessionStart", "UserPromptSubmit", "Stop", "SubagentStart", "SubagentStop"}
 	}
 	return []string{"SessionStart", "Stop"}
 }

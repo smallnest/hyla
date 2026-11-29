@@ -1737,5 +1737,35 @@
   "cpManualBadge": "manual",
   "cpRestoredToast": "Restored checkpoint (safety backup {backup})",
   "cpForkedToast": "Forked session on branch {branch}",
-  "cpSavedToast": "Saved checkpoint {id}"
+  "cpSavedToast": "Saved checkpoint {id}",
+  "actionHandoff": "Handoff to Another Agent…",
+  "handoffTitle": "Handoff Context to Another Agent",
+  "handoffSubtitle": "Extract recent turns, git state, and shared notes into a brief and hand it to another agent or pane.",
+  "handoffModeSplit": "New Split Agent",
+  "handoffModePane": "Existing Pane",
+  "handoffTargetAgent": "Target Agent",
+  "handoffTargetPane": "Target Pane",
+  "handoffPromptPlaceholder": "Optional next instruction for the target agent…",
+  "handoffSubmit": "Handoff",
+  "handoffDoneToast": "Handed off to {agent} ({pane})",
+  "@handoffDoneToast": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "pane": {
+        "type": "String"
+      }
+    }
+  },
+  "handoffNoSiblingPanes": "No other terminal panes in this session.",
+  "contextTitle": "Shared Context",
+  "contextEmpty": "No shared context yet. Post decisions here so sibling agents stay aligned.",
+  "contextAutoSync": "Auto-sync",
+  "contextKeyPlaceholder": "Key (optional, e.g. api)",
+  "contextContentPlaceholder": "Share a decision or contract with sibling panes…",
+  "contextAdd": "Share",
+  "contextClear": "Clear",
+  "contextHandoff": "Handoff…",
+  "contextAutoBadge": "auto"
 }
