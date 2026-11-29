@@ -7,7 +7,7 @@ tool github.com/egoist/mygo/cmd/mygo
 require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/anmitsu/go-shlex v0.0.0-20200514113438-38f4b401e2be
-	github.com/beilunyang/openhongguo v0.4.0
+	github.com/beilunyang/openhongguo v0.4.1
 	github.com/coder/websocket v1.8.15
 	github.com/ebitengine/purego v0.11.3
 	github.com/egoist/mygo v0.10.0
@@ -80,3 +80,6 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.0 // indirect
 )
+
+// Temporary until https://github.com/beilunyang/openhongguo/pull/25 is merged and released.
+replace github.com/beilunyang/openhongguo => github.com/J3n5en/openhongguo v0.4.1-0.20261124180309-09a0160f6f72
