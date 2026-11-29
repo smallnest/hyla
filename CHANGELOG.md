@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.30.0
+
+- **Cross-Pane Agent Handoff (`hyla handoff`)**: **Pane › Handoff to Another Agent…** (`Cmd+Shift+X` on macOS, `Ctrl+Alt+X` elsewhere) and `hyla handoff` extract recent timeline turns, git status, and shared notes from the current pane into a structured markdown brief and hand it to a new split with another coding agent (Claude Code, Codex, `agy`, OpenCode, Pi) or an existing sibling pane without losing text to large terminal pastes.
+- **Session Shared Context Board (`hyla context`)**: share decisions, API contracts, and file references across panes in the same session from the **Shared Context** card in the **Info** side panel or via `hyla context set|note|ls|rm|clear|auto`. Newly started agents receive the board on `SessionStart`, and running Claude Code panes receive only incremental updates on `UserPromptSubmit` via `hyla skill setup` (zero extra tokens when unchanged), with optional **Auto-sync** turn summaries. Hosts get these RPCs with their next update.
+
 ## 3.29.0
 
 - **Hongguo Short Drama plugin (`hyla.hongguo`)**: Hongguo short drama has moved out of the core app into an independent first-party WebView plugin installable and updatable from **Settings › Plugins** (Plugin Market), so upstream Hongguo playback or signature fixes can ship via plugin updates without waiting for a full Hyla release. Existing watch history, device profile, and preferences migrate automatically on first launch, saved Hongguo panes open seamlessly via the plugin, and playback supports Picture-in-Picture and automatic pause when a coding agent finishes its turn.
