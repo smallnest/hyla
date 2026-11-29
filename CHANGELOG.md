@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.29.0
+
+- **Hongguo Short Drama plugin (`hyla.hongguo`)**: Hongguo short drama has moved out of the core app into an independent first-party WebView plugin installable and updatable from **Settings › Plugins** (Plugin Market), so upstream Hongguo playback or signature fixes can ship via plugin updates without waiting for a full Hyla release. Existing watch history, device profile, and preferences migrate automatically on first launch, saved Hongguo panes open seamlessly via the plugin, and playback supports Picture-in-Picture and automatic pause when a coding agent finishes its turn.
+
 ## 3.28.4
 
 - **Fix Hongguo short drama playback**: updated the Hongguo client (`openhongguo`) so resolving and playing episodes works again after Hongguo's server-side playback signature change.
