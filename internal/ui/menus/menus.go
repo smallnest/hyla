@@ -100,7 +100,6 @@ var titles = map[string]func() string{
 	"files.toggle":        locales.ActionToggleFiles,
 	"info.toggle":         locales.ActionToggleInfo,
 	"subagents.open":      locales.ActionSubagentsOpen,
-	"hongguo.open":        locales.ActionHongguoOpen,
 	"pane.chat":           locales.ActionToggleChat,
 	"text.bigger":         locales.ActionBigger,
 	"text.smaller":        locales.ActionSmaller,
@@ -190,7 +189,7 @@ func Menu(a App) *mygo.Menu {
 // including enabled plugin actions targeting "Pane".
 func PaneMenuItems(a App) []*mygo.MenuItem {
 	out := Items(a, "Pane", []string{"pane.split.right", "pane.split.down", "pane.fork", "pane.crossReview"})
-	out = append(out, mygo.Separator(), Item(a, "pane.browser"), Item(a, "subagents.open"), Item(a, "hongguo.open"))
+	out = append(out, mygo.Separator(), Item(a, "pane.browser"), Item(a, "subagents.open"))
 	out = append(out, pluginItemsForMenu(a, "Pane")...)
 	out = append(out, mygo.Separator())
 	out = append(out, Items(a, "Pane",

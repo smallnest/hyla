@@ -1,4 +1,4 @@
-package hongguo
+package main
 
 import (
 	"context"
@@ -14,9 +14,6 @@ import (
 	"github.com/beilunyang/openhongguo/adapters"
 	"github.com/beilunyang/openhongguo/sdk"
 	"github.com/beilunyang/openhongguo/sdk/model"
-
-	"hyla/internal/proto"
-	"hyla/locales"
 )
 
 const (
@@ -41,55 +38,56 @@ var (
 
 // Drama summarizes a short drama series for lists and headers.
 type Drama struct {
-	ID           string
-	Title        string
-	Description  string
-	CoverURL     string
-	EpisodeCount int
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	Description  string `json:"description,omitempty"`
+	CoverURL     string `json:"coverUrl,omitempty"`
+	EpisodeCount int    `json:"episodeCount,omitempty"`
 }
 
 // Episode describes a single episode of a drama.
 type Episode struct {
-	ID       string
-	SeriesID string
-	Number   int
-	Title    string
-	CoverURL string
-	Vertical bool
-	Playable bool
-	Duration time.Duration
+	ID          string        `json:"id"`
+	SeriesID    string        `json:"seriesId"`
+	Number      int           `json:"number"`
+	Title       string        `json:"title"`
+	CoverURL    string        `json:"coverUrl,omitempty"`
+	Vertical    bool          `json:"vertical,omitempty"`
+	Playable    bool          `json:"playable"`
+	Duration    time.Duration `json:"-"`
+	DurationSec int           `json:"durationSec,omitempty"`
 }
 
 // SeriesDetail bundles drama metadata with its episodes.
 type SeriesDetail struct {
-	Series   Drama
-	Episodes []Episode
+	Series   Drama     `json:"series"`
+	Episodes []Episode `json:"episodes"`
 }
 
 // CatalogPage holds one paginated batch of dramas from a Hongguo browse channel.
 type CatalogPage struct {
-	Items   []Drama
-	Cursor  string
-	HasMore bool
+	Items   []Drama `json:"items"`
+	Cursor  string  `json:"cursor,omitempty"`
+	HasMore bool    `json:"hasMore"`
 }
 
 // SearchResult holds one page of drama search results.
 type SearchResult struct {
-	Items   []Drama
-	Cursor  string
-	HasMore bool
+	Items   []Drama `json:"items"`
+	Cursor  string  `json:"cursor,omitempty"`
+	HasMore bool    `json:"hasMore"`
 }
 
 // PlayMedia describes a resolved playable episode stream or decrypted local MP4.
 type PlayMedia struct {
-	EpisodeID   string
-	LocalPath   string
-	StreamURL   string
-	Definition  string
-	Definitions []string
-	DurationSec int
-	Protected   bool
-	ExpiresAt   int64
+	EpisodeID   string   `json:"episodeId"`
+	LocalPath   string   `json:"-"`
+	StreamURL   string   `json:"-"`
+	Definition  string   `json:"definition"`
+	Definitions []string `json:"definitions"`
+	DurationSec int      `json:"durationSec"`
+	Protected   bool     `json:"protected"`
+	ExpiresAt   int64    `json:"expiresAt,omitempty"`
 }
 
 // API abstracts the openhongguo SDK client for offline testing.
@@ -115,10 +113,9 @@ type mediaJob struct {
 	err  error
 }
 
-// Service manages openhongguo catalog, playback resolution, decryption, covers, and watch state.
+// Service manages openhongguo catalog, playback resolution, decryption, and watch state.
 type Service struct {
-	dir    string
-	covers *CoverCache
+	dir string
 
 	// Injectable hooks for tests; nil uses production defaults.
 	DeriveKey func(*model.Playback) (model.ContentKey, error)
@@ -136,24 +133,17 @@ type Service struct {
 	prefs       Prefs
 }
 
-// NewService creates a lazy Hongguo service rooted at dataDir (or proto.Dir()/hongguo when empty).
+// NewService creates a lazy Hongguo service rooted at dataDir.
 // No network requests or profile creation occur during construction.
 func NewService(dataDir string) *Service {
-	if dataDir == "" {
-		dataDir = filepath.Join(proto.Dir(), "hongguo")
-	}
 	return &Service{
 		dir:          dataDir,
-		covers:       NewCoverCache(filepath.Join(dataDir, "covers")),
 		catalogCache: make(map[string]cachedCatalog),
 		dramaMeta:    make(map[string]Drama),
 		searchCovers: make(map[string]string),
 		mediaJobs:    make(map[string]*mediaJob),
 	}
 }
-
-// Covers returns the poster bitmap cache.
-func (s *Service) Covers() *CoverCache { return s.covers }
 
 // SetAPI replaces the underlying SDK API implementation (primarily for tests).
 func (s *Service) SetAPI(api API) {
@@ -167,6 +157,9 @@ func (s *Service) client() (API, error) {
 	defer s.mu.Unlock()
 	if s.api != nil {
 		return s.api, nil
+	}
+	if s.dir == "" {
+		return nil, errors.New("hongguo: missing data directory")
 	}
 	profilePath := filepath.Join(s.dir, "profile.json")
 	cl, err := adapters.NewClient(profilePath, sdk.Options{
@@ -654,14 +647,15 @@ func (s *Service) Series(ctx context.Context, seriesID string) (SeriesDetail, er
 		eps = make([]Episode, 0, len(epPage.Items))
 		for _, ep := range epPage.Items {
 			eps = append(eps, Episode{
-				ID:       ep.ID,
-				SeriesID: seriesID,
-				Number:   ep.Number,
-				Title:    ep.Title,
-				CoverURL: ep.CoverURL,
-				Vertical: ep.Vertical,
-				Playable: ep.Playable,
-				Duration: ep.Duration,
+				ID:          ep.ID,
+				SeriesID:    seriesID,
+				Number:      ep.Number,
+				Title:       ep.Title,
+				CoverURL:    ep.CoverURL,
+				Vertical:    ep.Vertical,
+				Playable:    ep.Playable,
+				Duration:    ep.Duration,
+				DurationSec: int(ep.Duration.Seconds() + 0.5),
 			})
 		}
 	}
@@ -753,42 +747,48 @@ func (s *Service) ResolvePlay(ctx context.Context, episodeID, preferredDef strin
 }
 
 // Prefetch quietly warms the local media cache for an upcoming episode.
-func (s *Service) Prefetch(ctx context.Context, episodeID string) {
+func (s *Service) Prefetch(ctx context.Context, episodeID, preferredDef string) {
 	if episodeID == "" {
 		return
 	}
-	_, _ = s.ResolvePlay(ctx, episodeID, "", nil)
+	_, _ = s.ResolvePlay(ctx, episodeID, preferredDef, nil)
 }
 
-// ResetDevice resets the anonymous SDK device profile.
+// ResetDevice resets the anonymous SDK device profile and clears catalog caches.
 func (s *Service) ResetDevice(ctx context.Context) error {
 	api, err := s.client()
 	if err != nil {
 		return err
 	}
-	return api.ResetDevice(ctx)
+	if err := api.ResetDevice(ctx); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	clear(s.catalogCache)
+	s.mu.Unlock()
+	return nil
 }
 
-// ErrorMessage maps SDK/decryption errors to localized user-facing text and whether resetting the device might help.
-func (s *Service) ErrorMessage(err error) (msg string, canReset bool) {
+// ClassifyError maps SDK/decryption errors to structured error codes and whether resetting the device might help.
+func ClassifyError(err error) (code string, msg string, canReset bool) {
 	if err == nil {
-		return "", false
+		return "", "", false
 	}
 	switch {
 	case errors.Is(err, ErrFFmpegMissing):
-		return locales.HongguoFfmpegMissing(), false
+		return "ffmpeg_missing", err.Error(), false
 	case errors.Is(err, sdk.ErrAnonymousLimited):
-		return locales.HongguoErrorAnonymous(), true
+		return "anonymous_limited", err.Error(), true
 	case errors.Is(err, sdk.ErrDeviceRejected):
-		return locales.HongguoErrorDevice(), true
+		return "device_rejected", err.Error(), true
 	case errors.Is(err, sdk.ErrRateLimited):
-		return locales.HongguoErrorRateLimit(), false
+		return "rate_limited", err.Error(), false
 	case errors.Is(err, sdk.ErrTransport):
-		return locales.HongguoErrorNetwork(), false
+		return "network", err.Error(), false
 	case errors.Is(err, sdk.ErrContentUnavailable):
-		return locales.HongguoErrorUnavailable(), false
+		return "unavailable", err.Error(), false
 	default:
-		return err.Error(), false
+		return "unknown", err.Error(), false
 	}
 }
 
@@ -924,7 +924,7 @@ func collectDefinitions(streams []model.Stream) []string {
 }
 
 func pickStream(streams []model.Stream, preferredDef string) model.Stream {
-	if preferredDef != "" {
+	if preferredDef != "" && !strings.EqualFold(preferredDef, "auto") {
 		for _, st := range streams {
 			if strings.EqualFold(streamLabel(st), preferredDef) {
 				return st

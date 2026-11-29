@@ -136,6 +136,33 @@
       },
       "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.webgames-{version}-{os}-{arch}.hylapkg",
       "sha256_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.webgames-{version}-{os}-{arch}.hylapkg.sha256"
+    },
+    {
+      "id": "hyla.hongguo",
+      "name": "Hongguo Drama",
+      "author": "Hyla",
+      "description": "Short drama pane with catalog discovery, search, watch history, local ffmpeg decryption, Picture-in-Picture, and coding-agent auto-pause.",
+      "homepage": "https://github.com/smallnest/hyla/tree/master/plugins/hongguo",
+      "version": "1.0.0",
+      "min_hyla_version": "3.20.0",
+      "permissions": [
+        "ui.webview",
+        "ui.slot",
+        "session.read",
+        "network"
+      ],
+      "i18n": {
+        "zh-Hans": {
+          "name": "红果短剧",
+          "description": "红果短剧窗格：支持频道浏览、搜索、追剧历史、本地 ffmpeg 解密播放、画中画与编码 Agent 完成时自动暂停。"
+        },
+        "ja": {
+          "name": "紅果ショートドラマ",
+          "description": "チャンネル閲覧、検索、視聴履歴、ローカル ffmpeg 復号再生、ピクチャーインピクチャー、エージェント完了時の自動一時停止に対応したショートドラマペイン。"
+        }
+      },
+      "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.hongguo-{version}-{os}-{arch}.hylapkg",
+      "sha256_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.hongguo-{version}-{os}-{arch}.hylapkg.sha256"
     }
   ]
 }

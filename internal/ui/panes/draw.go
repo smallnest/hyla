@@ -295,10 +295,7 @@ func PaneCard(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown f
 		} else if p.SubagentsPane() {
 			dragging = paneHeader(x, c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
 			x.SubagentsBody(c, pal, s, p)
-		} else if p.HongguoPane() {
-			dragging = paneHeader(x, c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
-			x.HongguoBody(c, pal, s, p)
-		} else if p.PluginPane() || p.TimelinePane() {
+		} else if p.PluginPane() || p.TimelinePane() || p.HongguoPane() {
 			dragging = paneHeader(x, c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
 			x.PluginPaneBody(c, pal, s, p)
 		} else if p.Browser() {
@@ -566,9 +563,7 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 				} else {
 					ui.Icon(c, glyph.ProgramIcon(p)).Size(14, 14).TextColor(pal.TextFaint)
 				}
-			} else if p.HongguoPane() {
-				ui.Icon(c, glyph.Drama).Size(14, 14).TextColor(pal.TextFaint)
-			} else if p.PluginPane() || p.TimelinePane() {
+			} else if p.PluginPane() || p.TimelinePane() || p.HongguoPane() {
 				ui.Icon(c, glyph.Plugins).Size(14, 14).TextColor(pal.TextFaint)
 			}
 			title, size := p.PaneName(), float32(13.5)

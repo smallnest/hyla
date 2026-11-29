@@ -142,7 +142,9 @@ func (a *App) run(id string, args map[string]string) {
 	case "subagents.open":
 		a.openSubagents()
 	case "hongguo.open":
-		a.openHongguo()
+		if !a.runPluginAction("hyla.hongguo.open", args) {
+			a.toast(locales.PluginUnavailableDetail("hyla.hongguo"))
+		}
 	case "pane.chat":
 		a.toggleChat()
 	case "pet.toggle":

@@ -39,6 +39,7 @@ func TestEmbeddedCatalogValid(t *testing.T) {
 		{"hyla.iptv", "iptv"},
 		{"hyla.pomodoro", "pomodoro"},
 		{"hyla.webgames", "webgames"},
+		{"hyla.hongguo", "hongguo"},
 	} {
 		var entry *Plugin
 		for i := range cat.Plugins {

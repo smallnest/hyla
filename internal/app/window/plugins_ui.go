@@ -221,6 +221,16 @@ func (a *App) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Session
 			cp.PluginTitle = "Timeline"
 		}
 		p = &cp
+	} else if p.Plugin == "" && p.Hongguo {
+		cp := *p
+		cp.Plugin = "hyla.hongguo"
+		cp.PluginView = "hongguo"
+		if sl, ok := a.findEffectiveSlot(a.pluginHostForSession(s), cp.Plugin, cp.PluginView); ok && sl.Slot.Title != "" {
+			cp.PluginTitle = sl.Slot.Title
+		} else {
+			cp.PluginTitle = locales.HongguoTitle()
+		}
+		p = &cp
 	}
 	closeFallback := func() {
 		a.PaneMessage(c, pal, locales.PluginUnavailableTitle(), locales.PluginUnavailableDetail(p.Plugin), locales.PluginClosePane(), func() {

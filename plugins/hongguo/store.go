@@ -1,4 +1,4 @@
-package hongguo
+package main
 
 import (
 	"encoding/json"
@@ -57,6 +57,36 @@ func writeAtomic(path string, data []byte) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// migrateLegacyDir copies profile.json, history.json, and prefs.json from the
+// pre-plugin built-in data directory (<hyla_home>/hongguo) into dataDir once
+// when the destination files do not yet exist. Legacy files are never deleted.
+func migrateLegacyDir(dataDir string) {
+	if dataDir == "" {
+		return
+	}
+	// Plugin dataDir is <hyla_home>/plugin-data/hyla.hongguo -> parent of parent is <hyla_home>.
+	hylaHome := filepath.Dir(filepath.Dir(filepath.Clean(dataDir)))
+	if filepath.Base(filepath.Dir(filepath.Clean(dataDir))) != "plugin-data" {
+		return
+	}
+	legacyDir := filepath.Join(hylaHome, "hongguo")
+	if st, err := os.Stat(legacyDir); err != nil || !st.IsDir() {
+		return
+	}
+	for _, name := range []string{"profile.json", "history.json", "prefs.json"} {
+		dst := filepath.Join(dataDir, name)
+		if _, err := os.Stat(dst); err == nil {
+			continue
+		}
+		src := filepath.Join(legacyDir, name)
+		data, err := os.ReadFile(src)
+		if err != nil || len(data) == 0 {
+			continue
+		}
+		_ = writeAtomic(dst, data)
+	}
 }
 
 func (s *Service) historyPath() string { return filepath.Join(s.dir, "history.json") }

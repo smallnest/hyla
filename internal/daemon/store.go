@@ -222,6 +222,12 @@ func (d *Daemon) restorePane(sid string, sp savedPane) *pane {
 		sp.PluginArgs = map[string]string{"targetPane": sp.Timeline}
 		sp.Timeline = ""
 	}
+	if sp.Hongguo && sp.Plugin == "" {
+		sp.Plugin = "hyla.hongguo"
+		sp.PluginView = "hongguo"
+		sp.PluginTitle = "Hongguo Drama"
+		sp.Hongguo = false
+	}
 	if sp.URL != "" || sp.File != "" || sp.Timeline != "" || sp.Subagents || sp.Hongguo || sp.Plugin != "" {
 		p, _ := newPane(d, sid, proto.Pane{
 			ID: sp.ID, Dir: sp.Dir, URL: sp.URL, File: sp.File, Timeline: sp.Timeline, Subagents: sp.Subagents, Hongguo: sp.Hongguo,

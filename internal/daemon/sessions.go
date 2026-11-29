@@ -267,8 +267,9 @@ func (d *Daemon) startPane(sid string, p proto.CreateParams, dir string) (*pane,
 	if p.Subagents {
 		info.URL, info.File, info.Timeline, info.Subagents, info.Command = "", "", "", true, nil
 	}
-	if p.Hongguo {
-		info.URL, info.File, info.Timeline, info.Subagents, info.Hongguo, info.Command = "", "", "", false, true, nil
+	if p.Hongguo && p.Plugin == "" {
+		info.URL, info.File, info.Timeline, info.Subagents, info.Hongguo, info.Command = "", "", "", false, false, nil
+		info.Plugin, info.PluginView, info.PluginTitle = "hyla.hongguo", "hongguo", "Hongguo Drama"
 	}
 	if p.Plugin != "" {
 		info.URL, info.File, info.Timeline, info.Subagents, info.Hongguo, info.Command = "", "", "", false, false, nil
