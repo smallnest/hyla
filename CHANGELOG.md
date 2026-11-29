@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.28.4
+
+- **Fix Hongguo short drama playback**: updated the Hongguo client (`openhongguo`) so resolving and playing episodes works again after Hongguo's server-side playback signature change.
+
 ## 3.28.3
 
 - **Feishu follows updated default agent and resets bindings on `/new` and `/close`**: changing the default agent in **Settings › Feishu** (`feishu-agent`) now takes effect on existing chats in background command mode instead of staying stuck on a previously bound agent, starting a fresh session and conversation for the new agent while still preserving explicit `/new <project> <agent>` overrides. Running `/new` or `/close` also resets stale agent and conversation bindings cleanly.
