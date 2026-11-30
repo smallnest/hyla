@@ -35,6 +35,8 @@ hyla skill setup
 
 1 つのエージェントだけをセットアップするには、`--agent` に `claude`、`codex`、`pi`、`opencode` のいずれかを渡します。セットアップは一度だけです: スキルは Hyla 自身のコピーへのリンクで、Hyla のアップデートに合わせて更新されます。Pi と OpenCode のプラグインも Hyla が最新に保ちます。`hyla skill status` で、各部分が最新かどうかがわかります。
 
+hylad は、エージェントがフックなしで起動するのを初めて見たときに、フックを自動でインストールし、そのペインでセッションを分岐・再開できるようにします。
+
 ```sh
 hyla skill status    # インストール済みのものと、それが最新かどうか
 hyla skill show      # スキルを出力
