@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.30.1
+
+- **Handoff in Session and pane context menus**: **Handoff to Another Agent…** is now available from the top-level **Session** menu and from any terminal pane header's right-click context menu (switching focus to the clicked pane), in addition to the **Pane** menu and the **Info** side panel.
+- **Cleaner Session menu layout**: moved **Open Project…** to the top of the **Session** menu and added a separator above **Multi-Agent Arena…** to group session creation separately from multi-agent workflows.
+- **Cross-pane collaboration docs & website showcase**: added English, Chinese, and Japanese documentation plus an interactive 5-mode cross-pane collaboration guide on the website.
+
 ## 3.30.0
 
 - **Cross-Pane Agent Handoff (`hyla handoff`)**: **Pane › Handoff to Another Agent…** (`Cmd+Shift+X` on macOS, `Ctrl+Alt+X` elsewhere) and `hyla handoff` extract recent timeline turns, git status, and shared notes from the current pane into a structured markdown brief and hand it to a new split with another coding agent (Claude Code, Codex, `agy`, OpenCode, Pi) or an existing sibling pane without losing text to large terminal pastes.
