@@ -38,6 +38,9 @@ func TestCanForkSession(t *testing.T) {
 		{"pi", &proto.Pane{ID: "p1", Status: proto.Waiting, AgentSession: &proto.AgentSession{Agent: "pi", ID: "0f3c2a1b-8e9d"}}, true},
 		{"opencode", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "opencode", ID: "ses_ea7b9b964ffemfrVYxK9yw55Gz"}}, true},
 		{"agy", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "agy", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"gemini, which runs as agy", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "gemini", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"qwen, which runs as agy", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "qwen", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"an agent of another kind, of no ID a hook told", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "aider", ID: ""}}, false},
 		{"antigravity", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "antigravity", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
 		{"plugin agent with fork argv", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "forker", ID: "abc-123"}}, true},
 		{"plugin agent without fork argv", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "plainagent", ID: "abc-123"}}, false},
@@ -63,6 +66,8 @@ func TestResolveForkCommand(t *testing.T) {
 		{"pi", "0f3c2a1b-8e9d", []string{"pi", "--fork", "0f3c2a1b-8e9d"}},
 		{"agy", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
 		{"antigravity", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
+		{"gemini", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
+		{"qwen", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
 	} {
 		got, err := resolveForkCommand(context.Background(), &proto.AgentSession{Agent: tc.agent, ID: tc.id}, "/repo")
 		if err != nil {

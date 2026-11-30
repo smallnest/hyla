@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"hyla/internal/agenthooks"
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/proto"
 )
@@ -154,7 +155,7 @@ func skillCmd(args []string) error {
 			fmt.Printf("%-8s skill  %-9s %s\n", name, skillState(dirs[name]), proto.ShortDir(dirs[name]))
 		}
 		for _, h := range hooks {
-			fmt.Printf("%-8s hook   %-9s %s\n", h.name(), h.state(), proto.ShortDir(h.path()))
+			fmt.Printf("%-8s hook   %-9s %s\n", h.Name(), h.State(), proto.ShortDir(h.Path()))
 		}
 		return nil
 	case "setup", "remove":
@@ -178,17 +179,17 @@ func skillCmd(args []string) error {
 		for _, h := range hooks {
 			switch {
 			case f.set["dry"]:
-				fmt.Printf("would %s the hook in %s (%s)\n", sub, proto.ShortDir(h.path()), h.name())
+				fmt.Printf("would %s the hook in %s (%s)\n", sub, proto.ShortDir(h.Path()), h.Name())
 			case sub == "remove":
-				if err := h.remove(); err != nil {
+				if err := h.Remove(); err != nil {
 					return err
 				}
-				fmt.Printf("removed the hook from %s\n", proto.ShortDir(h.path()))
+				fmt.Printf("removed the hook from %s\n", proto.ShortDir(h.Path()))
 			default:
-				if err := h.install(); err != nil {
+				if err := h.Install(); err != nil {
 					return err
 				}
-				fmt.Printf("installed the hook in %s (%s)\n", proto.ShortDir(h.path()), h.name())
+				fmt.Printf("installed the hook in %s (%s)\n", proto.ShortDir(h.Path()), h.Name())
 			}
 		}
 		if !f.set["dry"] {
@@ -203,7 +204,7 @@ func skillCmd(args []string) error {
 					"claude":   "Claude Code runs hooks only in folders you trust.",
 					"codex":    "Codex asks you to approve a new hook: run /hooks in it.",
 					"opencode": "OpenCode's background service loads plugins as it starts: run `opencode service restart` when no session is busy.",
-				}[h.name()]; note != "" {
+				}[h.Name()]; note != "" {
 					fmt.Println(note)
 				}
 			}
@@ -243,7 +244,7 @@ func syncSkillFile() error {
 	if b, err := os.ReadFile(skillFile()); err == nil && string(b) == skillGuide {
 		return nil
 	}
-	return writeFileAtomic(skillFile(), []byte(skillGuide))
+	return agenthooks.WriteFileAtomic(skillFile(), []byte(skillGuide))
 }
 
 // writeSkill installs the skill in an agent's directory: its SKILL.md a
@@ -266,7 +267,7 @@ func writeSkill(dir string) error {
 	}
 	// Where links need a right the user lacks (Windows, out of Developer
 	// Mode): a copy, which SyncSkill keeps current.
-	return writeFileAtomic(p, []byte(skillGuide))
+	return agenthooks.WriteFileAtomic(p, []byte(skillGuide))
 }
 
 // SyncSkill keeps what agents load of Hyla current with this hyla.
@@ -293,15 +294,15 @@ func syncSkillWithSnap(snap *manifest.Snapshot) *manifest.Snapshot {
 			writeSkill(dir)
 		}
 	}
-	for _, it := range agentHooks("") {
+	for _, it := range agenthooks.Hooks(proto.Home(), "") {
 		switch it := it.(type) {
-		case agentPlugin:
-			if it.ours() && it.state() == "outdated" {
-				it.install()
+		case agenthooks.AgentPlugin:
+			if it.Ours() && it.State() == "outdated" {
+				it.Install()
 			}
-		case agentHook:
-			if adoptCopies() && it.state() == "outdated" {
-				it.install()
+		case agenthooks.AgentHook:
+			if adoptCopies() && it.State() == "outdated" {
+				it.Install()
 			}
 		}
 	}
@@ -315,10 +316,10 @@ var adoptCopies = func() bool { return proto.Name() == "hyla" && os.Getenv("HYLA
 
 // hooksFor returns the hooks that go with an --agent: Codex's, Pi's and
 // OpenCode's with the skill they share.
-func hooksFor(agent string) []integration {
+func hooksFor(agent string) []agenthooks.Integration {
 	switch agent {
 	case "", "claude", "codex", "pi", "opencode", "agents":
-		return agentHooks(agent)
+		return agenthooks.Hooks(proto.Home(), agent)
 	}
 	return nil
 }
@@ -362,7 +363,7 @@ func SkillStates() []SkillState {
 		dir := skillDirs(agent)[agent]
 		states := []string{skillState(dir)}
 		for _, h := range hooksFor(agent) {
-			states = append(states, h.state())
+			states = append(states, h.State())
 		}
 		st := "outdated"
 		switch {
@@ -387,7 +388,7 @@ func InstallSkill(agent string) error {
 		return err
 	}
 	for _, h := range hooksFor(agent) {
-		if err := h.install(); err != nil {
+		if err := h.Install(); err != nil {
 			return err
 		}
 	}
@@ -404,7 +405,7 @@ func RemoveSkill(agent string) error {
 		return err
 	}
 	for _, h := range hooksFor(agent) {
-		if err := h.remove(); err != nil {
+		if err := h.Remove(); err != nil {
 			return err
 		}
 	}

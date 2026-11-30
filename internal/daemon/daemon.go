@@ -29,6 +29,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/terminal"
 
+	"hyla/internal/agenthooks"
 	"hyla/internal/build"
 	"hyla/internal/clilink"
 	"hyla/internal/detach"
@@ -95,8 +96,8 @@ type Daemon struct {
 	appEnv []string
 	// asks are the browser calls waiting for the app's answer, by the
 	// number they went out with.
-	asks        map[int64]chan proto.BrowserAnswer
-	lastAsk     int64
+	asks           map[int64]chan proto.BrowserAnswer
+	lastAsk        int64
 	browserRecs    map[string]*browserRecording
 	arenas         []*proto.Arena
 	mergeLanes     []*proto.MergeLane
@@ -106,6 +107,12 @@ type Daemon struct {
 	factoryRuns    []*proto.FactoryRun
 	factoryCancels map[string]context.CancelFunc
 	fetchIssue     func(ctx context.Context, repo string, issue int) (title, body string, err error)
+	// hooksTried are the agents whose hook Hyla installed after seeing
+	// them start without one, by the agent.
+	hooksTried map[string]bool
+	// hooksInstall installs an agent's hook; nil installs none, as the
+	// tests do.
+	hooksInstall func(agent string)
 
 	viewed atomic.Pointer[string]
 	// theme is the colors of the client that last told them, which the
@@ -227,6 +234,8 @@ func Run(opts Options) error {
 		idleAt:      time.Now(),
 	}
 	d.git = newGitFollow(d)
+	d.hooksTried = map[string]bool{}
+	d.hooksInstall = func(agent string) { agenthooks.Ensure(proto.Home(), agent) }
 	empty := ""
 	d.viewed.Store(&empty)
 	lg.Printf("hylad %d started (Hyla %s, pid %d, %s)", proto.Version, build.Version(), os.Getpid(), exe)

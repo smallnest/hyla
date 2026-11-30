@@ -441,10 +441,44 @@ func (s *pane) tick(now time.Time) bool {
 			changed = true
 		}
 	}
+	if agentChanged && agent != "" && s.info.AgentSession == nil {
+		// An agent that starts without Hyla's hook is one that Hyla told
+		// nothing: it installs the hook, so that the next one reports its
+		// session, and the pane can fork it.
+		s.ensureHook(agent)
+	}
 	if s.look(now) {
 		changed = true
 	}
 	return changed
+}
+
+// ensureHook installs the agent's hook, in the background, once a pane
+// sees it start without its session: an agent left with a hook it has
+// outdated tells nothing either.
+func (s *pane) ensureHook(agent string) {
+	switch agent {
+	case "claude", "codex", "pi", "opencode":
+	default:
+		return
+	}
+	s.d.mu.Lock()
+	if s.d.hooksTried[agent] {
+		s.d.mu.Unlock()
+		return
+	}
+	s.d.hooksTried[agent] = true
+	s.d.mu.Unlock()
+	workDir := s.info.WorkDir()
+	d := s.d
+	go func() {
+		// The tests install nothing: a hook there would write to the
+		// user's own agent settings.
+		if d.hooksInstall != nil {
+			d.hooksInstall(agent)
+		}
+		d.git.poke(workDir)
+	}()
 }
 
 // look sets the status from what the screen shows, when it may have

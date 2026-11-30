@@ -257,3 +257,29 @@ func splitCSV(raw string) []string {
 	}
 	return out
 }
+
+func formatContextDelta(delta proto.ContextDeltaResult) string {
+	if len(delta.Entries) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("<hyla-session-context>\n")
+	b.WriteString("Shared updates from sibling panes in this Hyla session:\n")
+	for _, e := range delta.Entries {
+		author := e.AuthorAgent
+		if author == "" {
+			author = e.AuthorPane
+		}
+		if author != "" {
+			fmt.Fprintf(&b, "- [%s | %s] %s", e.Key, author, e.Content)
+		} else {
+			fmt.Fprintf(&b, "- [%s] %s", e.Key, e.Content)
+		}
+		if len(e.Files) > 0 {
+			fmt.Fprintf(&b, " (files: %s)", strings.Join(e.Files, ", "))
+		}
+		b.WriteByte('\n')
+	}
+	b.WriteString("</hyla-session-context>")
+	return b.String()
+}

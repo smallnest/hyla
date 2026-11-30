@@ -325,8 +325,16 @@ func CanForkAgent(agent string) bool {
 	case "claude", "codex", "pi", "opencode", "agy", "antigravity":
 		return true
 	}
-	meta, ok := AgentProvider(agent)
-	return ok && len(meta.ForkArgv) > 0
+	if meta, ok := AgentProvider(agent); ok && len(meta.ForkArgv) > 0 {
+		return true
+	}
+	// procAgent recognizes any installed agent, but only these branch a
+	// session without the agent's own hook telling its ID.
+	switch agent {
+	case "gemini", "qwen":
+		return true
+	}
+	return false
 }
 
 // CanForkSession reports whether the pane is running a live coding agent
@@ -1734,10 +1742,10 @@ type (
 		Repo string `json:"repo,omitempty"`
 	}
 	PathClaimCheckParams struct {
-		Pane   string `json:"pane,omitempty"`
-		Repo   string `json:"repo,omitempty"`
-		Path   string `json:"path"`
-		Tool   string `json:"tool,omitempty"`
+		Pane string `json:"pane,omitempty"`
+		Repo string `json:"repo,omitempty"`
+		Path string `json:"path"`
+		Tool string `json:"tool,omitempty"`
 	}
 	PathClaimCheckResult struct {
 		Allowed   bool        `json:"allowed"`
@@ -1785,8 +1793,8 @@ type (
 		Force bool   `json:"force,omitempty"`
 	}
 	CheckpointRestoreResult struct {
-		Restored        Checkpoint `json:"restored"`
-		SafetyBackupID  string     `json:"safetyBackupId,omitempty"`
+		Restored       Checkpoint `json:"restored"`
+		SafetyBackupID string     `json:"safetyBackupId,omitempty"`
 	}
 	CheckpointForkParams struct {
 		ID     string `json:"id"`

@@ -4958,6 +4958,36 @@ func (msgs Messages) SetSkillMissing() string {
 	return Catalog.Format(msgs.locale, "setSkillMissing", nil)
 }
 
+// SetSkillInstallAll says "Install for All Agents"
+// in the language the app shows.
+func SetSkillInstallAll() string { return In(i18n.Locale()).SetSkillInstallAll() }
+
+// SetSkillInstallAll says "Install for All Agents"
+// in the language of msgs.
+func (msgs Messages) SetSkillInstallAll() string {
+	return Catalog.Format(msgs.locale, "setSkillInstallAll", nil)
+}
+
+// SetSkillUpdateAll says "Update All Agents"
+// in the language the app shows.
+func SetSkillUpdateAll() string { return In(i18n.Locale()).SetSkillUpdateAll() }
+
+// SetSkillUpdateAll says "Update All Agents"
+// in the language of msgs.
+func (msgs Messages) SetSkillUpdateAll() string {
+	return Catalog.Format(msgs.locale, "setSkillUpdateAll", nil)
+}
+
+// SetSkillRow says "All agents"
+// in the language the app shows.
+func SetSkillRow() string { return In(i18n.Locale()).SetSkillRow() }
+
+// SetSkillRow says "All agents"
+// in the language of msgs.
+func (msgs Messages) SetSkillRow() string {
+	return Catalog.Format(msgs.locale, "setSkillRow", nil)
+}
+
 // SetProgramStatus says "Program status"
 // in the language the app shows.
 func SetProgramStatus() string { return In(i18n.Locale()).SetProgramStatus() }
@@ -11184,6 +11214,16 @@ func ActionHandoff() string { return In(i18n.Locale()).ActionHandoff() }
 // in the language of msgs.
 func (msgs Messages) ActionHandoff() string {
 	return Catalog.Format(msgs.locale, "actionHandoff", nil)
+}
+
+// ActionSkillInstall says "Install Skill for Agents…"
+// in the language the app shows.
+func ActionSkillInstall() string { return In(i18n.Locale()).ActionSkillInstall() }
+
+// ActionSkillInstall says "Install Skill for Agents…"
+// in the language of msgs.
+func (msgs Messages) ActionSkillInstall() string {
+	return Catalog.Format(msgs.locale, "actionSkillInstall", nil)
 }
 
 // HandoffTitle says "Handoff Context to Another Agent"

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"hyla/internal/agenthooks"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 )
@@ -85,7 +86,7 @@ func answerCmd(args []string) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return nil
 	}
-	if err := writeFileAtomic(file, []byte(strings.TrimSpace(text)+"\n")); err != nil {
+	if err := agenthooks.WriteFileAtomic(file, []byte(strings.TrimSpace(text)+"\n")); err != nil {
 		fmt.Fprintln(os.Stderr, "hyla hook answer:", err)
 	}
 	return nil

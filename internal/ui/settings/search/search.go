@@ -145,6 +145,7 @@ func Entries(shortcuts map[string]string, title func(string) string) []Entry {
 var ActionWords = map[string]string{
 	"settings.open":        "preferences options config configure",
 	"cli.install":          "hyla command line shell path terminal",
+	"skill.install":        "skill hook agent claude codex pi opencode teach agents install",
 	"app.quitAll":          "exit quit kill stop end all sessions",
 	"session.new":          "create add tab terminal shell",
 	"session.newHome":      "create add tab terminal shell home directory ~",

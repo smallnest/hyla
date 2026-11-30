@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"hyla/internal/agenthooks"
+	"hyla/internal/proto"
 )
 
 func TestSkillLinks(t *testing.T) {
@@ -89,11 +92,11 @@ func TestSkillLinks(t *testing.T) {
 	if b, _ := os.ReadFile(ts); string(b) != `run("/elsewhere/hyla-dev/bin/hyla")` {
 		t.Errorf("another Hyla's plugin taken: %q", b)
 	}
-	os.WriteFile(ts, append([]byte("// older\nrun("), append(marshal(hyla()), ')')...), 0o644)
+	os.WriteFile(ts, append([]byte("// older\nrun("), append(agenthooks.Marshal(agenthooks.Hyla()), ')')...), 0o644)
 	SyncSkill()
-	for _, it := range agentHooks("pi") {
-		if it.state() != "current" {
-			t.Errorf("%s: %s", it.name(), it.state())
+	for _, it := range agenthooks.Hooks(proto.Home(), "pi") {
+		if it.State() != "current" {
+			t.Errorf("%s: %s", it.Name(), it.State())
 		}
 	}
 	if _, err := os.Stat(filepath.Join(home, ".config", "opencode")); err == nil {

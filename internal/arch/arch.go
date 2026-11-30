@@ -153,6 +153,7 @@ var Layers = []Layer{
 			"hyla/internal/build",
 			"hyla/internal/buildinfo",
 			"hyla/internal/claude",
+			"hyla/internal/agenthooks",
 			"hyla/internal/client",
 			"hyla/internal/clilink",
 			"hyla/internal/detach",
@@ -203,6 +204,7 @@ var Layers = []Layer{
 			"hyla/internal/build",
 			"hyla/internal/buildinfo",
 			"hyla/internal/claude",
+			"hyla/internal/agenthooks",
 			"hyla/internal/client",
 			"hyla/internal/clilink",
 			"hyla/internal/daemon",
@@ -296,6 +298,7 @@ var Layers = []Layer{
 			"hyla/internal/buildinfo",
 			"hyla/internal/claude",
 			"hyla/internal/cli",
+			"hyla/internal/agenthooks",
 			"hyla/internal/client",
 			"hyla/internal/clilink",
 			"hyla/internal/daemon",
@@ -386,6 +389,7 @@ func Imported(path string) bool {
 // layerNames are the packages of internal/ and the layer each is of.
 var layerNames = map[string]string{
 	"hyla/internal/actions":                 "base",
+	"hyla/internal/agenthooks":              "daemon",
 	"hyla/internal/adblock":                 "base",
 	"hyla/internal/beacontower":             "base",
 	"hyla/internal/app/filepane":            "daemon",
