@@ -325,7 +325,8 @@ func CanForkAgent(agent string) bool {
 	case "claude", "codex", "pi", "opencode", "agy", "antigravity":
 		return true
 	}
-	return false
+	meta, ok := AgentProvider(agent)
+	return ok && len(meta.ForkArgv) > 0
 }
 
 // CanForkSession reports whether the pane is running a live coding agent
@@ -397,6 +398,7 @@ type AgentMeta struct {
 	Subagents  bool     `json:"subagents,omitempty"`
 	Chat       bool     `json:"chat,omitempty"`
 	ResumeArgv []string `json:"resumeArgv,omitempty"`
+	ForkArgv   []string `json:"forkArgv,omitempty"`
 	Processes  []string `json:"processes,omitempty"`
 }
 

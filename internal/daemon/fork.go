@@ -34,7 +34,29 @@ func forkCommand(a *proto.AgentSession) []string {
 	case "agy", "antigravity":
 		return []string{"agy", "--resume", a.ID}
 	}
+	if meta, ok := proto.AgentProvider(a.Agent); ok && len(meta.ForkArgv) > 0 {
+		return fillArgv(meta.ForkArgv, a.ID)
+	}
 	return nil
+}
+
+// fillArgv replaces {session_id} and {id} in argv with id, or appends id when
+// no token holds the place.
+func fillArgv(argv []string, id string) []string {
+	out := make([]string, 0, len(argv)+1)
+	replaced := false
+	for _, tok := range argv {
+		if strings.Contains(tok, "{session_id}") || strings.Contains(tok, "{id}") {
+			replaced = true
+			tok = strings.ReplaceAll(tok, "{session_id}", id)
+			tok = strings.ReplaceAll(tok, "{id}", id)
+		}
+		out = append(out, tok)
+	}
+	if !replaced {
+		out = append(out, id)
+	}
+	return out
 }
 
 // agyConversationFromPath extracts an Antigravity CLI conversation ID from an

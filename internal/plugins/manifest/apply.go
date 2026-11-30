@@ -153,6 +153,7 @@ func ApplySnapshotInLanguage(plugins []InstalledPlugin, locale string) *Snapshot
 				Subagents:  ag.Subagents,
 				Chat:       ag.Chat,
 				ResumeArgv: append([]string(nil), ag.ResumeArgv...),
+				ForkArgv:   append([]string(nil), ag.ForkArgv...),
 				Processes:  append([]string(nil), ag.Processes...),
 			})
 			if ag.Detect != "" && p.RootDir != "" {
