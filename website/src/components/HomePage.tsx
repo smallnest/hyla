@@ -5,6 +5,7 @@ import CliShowcase from './CliShowcase';
 import SessionWall from './SessionWall';
 import HeroTerminal from './HeroTerminal';
 import {
+  ArrowRightIcon,
   ArrowUpRightIcon,
   BellIcon,
   BotIcon,
@@ -19,7 +20,7 @@ import {
 } from './Icons';
 import { localize, pageHead, type Locale } from '../lib/i18n';
 
-const icons = [TerminalIcon, LayersIcon, ServerIcon, BellIcon, BotIcon, PhoneIcon, PuzzleIcon];
+const icons = [TerminalIcon, LayersIcon, ServerIcon, BellIcon, BotIcon, PhoneIcon, PuzzleIcon, ArrowRightIcon];
 const featureLinks = [
   '/docs/configuration',
   '/docs/panes',
@@ -28,6 +29,7 @@ const featureLinks = [
   '/docs/agents',
   '/docs/quick-start',
   '/docs/plugin-tutorial',
+  '/docs/pane-collaboration',
 ];
 
 // Every machine Hyla drives, or is made of: the ticker between the hero and
@@ -51,6 +53,18 @@ const LINUX_POCKET = 'https://github.com/smallnest/hyla-pocket';
 
 // Each card says where it comes from: the terminal Hyla forked, or Hyla
 // itself.
+type CollabMode = {
+  id: string;
+  tab: string;
+  tag: string;
+  title: string;
+  body: string;
+  cmd: string;
+  points: string[];
+  image: string;
+  alt: string;
+};
+
 type Feature = {
   from: 'kero' | 'hyla';
   title: string;
@@ -81,7 +95,68 @@ const copy = {
     cliKicker: '03 — the shell',
     cliTitle: 'Drive it from the shell',
     cliLead: 'Start, split, type, wait and read — from your shell or your agent’s.',
-    featuresKicker: '04 — what is inside',
+    collabKicker: '04 — pane collaboration',
+    collabTitle: 'Five ways panes talk',
+    collabLead: 'Panes stay isolated by default, then share context cleanly when you want them to.',
+    collabLink: 'Read the collaboration guide',
+    collabModes: [
+      {
+        id: 'handoff',
+        tab: '01 Handoff',
+        tag: '⌘⇧X / Ctrl+Alt+X',
+        title: 'Cross-agent handoff in one step',
+        body: 'Extract recent timeline turns, git status, and shared notes into a structured Markdown brief, then open a new split agent or feed an existing pane.',
+        cmd: '$ hyla handoff --to codex "Implement and test the login handler"',
+        points: ['claude, codex, agy, opencode, pi', 'brief file on disk, zero paste truncation', 'split new or reuse existing pane'],
+        image: '/pane-handoff.jpg',
+        alt: 'Hyla cross-pane handoff dialog choosing split or existing pane target',
+      },
+      {
+        id: 'context',
+        tab: '02 Shared Context',
+        tag: '⌥⌘I · Info panel',
+        title: 'Session shared context board',
+        body: 'Pin API contracts and design decisions for sibling panes. Running Claude Code panes receive only incremental updates on UserPromptSubmit.',
+        cmd: '$ hyla context set api-contract "POST /v1/login -> {token}" --files auth.go',
+        points: ['SessionStart + UserPromptSubmit hooks', 'zero tokens when board is unchanged', 'optional Auto-sync turn summaries'],
+        image: '/pane-context-board.jpg',
+        alt: 'Hyla Info side panel displaying Shared Context entries and Auto-sync toggle',
+      },
+      {
+        id: 'fork',
+        tab: '03 Fork Session',
+        tag: '⌘⇧F',
+        title: 'Branch the same agent conversation',
+        body: 'Clone 100% of an active conversation into a split pane to test an alternative direction without polluting the main context.',
+        cmd: 'Pane › Fork Agent Session  (claude · codex · pi · opencode · agy)',
+        points: ['native agent fork commands', 'isolated side-by-side split', 'keep main thread clean'],
+        image: '/pane-split-collab.jpg',
+        alt: 'Side-by-side panes running commands inside one Hyla session',
+      },
+      {
+        id: 'review',
+        tab: '04 Cross-Review',
+        tag: '⌘⇧V / Ctrl+Alt+R',
+        title: 'Adversarial review by a second model',
+        body: 'Split a read-only pane running a different coding agent to inspect git diff and catch bugs, regressions, or missing tests.',
+        cmd: '$ hyla review --branch',
+        points: ['auto-picks an installed peer agent', 'read-only diff inspection', 'never marks its own homework'],
+        image: '/pane-handoff.jpg',
+        alt: 'Cross-agent pane coordination inside Hyla',
+      },
+      {
+        id: 'claims',
+        tab: '05 CLI & Claims',
+        tag: '$HYLA_SESSION · $HYLA_PANE',
+        title: 'Drive sibling panes & guard shared files',
+        body: 'Agents split test panes, wait on exit status, read screens, and lock sensitive paths with warn/block PreToolUse hooks.',
+        cmd: '$ hyla claim add "internal/auth/*" --mode block --reason "Migrating tokens"',
+        points: ['split · send · wait · read · diff', 'warn or block concurrent writes', 'scoped per repo & worktree'],
+        image: '/pane-split-collab.jpg',
+        alt: 'Two panes inspecting hyla handoff, hyla context ls, and hyla claim ls',
+      },
+    ] as CollabMode[],
+    featuresKicker: '05 — what is inside',
     featuresTitle: 'Kero’s terminal, Hyla’s sessions',
     featuresLead: 'Rendering, panes and config come from Kero. Sessions, agents and phones are Hyla’s own.',
     features: [
@@ -134,8 +209,15 @@ const copy = {
         points: ['a pack of files', 'a process, or a WebView', 'link it, or pack and share'],
         label: 'Plugins',
       },
+      {
+        from: 'hyla',
+        title: 'Work across panes',
+        body: 'Hand off a brief, share a session context board, fork a thread, or cross-review.',
+        points: ['hyla handoff · hyla context', 'warn/block path claims'],
+        label: 'Collaboration',
+      },
     ] as Feature[],
-    pocketKicker: '05 — android',
+    pocketKicker: '06 — android',
     pocketTitle: 'Hyla, in your pocket',
     pocketLead: 'HylaPocket reads this machine’s sessions from an Android phone.',
     pocketAlt: 'Hyla Pocket on Android: a session’s transcript and the terminal key row',
@@ -146,7 +228,7 @@ const copy = {
     pocketSource: 'Source',
     pauseTicker: 'Stop the scrolling band',
     playTicker: 'Start the scrolling band',
-    ctaKicker: '06 — start',
+    ctaKicker: '07 — start',
     ctaTitle: 'Hop in.',
     ctaLead: 'Install Hyla, and stop losing track of your agents.',
     getStarted2: 'Quick start',
@@ -173,7 +255,68 @@ const copy = {
     cliKicker: '03 — シェル',
     cliTitle: 'シェルから操作する',
     cliLead: '開始、分割、入力、待機、読み取り。あなたのシェルからでも、エージェントのシェルからでも。',
-    featuresKicker: '04 — 中身',
+    collabKicker: '04 — ペイン間の連携',
+    collabTitle: '5 つのペイン連携モード',
+    collabLead: '各ペインの文脈は既定で分離され、必要なときだけクリーンに引き継ぎ・共有できます。',
+    collabLink: 'ペイン間の連携ガイドを見る',
+    collabModes: [
+      {
+        id: 'handoff',
+        tab: '01 引き継ぎ',
+        tag: '⌘⇧X / Ctrl+Alt+X',
+        title: '異なるエージェントへワンステップで引き継ぎ',
+        body: '直近ターン・Git 状態・共有ノートを Markdown ブリーフへ書き出し、新しい分割ペインまたは既存ペインへ渡します。',
+        cmd: '$ hyla handoff --to codex "設計に沿って実装とテストを進めて"',
+        points: ['claude / codex / agy / opencode / pi', 'ペースト崩れのないブリーフファイル', '新規分割または既存ペイン指定'],
+        image: '/pane-handoff.jpg',
+        alt: 'Hyla のクロスエージェント引き継ぎダイアログ',
+      },
+      {
+        id: 'context',
+        tab: '02 共有コンテキスト',
+        tag: '⌥⌘I · 情報パネル',
+        title: 'セッション共有コンテキストボード',
+        body: 'API 仕様や設計決定を同一セッションのペイン同士で共有。更新された差分だけを UserPromptSubmit フックで増分注入します。',
+        cmd: '$ hyla context set api-contract "POST /v1/login -> {token}" --files auth.go',
+        points: ['SessionStart + UserPromptSubmit 連携', '変更なしなら追加トークン 0', 'ターン完了時の自動サマリー対応'],
+        image: '/pane-context-board.jpg',
+        alt: '情報サイドパネルの共有コンテキストカード',
+      },
+      {
+        id: 'fork',
+        tab: '03 セッション分岐',
+        tag: '⌘⇧F',
+        title: '同じエージェントの会話をネイティブ分岐',
+        body: 'メインの会話コンテキストを汚さずに、同じ会話履歴のまま隣のペインで別案を試せます。',
+        cmd: 'Pane › Fork Agent Session  (claude · codex · pi · opencode · agy)',
+        points: ['エージェント純正フォークに対応', '並べて比較できる分割ペイン', '本線の文脈をクリーンに保持'],
+        image: '/pane-split-collab.jpg',
+        alt: '1 つのセッション内で左右に分割されたペイン',
+      },
+      {
+        id: 'review',
+        tab: '04 クロスレビュー',
+        tag: '⌘⇧V / Ctrl+Alt+R',
+        title: '別のモデルによる読み取り専用レビュー',
+        body: '実装した本人とは違うエージェントを隣に開き、git diff からバグやエッジケースを客観的に指摘させます。',
+        cmd: '$ hyla review --branch',
+        points: ['未選択のエージェントを自動選定', '読み取り専用で安全に監査', '思い込みバイアスを回避'],
+        image: '/pane-handoff.jpg',
+        alt: 'Hyla の異種モデル連携',
+      },
+      {
+        id: 'claims',
+        tab: '05 CLI と占有ロック',
+        tag: '$HYLA_SESSION · $HYLA_PANE',
+        title: '他ペインの駆動と編集競合ガード',
+        body: '他ペインでテストを回して結果を読むだけでなく、hyla claim で共有パスをロックして同時上書きを防ぎます。',
+        cmd: '$ hyla claim add "internal/auth/*" --mode block --reason "Migrating tokens"',
+        points: ['split · send · wait · read · diff', 'PreToolUse で警告またはブロック', 'ワークツリー単位の安全な隔離'],
+        image: '/pane-split-collab.jpg',
+        alt: '左右ペインで hyla handoff と context ls を実行している画面',
+      },
+    ] as CollabMode[],
+    featuresKicker: '05 — 中身',
     featuresTitle: 'Kero のターミナル、Hyla のセッション',
     featuresLead: '描画、ペイン、設定は Kero から。セッション、エージェント、スマートフォンは Hyla のもの。',
     features: [
@@ -226,8 +369,15 @@ const copy = {
         points: ['ファイルだけのパック', 'プロセス、または WebView', 'リンクで使う。配るならパッケージ'],
         label: 'プラグイン',
       },
+      {
+        from: 'hyla',
+        title: 'ペイン間の連携',
+        body: 'ブリーフの引き継ぎ、共有コンテキストボード、会話分岐、クロスレビュー。',
+        points: ['hyla handoff · hyla context', 'warn/block パスロック'],
+        label: '連携',
+      },
     ] as Feature[],
-    pocketKicker: '05 — android',
+    pocketKicker: '06 — android',
     pocketTitle: 'ポケットの中の Hyla',
     pocketLead: 'HylaPocket は、このマシンのセッションを Android から読むクライアントです。',
     pocketAlt: 'Android の Hyla Pocket: セッションの記録とターミナルのキー行',
@@ -238,7 +388,7 @@ const copy = {
     pocketSource: 'ソース',
     pauseTicker: '流れる帯を止める',
     playTicker: '流れる帯を再開する',
-    ctaKicker: '06 — はじめる',
+    ctaKicker: '07 — はじめる',
     ctaTitle: '飛び込もう。',
     ctaLead: 'Hyla を入れて、エージェントを見失うのをやめましょう。',
     getStarted2: 'クイックスタート',
@@ -264,7 +414,68 @@ const copy = {
     cliKicker: '03 — 命令行',
     cliTitle: '在 Shell 里驱动它',
     cliLead: '新建、拆分、输入、等待、读屏：在你的 Shell 里，或在智能体的 Shell 里。',
-    featuresKicker: '04 — 里面有什么',
+    collabKicker: '04 — 窗格协同',
+    collabTitle: '五种窗格交互形式',
+    collabLead: '各窗格默认上下文隔离，需要协同时提供五种干净、低损耗的互通方式。',
+    collabLink: '阅读窗格协同完整文档',
+    collabModes: [
+      {
+        id: 'handoff',
+        tab: '01 热交接',
+        tag: '⌘⇧X / Ctrl+Alt+X',
+        title: '跨模型一键交接上下文',
+        body: '自动提取最近几轮对话结论、Git 状态与共享笔记写入简报文件，在旁新开异构智能体或直接投喂给已有窗格。',
+        cmd: '$ hyla handoff --to codex "按架构结论实现并补齐单测"',
+        points: ['支持 claude / codex / agy / opencode / pi', '简报落盘传路径，长文本不丢字', '新开分栏或投喂已有窗格'],
+        image: '/pane-handoff.jpg',
+        alt: 'Hyla 跨模型热交接弹窗：选择新开异构分栏或已有窗格',
+      },
+      {
+        id: 'context',
+        tab: '02 共享黑板',
+        tag: '⌥⌘I · 信息面板',
+        title: '会话级共享上下文黑板',
+        body: '同会话内多窗格对齐接口契约与设计决定。仅在黑板被其他窗格更新时通过 Hook 增量注入，无改动 0 Token。',
+        cmd: '$ hyla context set api-contract "POST /v1/login 返回 {token}" --files auth.go',
+        points: ['SessionStart + UserPromptSubmit 增量注入', '未变更时零 Token 额外消耗', '支持轮次结束自动摘要 Auto-sync'],
+        image: '/pane-context-board.jpg',
+        alt: 'Hyla 信息侧边栏中的共享上下文卡片与自动摘要开关',
+      },
+      {
+        id: 'fork',
+        tab: '03 会话分叉',
+        tag: '⌘⇧F',
+        title: '同款智能体对话历史分支',
+        body: '调用各家智能体原生 fork 能力，在旁边分出独立窗格带着 100% 原始上下文试验备选方案，不弄脏主线。',
+        cmd: '窗格 › 分叉智能体会话  (claude · codex · pi · opencode · agy)',
+        points: ['原生对话历史完整克隆', '左右分屏对照试验', '主线上下文零污染'],
+        image: '/pane-split-collab.jpg',
+        alt: '同一 Hyla 会话下的左右双窗格协同视图',
+      },
+      {
+        id: 'review',
+        tab: '04 交叉审查',
+        tag: '⌘⇧V / Ctrl+Alt+R',
+        title: '异构模型只读对抗审阅',
+        body: '故意避开当前窗格所用模型，拉起另一款已安装智能体针对 git diff 做只读代码审计，防止左手审右手。',
+        cmd: '$ hyla review --branch',
+        points: ['自动挑选异构评审模型', '只读审核不乱改代码', '专注 Bug、边界与缺失测试'],
+        image: '/pane-handoff.jpg',
+        alt: 'Hyla 跨窗格异构协同界面',
+      },
+      {
+        id: 'claims',
+        tab: '05 CLI 与路径锁',
+        tag: '$HYLA_SESSION · $HYLA_PANE',
+        title: '跨窗格读写与防改撞路径锁',
+        body: '智能体直接分栏跑测试并抓回屏幕输出，同时可用 hyla claim 锁定敏感路径，借助 PreToolUse 钩子拦截并发冲突。',
+        cmd: '$ hyla claim add "internal/auth/*" --mode block --reason "Migrating tokens"',
+        points: ['split · send · wait · read · diff', 'PreToolUse 警告或阻断写操作', '跨工作树与进程安全隔离'],
+        image: '/pane-split-collab.jpg',
+        alt: '左右分栏并行使用 hyla handoff 与 hyla context ls 命令',
+      },
+    ] as CollabMode[],
+    featuresKicker: '05 — 里面有什么',
     featuresTitle: 'Kero 的终端，Hyla 的会话',
     featuresLead: '渲染、窗格和配置来自 Kero；会话、智能体和手机是 Hyla 自己的。',
     features: [
@@ -317,8 +528,15 @@ const copy = {
         points: ['一个只有文件的包', '一个进程，或一个 WebView', '本地 link，分享就打包'],
         label: '插件',
       },
+      {
+        from: 'hyla',
+        title: '窗格间协同交互',
+        body: '跨模型热交接、会话共享黑板、对话分叉、异构交叉审查与路径锁。',
+        points: ['hyla handoff · hyla context', 'warn/block 路径锁'],
+        label: '窗格协同',
+      },
     ] as Feature[],
-    pocketKicker: '05 — android',
+    pocketKicker: '06 — android',
     pocketTitle: '口袋里的 Hyla',
     pocketLead: 'HylaPocket 用 Android 手机读这台机器的会话。',
     pocketAlt: 'Android 上的 Hyla Pocket：会话记录与终端键行',
@@ -329,7 +547,7 @@ const copy = {
     pocketSource: '源码',
     pauseTicker: '暂停滚动条',
     playTicker: '继续滚动条',
-    ctaKicker: '06 — 开始',
+    ctaKicker: '07 — 开始',
     ctaTitle: '上车吧。',
     ctaLead: '装上 Hyla，从此不再找不到你的智能体。',
     getStarted2: '快速上手',
@@ -348,6 +566,8 @@ export default function HomePage(props: { locale: Locale }) {
   let main!: HTMLElement;
   let hero!: HTMLElement;
   const [tickerPaused, setTickerPaused] = createSignal(false);
+  const [collabTab, setCollabTab] = createSignal(0);
+  const activeCollab = () => c().collabModes[collabTab()] ?? c().collabModes[0]!;
 
   onMount(() => {
     const less = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -509,6 +729,66 @@ export default function HomePage(props: { locale: Locale }) {
           </header>
           <div class="hx-reveal">
             <CliShowcase />
+          </div>
+        </div>
+      </section>
+
+      {/* Five ways panes interact */}
+      <section class="hx-section" id="pane-collaboration">
+        <div class="hx-wrap">
+          <header class="hx-head hx-reveal">
+            <div class="hx-head__copy">
+              <span class="hx-kicker">{c().collabKicker}</span>
+              <h2 class="hx-title2">{c().collabTitle}</h2>
+              <p class="hx-sub">{c().collabLead}</p>
+            </div>
+            <Link href={to('/docs/pane-collaboration')} class="hx-btn">
+              {c().collabLink} <ArrowUpRightIcon size={15} />
+            </Link>
+          </header>
+
+          <div class="hx-collab hx-reveal">
+            <div class="hx-collab__tabs" role="tablist" aria-label={c().collabTitle}>
+              <For each={c().collabModes}>
+                {(mode, i) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={collabTab() === i()}
+                    class="hx-collab__tab"
+                    classList={{ 'is-active': collabTab() === i() }}
+                    onClick={() => setCollabTab(i())}
+                  >
+                    <span class="hx-collab__tab-name">{mode.tab}</span>
+                    <span class="hx-collab__tab-tag">{mode.tag}</span>
+                  </button>
+                )}
+              </For>
+            </div>
+
+            <div class="hx-collab__grid" role="tabpanel">
+              <div class="hx-collab__panel">
+                <span class="hx-card__tag hx-card__tag--hyla">{activeCollab().tag}</span>
+                <h3>{activeCollab().title}</h3>
+                <p>{activeCollab().body}</p>
+                <pre class="hx-collab__cmd">{activeCollab().cmd}</pre>
+                <ul class="hx-card__list">
+                  <For each={activeCollab().points}>{(pt) => <li>{pt}</li>}</For>
+                </ul>
+              </div>
+              <div class="hx-stage hx-collab__stage">
+                <div class="hx-shot">
+                  <img
+                    src={activeCollab().image}
+                    alt={activeCollab().alt}
+                    width={1800}
+                    height={1177}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

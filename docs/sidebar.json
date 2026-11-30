@@ -11,6 +11,7 @@
     "items": [
       "sessions",
       "panes",
+      "pane-collaboration",
       "status",
       "files",
       "subagents",

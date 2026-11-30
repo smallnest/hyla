@@ -393,6 +393,14 @@ func (a *App) PaneContextMenu(m *ui.Menu, s *proto.Session, p *proto.Pane) {
 				}
 			})
 		}
+		if a.menuShortcut(m.Item(locales.ActionHandoff()), "pane.handoff").Chosen() {
+			a.RunLater(func() {
+				if cur := a.session(sid); cur != nil {
+					a.SetFocus(cur, pid)
+					a.run("pane.handoff", nil)
+				}
+			})
+		}
 	}
 	if len(s.Panes) > 1 {
 		if a.menuShortcut(m.Item(locales.ActionZoomPane()), "pane.zoom").Chosen() {

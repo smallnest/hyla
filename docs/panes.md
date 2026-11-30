@@ -116,11 +116,16 @@ The prompt at its foot goes to the pane's terminal, as one typed there would: th
 
 ## The Info view
 
-The side panel shows an Info view of the session's pane. The view shows three sections:
+The side panel shows an Info view of the session's pane. The view shows:
 
 - **Working directory**: the directory the pane works in. Copy the path, show the folder in the file manager, or open the folder in a file pane or in an editor.
 - **Process**: the processes that run in the pane's terminal, with their PID, their time and their CPU use.
 - **Ports**: the ports that these processes listen on. Click a port to open it in the browser.
+- **Shared Context**: the session's shared context board (`hyla context`), where sibling panes share API contracts, decisions, and optional **Auto-sync** turn summaries, or launch a cross-agent handoff.
+
+## Working across panes
+
+Panes keep isolated conversations by default, and coordinate intentionally through five interaction modes — **Cross-Pane Handoff** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd>), the **Shared Context Board** (`hyla context`), **Fork Agent Session** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd>), **Cross-Review** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd>), and direct **`hyla` CLI & path claims**. See [Working Across Panes](./pane-collaboration.md).
 
 When Magpie runs on this machine, the view shows its card last. Magpie is a gateway for coding agents. The card shows:
 

@@ -3,10 +3,12 @@ package window
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
@@ -148,4 +150,114 @@ func TestHandoffDialogAndContextCardUI(t *testing.T) {
 		defer mu.Unlock()
 		return setReq.Key == "db" && setReq.Content == "Use WAL mode"
 	})
+}
+
+func TestPaneContextMenuIncludesHandoffForTerminalOnly(t *testing.T) {
+	useUpdaterPlugin()
+	a := testApp(t)
+	a.Local().Conn = host.StateReady
+	mainQ := make(chan func(), 16)
+	a.mainHook = func(fn func()) { mainQ <- fn }
+
+	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
+		return nil, nil
+	})
+	defer stop()
+	a.Local().Client = cl
+
+	a.St.Sessions = append(a.St.Sessions, proto.Session{
+		ID:   "sess-menu-1",
+		Name: "collab",
+		Panes: []proto.Pane{
+			{ID: "pane-term-1", Agent: "claude", Process: "claude", Dir: "/tmp/demo"},
+			{ID: "pane-term-2", Agent: "codex", Process: "codex", Dir: "/tmp/demo"},
+			{ID: "pane-sub-3", Subagents: true},
+		},
+		Layout: (&proto.Layout{Pane: "pane-term-1"}).
+			Split("pane-term-1", "pane-term-2", "right", 0).
+			Split("pane-term-2", "pane-sub-3", "down", 0),
+		Focus: "pane-term-1",
+	})
+	a.Selected = "sess-menu-1"
+
+	tt := ui.NewTester(a.view, 1180, 760)
+	tt.Frame()
+
+	// Right-clicking an unfocused terminal pane's header shows Handoff and focuses that pane when chosen.
+	if err := tt.RightClick("codex"); err != nil {
+		t.Fatalf("right click terminal pane header: %v", err)
+	}
+	tt.Frame()
+	got := tt.Menu()
+	if !slices.Contains(got, locales.ActionHandoff()) {
+		t.Fatalf("terminal pane context menu = %q, want %q included", got, locales.ActionHandoff())
+	}
+	if err := tt.ChooseMenuItem(locales.ActionHandoff()); err != nil {
+		t.Fatalf("choose handoff from context menu: %v", err)
+	}
+	drainTestMain(t, tt, mainQ, func() bool {
+		return a.HandoffAsk != nil
+	})
+	if a.HandoffAsk.SourcePane != "pane-term-2" {
+		t.Fatalf("expected context menu handoff from clicked pane pane-term-2, got %+v", a.HandoffAsk)
+	}
+	a.HandoffAsk = nil
+	tt.Frame()
+
+	// Non-terminal panes (Shown() == true, such as Subagents) omit Handoff from their pane header context menu.
+	if err := tt.RightClick(locales.SideSubagents()); err != nil {
+		t.Fatalf("right click non-terminal pane header: %v", err)
+	}
+	tt.Frame()
+	if got := tt.Menu(); slices.Contains(got, locales.ActionHandoff()) {
+		t.Fatalf("non-terminal pane context menu unexpectedly contains %q: %q", locales.ActionHandoff(), got)
+	}
+	tt.CloseMenu()
+}
+
+func TestHandoffInSessionAndPaneMenus(t *testing.T) {
+	useUpdaterPlugin()
+	a := testApp(t)
+	m := a.Menu()
+	submenuItems := func(subLabel string) []*mygo.MenuItem {
+		for _, top := range m.Items() {
+			if top.Label == subLabel {
+				return top.Submenu
+			}
+		}
+		return nil
+	}
+	hasHandoff := func(items []*mygo.MenuItem) bool {
+		for _, it := range items {
+			if it.ID == "pane.handoff" {
+				return true
+			}
+		}
+		return false
+	}
+
+	sessionItems := submenuItems(locales.MenuSession())
+	if !hasHandoff(sessionItems) {
+		t.Fatalf("expected pane.handoff in %q menu", locales.MenuSession())
+	}
+	if len(sessionItems) < 6 {
+		t.Fatalf("session menu unexpectedly short: %d items", len(sessionItems))
+	}
+	wantHead := []string{"project.open", "session.new", "session.newHome", "session.newWorktree"}
+	for i, wantID := range wantHead {
+		if sessionItems[i].ID != wantID {
+			t.Fatalf("session menu[%d].ID = %q, want %q", i, sessionItems[i].ID, wantID)
+		}
+	}
+	if sessionItems[4].Type != mygo.MenuItemSeparator {
+		t.Fatalf("session menu[4].Type = %v, want separator before arena.open", sessionItems[4].Type)
+	}
+	if sessionItems[5].ID != "arena.open" {
+		t.Fatalf("session menu[5].ID = %q, want arena.open", sessionItems[5].ID)
+	}
+
+	paneItems := submenuItems(locales.MenuPane())
+	if !hasHandoff(paneItems) {
+		t.Fatalf("expected pane.handoff in %q menu", locales.MenuPane())
+	}
 }

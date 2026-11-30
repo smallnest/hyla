@@ -171,7 +171,8 @@ func Menu(a App) *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		hyla,
 		{Label: locales.MenuSession(), Submenu: Items(a, "Session",
-			[]string{"session.new", "session.newHome", "session.newWorktree", "arena.open", "mq.open", "checkpoint.open", "project.open"},
+			[]string{"project.open", "session.new", "session.newHome", "session.newWorktree"},
+			[]string{"arena.open", "mq.open", "checkpoint.open", "pane.handoff"},
 			[]string{"palette.open", "session.attention", "session.next", "session.previous"},
 			[]string{"session.rename", "pane.restart"},
 			[]string{"pane.close", "session.close"})},
