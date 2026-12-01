@@ -64,6 +64,11 @@
 | 这些函数的行数 | 约 1,121 行 |
 | 占真实代码（约 11 万行，不含 `internal/buildinfo/_hyladSource` 生成副本） | **1.0%** |
 
+第一刀（`dda55bb`）删掉 88 个函数、净 −579 行，全量测试绿。其中 5 个又装了回去：
+`deadcode -test` 只看被当作根的包的测试，**别的包的测试**用到的 API（`SearchResults`、
+`searchPagesFor`、字体选项、`adblock.Hook`）它看不见——所以“工具说没人用”不等于能删，
+每一批都要用编译器 + 全量测试兜一遍。
+
 所以“删掉一半”不是清理问题，是产品问题：要动的是整块功能（`internal/beacontower`
 3.4k + `internal/pocket` 914 + `internal/remote` 1.2k 的远控线、`internal/feishu` 7.5k、
 树内 `plugins/` 14k），而不是死代码。能安全先删的是上面那 1,121 行，按包分：
