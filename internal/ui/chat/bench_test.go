@@ -82,6 +82,13 @@ func BenchmarkChatFrame(b *testing.B) {
 	benchChat(b, 60, true)
 }
 
+// BenchmarkChatFrameLong is a frame of a 150-turn conversation, 950 lines,
+// as a session that ran a day has: what the view costs per frame as the
+// conversation grows, which a frame must not follow.
+func BenchmarkChatFrameLong(b *testing.B) {
+	benchChat(b, 150, true)
+}
+
 // BenchmarkChatFrameStill is a frame of that conversation with nothing
 // new to show: what the view costs when the pointer, the content and the
 // selection are as they were.

@@ -297,10 +297,13 @@ func lines(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, f *Feed, 
 }
 
 // turnMark is a turn of the conversation on the left rail: its row in items,
-// what the user asked, and when it began.
+// what the user asked, and when it began. line is that prompt as the rail
+// shows it, one line: a frame draws every turn's tick, and the words of a
+// prompt do not change as it does.
 type turnMark struct {
 	row   int
 	text  string
+	line  string
 	start int64
 }
 
@@ -317,7 +320,7 @@ func turnsOf(ls []proto.ChatLine, its []item) []turnMark {
 			continue
 		}
 		if text := strings.TrimSpace(l.Text); text != "" {
-			out = append(out, turnMark{row: row, text: text, start: l.Start})
+			out = append(out, turnMark{row: row, text: text, line: short(text, 100), start: l.Start})
 		}
 	}
 	return out
@@ -374,7 +377,7 @@ func rail(c *ui.Context, pal *theme.Palette, f *Feed, turns []turnMark) {
 			for i, t := range turns {
 				key := strconv.Itoa(i)
 				tick := ui.Row(c.Key("tick-" + key)).Width(24).Height(8).MinHeight(3).Shrink(1).
-					AlignItems(ui.Center).Cursor(ui.CursorPointer).KeepFocus().Description(oneLine(t.text))
+					AlignItems(ui.Center).Cursor(ui.CursorPointer).KeepFocus().Description(t.line)
 				if tick.Clicked() {
 					f.pick, f.pickWait = i+1, true
 					active = i
@@ -414,7 +417,7 @@ func turnPreview(c *ui.Context, pal *theme.Palette, anchor ui.Element, t turnMar
 			if t.start > 0 {
 				ui.Text(c, time.UnixMilli(t.start).Format("15:04")).FontSize(11).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0)
 			}
-			ui.Text(c, short(t.text, 100)).FontSize(12).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+			ui.Text(c, t.line).FontSize(12).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		})
 	})
 }
