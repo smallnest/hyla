@@ -313,12 +313,23 @@ func TestPluginHarnessFlowAndAutoPause(t *testing.T) {
 
 	var mu sync.Mutex
 	var emittedTopics []string
+	// paused is closed when the plugin says the agent paused: the test
+	// waits on that moment rather than on a clock, which a runner in CI
+	// runs past while the plugin is still busy.
+	paused := make(chan struct{})
 	th.RegisterHostHandler("webview.emit", func(ctx context.Context, raw json.RawMessage) (any, error) {
 		var p hylaplugin.WebViewEmitParams
 		if err := json.Unmarshal(raw, &p); err == nil {
 			mu.Lock()
 			emittedTopics = append(emittedTopics, p.Event)
 			mu.Unlock()
+			if p.Event == "hongguo.agentPaused" {
+				select {
+				case <-paused:
+				default:
+					close(paused)
+				}
+			}
 		}
 		return map[string]any{"ok": true}, nil
 	})
@@ -416,23 +427,9 @@ func TestPluginHarnessFlowAndAutoPause(t *testing.T) {
 		Data:  json.RawMessage(fmt.Sprintf(`{"sessionId":"s1","paneId":"p1","status":%q,"agent":"claude"}`, hylaplugin.StatusIdle)),
 	})
 
-	deadline := time.Now().Add(2 * time.Second)
-	foundPaused := false
-	for time.Now().Before(deadline) {
-		mu.Lock()
-		for _, ev := range emittedTopics {
-			if ev == "hongguo.agentPaused" {
-				foundPaused = true
-				break
-			}
-		}
-		mu.Unlock()
-		if foundPaused {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	if !foundPaused {
+	select {
+	case <-paused:
+	case <-time.After(15 * time.Second):
 		mu.Lock()
 		got := append([]string(nil), emittedTopics...)
 		mu.Unlock()
