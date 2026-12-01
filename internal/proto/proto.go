@@ -1959,3 +1959,7 @@ type (
 		Entries   []ContextEntry `json:"entries"`
 	}
 )
+
+// StopEvent names the event that asks the daemon of a pid to stop on
+// Windows, where it has no signals.
+func StopEvent(pid int) string { return fmt.Sprintf(`Local\hylad-stop-%d`, pid) }
