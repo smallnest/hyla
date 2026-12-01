@@ -9,6 +9,8 @@ node_modules/
 .DS_Store
 /hyla
 /hyla.exe
+# What a `go build -o hyla-server ./cmd/hyla-server` in the root leaves.
+/hyla-server
 
 # Local agent tools: not hyla's files. They made the tree dirty, and the
 # 30-minute upstream sync refused every run.
