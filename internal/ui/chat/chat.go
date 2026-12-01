@@ -276,7 +276,20 @@ func lines(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, f *Feed, 
 		empty(c, pal, locales.SideChat(), msg)
 		return
 	}
-	f.List.FollowEnd, f.List.FollowAnimation = true, &ui.Smooth
+	// The end stays in view, and the words an answer adds while it streams
+	// do not glide into it: an animation that every added word restarts
+	// repaints the window for as long as it runs, which in a streaming
+	// answer is every frame, and costs 25 times the frame without one.
+	// Joining the end from elsewhere still glides.
+	// Joining the end from elsewhere still glides: AtEnd tells that the
+	// list is not there yet, as after a scroll up.
+	glide := !f.List.AtEnd()
+	if glide {
+		f.List.FollowAnimation = &ui.Smooth
+	} else {
+		f.List.FollowAnimation = nil
+	}
+	f.List.FollowEnd = true
 	its := items(ls)
 	turns := turnsOf(ls, its)
 	leftPad := float32(8)
