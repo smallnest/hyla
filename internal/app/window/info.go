@@ -39,10 +39,6 @@ func (a *App) InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Sessio
 	a.infoPluginCards(c, pal, s, p)
 }
 
-func (a *App) InfoContext(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
-	a.infoContext(c, pal, s, p)
-}
-
 func (a *App) InfoFeishu(c *ui.Context, pal *theme.Palette, p *proto.Pane) { a.infoFeishu(c, pal, p) }
 
 // infoView is the side panel's Info view: of the pane the user is in.

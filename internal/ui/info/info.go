@@ -56,8 +56,6 @@ type App interface {
 	InfoMagpie(c *ui.Context, pal *theme.Palette)
 	// InfoPluginCards renders declarative UI cards contributed by enabled plugins.
 	InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
-	// InfoContext draws the Session Shared Context card.
-	InfoContext(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	// InfoFeishu draws the Feishu bot's card.
 	InfoFeishu(c *ui.Context, pal *theme.Palette, p *proto.Pane)
 }
@@ -107,7 +105,6 @@ func Body(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, p *proto.P
 		infoDir(c, x, pal, s, p, st)
 		infoProcs(c, x, pal, p, st)
 		infoPorts(c, x, pal, p, st)
-		x.InfoContext(c, pal, s, p)
 		x.InfoMagpie(c, pal)
 		x.InfoPluginCards(c, pal, s, p)
 		x.InfoFeishu(c, pal, p)

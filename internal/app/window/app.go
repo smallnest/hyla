@@ -207,7 +207,6 @@ type App struct {
 	CheckpointAsk *checkpointdialog.Ask
 	HandoffAsk    *handoffdialog.Ask
 	ReplayAsk     *webpane.ReplayAsk
-	ContextBoards map[string]*contextBoardViewState
 	// endedAll shows all of the sidebar's Ended; skillMissing tells, as
 	// of skillsAt, that no kind of agent has Hyla's skill (ended.go).
 	// This fork has no Ended (session history): the fields stay for

@@ -17,7 +17,7 @@ import (
 	"hyla/locales"
 )
 
-func TestHandoffDialogAndContextCardUI(t *testing.T) {
+func TestHandoffDialogAndContext(t *testing.T) {
 	useUpdaterPlugin()
 	a := testApp(t)
 	m := a.Menu()
@@ -45,7 +45,6 @@ func TestHandoffDialogAndContextCardUI(t *testing.T) {
 
 	var mu sync.Mutex
 	var handoffReq proto.HandoffParams
-	var setReq proto.ContextSetParams
 	autoSync := false
 	entries := []proto.ContextEntry{
 		{
@@ -79,18 +78,6 @@ func TestHandoffDialogAndContextCardUI(t *testing.T) {
 				AutoSync:  autoSync,
 				Entries:   append([]proto.ContextEntry(nil), entries...),
 			}, nil
-		case "context.set":
-			if err := json.Unmarshal(raw, &setReq); err != nil {
-				return nil, err
-			}
-			e := proto.ContextEntry{
-				Key:       setReq.Key,
-				Content:   setReq.Content,
-				Rev:       int64(len(entries) + 1),
-				UpdatedAt: time.Now().UnixMilli(),
-			}
-			entries = append([]proto.ContextEntry{e}, entries...)
-			return e, nil
 		case "context.config":
 			var cfg proto.ContextConfigParams
 			_ = json.Unmarshal(raw, &cfg)
@@ -131,25 +118,6 @@ func TestHandoffDialogAndContextCardUI(t *testing.T) {
 		t.Fatalf("unexpected handoff request: %+v", handoffReq)
 	}
 
-	// Open Info side panel and verify Shared Context card renders entries and posts new ones.
-	a.Prefs.InfoFolded = map[string]bool{}
-	a.run("info.toggle", nil)
-	drainTestMain(t, tt, mainQ, func() bool {
-		return tt.HasText("Use HTTP 206 loopback server for segments")
-	})
-
-	st := a.contextState("sess-ho-1")
-	st.KeyInput = "db"
-	st.ContentInput = "Use WAL mode"
-	tt.Frame()
-	if err := tt.Click(locales.ContextAdd()); err != nil {
-		t.Fatalf("click share context: %v", err)
-	}
-	drainTestMain(t, tt, mainQ, func() bool {
-		mu.Lock()
-		defer mu.Unlock()
-		return setReq.Key == "db" && setReq.Content == "Use WAL mode"
-	})
 }
 
 func TestPaneContextMenuIncludesHandoffForTerminalOnly(t *testing.T) {
