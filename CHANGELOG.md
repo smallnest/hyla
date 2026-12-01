@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.31.1
+
+- **Install Skill for Agents moved to the Plugins menu**: moved **Install Skill for Agents…** from the **Pane** menu to the **Plugins** menu, and grouped it under **Plugins** in **Settings › Keyboard**.
+- **Smoother streaming in Chat view**: stopped restarting the scroll glide animation on every streamed word when already at the bottom of a conversation, eliminating redundant full-window repaints during streaming replies.
+- **Cleaner Info side panel**: removed the **Shared Context** card from the **Info** side panel; the underlying shared context board used by `hyla context`, handoff briefs, and agent hooks remains unchanged.
+
 ## 3.31.0
 
 - **Fork works for every agent Hyla knows, and says why not when it can't**: **Pane › Fork Agent Session** (`Cmd+Shift+F` on macOS, `Ctrl+Shift+F` elsewhere) now forks OpenCode through its server API (`session.fork`) with a fallback for OpenCode 1.x, and branches `agy` sessions with `/fork`; Gemini and Qwen sessions, which run as `agy`, fork too. Plugin agents can declare `fork_argv` in their `[[agents]]` manifest entry, so third-party agents fork without a Hyla change.
