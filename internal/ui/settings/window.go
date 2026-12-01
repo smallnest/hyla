@@ -1460,7 +1460,34 @@ func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
 		})
 	})
 	kit.Group(c, pal, locales.SetSkills(), locales.SetSkillsDetail(), func() {
-		for _, st := range cli.SkillStates() {
+		states := cli.SkillStates()
+		// One row for every agent, while some is not current: the same
+		// install, for each of them, without a row by row.
+		need := false
+		for _, st := range states {
+			need = need || st.State != "current"
+		}
+		if need {
+			kit.Row(c, pal, locales.SetSkillRow(), "", func() {
+				label, update := locales.SetSkillInstallAll(), false
+				for _, st := range states {
+					update = update || st.State == "outdated"
+				}
+				if update {
+					label = locales.SetSkillUpdateAll()
+				}
+				if style.Button(c, "skill-all", label, "", true, pal) {
+					for _, st := range states {
+						if err := cli.InstallSkill(st.Agent); err != nil {
+							c.Toast(err.Error())
+							return
+						}
+					}
+					x.Main(x.RefreshAgents)
+				}
+			})
+		}
+		for _, st := range states {
 			name := map[string]string{"claude": "Claude Code", "agents": "Codex, OpenCode, Pi"}[st.Agent]
 			detail := map[string]string{"current": locales.SetSkillInstalled(), "outdated": locales.SetSkillOutdated(), "missing": locales.SetSkillMissing()}[st.State] + " · " + proto.ShortDir(st.Dir)
 			kit.Row(c, pal, name, detail, func() {

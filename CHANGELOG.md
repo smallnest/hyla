@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.31.0
+
+- **Fork works for every agent Hyla knows, and says why not when it can't**: **Pane › Fork Agent Session** (`Cmd+Shift+F` on macOS, `Ctrl+Shift+F` elsewhere) now forks OpenCode through its server API (`session.fork`) with a fallback for OpenCode 1.x, and branches `agy` sessions with `/fork`; Gemini and Qwen sessions, which run as `agy`, fork too. Plugin agents can declare `fork_argv` in their `[[agents]]` manifest entry, so third-party agents fork without a Hyla change.
+- **Hyla installs agent hooks itself**: hylad installs an agent's hook the first time it sees that agent start without one, so a pane that would otherwise be refused as "no forkable agent session" is fixed on the next start. This is what OpenCode and Pi panes were missing.
+- **Install Skill for Agents**: new **Pane › Install Skill for Agents** and a matching palette action install the skill and hooks for every installed agent, and **Settings › Agents** has an **Install for All Agents** / **Update All Agents** row that does the same with one click.
+
 ## 3.30.1
 
 - **Handoff in Session and pane context menus**: **Handoff to Another Agent…** is now available from the top-level **Session** menu and from any terminal pane header's right-click context menu (switching focus to the clicked pane), in addition to the **Pane** menu and the **Info** side panel.

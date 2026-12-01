@@ -34,7 +34,33 @@ func forkCommand(a *proto.AgentSession) []string {
 	case "agy", "antigravity":
 		return []string{"agy", "--resume", a.ID}
 	}
-	return nil
+	if meta, ok := proto.AgentProvider(a.Agent); ok && len(meta.ForkArgv) > 0 {
+		return fillArgv(meta.ForkArgv, a.ID)
+	}
+	if len(a.ID) == 0 {
+		return nil
+	}
+	// An agy conversation is its own ID, and /fork branches it in the pane.
+	return []string{"agy", "--resume", a.ID}
+}
+
+// fillArgv replaces {session_id} and {id} in argv with id, or appends id when
+// no token holds the place.
+func fillArgv(argv []string, id string) []string {
+	out := make([]string, 0, len(argv)+1)
+	replaced := false
+	for _, tok := range argv {
+		if strings.Contains(tok, "{session_id}") || strings.Contains(tok, "{id}") {
+			replaced = true
+			tok = strings.ReplaceAll(tok, "{session_id}", id)
+			tok = strings.ReplaceAll(tok, "{id}", id)
+		}
+		out = append(out, tok)
+	}
+	if !replaced {
+		out = append(out, id)
+	}
+	return out
 }
 
 // agyConversationFromPath extracts an Antigravity CLI conversation ID from an
@@ -80,6 +106,16 @@ func agyPromptReady(screen string) bool {
 	return false
 }
 
+// agyFork tells an agent that forks by agy's /fork: agy itself, and the
+// agents that run as agy, as gemini and qwen do.
+func agyFork(agent string) bool {
+	switch agent {
+	case "agy", "antigravity", "gemini", "qwen":
+		return true
+	}
+	return false
+}
+
 // startAgyFork sends `/fork` to a newly resumed Antigravity CLI pane once its
 // prompt box is ready. Overridden in tests.
 var startAgyFork = triggerAgyFork
@@ -103,7 +139,7 @@ func triggerAgyFork(pn *pane) {
 			screen := pn.screen()
 			proc := pn.proc
 			pn.mu.Unlock()
-			if proc == nil || (agent != "agy" && agent != "antigravity") || !agyPromptReady(screen) {
+			if proc == nil || !agyFork(agent) || !agyPromptReady(screen) {
 				continue
 			}
 			time.Sleep(300 * time.Millisecond)
@@ -220,7 +256,11 @@ func extractJSONErrorMessage(sources ...[]byte) string {
 // resolveForkCommand resolves the command argv that opens a forked copy of
 // the agent session in a new pane.
 func resolveForkCommand(ctx context.Context, a *proto.AgentSession, dir string) ([]string, error) {
-	if a == nil || !proto.ValidAgentSessionID(a.ID) || !proto.CanForkAgent(a.Agent) {
+	// agy's conversations are the IDs Hyla reads from its files, not
+	// ones a hook reported: they need no check.
+	ident := a != nil && (a.Agent == "agy" || a.Agent == "antigravity" ||
+		proto.ValidAgentSessionID(a.ID))
+	if a == nil || !ident || !proto.CanForkAgent(a.Agent) {
 		return nil, errors.New("agent session is not forkable")
 	}
 	if a.Agent == "opencode" {
@@ -290,7 +330,9 @@ func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 	if err != nil {
 		return ns, err
 	}
-	if as.Agent == "agy" || as.Agent == "antigravity" {
+	// agy branches a resumed session by its /fork, whatever runs as agy,
+	// such as gemini and qwen.
+	if agyFork(as.Agent) {
 		if forked := d.findPane(ns.Focus); forked != nil {
 			startAgyFork(forked)
 		}

@@ -125,6 +125,7 @@ timeline = true
 chat = true
 subagents = false
 resume_argv = ["my-agent", "--resume", "{session_id}"]
+fork_argv = ["my-agent", "fork", "{session_id}"]
 
 [[actions]]
 id = "open"

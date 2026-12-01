@@ -16,11 +16,14 @@ import (
 	"strings"
 	"time"
 
+	"hyla/internal/agenthooks"
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/proto"
 )
 
-func runPluginHook(args []string) error {
+// RunPluginHook is what `hyla hook plugin` runs: a plugin's hook, which
+// tells the plugin of a hook event of an agent.
+func RunPluginHook(args []string) error {
 	if len(args) < 3 {
 		return nil
 	}
@@ -82,7 +85,7 @@ func execSinglePluginHook(pluginID, rootDir, agent, event, scriptPath string, st
 		if err != nil {
 			return err
 		}
-		expanded := strings.ReplaceAll(string(raw), "__HYLA__", shellQuote(hyla()))
+		expanded := strings.ReplaceAll(string(raw), "__HYLA__", shellQuote(agenthooks.Hyla()))
 		if string(raw) != expanded {
 			cmd = exec.CommandContext(ctx, "/bin/sh", "-c", expanded)
 		} else {
@@ -96,7 +99,7 @@ func execSinglePluginHook(pluginID, rootDir, agent, event, scriptPath string, st
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Env = append(os.Environ(),
-		"HYLA_BIN="+hyla(),
+		"HYLA_BIN="+agenthooks.Hyla(),
 		"HYLA_PLUGIN_ID="+pluginID,
 		"HYLA_PLUGIN_DIR="+rootDir,
 		"HYLA_AGENT="+agent,
@@ -132,7 +135,7 @@ func saveSyncedPluginAgentAssets(store *manifest.Store, st syncedPluginAgentAsse
 	if err != nil {
 		return err
 	}
-	return writeFileAtomic(pluginAgentAssetsStatePath(store), append(data, '\n'))
+	return agenthooks.WriteFileAtomic(pluginAgentAssetsStatePath(store), append(data, '\n'))
 }
 
 // SyncPluginAgentIntegrations reconciles plugin hooks and skills for agents
@@ -310,7 +313,7 @@ func applyPluginAgentIntegrationsWithTargets(store *manifest.Store, snap *manife
 	}
 	for dst, data := range desiredFiles {
 		if cur, rerr := os.ReadFile(dst); rerr != nil || !bytes.Equal(cur, data) {
-			if err := writeFileAtomic(dst, data); err != nil {
+			if err := agenthooks.WriteFileAtomic(dst, data); err != nil {
 				return snap, err
 			}
 		}
@@ -435,7 +438,7 @@ func syncPluginSkillDir(srcDir, dstDir string) error {
 		if cur, err := os.ReadFile(dst); err == nil && bytes.Equal(cur, data) {
 			return nil
 		}
-		return writeFileAtomic(dst, data)
+		return agenthooks.WriteFileAtomic(dst, data)
 	})
 	if err != nil {
 		return err
@@ -462,7 +465,7 @@ func isTemplateTextFile(p string) bool {
 }
 
 func expandPluginTemplateBytes(b []byte) []byte {
-	return bytes.ReplaceAll(b, []byte("__HYLA__"), []byte(hyla()))
+	return bytes.ReplaceAll(b, []byte("__HYLA__"), []byte(agenthooks.Hyla()))
 }
 
 func shellQuote(s string) string {
@@ -473,7 +476,7 @@ func shellQuote(s string) string {
 }
 
 func pluginHookCommand(pluginID, agent, event string) string {
-	return shellQuote(hyla()) + fmt.Sprintf(" hook plugin %s %s %s", pluginID, agent, event)
+	return shellQuote(agenthooks.Hyla()) + fmt.Sprintf(" hook plugin %s %s %s", pluginID, agent, event)
 }
 
 func isPluginHookCommand(cmd string) bool {
@@ -490,13 +493,13 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 			return err
 		}
 	}
-	settings := object{}
+	settings := agenthooks.Object{}
 	if len(bytes.TrimSpace(b)) > 0 {
-		if settings, err = parseObject(b); err != nil {
+		if settings, err = agenthooks.ParseObject(b); err != nil {
 			return fmt.Errorf("%s: %w", proto.ShortDir(file), err)
 		}
 	}
-	hooksObj, err := parseObject(settings.get("hooks"))
+	hooksObj, err := agenthooks.ParseObject(settings.Get("hooks"))
 	if err != nil {
 		return fmt.Errorf("%s: hooks: %w", proto.ShortDir(file), err)
 	}
@@ -523,17 +526,17 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 
 	changed := false
 	for _, ev := range allEvents {
-		var groups []object
-		if raw := hooksObj.get(ev); raw != nil {
+		var groups []agenthooks.Object
+		if raw := hooksObj.Get(ev); raw != nil {
 			if err := json.Unmarshal(raw, &groups); err != nil {
 				return fmt.Errorf("%s: hooks.%s: %w", proto.ShortDir(file), ev, err)
 			}
 		}
-		var kept []object
+		var kept []agenthooks.Object
 		existingCmds := []string{}
 		for _, g := range groups {
 			var handlers []json.RawMessage
-			_ = json.Unmarshal(g.get("hooks"), &handlers)
+			_ = json.Unmarshal(g.Get("hooks"), &handlers)
 			n := len(handlers)
 			var filtered []json.RawMessage
 			for _, raw := range handlers {
@@ -549,7 +552,7 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 				continue
 			}
 			if len(filtered) != n {
-				g = g.set("hooks", marshal(filtered))
+				g = g.Set("hooks", agenthooks.Marshal(filtered))
 			}
 			kept = append(kept, g)
 		}
@@ -562,30 +565,30 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 		}
 		changed = true
 		for _, cmd := range wantCmds {
-			handler := object{{"type", marshal("command")}, {"command", marshal(cmd)}, {"timeout", marshal(10)}}
-			kept = append(kept, object{{"hooks", marshal([]object{handler})}})
+			handler := agenthooks.NewObject(agenthooks.NewMember("type", agenthooks.Marshal("command")), agenthooks.NewMember("command", agenthooks.Marshal(cmd)), agenthooks.NewMember("timeout", agenthooks.Marshal(10)))
+			kept = append(kept, agenthooks.NewObject(agenthooks.NewMember("hooks", agenthooks.Marshal([]agenthooks.Object{handler}))))
 		}
 		if len(kept) > 0 {
-			hooksObj = hooksObj.set(ev, marshal(kept))
+			hooksObj = hooksObj.Set(ev, agenthooks.Marshal(kept))
 		} else {
-			hooksObj = hooksObj.del(ev)
+			hooksObj = hooksObj.Del(ev)
 		}
 	}
 	if !changed {
 		return nil
 	}
 	if len(hooksObj) > 0 {
-		settings = settings.set("hooks", hooksObj.marshal())
+		settings = settings.Set("hooks", hooksObj.Raw())
 	} else {
-		settings = settings.del("hooks")
+		settings = settings.Del("hooks")
 	}
 	var pretty bytes.Buffer
-	if err := json.Indent(&pretty, settings.marshal(), "", "  "); err != nil {
+	if err := json.Indent(&pretty, settings.Raw(), "", "  "); err != nil {
 		return err
 	}
 	pretty.WriteByte('\n')
 	if bytes.Equal(pretty.Bytes(), b) {
 		return nil
 	}
-	return writeFileAtomic(file, pretty.Bytes())
+	return agenthooks.WriteFileAtomic(file, pretty.Bytes())
 }

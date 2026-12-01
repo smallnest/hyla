@@ -14,6 +14,12 @@ import (
 )
 
 func TestCanForkSession(t *testing.T) {
+	proto.SetPluginAgents("com.example.forker", []proto.AgentMeta{
+		{ID: "forker", Name: "Forker", PluginID: "com.example.forker", ForkArgv: []string{"forker", "clone", "{session_id}"}},
+		{ID: "plainagent", Name: "Plain", PluginID: "com.example.forker", ResumeArgv: []string{"plainagent", "--resume", "{session_id}"}},
+	})
+	t.Cleanup(func() { proto.SetPluginAgents("com.example.forker", nil) })
+
 	cases := []struct {
 		name string
 		pane *proto.Pane
@@ -32,7 +38,12 @@ func TestCanForkSession(t *testing.T) {
 		{"pi", &proto.Pane{ID: "p1", Status: proto.Waiting, AgentSession: &proto.AgentSession{Agent: "pi", ID: "0f3c2a1b-8e9d"}}, true},
 		{"opencode", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "opencode", ID: "ses_ea7b9b964ffemfrVYxK9yw55Gz"}}, true},
 		{"agy", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "agy", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"gemini, which runs as agy", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "gemini", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"qwen, which runs as agy", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "qwen", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"an agent of another kind, of no ID a hook told", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "aider", ID: ""}}, false},
 		{"antigravity", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "antigravity", ID: "f6999341-108b-450b-9087-3ae193332eed"}}, true},
+		{"plugin agent with fork argv", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "forker", ID: "abc-123"}}, true},
+		{"plugin agent without fork argv", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "plainagent", ID: "abc-123"}}, false},
 	}
 	for _, tc := range cases {
 		if got := tc.pane.CanForkSession(); got != tc.want {
@@ -55,6 +66,8 @@ func TestResolveForkCommand(t *testing.T) {
 		{"pi", "0f3c2a1b-8e9d", []string{"pi", "--fork", "0f3c2a1b-8e9d"}},
 		{"agy", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
 		{"antigravity", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
+		{"gemini", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
+		{"qwen", "f6999341-108b", []string{"agy", "--resume", "f6999341-108b"}},
 	} {
 		got, err := resolveForkCommand(context.Background(), &proto.AgentSession{Agent: tc.agent, ID: tc.id}, "/repo")
 		if err != nil {
@@ -63,6 +76,22 @@ func TestResolveForkCommand(t *testing.T) {
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s: got %v, want %v", tc.agent, got, tc.want)
 		}
+	}
+
+	// A plugin agent with a fork argv of its own.
+	proto.SetPluginAgents("com.example.forker", []proto.AgentMeta{{
+		ID:       "forker",
+		Name:     "Forker",
+		PluginID: "com.example.forker",
+		ForkArgv: []string{"forker", "clone", "{session_id}"},
+	}})
+	t.Cleanup(func() { proto.SetPluginAgents("com.example.forker", nil) })
+	gotPl, err := resolveForkCommand(context.Background(), &proto.AgentSession{Agent: "forker", ID: "abc-123"}, "/repo")
+	if err != nil {
+		t.Fatalf("forker: unexpected error: %v", err)
+	}
+	if want := []string{"forker", "clone", "abc-123"}; !slices.Equal(gotPl, want) {
+		t.Errorf("forker: got %v, want %v", gotPl, want)
 	}
 
 	// OpenCode v2: server returns forked child session ID.

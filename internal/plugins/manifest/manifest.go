@@ -83,6 +83,7 @@ type AgentSpec struct {
 	Chat          bool     `toml:"chat" json:"chat,omitempty"`
 	Processes     []string `toml:"processes" json:"processes,omitempty"`
 	ResumeArgv    []string `toml:"resume_argv" json:"resumeArgv,omitempty"`
+	ForkArgv      []string `toml:"fork_argv" json:"forkArgv,omitempty"`
 }
 
 type ActionSpec struct {

@@ -34,6 +34,8 @@ hyla skill setup
 
 传入 `--agent` 并指定 `claude`、`codex`、`pi` 或 `opencode`，可以只为一个智能体安装。只需安装一次：技能是指向 Hyla 自己那份副本的链接，会随 Hyla 更新而更新；Pi 和 OpenCode 的插件，Hyla 也会保持为最新。`hyla skill status` 会告诉你各部分是否为最新。
 
+hylad 第一次发现某个智能体在启动时缺少 hook，会自己安装它，这样该窗格就能分叉和恢复这个智能体的会话。
+
 ```sh
 hyla skill status    # 已安装什么，是否为最新
 hyla skill show      # 打印技能内容

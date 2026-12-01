@@ -33,6 +33,8 @@ For [Feishu](./feishu.md) chats, Claude Code gets a `Stop` hook as well. As each
 
 Pass `--agent` with `claude`, `codex`, `pi` or `opencode` to set up one agent only. Setup is once: the skill is a link to Hyla's own copy, which follows Hyla as it updates, and Hyla keeps the Pi and OpenCode plugins current too. `hyla skill status` tells you whether each part is current.
 
+Hylad also installs the hook itself the first time it sees an agent start without one, so that the pane can fork and resume that agent's session.
+
 ```sh
 hyla skill status    # what's installed, and whether it's current
 hyla skill show      # print the skill
