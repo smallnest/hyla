@@ -3,8 +3,6 @@
 package history
 
 import (
-	"cmp"
-	"slices"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -118,32 +116,6 @@ func Sync(x App) {
 		}
 		LoadHostConversations(x, h, h.ConvGen)
 	}
-}
-
-func Sections(c *ui.Context, x App, pal *theme.Palette) {
-	var ended, archived []Ended
-	for _, h := range x.AllHosts() {
-		for _, cv := range h.Convs {
-			// A conversation a pane runs is in the sidebar's sessions.
-			if cv.Session != "" {
-				continue
-			}
-			if cv.Archived {
-				archived = append(archived, Ended{h, cv})
-			} else {
-				ended = append(ended, Ended{h, cv})
-			}
-		}
-	}
-	newest := func(x, y Ended) int { return cmp.Compare(y.C.Updated, x.C.Updated) }
-	slices.SortStableFunc(ended, newest)
-	slices.SortStableFunc(archived, newest)
-	if len(ended)+len(archived) == 0 {
-		skillHint(c, x, pal)
-		return
-	}
-	section(c, x, pal, "ended", locales.EndedTitle(), ended, x.SectionPrefs().EndedOpen)
-	section(c, x, pal, "archived", locales.EndedArchived(), archived, x.SectionPrefs().ArchivedOpen)
 }
 
 func section(c *ui.Context, x App, pal *theme.Palette, key, title string, list []Ended, open *bool) {
@@ -287,28 +259,6 @@ func sectionMenu(x App, m *ui.Menu, key string, list []Ended) {
 	}
 }
 
-// skillHint tells, while nothing has ended, that ended sessions need
-// Hyla's skill, which tells hylad each conversation's id.
-func skillHint(c *ui.Context, x App, pal *theme.Palette) {
-	if now := c.Now(); now.Sub(x.Skill().At) > 5*time.Second {
-		x.Skill().At = now
-		x.Skill().Missing = slices.ContainsFunc(x.Skills(), func(st SkillState) bool { return st.State == "missing" })
-	}
-	if !x.Skill().Missing {
-		return
-	}
-	hint := ui.Row(c.Key("ended-hint")).Margin(18, 0, 3, 0).Padding(6, 6, 6, rowInset).Radius(6)
-	if hint.Hovered() {
-		hint.Background(pal.RowHover)
-	}
-	if hint.Clicked() {
-		x.OpenSettings("agents")
-	}
-	hint.Children(func() {
-		ui.Text(c, locales.EndedSetUpSkill()).FontSize(12).TextColor(pal.TextFaint).Grow(1).MinWidth(0)
-	})
-}
-
 // rowInset is the sidebar's rows' inset from its edges.
 const rowInset = 12
 
@@ -318,9 +268,4 @@ func b2f(b bool) float32 {
 		return 1
 	}
 	return 0
-}
-
-// pointerTooltip shows s as el's tooltip, where macOS shows its tooltips.
-func pointerTooltip(c *ui.Context, el ui.Element, key, s string) {
-	paints.PointerTooltip(c, el, key, s)
 }

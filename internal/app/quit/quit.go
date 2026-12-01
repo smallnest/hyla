@@ -6,7 +6,6 @@ package quit
 import (
 	"time"
 
-	"github.com/egoist/mygo"
 
 	"hyla/internal/app/host"
 	"hyla/internal/client"
@@ -192,7 +191,3 @@ func Daemon(a App) {
 		a.UpdateNow(func() { a.RestartEnded(err) })
 	}()
 }
-
-// QuitNow quits: the daemon may take its time ending the sessions, so the
-// app leaves within Grace whatever it answers.
-func QuitNow() { mygo.App.Quit() }

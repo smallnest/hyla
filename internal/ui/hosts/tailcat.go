@@ -79,13 +79,6 @@ func ResetTailcat(a App) {
 	}
 }
 
-// tailcatSettingRow is settingRow, which is no row of its group's, here.
-func tailcatSettingRow(c *ui.Context, pal *theme.Palette, label, detail string, control func()) {
-	n := kit.Rows
-	kit.Row(c, pal, label, detail, control)
-	kit.Rows = n
-}
-
 // TailcatListen is this machine as a host over Tailcat: the switch of
 // hylad's tailcat listener here, its port, and the pair code Hyla on
 // other machines adds with.

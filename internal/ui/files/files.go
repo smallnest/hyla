@@ -419,32 +419,6 @@ func treeEntry(c *ui.Context, pal *theme.Palette, it Item, current bool, open fu
 	return row
 }
 
-// fetchDir asks hylad for a folder's entries, dotfiles too.
-func fetchDir(x App, h *host.Host, dir string, stamp string) *DirList {
-	fs := x.FilesState()
-	key := Key(h, dir)
-	l := fs.Dirs[key]
-	if l == nil {
-		l = &DirList{}
-		fs.Dirs[key] = l
-	}
-	l.Busy = true
-	gen, cl := fs.Gen, h.Client
-	go func() {
-		var res proto.FSList
-		err := cl.Call("fs.list", proto.FSListParams{Dir: dir, Hidden: true}, &res)
-		x.Update(func() {
-			l.Busy, l.Fetched, l.Stamp, l.Gen = false, time.Now(), stamp, gen
-			if err != nil {
-				l.Err = err.Error()
-				return
-			}
-			l.Entries, l.Err = res.Entries, ""
-		})
-	}()
-	return l
-}
-
 // remoteError says what a call to a host's hylad came to: a method its
 // hylad has not is told to update.
 func RemoteError(err error) string {
