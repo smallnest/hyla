@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.32.0
+
+- **beeGames Games pane (`hyla.webgames` v2.0.0)**: rebuilt the Web Games pane with live Bee.games catalog browsing, instant search, 11 category filters, favorites, recent history, random pick, offline fallback snapshot, and in-pane HTML5 gameplay with coding-agent auto-pause. Plugin webview slots with `network` permission can now opt into `allow_frames = true` for `https:` iframes and user-initiated external links.
+- **Fix Install Skill for Agents menu action**: **Plugins › Install Skill for Agents…** and its command palette entry now open **Settings › Agents** (and are available even when no terminal pane is focused).
+
 ## 3.31.1
 
 - **Install Skill for Agents moved to the Plugins menu**: moved **Install Skill for Agents…** from the **Pane** menu to the **Plugins** menu, and grouped it under **Plugins** in **Settings › Keyboard**.
