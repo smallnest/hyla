@@ -240,6 +240,14 @@ func (b *WebBridge) EnsurePaneWebView(win *mygo.Window, sessionID string, p *pro
 			}
 		}
 	})
+	pg.SetWindowOpenHandler(func(req mygo.WindowOpenRequest) *mygo.WindowOptions {
+		if req.UserInitiated && openExt != nil {
+			if u, perr := url.Parse(req.URL); perr == nil && (u.Scheme == "http" || u.Scheme == "https") {
+				openExt(req.URL)
+			}
+		}
+		return nil
+	})
 
 	startFile := slot.Entry
 	if startFile == "" {
@@ -693,9 +701,25 @@ func (b *WebBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func webViewCSP(inst *manifest.InstalledPlugin) string {
 	if inst != nil && inst.Entry.HasPermission(manifest.PermNetwork) {
-		return "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' http://127.0.0.1:* http://localhost:* https: data: blob:; media-src 'self' http://127.0.0.1:* http://localhost:* https: data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'"
+		frameSrc := "'none'"
+		if webViewAllowsFrames(inst) {
+			frameSrc = "https:"
+		}
+		return "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' http://127.0.0.1:* http://localhost:* https: data: blob:; media-src 'self' http://127.0.0.1:* http://localhost:* https: data: blob:; font-src 'self' data:; connect-src 'self'; frame-src " + frameSrc + "; object-src 'none'"
 	}
 	return "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'"
+}
+
+func webViewAllowsFrames(inst *manifest.InstalledPlugin) bool {
+	if inst == nil || inst.Manifest == nil || !inst.Entry.HasPermission(manifest.PermNetwork) {
+		return false
+	}
+	for _, s := range inst.Manifest.UI.Slots {
+		if s.Mode == "webview" && s.AllowFrames {
+			return true
+		}
+	}
+	return false
 }
 
 func webViewAutoplay(inst *manifest.InstalledPlugin) mygo.Autoplay {

@@ -175,3 +175,61 @@ entry = "index.html"
 		t.Fatalf("withnet webViewAutoplay = %v, want AutoplayAllow", got)
 	}
 }
+
+func TestWebViewCSPAllowFramesRequiresNetworkPermission(t *testing.T) {
+	base := t.TempDir()
+	st := &manifest.Store{BaseDir: base, UseKeychain: boolPtr(false)}
+
+	writeFramePlugin := func(id, perms string) {
+		t.Helper()
+		pDir := filepath.Join(base, id)
+		if err := os.MkdirAll(filepath.Join(pDir, "web"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.WriteFile(filepath.Join(pDir, manifest.ManifestFileName), []byte(`
+api_version = 1
+id = "`+id+`"
+name = "Frames"
+version = "1.0.0"
+
+[permissions]
+scopes = [`+perms+`]
+
+[[ui.slots]]
+id = "main"
+mount = "pane"
+title = "Main"
+mode = "webview"
+web_root = "web"
+entry = "index.html"
+allow_frames = true
+`), 0o644)
+		_ = os.WriteFile(filepath.Join(pDir, "web", "index.html"), []byte("<html>ok</html>"), 0o644)
+		if _, err := st.Link(pDir, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writeFramePlugin("com.example.frames.nonet", `"ui.webview"`)
+	writeFramePlugin("com.example.frames.withnet", `"ui.webview", "network"`)
+
+	bridge := NewWebBridge(st, func() *theme.Palette { return &theme.Light }, nil)
+
+	noNetRec := httptest.NewRecorder()
+	bridge.ServeHTTP(noNetRec, httptest.NewRequest(http.MethodGet, "hylaplugin://com.example.frames.nonet/index.html", nil))
+	if noNetRec.Code != http.StatusOK {
+		t.Fatalf("nonet status=%d", noNetRec.Code)
+	}
+	if csp := noNetRec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'none'") {
+		t.Fatalf("allow_frames without network must stay frame-src 'none', got %q", csp)
+	}
+
+	withNetRec := httptest.NewRecorder()
+	bridge.ServeHTTP(withNetRec, httptest.NewRequest(http.MethodGet, "hylaplugin://com.example.frames.withnet/index.html", nil))
+	if withNetRec.Code != http.StatusOK {
+		t.Fatalf("withnet status=%d", withNetRec.Code)
+	}
+	if csp := withNetRec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src https:") {
+		t.Fatalf("allow_frames with network must include frame-src https:, got %q", csp)
+	}
+}

@@ -21,12 +21,14 @@ type webGamesService struct {
 	mu           sync.RWMutex
 	host         *hylaplugin.Host
 	store        *Store
+	catalog      *CatalogClient
 	locale       string
 	workingPanes map[string]bool
 }
 
 func newWebGamesService() *webGamesService {
 	return &webGamesService{
+		catalog:      NewCatalogClient(),
 		locale:       "en",
 		workingPanes: map[string]bool{},
 	}
@@ -50,6 +52,9 @@ func (s *webGamesService) initRuntime(ctx context.Context, host *hylaplugin.Host
 	s.mu.Lock()
 	s.host = host
 	s.store = st
+	if s.catalog == nil {
+		s.catalog = NewCatalogClient()
+	}
 	s.mu.Unlock()
 	if len(rawSettings) > 0 {
 		s.applySettingsMap(rawSettings)
@@ -83,9 +88,6 @@ func (s *webGamesService) applySettingsMap(raw map[string]any) {
 	cur := st.Snapshot().Settings
 	if v, ok := raw["auto_pause"].(bool); ok {
 		cur.AutoPause = v
-	}
-	if v, ok := raw["default_game"].(string); ok && strings.TrimSpace(v) != "" {
-		cur.DefaultGame = strings.TrimSpace(v)
 	}
 	_, _ = st.UpdateSettings(cur)
 }
@@ -136,59 +138,108 @@ func (s *webGamesService) handleWebRPC(ctx context.Context, host *hylaplugin.Hos
 		return hylaplugin.WebViewRPCResult{}, err
 	}
 
-	var snap StoreState
+	s.mu.RLock()
+	loc := s.locale
+	cat := s.catalog
+	s.mu.RUnlock()
+	if strings.TrimSpace(p.Locale) != "" {
+		loc = normalizeLocale(p.Locale)
+	}
+
+	payload := map[string]any{
+		"locale": loc,
+	}
+
 	switch p.Method {
 	case "webgames.bootstrap", "webgames.state":
-		snap = st.Snapshot()
-	case "webgames.score":
+		payload["state"] = st.Snapshot()
+	case "webgames.home":
 		var req struct {
-			Game  string `json:"game"`
-			Score int    `json:"score"`
+			Locale string `json:"locale"`
+			Force  bool   `json:"force"`
+		}
+		if len(p.Params) > 0 {
+			_ = json.Unmarshal(p.Params, &req)
+		}
+		qLoc := loc
+		if strings.TrimSpace(req.Locale) != "" {
+			qLoc = req.Locale
+		}
+		payload["home"] = cat.Home(ctx, qLoc, req.Force)
+	case "webgames.games":
+		var req GamesQuery
+		if len(p.Params) > 0 {
+			if err := json.Unmarshal(p.Params, &req); err != nil {
+				return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
+			}
+		}
+		if strings.TrimSpace(req.Locale) == "" {
+			req.Locale = loc
+		}
+		res, err := cat.Games(ctx, req)
+		if err != nil {
+			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInternal, err.Error())
+		}
+		payload["result"] = res
+	case "webgames.seed":
+		payload["home"] = cat.Seed()
+	case "webgames.favorite.toggle":
+		var req struct {
+			Game Game `json:"game"`
 		}
 		if err := json.Unmarshal(p.Params, &req); err != nil {
 			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
 		}
-		snap, err = st.RecordScore(req.Game, req.Score)
-	case "webgames.bookmark.add":
+		snap, err := st.ToggleFavorite(req.Game)
+		if err != nil {
+			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
+		}
+		payload["state"] = snap
+	case "webgames.recent.record":
 		var req struct {
-			Name string `json:"name"`
-			URL  string `json:"url"`
+			Game Game `json:"game"`
 		}
 		if err := json.Unmarshal(p.Params, &req); err != nil {
 			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
 		}
-		snap, err = st.AddBookmark(req.Name, req.URL, time.Now())
-	case "webgames.bookmark.remove":
+		snap, err := st.RecordRecent(req.Game, time.Now())
+		if err != nil {
+			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
+		}
+		payload["state"] = snap
+	case "webgames.recent.remove":
 		var req struct {
 			ID string `json:"id"`
 		}
 		if err := json.Unmarshal(p.Params, &req); err != nil {
 			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
 		}
-		snap, err = st.RemoveBookmark(req.ID)
+		snap, err := st.RemoveRecent(req.ID)
+		if err != nil {
+			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
+		}
+		payload["state"] = snap
+	case "webgames.recent.clear":
+		snap, err := st.ClearRecent()
+		if err != nil {
+			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInternal, err.Error())
+		}
+		payload["state"] = snap
 	case "webgames.settings":
 		var req GameSettings
 		if err := json.Unmarshal(p.Params, &req); err != nil {
 			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
 		}
-		snap, err = st.UpdateSettings(req)
+		snap, err := st.UpdateSettings(req)
+		if err != nil {
+			return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInternal, err.Error())
+		}
+		payload["state"] = snap
 	default:
 		return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeMethodNotFound, "unknown method: "+p.Method)
 	}
-	if err != nil {
-		return hylaplugin.WebViewRPCResult{}, hylaplugin.NewError(hylaplugin.ErrCodeInvalidParams, err.Error())
-	}
 
-	s.mu.RLock()
-	loc := s.locale
-	s.mu.RUnlock()
-	if strings.TrimSpace(p.Locale) != "" {
-		loc = normalizeLocale(p.Locale)
-	}
-	raw, err := json.Marshal(map[string]any{
-		"locale": loc,
-		"state":  snap,
-	})
+	raw, err := json.Marshal(payload)
 	if err != nil {
 		return hylaplugin.WebViewRPCResult{}, err
 	}
@@ -313,11 +364,11 @@ func normalizeLocale(loc string) string {
 func localizedTitle(loc string) string {
 	switch normalizeLocale(loc) {
 	case "zh-Hans":
-		return "网页游戏"
+		return "beeGames 游戏"
 	case "ja":
-		return "ウェブゲーム"
+		return "beeGames ゲーム"
 	default:
-		return "Web Games"
+		return "beeGames"
 	}
 }
 
@@ -325,7 +376,7 @@ func newPlugin() *hylaplugin.Plugin {
 	svc := newWebGamesService()
 	return &hylaplugin.Plugin{
 		Name:          "Web Games",
-		Version:       "1.0.0",
+		Version:       "2.0.0",
 		Capabilities:  []string{"ui.webview"},
 		Subscriptions: []string{"pane.status", "session.state", "locale.changed", "settings.changed"},
 		OnInitialize: func(ctx context.Context, host *hylaplugin.Host, p hylaplugin.InitializeParams) error {

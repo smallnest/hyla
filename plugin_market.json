@@ -114,10 +114,10 @@
       "id": "hyla.webgames",
       "name": "Web Games",
       "author": "Hyla",
-      "description": "Built-in arcade pane featuring 2048, Snake, Tetris, Breakout, and Minesweeper plus custom web game URLs and automatic pause when coding agents finish.",
+      "description": "Browse, search, favorite, and play Bee.games HTML5 mini-games in-pane with offline catalog fallback and automatic pause when coding agents finish.",
       "homepage": "https://github.com/smallnest/hyla/tree/master/plugins/webgames",
-      "version": "1.0.0",
-      "min_hyla_version": "3.20.0",
+      "version": "2.0.0",
+      "min_hyla_version": "3.32.0",
       "permissions": [
         "ui.webview",
         "ui.slot",
@@ -126,12 +126,12 @@
       ],
       "i18n": {
         "zh-Hans": {
-          "name": "网页游戏",
-          "description": "内置网页游戏窗格：支持 2048、贪吃蛇、俄罗斯方块、打砖块和扫雷，支持自定义游戏网址收藏及编码 Agent 完成时自动暂停。"
+          "name": "beeGames 游戏",
+          "description": "基于 Bee.games 的在线小游戏窗格：支持分类浏览、实时搜索、收藏、最近游玩、离线目录兜底以及编码 Agent 完成时自动暂停。"
         },
         "ja": {
-          "name": "ウェブゲーム",
-          "description": "2048、スネーク、テトリス、ブロック崩し、マインスイーパーを内蔵し、カスタムゲーム URL の保存やエージェント完了時の自動一時停止に対応したペイン。"
+          "name": "beeGames ゲーム",
+          "description": "Bee.games の HTML5 ミニゲームをペイン内で検索・お気に入り・履歴管理・プレイでき、オフラインフォールバックとエージェント完了時の自動一時停止に対応しています。"
         }
       },
       "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.webgames-{version}-{os}-{arch}.hylapkg",

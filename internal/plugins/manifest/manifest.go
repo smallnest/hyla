@@ -151,17 +151,18 @@ func BuiltInSettingsMount(mount string) (string, bool) {
 }
 
 type SlotSpec struct {
-	ID      string `toml:"id" json:"id"`
-	Mount   string `toml:"mount" json:"mount"` // "info.card", "side.tab", "pane", "sidebar.menu", "files.menu", "pane.menu", "palette", "settings.plugins", "settings.page", "settings.<page>"
-	Title   string `toml:"title" json:"title"`
-	Icon    string `toml:"icon" json:"icon,omitempty"`
-	Mode    string `toml:"mode" json:"mode,omitempty"` // "declarative" | "webview"
-	WebRoot string `toml:"web_root" json:"webRoot,omitempty"`
-	Entry   string `toml:"entry" json:"entry,omitempty"`
-	Host    string `toml:"host" json:"host,omitempty"` // "app" | "daemon"
-	Order   int    `toml:"order" json:"order,omitempty"`
-	When    string `toml:"when" json:"when,omitempty"`
-	Action  string `toml:"action" json:"action,omitempty"`
+	ID          string `toml:"id" json:"id"`
+	Mount       string `toml:"mount" json:"mount"` // "info.card", "side.tab", "pane", "sidebar.menu", "files.menu", "pane.menu", "palette", "settings.plugins", "settings.page", "settings.<page>"
+	Title       string `toml:"title" json:"title"`
+	Icon        string `toml:"icon" json:"icon,omitempty"`
+	Mode        string `toml:"mode" json:"mode,omitempty"` // "declarative" | "webview"
+	WebRoot     string `toml:"web_root" json:"webRoot,omitempty"`
+	Entry       string `toml:"entry" json:"entry,omitempty"`
+	Host        string `toml:"host" json:"host,omitempty"` // "app" | "daemon"
+	Order       int    `toml:"order" json:"order,omitempty"`
+	When        string `toml:"when" json:"when,omitempty"`
+	Action      string `toml:"action" json:"action,omitempty"`
+	AllowFrames bool   `toml:"allow_frames" json:"allowFrames,omitempty"`
 }
 
 type ThemeSpec struct {
