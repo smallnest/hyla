@@ -53,3 +53,19 @@
 重建 + 重排 + 重绘”。70 次采样的 CPU profile 里，Hyla 自己的热区是
 `chat.lines`（21% cum）和 `chat.rail`（13% cum，其中 `oneLine` 单独 8%）——rail 每帧给
 每个 turn 重算预览文本；其余是 mygo 的 `flexLayout` / `textForeground`。
+
+## 5. 能删多少（量化，不是估计）
+
+`deadcode -test ./cmd/hyla ./cmd/hyla-server ./cmd/beacontower`（三个入口都算根）：
+
+| 项 | 值 |
+|---|---|
+| 从任何入口都到不了的函数 | 162 个 |
+| 这些函数的行数 | 约 1,121 行 |
+| 占真实代码（约 11 万行，不含 `internal/buildinfo/_hyladSource` 生成副本） | **1.0%** |
+
+所以“删掉一半”不是清理问题，是产品问题：要动的是整块功能（`internal/beacontower`
+3.4k + `internal/pocket` 914 + `internal/remote` 1.2k 的远控线、`internal/feishu` 7.5k、
+树内 `plugins/` 14k），而不是死代码。能安全先删的是上面那 1,121 行，按包分：
+`app/history` 187、`cli/hook.go` 98、`cli/plugin_hooks.go` 83、`feishu/fs.go` 59、
+`ui/files` 44、`app/window/drop_upload.go` 36。
