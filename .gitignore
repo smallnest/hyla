@@ -29,3 +29,5 @@ scripts/signing.pw
 /RELEASING.md
 /scripts/sign-macos.sh
 /plugins/*/iptv
+# Test binaries a profile run leaves, as `go test -cpuprofile`.
+/*.test
