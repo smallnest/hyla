@@ -168,12 +168,6 @@ var takeOverOn = true
 // as a group it was not added to.
 const hostNote = "Feishu does not let Hyla write here. Add the bot to the group, and let feishu-host name the hosts that share the app; the chat's host goes among them."
 
-// isCommand tells a message's text that is a command.
-func isCommand(content string) bool {
-	cmd, _ := splitCommand(messageText(content))
-	return cmd != ""
-}
-
 // parentOf is a message's parent, the message it answers.
 func parentOf(m *larkim.EventMessage) string { return deref(m.ParentId) }
 
@@ -1168,10 +1162,6 @@ func (b *Bot) replyCard(chatID, thread string, c Card) (string, error) {
 // shared tells an app that several hosts connect from.
 func (b *Bot) shared() bool { return len(b.cfg.Host) > 1 }
 
-// keyOf is a chat's key, for the bot its key is not the chat's ID, as
-// the owner's.
-func (b *Bot) keyOf(chatID string) string { return chatKey(chatID, "") }
-
 // chatKey is a chat's: a group's thread is a chat of its own.
 func chatKey(chatID, thread string) string {
 	if thread == "" {
@@ -1335,11 +1325,6 @@ func firstNotEmpty(l ...string) string {
 		}
 	}
 	return ""
-}
-
-// discard closes a session the chat does not take.
-func (b *Bot) discard(id string) {
-	b.api.Call("close", proto.IDParams{ID: id}, nil)
 }
 
 // agentCommand is the command a new session runs the agent by: the

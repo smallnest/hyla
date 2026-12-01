@@ -88,8 +88,6 @@ func (a *App) sessionOfPane(id string) *proto.Session {
 
 func (a *App) Shows(id string) bool { return webpane.Shows(a, id) }
 
-func (a *App) findInPage(e *webpane.Entry, next, back bool) { webpane.FindInPage(a, e, next, back) }
-
 func (a *App) ReplayAskNow() *webpane.ReplayAsk { return a.ReplayAsk }
 
 func (a *App) SetReplayAsk(d *webpane.ReplayAsk) { a.ReplayAsk = d }

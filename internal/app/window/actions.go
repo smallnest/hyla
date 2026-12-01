@@ -24,9 +24,6 @@ func (a *App) RunID(id string, args map[string]string) { a.run(id, args) }
 
 func (a *App) CloseSettings() { a.SetWin.Close() }
 
-// item is the menu item of an action.
-func (a *App) item(id string) *mygo.MenuItem { return menus.Item(a, id) }
-
 // menu is the app's menu.
 func (a *App) menu() *mygo.Menu { return menus.Menu(a) }
 

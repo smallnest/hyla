@@ -53,20 +53,6 @@ type Remote struct{ C clientCall }
 
 type myLuna = Luna
 
-func (r Remote) State() (proto.State, error) {
-	var st proto.State
-	err := r.C.Call("state", nil, &st)
-	return st, err
-}
-
-func (r Remote) Call(method string, params, out any) error { return r.C.Call(method, params, out) }
-
-func (r Remote) Kept(id string) (proto.FeishuMessage, error) {
-	var res proto.FeishuMessage
-	err := r.C.Call("feishu.message", proto.IDParams{ID: id}, &res)
-	return res, err
-}
-
 // Messages is what Feishu does for a chat.
 type Messages interface {
 	// Send sends text to a chat, or to a person by open_id, and returns

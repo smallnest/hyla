@@ -63,15 +63,6 @@ var inkstoneDarkTerm = &terminal.Theme{
 	Palette:       darkTerm.Palette,
 }
 
-// LightTerm is the terminal's colors on the light palette's card, and
-// DarkTerm on the dark one's: Apple's system colors, a little deeper in
-// the light.
-func LightTerm() *terminal.Theme { return lightTerm }
-
-// DarkTerm is the dark appearance's terminal theme, as LightTerm is the
-// light one's.
-func DarkTerm() *terminal.Theme { return darkTerm }
-
 // LightTermFor returns the built-in light terminal theme for background.
 func LightTermFor(background string) *terminal.Theme {
 	if background == "inkstone" {

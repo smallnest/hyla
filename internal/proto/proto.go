@@ -1110,10 +1110,6 @@ func SocketPath() string {
 	return p
 }
 
-// StopEvent names the event that asks the daemon of a pid to stop on
-// Windows, where it has no signals.
-func StopEvent(pid int) string { return fmt.Sprintf(`Local\hylad-stop-%d`, pid) }
-
 // Ago writes how long ago a time was, as the sidebar shows it: "now",
 // "4m", "2h", "3d".
 func Ago(ms int64, now time.Time) string {

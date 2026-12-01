@@ -142,14 +142,6 @@ func stopUnanswering(pid int) error {
 // from aside, and os.Executable then names the old one.
 var Exe string
 
-// StartDaemon starts hylad in the background: the service, when hylad
-// runs as one (hyla daemon install-service), else this executable (Exe),
-// in a session of its own, so that it outlives whoever started it.
-//
-// A hylad that already runs takes the lock first: the one started here
-// waits on it, and exits as it cannot have it, leaving the one that runs.
-func StartDaemon() error { return startOne() }
-
 // startOne starts a hylad as StartDaemon does, which a test makes its own:
 // hylad is this executable, which a test binary is not.
 var startOne = startHylad
@@ -219,18 +211,6 @@ func handshake(conn net.Conn, hello proto.Hello) (proto.Welcome, *bufio.Reader, 
 		return w, nil, errors.New(w.Error)
 	}
 	return w, r, nil
-}
-
-// DaemonPID returns the pid of the daemon running, whatever its version,
-// or 0.
-func DaemonPID() int {
-	conn, err := dial(true, false)
-	if err != nil {
-		return 0
-	}
-	defer conn.Close()
-	w, _, _ := handshake(conn, proto.Hello{Kind: "control"})
-	return w.PID
 }
 
 // stopTimeout is how long the daemon has to stop before it is killed:
@@ -556,11 +536,6 @@ type Stream struct {
 	// before the first Read.
 	OnResized func(cols, rows int)
 }
-
-// Attach opens a session's stream. What reads from it gets frames of the
-// session's terminal (proto.FrameOutput), the first of them at the size of
-// Welcome.
-func Attach(id string) (*Stream, error) { return AttachVia(Local{NoStart: true}, id) }
 
 // AttachVia opens a session's stream through d.
 func AttachVia(d Dialer, id string) (*Stream, error) {

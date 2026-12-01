@@ -130,12 +130,6 @@ func Open(st *State, app App) {
 	loadConversations(st, app)
 }
 
-// OpenConversations opens the palette on the conversations alone.
-func OpenConversations(st *State, app App) {
-	Open(st, app)
-	st.only = true
-}
-
 // loadConversations asks every host's hylad for the conversations it
 // remembers. An older one knows of none.
 func loadConversations(st *State, app App) {

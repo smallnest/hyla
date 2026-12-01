@@ -38,15 +38,6 @@ func hopText(event string) string {
 	return hopPrefix + event + "\n"
 }
 
-// heardText is a host's line of the event's message.
-func (b *Bot) heardText(took bool) string {
-	t := "0"
-	if took {
-		t = "1"
-	}
-	return heardPrefix + b.host() + " " + t + "\n"
-}
-
 // fromText is a chat's messages' host, set by /host.
 func fromText(host string) string {
 	if host == "" {

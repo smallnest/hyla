@@ -2,38 +2,14 @@ package cli
 
 import (
 	"encoding/json"
-	"os"
 	"strings"
 
 	"hyla/internal/agenthooks"
-	"hyla/internal/client"
 	"hyla/internal/proto"
 )
 
 // hookCmd is what an agent runs as its session starts.
 func hookCmd(args []string) error { return agenthooks.HookCmd(args) }
-
-func userPromptSubmitHook(pane, sid string) error {
-	if pane == "" && sid == "" {
-		return nil
-	}
-	c, err := client.Connect(true)
-	if err != nil {
-		return nil
-	}
-	defer c.Close()
-
-	var delta proto.ContextDeltaResult
-	if c.Call("context.delta", proto.ContextDeltaParams{Session: sid, Pane: pane}, &delta) != nil {
-		return nil
-	}
-	payload, ok := userPromptSubmitOutput(delta)
-	if !ok {
-		return nil
-	}
-	_, _ = os.Stdout.Write(append(payload, '\n'))
-	return nil
-}
 
 func userPromptSubmitOutput(delta proto.ContextDeltaResult) ([]byte, bool) {
 	block := formatContextDelta(delta)
@@ -102,17 +78,4 @@ func preToolUseDecision(res proto.PathClaimCheckResult) ([]byte, bool) {
 		return nil, false
 	}
 	return b, true
-}
-
-// oneLine is text's first line, cut to n characters.
-func oneLine(text string, n int) string {
-	text = strings.TrimSpace(text)
-	if i := strings.IndexAny(text, "\r\n"); i >= 0 {
-		text = text[:i]
-	}
-	r := []rune(text)
-	if len(r) <= n {
-		return text
-	}
-	return strings.TrimSpace(string(r[:n])) + "…"
 }

@@ -167,11 +167,6 @@ func mustJSON(v any) string {
 	return string(b)
 }
 
-func toolText(name string, input any) string {
-	b, _ := json.Marshal(input)
-	return "Tool " + firstNotEmpty(name, "call") + " " + short(string(b), 200)
-}
-
 // resultText is a tool result's text.
 func resultText(c any) string {
 	switch v := c.(type) {

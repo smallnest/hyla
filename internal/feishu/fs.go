@@ -139,17 +139,6 @@ func (b *Bot) remember(id string, r record) {
 	b.saveNotes()
 }
 
-// forget takes a message's record off, as another replaced its card.
-func (b *Bot) forget(id string) {
-	b.mu.Lock()
-	_, had := b.notes[id]
-	delete(b.notes, id)
-	b.mu.Unlock()
-	if had {
-		b.saveNotes()
-	}
-}
-
 func (b *Bot) note(id string) (record, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -216,15 +205,4 @@ func postFiles(content string) (files, images []media) {
 		}
 	}
 	return files, images
-}
-
-func (b *Bot) saveFiles(content string) []string {
-	var paths []string
-	files, images := messageFiles(content)
-	for _, f := range append(files, images...) {
-		if p, err := b.saved(f); err == nil {
-			paths = append(paths, p)
-		}
-	}
-	return paths
 }

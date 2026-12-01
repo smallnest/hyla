@@ -116,42 +116,6 @@ func (a Addr) String() string {
 	return b.String()
 }
 
-// Bridged tells an address whose host runs `hyla __bridge` for the
-// client: ssh and wsl.
-func (a Addr) Bridged() bool { return a.Scheme == "ssh" || a.Scheme == "wsl" }
-
-// Label is a short name for the host, as a new host takes by default: the
-// host's first label, the distribution for WSL.
-func (a Addr) Label() string {
-	h := a.Host
-	if a.Scheme == "wsl" && h == "" {
-		return "wsl"
-	}
-	if net.ParseIP(h) == nil {
-		h, _, _ = strings.Cut(h, ".")
-	}
-	return h
-}
-
-// ValidName reports whether a name may name a saved host: letters,
-// digits, dots, dashes and underscores, from a letter or digit; "local"
-// stands for this machine.
-func ValidName(name string) bool {
-	if name == "" || len(name) > 64 || strings.EqualFold(name, "local") {
-		return false
-	}
-	for i, r := range name {
-		ok := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
-		if i > 0 {
-			ok = ok || r == '.' || r == '-' || r == '_'
-		}
-		if !ok {
-			return false
-		}
-	}
-	return true
-}
-
 // plainName reports whether s holds only ASCII letters, digits and the
 // characters of extra.
 func plainName(s, extra string) bool {

@@ -18,9 +18,6 @@ func (a *App) ChangesSide(c *ui.Context, pal *theme.Palette, s *proto.Session, w
 	changesview.View(a, c, pal, s, width)
 }
 
-// changesDir is the worktree the Changes view lists.
-func (a *App) changesDir(s *proto.Session) string { return changesview.Dir(a, s) }
-
 func (a *App) lineCounts(c *ui.Context, pal *theme.Palette, added, removed int, size float32) {
 	changesview.LineCounts(a, c, pal, added, removed, size)
 }

@@ -118,14 +118,6 @@ var (
 	now = time.Now
 )
 
-// Hook is what a test stands in for: the compile, what marks its end, and
-// the clock a failed compile's wait counts from. Set returns the hooks to,
-// as the test's cleanup.
-func Hook(compile func(lists []string, dir string) ([]*mygo.ContentRules, error), done func(), clock func() time.Time) (undo func()) {
-	compileRules, compiled, now = compile, done, clock
-	return func() { compileRules, compiled, now = Compile, func() {}, time.Now }
-}
-
 // compiling has one compile run at a time: each compiles the lists
 // hyla-ads-0, hyla-ads-1 and so on, and replaces what the one before it
 // compiled under those ids.
@@ -164,4 +156,12 @@ func Compile(ids []string, dir string) ([]*mygo.ContentRules, error) {
 		rules = append(rules, cr)
 	}
 	return rules, err
+}
+
+// Hook is what a test stands in for: the compile, what marks its end, and
+// the clock a failed compile's wait counts from. Set returns the hooks to,
+// as the test's cleanup.
+func Hook(compile func(lists []string, dir string) ([]*mygo.ContentRules, error), done func(), clock func() time.Time) (undo func()) {
+	compileRules, compiled, now = compile, done, clock
+	return func() { compileRules, compiled, now = Compile, func() {}, time.Now }
 }

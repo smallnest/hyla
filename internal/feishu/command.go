@@ -393,18 +393,6 @@ func (b *Bot) turnCommand(agent, sid, resume, server string, told bool) []string
 	return cmd
 }
 
-// agentArgs is the command the agent's background turns start by, with
-// the yolo option as the settings set it, or as the turn told it.
-func (b *Bot) agentArgs(agent string, told bool) []string {
-	cmd := append([]string{}, agentCommand(b.cfg, agent)...)
-	on, _ := settings.AgentYolo(&b.cfg, agent)
-	if told || on {
-		return cmd
-	}
-	flag := settings.YoloFlag(agent)
-	return append([]string{cmd[0]}, slices.DeleteFunc(cmd[1:], func(w string) bool { return slices.Contains(flag, w) })...)
-}
-
 // agentSubcommand is the word of the agent's command that runs its
 // prompt and ends, for an agent that runs no prompt without it.
 var agentSubcommand = map[string]string{

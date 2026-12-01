@@ -4,7 +4,6 @@ import (
 	ui "github.com/egoist/mygo/ui"
 
 	"hyla/internal/proto"
-	"hyla/internal/remote"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/k8sdialog"
 	"hyla/internal/ui/sshdialog"
@@ -63,21 +62,9 @@ func (a *App) AskSSHHost() {
 // sshView draws the dialog while it is open.
 func (a *App) SSH(c *ui.Context, pal *theme.Palette) { sshdialog.Show(a, c, pal) }
 
-// sshHostRow draws a machine in the SSH project.
-func (a *App) sshHostRow(c *ui.Context, pal *theme.Palette, i int) { sshdialog.Row(a, c, pal, i) }
-
 // sshHostOfSession is the machine a session is the terminal of, nil for
 // none.
 func (a *App) sshHostOfSession(id string) *sshHost { return sshdialog.OfSession(a, id) }
 
-// moveSSHHost puts a machine where another is.
-func (a *App) moveSSHHost(from, to string, after bool) { sshdialog.Move(a, from, to, after) }
-
-// removeSSHHost removes a machine from the SSH project.
-func (a *App) removeSSHHost(addr string) { sshdialog.Remove(a, addr) }
-
 // ClearSSHProject forgets the SSH project.
 func (a *App) ClearSSHProject() { sshdialog.Clear(a) }
-
-// sshArgs is ssh's command line for an address.
-func sshArgs(addr remote.Addr) []string { return sshdialog.Args(addr) }

@@ -55,8 +55,6 @@ func (a *App) toggleQuick() { quick.Toggle(a) }
 
 func (a *App) showQuick() { quick.Show(a) }
 
-func (a *App) hideQuick() { quick.Hide(a) }
-
 func (a *App) quickChanged() { quick.Changed(a) }
 
 func (a *App) attachQuick() { quick.Attach(a) }

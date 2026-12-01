@@ -62,13 +62,6 @@ func (a *App) toggleChat() {
 	a.PaneChatMap[p.ID] = !a.PaneChatMap[p.ID]
 }
 
-// readChat reads a session's chat window, as the view opens and after a
-// chat's turn, and as the host's state changes.
-func (a *App) readChat(s *proto.Session) {
-	f := a.Feed(s.ID)
-	chat.Read(a, s, a.focusOf(s), f)
-}
-
 // chatChanged tells the view that a host shows a new state: the hosts'
 // chat windows read their turns again, as a chat's turn ends.
 func (a *App) chatChanged(h *host.Host) { chat.Changed(a, h) }

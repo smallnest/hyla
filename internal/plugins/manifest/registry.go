@@ -108,20 +108,6 @@ func RegisterBuiltin(b BuiltinPlugin) error {
 	return nil
 }
 
-// Builtins returns all registered bundled plugins sorted by ID.
-func Builtins() []BuiltinPlugin {
-	builtinsMu.RLock()
-	defer builtinsMu.RUnlock()
-	out := make([]BuiltinPlugin, 0, len(builtins))
-	for _, b := range builtins {
-		out = append(out, b)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		return out[i].Manifest.ID < out[j].Manifest.ID
-	})
-	return out
-}
-
 // HasPermission reports whether scope is granted to this entry.
 func (e RegistryEntry) HasPermission(scope string) bool {
 	return slices.Contains(e.GrantedPermissions, scope)

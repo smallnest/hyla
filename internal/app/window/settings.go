@@ -1,8 +1,6 @@
 package window
 
 import (
-	"time"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
@@ -110,10 +108,6 @@ func (a *App) Feishu(c *ui.Context, pal *theme.Palette)      { uisettings.Feishu
 func (a *App) BeaconTower(c *ui.Context, pal *theme.Palette) { a.beaconTowerGroup(c, pal) }
 func (a *App) Tailcat(c *ui.Context, pal *theme.Palette)     { a.tailcatGroup(c, pal) }
 func (a *App) P2P(c *ui.Context, pal *theme.Palette)         { a.p2pGroup(c, pal) }
-
-// The rest of what the root kept of the window.
-func (a *App) checkUpdates()                        { uisettings.CheckUpdates() }
-func (a *App) durationWords(d time.Duration) string { return uisettings.DurationWords(d) }
 
 // recording starts or ends typing a shortcut.
 func recording(a *App, id string) { uisettings.StartRecording(a, id) }

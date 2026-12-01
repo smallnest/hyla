@@ -83,18 +83,6 @@ func (b *Bot) answerFile(dir string) (string, string, bool) {
 	return strings.TrimSpace(string(data)), strings.TrimSuffix(entries[0].Name(), ".json"), true
 }
 
-// replyWithAnswer is the reply to a turn whose agent's hook wrote its
-// answer: the answer, and the conversation it continued.
-func (b *Bot) replyWithAnswer(r *run, head, answer string) string {
-	if a := strings.TrimSpace(answer); a != "" {
-		return head + a
-	}
-	if r.status.Status == proto.Waiting {
-		return head + "The agent asks: " + orDash(r.status.Message)
-	}
-	return head + "The turn ended without a final message."
-}
-
 // conversationAgent is the agent of a chat's session, as a prompt takes
 // it: what tells whether the agent's hook writes the answer file. What
 // runs in the pane goes first: fallback, the agent of a session just

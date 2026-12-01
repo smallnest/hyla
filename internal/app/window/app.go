@@ -39,8 +39,8 @@ import (
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/checkpointdialog"
-	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/confirm"
+	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/hosts"
 	"hyla/internal/ui/k8sdialog"
 	"hyla/internal/ui/marks"
@@ -196,12 +196,12 @@ type App struct {
 	ChromeState layout.Chrome // where the sidebar's animation puts things
 	Bar         ui.TitleBar   // the window's title bar, as the frame drew it
 
-	Pal     palette.State
-	Find    findState
-	Confirm *confirm.Ask
-	WtAsk     *worktree.Ask    // the new session's branch, while asked
-	SshAsk    *sshdialog.Ask   // the sidebar's add-a-host-over-SSH dialog
-	K8sAsk    *k8sdialog.Ask   // the sidebar's add-a-kubectl-exec-pod dialog
+	Pal           palette.State
+	Find          findState
+	Confirm       *confirm.Ask
+	WtAsk         *worktree.Ask    // the new session's branch, while asked
+	SshAsk        *sshdialog.Ask   // the sidebar's add-a-host-over-SSH dialog
+	K8sAsk        *k8sdialog.Ask   // the sidebar's add-a-kubectl-exec-pod dialog
 	ArenaAsk      *arenadialog.Ask // the Multi-Agent Arena dialog
 	MQAsk         *mqdialog.Ask    // the Local Merge Queue dialog
 	CheckpointAsk *checkpointdialog.Ask
@@ -268,8 +268,8 @@ type App struct {
 	// do), nil for the user's.
 	From     *host.Host
 	mainHook func(func()) // test-only hook to pump Main(fn) callbacks without a window
-	Picker picker.State // the folders of a host, to open a project in
-	Side   side.State   // the side panel, beside a session's panes
+	Picker   picker.State // the folders of a host, to open a project in
+	Side     side.State   // the side panel, beside a session's panes
 	// info is what the Info views read, by pane (info.go).
 	Info paneinfo.Panes
 	// magpie is what Magpie shows of itself (magpie.go), nil until the
@@ -1946,17 +1946,6 @@ func (a *App) BringToFront() {
 	a.Win.Show() // it has no native window, as in tests
 	a.Win.Restore()
 	a.Win.Focus()
-}
-
-// hostsLoaded reports whether every host has shown its sessions, as the
-// app asks before it ends this machine's.
-func (a *App) hostsLoaded() bool {
-	for _, h := range a.Machines {
-		if h.Conn == host.StateConnecting || (h.Client != nil && !h.Loaded) {
-			return false
-		}
-	}
-	return true
 }
 
 // daemonStale reports whether hylad runs another version of Hyla than

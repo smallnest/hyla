@@ -150,20 +150,6 @@ func (d *Daemon) restartFeishu(force bool) {
 	}()
 }
 
-// feishuAct tells a bot that acts, which a client of the app runs: the
-// answer it gives is the chat's host's line.
-func (d *Daemon) feishuAct(action string, args map[string]string) {
-	d.mu.Lock()
-	conns := make([]*controlConn, 0, len(d.subs))
-	for c := range d.subs {
-		conns = append(conns, c)
-	}
-	d.mu.Unlock()
-	for _, c := range conns {
-		c.event(proto.Message{Event: "action", Action: action, Args: args})
-	}
-}
-
 // FeishuStatus tells the bot's app and whether it connects.
 func (d *Daemon) feishuStatus() proto.FeishuState {
 	cfg := loadFeishuConfig()

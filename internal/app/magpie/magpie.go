@@ -295,16 +295,6 @@ func Tokens(n int) string {
 	return strconv.Itoa(n)
 }
 
-// CallLine is the latest call: its status, what served it and how
-// long it took.
-func CallLine(l Call) string {
-	line := strconv.Itoa(l.Status) + " " + l.Served
-	if l.Ms > 0 {
-		line += " · " + FmtTime(l.Ms)
-	}
-	return line
-}
-
 // FmtTime is a duration in short words: 1.4s, 840ms.
 func FmtTime(ms int) string {
 	if ms < 1000 {

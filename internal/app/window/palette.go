@@ -114,9 +114,6 @@ func (a *App) FocusTerminal() { a.focusTerminal() }
 // OpenPalette opens the command palette.
 func (a *App) OpenPalette() { palette.Open(&a.Pal, a) }
 
-// openConversations opens the palette on the conversations alone.
-func (a *App) openConversations() { palette.OpenConversations(&a.Pal, a) }
-
 func (a *App) paletteItems() []string { return palette.Titles(&a.Pal, a) }
 
 func (a *App) Palette(c *ui.Context, pal *theme.Palette) { palette.View(c, &a.Pal, a, pal) }

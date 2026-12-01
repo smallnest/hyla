@@ -182,9 +182,6 @@ func ValidBeaconRelay(s string) bool {
 // ValidBeaconCode reports whether s decodes as a complete BeaconTower pair code.
 func ValidBeaconCode(s string) bool { return beacontower.ValidPairCode(s) }
 
-// LooksLikeBeaconCode reports whether s syntactically resembles a BeaconTower pair code.
-func LooksLikeBeaconCode(s string) bool { return beacontower.LooksLikePairCode(s) }
-
 // BeaconCode returns the bare bt1_... code without scheme or whitespace.
 func BeaconCode(s string) string { return beacontower.StripScheme(s) }
 

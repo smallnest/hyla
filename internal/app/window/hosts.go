@@ -116,9 +116,6 @@ func (a *App) mergeState(h *host.Host, st proto.State) {
 	a.St.Projects, a.St.Sessions, a.Owner = hostlink.Merge(a, h, st)
 }
 
-// own records a session the app just made as a host's.
-func (a *App) own(h *host.Host, s proto.Session) { hostlink.Own(a, h, s) }
-
 // DropHostTerms lets go of a host's terminals, which attach again as they
 // show.
 func (a *App) DropHostTerms(h *host.Host) {

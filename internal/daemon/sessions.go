@@ -441,14 +441,6 @@ func (d *Daemon) removePane(id string) error {
 	return nil
 }
 
-func (d *Daemon) agentExited(p *pane, a *proto.AgentSession, dir, title string) {
-	d.mu.Lock()
-	name, title := endedName(d.sessionOfLocked(p), title)
-	d.endedLocked(a, dir, name, title, time.Now().UnixMilli())
-	d.mu.Unlock()
-	d.changed()
-}
-
 func (d *Daemon) endedCall(method, id string) (any, error) {
 	d.mu.Lock()
 	i := slices.IndexFunc(d.ended, func(e proto.EndedSession) bool { return e.ID == id })

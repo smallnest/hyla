@@ -48,8 +48,6 @@ func (a *App) toggleSide(view string) { side.Toggle(a, view) }
 
 func (a *App) rightShown() bool { return side.RightShown(a) }
 
-func (a *App) sideView() string { return side.View(a) }
-
 func (a *App) showSide(view string) { side.Show(a, view) }
 
 func (a *App) sideWidth(w float32) float32 { return side.Width(a.Prefs.SideWidth, sideGap, w) }

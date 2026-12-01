@@ -63,12 +63,6 @@ func chatOf() string {
 	return turns[len(turns)-1].Chat
 }
 
-// tookIt is the host that took an event, as the hosts keep it: "" for
-// none.
-func (b *Bot) tookIt(event string) string {
-	return b.takeAt(event, "")
-}
-
 // takeIt takes an event for this host, unless another took it first.
 func (b *Bot) takeIt(event string) string {
 	return b.takeAt(event, b.host())

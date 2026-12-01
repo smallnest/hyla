@@ -7,9 +7,9 @@ import (
 	"hyla/internal/app/link"
 	"hyla/internal/cli"
 	"hyla/internal/proto"
+	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/hostlink"
 	"hyla/internal/ui/hosts"
-	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/settings/draft"
 	"hyla/internal/ui/theme"
 )
@@ -77,15 +77,9 @@ func (a *App) syncRemoteHosts() { hosts.Sync(a) }
 
 func (a *App) p2pGroup(c *ui.Context, pal *theme.Palette) { hosts.P2PGroup(a, c, pal) }
 
-func (a *App) tailcatHosts(c *ui.Context, pal *theme.Palette) { hosts.PairCodeHosts(a, c, pal) }
-
-func (a *App) remoteHosts(c *ui.Context, pal *theme.Palette) { hosts.Remotes(a, c, pal) }
-
 func (a *App) RemoteHostHeader(c *ui.Context, pal *theme.Palette, h *host.Host, top float32) {
 	hosts.HostHeader(a, c, pal, h, top)
 }
-
-func (a *App) reconnectHost(h *host.Host) { hosts.Reconnect(a, h) }
 
 // SettingsConfirm asks q in the Settings window, where the machines'
 // pages are: the question shows over the page, not behind it.

@@ -17,8 +17,6 @@ func (a *App) ImagePeek(paneID, link string, at, term ui.Rect) {
 	panes.Image(a, a.peekView, &a.Peek, paneID, link, at, term)
 }
 
-func (a *App) closePeek() { panes.Close(&a.Peek) }
-
 func (a *App) peekView(c *ui.Context) { panes.View(c, &a.Peek) }
 
 func (a *App) endPeek() { panes.End(a, &a.Peek) }

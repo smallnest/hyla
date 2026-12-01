@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -20,60 +19,6 @@ import (
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/proto"
 )
-
-// RunPluginHook is what `hyla hook plugin` runs: a plugin's hook, which
-// tells the plugin of a hook event of an agent.
-func RunPluginHook(args []string) error {
-	if len(args) < 3 {
-		return nil
-	}
-	pluginID, agent, event := args[0], args[1], args[2]
-	if manifest.ValidateID(pluginID) != nil {
-		return nil
-	}
-	store := manifest.DefaultStore()
-	plugins, err := store.Discover()
-	if err != nil {
-		return nil
-	}
-	var target *manifest.InstalledPlugin
-	for i := range plugins {
-		if plugins[i].Entry.ID == pluginID {
-			target = &plugins[i]
-			break
-		}
-	}
-	if target == nil || !target.Entry.Enabled || target.Manifest == nil || target.RootDir == "" {
-		return nil
-	}
-
-	var matched []string
-	for _, hk := range target.Manifest.Hooks {
-		if strings.EqualFold(hk.Agent, agent) && hk.Event == event {
-			resolved, err := manifest.ResolveWithin(target.RootDir, hk.Script)
-			if err == nil {
-				matched = append(matched, resolved)
-			}
-		}
-	}
-	if len(matched) == 0 {
-		return nil
-	}
-
-	var stdinData []byte
-	if fi, err := os.Stdin.Stat(); err == nil && (fi.Mode()&os.ModeCharDevice) == 0 {
-		stdinData, _ = io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
-	}
-
-	for _, scriptPath := range matched {
-		if err := execSinglePluginHook(target.Entry.ID, target.RootDir, agent, event, scriptPath, stdinData); err != nil {
-			// Hook failures should never crash the user's coding agent session,
-			// though non-zero debug info can go to plugin log if desired.
-			_ = err
-		}
-	}
-	return nil
-}
 
 func execSinglePluginHook(pluginID, rootDir, agent, event, scriptPath string, stdinData []byte) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

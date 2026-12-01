@@ -130,5 +130,3 @@ func runApp() {
 		log.Fatal(err)
 	}
 }
-
-func stopDaemon() error { return cli.StopDaemon() }

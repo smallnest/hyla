@@ -183,18 +183,6 @@ func sessionIn(l []proto.Session, id string) *proto.Session {
 	return nil
 }
 
-// wantTurn is the message of the chat's turn that runs, "" for none.
-func (b *Bot) wantTurn(chatID string) string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	t := b.chatLocked(chatKey(chatID, "")).running
-	if t.pane != "" && t.start.IsZero() {
-		// An answer ended the turn, which its prompt began.
-		return ""
-	}
-	return t.text
-}
-
 // beginTurn notes the turn that begins, as the chat's turn until it ends,
 // which the messages that come meanwhile leave to the chat's host.
 func (b *Bot) beginTurn(key string, t *turnInfo) {

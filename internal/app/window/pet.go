@@ -1,8 +1,6 @@
 package window
 
 import (
-	"time"
-
 	"github.com/egoist/mygo"
 
 	"hyla/internal/proto"
@@ -26,17 +24,7 @@ var _ petme.App = (*App)(nil)
 
 func (a *App) syncPet() { petme.Sync(a) }
 
-func (a *App) petShow() { petme.Show(a) }
-
-func (a *App) petClose() { petme.Close(a) }
-
 func (a *App) petPlace() { petme.Place(a) }
-
-func (a *App) petRaise() { petme.Raise(a) }
-
-func (a *App) petGrow() { petme.GrowRead(a) }
-
-func (a *App) petNote(at time.Time) { petme.Note(a, at) }
 
 // petSetReload reads the pet again, as settings changed, or a pack
 // installed, and so the pets the settings may show.

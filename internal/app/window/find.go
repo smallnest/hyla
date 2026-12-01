@@ -31,8 +31,6 @@ func (a *App) findStep(back bool) { findbar.Step(a, back) }
 
 func (a *App) closeFind() { findbar.Close(a) }
 
-func (a *App) findTerm() *terminal.Terminal { return a.TermOf(a.Find.Pane) }
-
 func (a *App) FindInPage(e *webpane.Entry, next, back bool) { webpane.FindInPage(a, e, next, back) }
 
 func (a *App) FindBar(c *ui.Context, pal *theme.Palette, p *proto.Pane, t *terminal.Terminal) {

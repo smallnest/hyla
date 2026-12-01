@@ -22,12 +22,6 @@ func (a *App) beaconTowerGroup(c *ui.Context, pal *theme.Palette) {
 	hosts.BeaconTowerGroup(a, c, pal)
 }
 
-func (a *App) resetTailcat() { hosts.ResetTailcat(a) }
-
-func (a *App) resetBeaconTower() { hosts.ResetBeaconTower(a) }
-
-func (a *App) resetP2P() { hosts.ResetP2P(a) }
-
 func (a *App) tcpListen(c *ui.Context, pal *theme.Palette, d *draft.P2PDraft) {
 	hosts.TCPListen(a, c, pal, d)
 }

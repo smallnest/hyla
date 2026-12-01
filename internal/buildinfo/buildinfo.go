@@ -113,10 +113,6 @@ var hyladModules = []string{
 
 func init() { build.Daemon = fingerprint() }
 
-// Source reads a file of hylad's code, at its path from the module's
-// root, as "internal/daemon/daemon.go".
-func Source(p string) ([]byte, error) { return hyladSource.ReadFile(SourceDir + "/" + p) }
-
 // fingerprint computes the code hylad runs on this platform: its
 // packages' files, less tests and files of other platforms, the versions
 // of its modules, and Go's.

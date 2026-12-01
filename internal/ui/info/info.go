@@ -210,11 +210,6 @@ func Tile(c *ui.Context, pal *theme.Palette, svg *ui.SVG) {
 	t.Children(func() { ui.Icon(c, svg).Size(13, 13).TextColor(pal.TextMuted) })
 }
 
-// infoLabel is a row's label, on the left.
-func Label(c *ui.Context, pal *theme.Palette, label string) {
-	ui.Text(c, label).FontSize(12.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
-}
-
 // infoValue is a card's aside, on the right of its title: what the card
 // holds, in short words, cut short if need be.
 func Value(c *ui.Context, pal *theme.Palette, value string) {

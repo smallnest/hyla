@@ -2,7 +2,6 @@ package settings
 
 import (
 	"hyla/internal/app/host"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
@@ -112,19 +111,6 @@ type App interface {
 	PluginsView() PluginsApp
 }
 
-// RunOnMain runs fn on the app's main thread, and draws.
-func RunOnMain(x App, fn func()) { x.Main(fn) }
-
-// Invalidate makes the window draw again, when it is open.
-func Invalidate(x App) {
-	if w := x.SettingsWindow(); w != nil {
-		w.Invalidate()
-	}
-}
-
-// DurationWords tells a duration in words.
-func DurationWords(d time.Duration) string { return durationWords(d) }
-
 // Refresh agents and the service, as the page asks.
 func RefreshAgents(x App)  { refreshAgents(x) }
 func RefreshService(x App) { refreshService(x) }
@@ -158,21 +144,16 @@ func AllPages(x App) []Page {
 	return pages
 }
 
-// CheckUpdates asks the updater for a newer app.
-func CheckUpdates() { checkUpdates() }
+// StartRecording starts or ends typing a shortcut, and SetShortcut binds
+// one: the keyboard page's, which the app's menu reads too.
+func StartRecording(x App, id string)     { setRecording(x, id) }
+func SetShortcut(x App, id, accel string) { setShortcut(x, id, accel) }
 
-// FontOptions are the families the font menu offers.
-func FontOptions() []string { return fontOptions() }
+// OpenConfig opens the configuration in the user's editor.
+func OpenConfig(x App) { openConfig(x) }
 
-// CJKFamily tells, by the name, that a family draws Chinese, Japanese or
-// Korean.
-func CJKFamily(name string) bool { return cjkFamily(name) }
-
-// BackgroundName names a wash as Settings offers it.
-func BackgroundName(id, name string) string { return backgroundName(id, name) }
-
-// SearchResults returns what a query finds, by page, for the pages and the
-// app's titles.
+// SearchResults is what the settings search finds for query: the pages of
+// the settings, the shortcuts, and a plugin's own entries.
 func SearchResults(x App, query string) map[string][]string {
 	var extras []search.PluginEntry
 	if x != nil {
@@ -184,13 +165,15 @@ func SearchResults(x App, query string) map[string][]string {
 	return found
 }
 
+// FontOptions are the families the font menu offers.
+func FontOptions() []string { return fontOptions() }
+
+// CJKFamily tells, by the name, that a family draws Chinese, Japanese or
+// Korean.
+func CJKFamily(name string) bool { return cjkFamily(name) }
+
+// BackgroundName names a wash as Settings offers it.
+func BackgroundName(id, name string) string { return backgroundName(id, name) }
+
 // FontChoices are the fonts the picker offers: hyla's own first.
 func FontChoices() []string { return fontChoices }
-
-// StartRecording starts or ends typing a shortcut, and SetShortcut binds
-// one: the keyboard page's, which the app's menu reads too.
-func StartRecording(x App, id string)     { setRecording(x, id) }
-func SetShortcut(x App, id, accel string) { setShortcut(x, id, accel) }
-
-// OpenConfig opens the configuration in the user's editor.
-func OpenConfig(x App) { openConfig(x) }

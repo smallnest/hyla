@@ -77,21 +77,6 @@ func URL(version, name string) string {
 	return releases() + "/v" + strings.TrimPrefix(version, "v") + "/" + name
 }
 
-// InstallScript is the URL of the script that installs a version ("" the
-// latest) of the server build: `curl -fsSL <it> | sh`.
-func InstallScript(version string) string { return script(version, "install-server.sh") }
-
-// InstallScriptPS is the URL of the script that installs a version of the
-// server build on Windows: `irm <it> | iex`, in PowerShell.
-func InstallScriptPS(version string) string { return script(version, "install-server.ps1") }
-
-func script(version, name string) string {
-	if version == "" {
-		return "https://github.com/" + Repo + "/releases/latest/download/" + name
-	}
-	return URL(version, name)
-}
-
 var httpClient = netproxy.Client(5 * time.Minute)
 
 func get(ctx context.Context, url string, max int64) ([]byte, error) {

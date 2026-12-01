@@ -17,7 +17,6 @@ import (
 	"hyla/internal/daemon"
 	"hyla/internal/proto"
 	"hyla/internal/remote"
-	"hyla/internal/service"
 	"hyla/internal/settings"
 )
 
@@ -464,20 +463,6 @@ func onOffWord(on bool) string {
 		return "on"
 	}
 	return "off"
-}
-
-// restartLocal restarts this machine's hylad into the Hyla installed: its
-// service's, else one this executable starts.
-func restartLocal() error {
-	if service.Installed() {
-		if err := service.Restart(); !errors.Is(err, service.ErrUnsupported) {
-			return err
-		}
-	}
-	if err := StopDaemon(); err != nil {
-		return err
-	}
-	return client.StartDaemon()
 }
 
 // serveCmd is `hyla daemon serve`: hylad in the foreground, for a service

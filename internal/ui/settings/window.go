@@ -1840,7 +1840,6 @@ func b2f(b bool) float32 {
 	return 0
 }
 
-// searchPagesFor are the window's pages, as the search knows them.
 func searchPagesFor(x App) []search.Page {
 	_, _, all := allSettingsPages(x)
 	pages := make([]search.Page, 0, len(all))

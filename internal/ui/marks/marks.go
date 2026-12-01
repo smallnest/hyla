@@ -394,10 +394,6 @@ func SetUserMark(dir, agent, file string) error {
 	return nil
 }
 
-// RemoveUserMark forgets an agent's own logo, as ClearUserMark does with
-// the directory's files, and the agent's mark when the file is gone.
-func RemoveUserMark(agent string) { ClearUserMark(MarksDir(), agent) }
-
 // ClearUserMark forgets an agent's own logo, if it has one.
 func ClearUserMark(dir, agent string) {
 	agent = strings.ToLower(strings.TrimSpace(agent))
