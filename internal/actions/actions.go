@@ -64,7 +64,6 @@ var All = []Action{
 	{ID: "pane.fork", Title: "Fork Agent Session", Menu: "Pane", Keys: "CmdOrCtrl+Shift+F", Remote: true, When: "pane.agentForkable"},
 	{ID: "pane.crossReview", Title: "Cross-Review with Another Agent", Menu: "Pane", Keys: "CmdOrCtrl+Shift+V", Remote: true, When: "pane.terminal"},
 	{ID: "pane.handoff", Title: "Handoff to Another Agent…", Menu: "Pane", Keys: "CmdOrCtrl+Shift+X", Remote: true, When: "pane.terminal"},
-	{ID: "skill.install", Title: "Install Skill for Agents", Menu: "Pane", Remote: true, When: "pane.terminal"},
 	{ID: "pane.browser", Title: "New Browser Pane", Menu: "Pane", Keys: "CmdOrCtrl+Shift+B", Remote: true},
 	{ID: "pane.zoom", Title: "Zoom Pane", Menu: "Pane", Keys: "CmdOrCtrl+Shift+Enter", Remote: true},
 	{ID: "pane.next", Title: "Next Pane", Menu: "Pane", Keys: "CmdOrCtrl+]", Remote: true},
@@ -91,6 +90,8 @@ var All = []Action{
 	// Control+`, which Ghostty's documentation gives and works in every
 	// app: the user may give it another, or none, in Settings › Keyboard.
 	{ID: "quickTerminal.toggle", Title: "Quick Terminal", Menu: "View", Keys: "Ctrl+`", Remote: true, Global: true},
+
+	{ID: "skill.install", Title: "Install Skill for Agents", Menu: "Plugins", Remote: true, When: "pane.terminal"},
 }
 
 // pcKeys are the defaults on Windows and Linux, where Control is the

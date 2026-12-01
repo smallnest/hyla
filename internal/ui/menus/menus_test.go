@@ -7,6 +7,7 @@ import (
 
 	"hyla/internal/actions"
 	"hyla/internal/settings"
+	"hyla/locales"
 )
 
 type stubMenusApp struct {
@@ -65,5 +66,34 @@ func TestPluginMenuPaneRoutingExcludesPluginsMenu(t *testing.T) {
 		if it.ID == "hyla.timeline.open" {
 			t.Fatal("did not expect Pane-targeted plugin action duplicated inside PluginMenuItems")
 		}
+	}
+}
+
+func TestSkillInstallInPluginsMenu(t *testing.T) {
+	app := &stubMenusApp{}
+	for _, it := range PaneMenuItems(app) {
+		if it.ID == "skill.install" {
+			t.Fatal("did not expect skill.install in PaneMenuItems")
+		}
+	}
+	var found bool
+	for _, it := range PluginMenuItems(app) {
+		if it.ID == "skill.install" {
+			found = true
+			if it.Label != locales.ActionSkillInstall() {
+				t.Fatalf("skill.install Label = %q, want %q", it.Label, locales.ActionSkillInstall())
+			}
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected skill.install in PluginMenuItems")
+	}
+	act, ok := actions.Find("skill.install")
+	if !ok {
+		t.Fatal("expected skill.install in actions.Find")
+	}
+	if act.Menu != "Plugins" {
+		t.Fatalf("skill.install Menu = %q, want %q", act.Menu, "Plugins")
 	}
 }

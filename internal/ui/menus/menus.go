@@ -192,7 +192,7 @@ func Menu(a App) *mygo.Menu {
 // including enabled plugin actions targeting "Pane".
 func PaneMenuItems(a App) []*mygo.MenuItem {
 	out := Items(a, "Pane", []string{"pane.split.right", "pane.split.down", "pane.fork", "pane.crossReview", "pane.handoff"})
-	out = append(out, mygo.Separator(), Item(a, "skill.install"), Item(a, "pane.browser"), Item(a, "subagents.open"))
+	out = append(out, mygo.Separator(), Item(a, "pane.browser"), Item(a, "subagents.open"))
 	out = append(out, pluginItemsForMenu(a, "Pane")...)
 	out = append(out, mygo.Separator())
 	out = append(out, Items(a, "Pane",
@@ -238,7 +238,7 @@ func PluginMenuItems(a App) []*mygo.MenuItem {
 		Click: func(*mygo.MenuItem, *mygo.Window) {
 			a.Update(func() { a.RunID("settings.open", map[string]string{"page": "plugins"}) })
 		},
-	})
+	}, Item(a, "skill.install"))
 	return out
 }
 
