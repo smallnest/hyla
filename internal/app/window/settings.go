@@ -26,6 +26,10 @@ func (a *App) HeaderHeight() float32 { return 2 * (layout.BarMid - layout.CardGa
 // openSettings shows the Settings window, on a page.
 func (a *App) openSettings(page string) {
 	uisettings.Open(a, page, func(content any) {
+		if a.openSettingsWin != nil {
+			a.openSettingsWin(content)
+			return
+		}
 		a.SetWin = mygo.NewWindow(platform.Frame(mygo.WindowOptions{
 			Title: locales.SettingsTitle(), Width: 820, Height: 620, MinWidth: 700, MinHeight: 480,
 			StateKey: "settings",

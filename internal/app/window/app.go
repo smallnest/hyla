@@ -156,8 +156,9 @@ type App struct {
 	Prefs      prefs
 	settingsIn settings.Settings // the user's settings: Settings' controls edit it
 	Applied    settings.Settings // set, as last applied and saved
-	SetWin     *mygo.Window      // the Settings window, while open
-	Ss         uisettings.State
+	SetWin          *mygo.Window      // the Settings window, while open
+	openSettingsWin func(content any) // test hook replacing mygo.NewWindow in openSettings
+	Ss              uisettings.State
 	Selected   string
 	Terms      map[string]*termEntry
 	Webs       map[string]*webpane.Entry // browser panes' pages, by pane

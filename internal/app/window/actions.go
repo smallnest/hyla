@@ -48,6 +48,8 @@ func (a *App) run(id string, args map[string]string) {
 		a.openSettings(args["page"])
 	case "cli.install":
 		a.installCLI()
+	case "skill.install":
+		a.openSettings("agents")
 	case "app.quitAll":
 		a.quitAndEnd()
 	case "session.new":

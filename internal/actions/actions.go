@@ -91,7 +91,7 @@ var All = []Action{
 	// app: the user may give it another, or none, in Settings › Keyboard.
 	{ID: "quickTerminal.toggle", Title: "Quick Terminal", Menu: "View", Keys: "Ctrl+`", Remote: true, Global: true},
 
-	{ID: "skill.install", Title: "Install Skill for Agents", Menu: "Plugins", Remote: true, When: "pane.terminal"},
+	{ID: "skill.install", Title: "Install Skill for Agents", Menu: "Plugins", Remote: true},
 }
 
 // pcKeys are the defaults on Windows and Linux, where Control is the

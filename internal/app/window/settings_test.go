@@ -1022,3 +1022,26 @@ func TestAdsWaitAfterAFailure(t *testing.T) {
 		t.Fatalf("a page after a compile ran %d compiles, want 3", n)
 	}
 }
+
+func TestSkillInstallOpensAgentsSettings(t *testing.T) {
+	a := testApp(t)
+	a.Ss.Page = "general"
+	var opened bool
+	a.openSettingsWin = func(content any) {
+		opened = content != nil
+	}
+	a.run("skill.install", nil)
+	if !opened {
+		t.Fatal("expected skill.install to open Settings window")
+	}
+	if a.Ss.Page != "agents" {
+		t.Fatalf("Ss.Page = %q, want %q", a.Ss.Page, "agents")
+	}
+	act, ok := actions.Find("skill.install")
+	if !ok {
+		t.Fatal("expected skill.install in actions.Find")
+	}
+	if act.When != "" {
+		t.Fatalf("skill.install When = %q, want empty", act.When)
+	}
+}
