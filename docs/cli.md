@@ -300,6 +300,19 @@ hyla do pane.browser url=localhost:3000
 hyla do sidebar.toggle
 ```
 
+## Viewing images
+
+`hyla view` displays images in the terminal via the Kitty Graphics Protocol (PNG, JPEG, GIF, WebP, BMP, TIFF), automatically downscaling large images to fit the terminal while preserving aspect ratio.
+
+```sh
+hyla view photo.jpg              # fit to the terminal
+hyla view -w 60 photo.jpg        # fit within 60 columns
+hyla view --height 20 photo.jpg  # fit within 20 rows
+hyla view -s 60x20 photo.jpg     # fit within 60×20 cells
+hyla view --original icon.png    # display at native 1:1 pixel size
+cat chart.png | hyla view        # read from stdin (or pass "-")
+```
+
 ## Help and completions
 
 ```sh

@@ -415,6 +415,15 @@ var commands = []command{
 		usage:   `hyla actions`,
 	},
 	{
+		name: "view", group: "app",
+		summary: "display an image in the terminal (Kitty graphics)",
+		usage: `hyla view [options] <image… | ->
+    -w, --width <cols>          max width in columns
+    --height <rows>             max height in rows
+    -s, --size <WxH>            max size in columns×rows (e.g. 60x20, 60, x20)
+    --original                  display at native pixel size without fitting`,
+	},
+	{
 		name: "config", group: "app",
 		summary: "the configuration file",
 		usage: `hyla config path|show|edit|check

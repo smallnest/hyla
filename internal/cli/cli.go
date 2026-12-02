@@ -196,6 +196,8 @@ func run(args []string) error {
 			}
 		}
 		return w.Flush()
+	case "view":
+		return viewCmd(args)
 	case "skill":
 		return skillCmd(args)
 	case "hook":
