@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.36.0
+
+- **App UI font & multi-fallback settings (`Settings › Appearance`)**: choose a custom interface font (`app-font-family`) and ordered fallback font stack (`app-font-fallback`) for Hyla’s chrome and embedded plugin WebViews (`--hyla-font-ui`), with installed UI and CJK families searchable directly from Settings.
+- **Sidebar selected-row polish**: added subtle embossed top/bottom inner highlights and softer layered drop shadows (with `10px` corner radius) to selected sidebar rows in both light and dark modes.
+
 ## 3.35.0
 
 - **Music player plugin (`hyla.music` v1.0.0)**: native background audio playback via `mygo/audio` (MP3, FLAC, Ogg Vorbis, AAC/M4A, WAV, and remote HTTP audio URLs) with synced LRC lyrics (bilingual lines, click-to-seek, inline LRC editor), Albums grid, Favorites and custom Playlists (plus M3U import), local folder scanning, `Cmd/Ctrl+Alt+U` shortcut, and optional auto-pause when a coding agent finishes.
