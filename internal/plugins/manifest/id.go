@@ -45,6 +45,7 @@ const (
 	PermSecrets             = "secrets"
 	PermNotifications       = "notifications"
 	PermFilesystemWorkspace = "filesystem.workspace"
+	PermMediaCapture        = "media.capture"
 )
 
 // PermissionInfo documents a known plugin permission scope.
@@ -69,6 +70,7 @@ var KnownPermissions = []PermissionInfo{
 	{Scope: PermSecrets, HighRisk: true, Description: "Store and read plugin secrets in credential storage."},
 	{Scope: PermNotifications, Description: "Show toast or OS notifications in the app."},
 	{Scope: PermFilesystemWorkspace, HighRisk: true, Description: "Access workspace files referenced by panes."},
+	{Scope: PermMediaCapture, HighRisk: true, Description: "Capture this machine's camera and microphone inside the plugin pane, and save a recording the page downloads."},
 }
 
 var knownPermSet = func() map[string]PermissionInfo {

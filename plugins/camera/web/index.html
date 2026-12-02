@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Camera</title>
+  <link rel="stylesheet" href="/_hyla/theme.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage">
+    <video id="preview" class="mirror" autoplay playsinline muted></video>
+    <p id="status" class="status" role="status"></p>
+  </div>
+  <div class="bar">
+    <button type="button" id="start"></button>
+    <select id="camera"></select>
+    <button type="button" id="mic" aria-pressed="true"></button>
+    <button type="button" id="mirror" aria-pressed="true"></button>
+    <button type="button" id="record" disabled></button>
+    <span id="timer" class="timer" hidden>00:00</span>
+    <button type="button" id="pip" hidden></button>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -363,6 +363,7 @@ endpoint, _ := cfg.Settings["endpoint"].(string)
 | `secrets` | シークレット設定の読み書き |
 | `notifications` | 通知を出す |
 | `filesystem.workspace` | ペインのフォルダのファイルを読み書き |
+| `media.capture` | ペインのカメラとマイク、ダウンロードへ保存する録画 |
 
 `hyla plugin permissions <id>` は与えられているものを表示し、`hyla plugin permissions <id> grant pane.write` で変えられます。高危険なものを含む完全な表は[プラグイン](./plugins.md#permission-scopes)に。
 

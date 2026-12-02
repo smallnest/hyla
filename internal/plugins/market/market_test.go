@@ -31,15 +31,17 @@ func TestEmbeddedCatalogValid(t *testing.T) {
 	}
 
 	for _, spec := range []struct {
-		id     string
-		subdir string
+		id        string
+		subdir    string
+		universal bool
 	}{
-		{"hyla.timeline", "timeline"},
-		{"hyla.podcast", "podcast"},
-		{"hyla.iptv", "iptv"},
-		{"hyla.pomodoro", "pomodoro"},
-		{"hyla.webgames", "webgames"},
-		{"hyla.hongguo", "hongguo"},
+		{"hyla.timeline", "timeline", false},
+		{"hyla.podcast", "podcast", false},
+		{"hyla.iptv", "iptv", false},
+		{"hyla.pomodoro", "pomodoro", false},
+		{"hyla.webgames", "webgames", false},
+		{"hyla.hongguo", "hongguo", false},
+		{"hyla.camera", "camera", true},
 	} {
 		var entry *Plugin
 		for i := range cat.Plugins {
@@ -59,6 +61,9 @@ func TestEmbeddedCatalogValid(t *testing.T) {
 				t.Fatalf("ResolveDownload(%s, %s): %v", spec.id, plat, err)
 			}
 			wantSuffix := "/" + spec.id + "-" + entry.Version + "-" + goos + "-" + goarch + ".hylapkg"
+			if spec.universal {
+				wantSuffix = "/" + spec.id + "-" + entry.Version + ".hylapkg"
+			}
 			if !strings.HasSuffix(dl.URL, wantSuffix) {
 				t.Errorf("%s URL(%s) = %q, want suffix %q", spec.id, plat, dl.URL, wantSuffix)
 			}

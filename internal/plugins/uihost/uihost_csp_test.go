@@ -233,3 +233,63 @@ allow_frames = true
 		t.Fatalf("allow_frames with network must include frame-src https:, got %q", csp)
 	}
 }
+
+func TestWebViewCSPMediaCapture(t *testing.T) {
+	base := t.TempDir()
+	st := &manifest.Store{BaseDir: base, UseKeychain: boolPtr(false)}
+
+	pDir := filepath.Join(base, "camera")
+	if err := os.MkdirAll(filepath.Join(pDir, "web"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(pDir, manifest.ManifestFileName), []byte(`
+api_version = 1
+id = "com.example.camera"
+name = "Camera"
+version = "1.0.0"
+
+[permissions]
+scopes = ["ui.webview", "media.capture"]
+
+[[ui.slots]]
+id = "main"
+mount = "pane"
+title = "Main"
+mode = "webview"
+web_root = "web"
+entry = "index.html"
+`), 0o644)
+	_ = os.WriteFile(filepath.Join(pDir, "web", "index.html"), []byte("<html>ok</html>"), 0o644)
+	if _, err := st.Link(pDir, true); err != nil {
+		t.Fatal(err)
+	}
+
+	bridge := NewWebBridge(st, func() *theme.Palette { return &theme.Light }, nil)
+	rec := httptest.NewRecorder()
+	bridge.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "hylaplugin://com.example.camera/index.html", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d", rec.Code)
+	}
+	csp := rec.Header().Get("Content-Security-Policy")
+	for _, want := range []string{
+		"media-src 'self' blob:",
+		"connect-src 'self'",
+		"frame-src 'none'",
+	} {
+		if !strings.Contains(csp, want) {
+			t.Fatalf("capture CSP missing %q: %q", want, csp)
+		}
+	}
+	if strings.Contains(csp, "http://") || strings.Contains(csp, "https:") {
+		t.Fatalf("capture without network must not widen remote sources: %q", csp)
+	}
+
+	inst, _ := bridge.lookupPlugin(st, "com.example.camera")
+	if !webViewAllowsPictureInPicture(inst) {
+		t.Fatal("media.capture should allow picture in picture")
+	}
+	plain, _ := bridge.lookupPlugin(st, "com.example.missing")
+	if webViewAllowsPictureInPicture(plain) {
+		t.Fatal("a missing plugin must not allow picture in picture")
+	}
+}

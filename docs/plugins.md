@@ -206,6 +206,7 @@ Every Plugin -> Host RPC call passes through the Host RPC gateway, which enforce
 | `secrets` | **Yes** | `secrets` passed to `plugin.getSettings` and written via `plugin.setSettings` |
 | `notifications` | No | `ui.notify` |
 | `filesystem.workspace` | **Yes** | Workspace file access referenced by panes |
+| `media.capture` | **Yes** | The pane's camera and microphone, and a recording saved to Downloads |
 
 ### Pack files: what a manifest's files hold
 

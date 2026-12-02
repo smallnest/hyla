@@ -40,6 +40,7 @@ const (
 	PermSecrets             = "secrets"
 	PermNotifications       = "notifications"
 	PermFilesystemWorkspace = "filesystem.workspace"
+	PermMediaCapture        = "media.capture"
 )
 
 // RPCError represents a JSON-RPC 2.0 error object.

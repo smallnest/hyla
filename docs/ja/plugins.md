@@ -206,6 +206,7 @@ CUSTOM_FLAG = "1"
 | `secrets` | **はい** | `plugin.getSettings` で渡り、`plugin.setSettings` で書くシークレット |
 | `notifications` | いいえ | `ui.notify` |
 | `filesystem.workspace` | **はい** | ペインが参照するワークスペースのファイル |
+| `media.capture` | **はい** | ペインのカメラとマイク、およびダウンロードに保存する録画 |
 
 ### パックのファイル: マニフェストが指すもの
 

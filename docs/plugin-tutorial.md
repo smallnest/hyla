@@ -363,6 +363,7 @@ Every call out of a plugin passes a permission gate. A plugin declares what it w
 | `secrets` | read and write secret settings |
 | `notifications` | post a notification |
 | `filesystem.workspace` | read and write files in the panes' folders |
+| `media.capture` | the pane's camera and microphone, and a recording saved to Downloads |
 
 `hyla plugin permissions <id>` prints what is granted, and `hyla plugin permissions <id> grant pane.write` changes it. The full table, with which scopes are high-risk, is in [Plugins](./plugins.md#permission-scopes).
 

@@ -163,6 +163,32 @@
       },
       "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.hongguo-{version}-{os}-{arch}.hylapkg",
       "sha256_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.hongguo-{version}-{os}-{arch}.hylapkg.sha256"
+    },
+    {
+      "id": "hyla.camera",
+      "name": "Camera",
+      "author": "Hyla",
+      "description": "Camera pane with a live preview, microphone, and a recording saved to Downloads. Made for tutorials.",
+      "homepage": "https://github.com/smallnest/hyla/tree/master/plugins/camera",
+      "version": "1.0.0",
+      "min_hyla_version": "3.33.0",
+      "permissions": [
+        "ui.webview",
+        "ui.slot",
+        "media.capture"
+      ],
+      "i18n": {
+        "zh-Hans": {
+          "name": "摄像头",
+          "description": "摄像头窗格：实时预览、麦克风，并把录像保存到“下载”。适合录教程。"
+        },
+        "ja": {
+          "name": "カメラ",
+          "description": "ライブプレビュー、マイク、ダウンロードへの録画保存を備えたカメラペイン。チュートリアル向け。"
+        }
+      },
+      "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.camera-{version}.hylapkg",
+      "sha256_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.camera-{version}.hylapkg.sha256"
     }
   ]
 }

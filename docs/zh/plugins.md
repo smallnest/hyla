@@ -206,6 +206,7 @@ CUSTOM_FLAG = "1"
 | `secrets` | **是** | `plugin.getSettings` 里带出、`plugin.setSettings` 写入的密钥 |
 | `notifications` | 否 | `ui.notify` |
 | `filesystem.workspace` | **是** | 访问窗格引用到的工程文件 |
+| `media.capture` | **是** | 窗格里的摄像头和麦克风，以及保存到“下载”的录像 |
 
 ### 包里的文件：清单指向的格式
 

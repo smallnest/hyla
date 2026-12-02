@@ -363,6 +363,7 @@ endpoint, _ := cfg.Settings["endpoint"].(string)
 | `secrets` | 读写密钥设置 |
 | `notifications` | 发通知 |
 | `filesystem.workspace` | 读写窗格所在目录里的文件 |
+| `media.capture` | 窗格里的摄像头和麦克风，以及保存到“下载”的录像 |
 
 `hyla plugin permissions <id>` 打印已授予的权限，`hyla plugin permissions <id> grant pane.write` 改它。完整表格（含哪些是高危）见[插件参考](./plugins.md#permission-scopes)。
 
