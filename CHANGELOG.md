@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.0
+
+- **Terminal image viewer (`hyla view`)**: display PNG, JPEG (with automatic EXIF orientation), GIF, WebP, BMP, and TIFF images directly in the terminal via the Kitty Graphics Protocol (`hyla view photo.jpg` or piped stdin), automatically downscaling large images to fit the terminal viewport with optional `-w`/`--width`, `--height`, `-s`/`--size <WxH>`, and `--original` flags.
+
 ## 3.36.0
 
 - **App UI font & multi-fallback settings (`Settings › Appearance`)**: choose a custom interface font (`app-font-family`) and ordered fallback font stack (`app-font-fallback`) for Hyla’s chrome and embedded plugin WebViews (`--hyla-font-ui`), with installed UI and CJK families searchable directly from Settings.
