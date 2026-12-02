@@ -1,7 +1,7 @@
 api_version = 1
 id = "hyla.camera"
 name = "Camera"
-version = "1.0.1"
+version = "1.0.2"
 description = "Camera pane with a live preview, microphone, and a recording saved to Downloads. Made for tutorials."
 author = "Hyla"
 homepage = "https://github.com/smallnest/hyla/tree/master/plugins/camera"

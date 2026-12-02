@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.34.0
+
+- **Native macOS window recording (`View › Record Window`, `Cmd+Alt+R`)**: single-window capture via ScreenCaptureKit + AVAssetWriter (`purego`, zero CGO) recording terminals, sidebar, and embedded WebView panes (such as the Camera pane) with microphone audio, bottom-right live timer/Stop HUD, clean shutdown finalization, and MP4 output to **Downloads**.
+- **Camera pane (`hyla.camera` v1.0.2) & `open_pane` polish**: `target = "open_pane"` plugin actions now set the pane title from the localized slot title (`Camera` / `摄像头` / `カメラ`) rather than the menu action verb phrase, and the Camera pane probes real hardware camera and microphone names on initialization instead of showing generic `Camera 1` / `Microphone 1` labels.
+
 ## 3.33.1
 
 - **Camera pane (`hyla.camera` v1.0.1) & `media.capture` improvements**:
