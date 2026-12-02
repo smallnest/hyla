@@ -196,7 +196,7 @@
       "author": "Hyla",
       "description": "Native music player pane with synced LRC lyrics, albums, playlists, local library scanning, and a persistent sidebar mini-player.",
       "homepage": "https://github.com/smallnest/hyla/tree/master/plugins/music",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "min_hyla_version": "3.35.0",
       "permissions": [
         "ui.webview",

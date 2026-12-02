@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.1
+
+- **Music pane (`hyla.music` v1.0.1) Now Playing polish**:
+  - Hides the **Synced Lyrics** panel when the current track has no lyrics (keeping **Edit LRC** accessible beneath the track details) and centers the Now Playing cover art, song title, and metadata.
+  - Reads embedded cover artwork from local and streamed audio files when playing, and displays a spinning vinyl record (paused when playback pauses) whenever a track has no cover image.
+
 ## 3.37.0
 
 - **Terminal image viewer (`hyla view`)**: display PNG, JPEG (with automatic EXIF orientation), GIF, WebP, BMP, and TIFF images directly in the terminal via the Kitty Graphics Protocol (`hyla view photo.jpg` or piped stdin), automatically downscaling large images to fit the terminal viewport with optional `-w`/`--width`, `--height`, `-s`/`--size <WxH>`, and `--original` flags.
