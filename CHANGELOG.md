@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.35.0
+
+- **Music player plugin (`hyla.music` v1.0.0)**: native background audio playback via `mygo/audio` (MP3, FLAC, Ogg Vorbis, AAC/M4A, WAV, and remote HTTP audio URLs) with synced LRC lyrics (bilingual lines, click-to-seek, inline LRC editor), Albums grid, Favorites and custom Playlists (plus M3U import), local folder scanning, `Cmd/Ctrl+Alt+U` shortcut, and optional auto-pause when a coding agent finishes.
+- **Persistent `sidebar.footer` plugin slot**: declarative plugins can now mount compact status/control cards docked at the bottom of the left sidebar (and automatically floating at the bottom-left when the sidebar is collapsed, hiding cleanly at `0px` when idle), used by `hyla.music` so playback continues with live lyric & transport controls after closing the Music pane.
+
 ## 3.34.0
 
 - **Native macOS window recording (`View › Record Window`, `Cmd+Alt+R`)**: single-window capture via ScreenCaptureKit + AVAssetWriter (`purego`, zero CGO) recording terminals, sidebar, and embedded WebView panes (such as the Camera pane) with microphone audio, bottom-right live timer/Stop HUD, clean shutdown finalization, and MP4 output to **Downloads**.
