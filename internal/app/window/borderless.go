@@ -33,8 +33,8 @@ func borderless(c *ui.Context, pal *theme.Palette) *ui.Theme {
 	if s.FontSize >= 8 && s.FontSize <= 30 {
 		t.FontSize = s.FontSize
 	}
-	if s.FontFamily != "" {
-		t.Font = s.FontFamily
+	if appFont := s.AppFontFamilies(); appFont != "" {
+		t.Font = appFont
 	}
 	t.Accent = pal.Accent
 	t.Selection = pal.Accent.Alpha(0.25)

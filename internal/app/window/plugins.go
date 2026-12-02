@@ -139,6 +139,9 @@ func (a *App) initPlugins(snap *manifest.Snapshot) {
 		func(rawURL string) { _ = mygo.Shell.OpenExternal(rawURL) },
 		a.main,
 	)
+	coord.Web.SetUIFontProvider(func() string {
+		return appliedSettings().AppFontFamilies()
+	})
 	_ = uihost.RegisterProtocol(coord.Web)
 	a.Plugins = coord
 	hylasync.OnPluginsApplied = func(appliedSnap *manifest.Snapshot) {

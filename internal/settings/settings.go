@@ -73,6 +73,10 @@ type Settings struct {
 	PetOffset     float32 `json:"petOffset"` // where it stands, 0 to 1 across the window
 	PetSet        string  `json:"petSet"`    // who: "hyla", a Codex pet's directory name, or "codex" for the active one
 	PetSize       float32 `json:"petSize"`   // how tall a Codex pet shows, against the Codex app's frame
+	// AppFontFamily is the interface's font, or "" for the system's UI font.
+	AppFontFamily string `json:"appFontFamily,omitempty"`
+	// AppFontFallback is the ordered fallback families tried after AppFontFamily.
+	AppFontFallback string `json:"appFontFallback,omitempty"`
 
 	// Terminal
 	FontFamily string `json:"fontFamily"` // "" the font hyla carries; "monospace" the system's
@@ -560,6 +564,23 @@ func (s Settings) FallbackFamilies(family string) string {
 		return family + ", " + f
 	}
 	return family
+}
+
+// AppFontFamilies returns the interface font stack from AppFontFamily and AppFontFallback,
+// or "" when both are unset.
+func (s Settings) AppFontFamilies() string {
+	primary := strings.TrimSpace(s.AppFontFamily)
+	fallback := strings.TrimSpace(s.AppFontFallback)
+	switch {
+	case primary != "" && fallback != "":
+		return primary + ", " + fallback
+	case primary != "":
+		return primary
+	case fallback != "":
+		return "system-ui, " + fallback
+	default:
+		return ""
+	}
 }
 
 func validFeature(f string) bool {

@@ -340,3 +340,11 @@ entry = "index.html"
 		t.Fatal("a missing plugin must not allow picture in picture")
 	}
 }
+
+func TestThemeCSSWithCustomUIFont(t *testing.T) {
+	css := ThemeCSSWithFont(&theme.Dark, `Inter, PingFang SC, bad";injection, system-ui`)
+	want := `--hyla-font-ui: "Inter", "PingFang SC", "badinjection", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;`
+	if !strings.Contains(css, want) {
+		t.Fatalf("expected sanitized custom --hyla-font-ui:\nwant: %s\ngot:\n%s", want, css)
+	}
+}

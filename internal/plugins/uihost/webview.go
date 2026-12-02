@@ -67,6 +67,7 @@ type WebBridge struct {
 	mu            sync.RWMutex
 	store         *manifest.Store
 	themeFn       func() *theme.Palette
+	uiFontFn      func() string
 	localeFn      func() string
 	rpcFn         WebRPCHandler
 	openExtFn     func(string)
@@ -163,6 +164,13 @@ func (b *WebBridge) SetCallbacks(store *manifest.Store, themeFn func() *theme.Pa
 func (b *WebBridge) SetLocaleFunc(fn func() string) {
 	b.mu.Lock()
 	b.localeFn = fn
+	b.mu.Unlock()
+}
+
+// SetUIFontProvider configures a callback returning the active App UI font stack.
+func (b *WebBridge) SetUIFontProvider(fn func() string) {
+	b.mu.Lock()
+	b.uiFontFn = fn
 	b.mu.Unlock()
 }
 
@@ -555,6 +563,7 @@ func (b *WebBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	b.mu.RLock()
 	store := b.store
 	themeFn := b.themeFn
+	uiFontFn := b.uiFontFn
 	rpcFn := b.rpcFn
 	callerFn := b.callerPageFn
 	b.mu.RUnlock()
@@ -577,8 +586,12 @@ func (b *WebBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch cleanPath {
 	case "/_hyla/theme.css":
 		pal := themeFn()
+		var uiFont string
+		if uiFontFn != nil {
+			uiFont = uiFontFn()
+		}
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		_, _ = io.WriteString(w, ThemeCSS(pal))
+		_, _ = io.WriteString(w, ThemeCSSWithFont(pal, uiFont))
 		return
 
 	case "/_hyla/bridge.js":
@@ -771,6 +784,11 @@ func findWebViewSlot(m *manifest.Manifest, slotID string) (manifest.SlotSpec, bo
 
 // ThemeCSS renders CSS custom properties matching Hyla's active Palette.
 func ThemeCSS(pal *theme.Palette) string {
+	return ThemeCSSWithFont(pal, "")
+}
+
+// ThemeCSSWithFont renders CSS custom properties matching Hyla's active Palette and App UI font stack.
+func ThemeCSSWithFont(pal *theme.Palette, uiFont string) string {
 	if pal == nil {
 		pal = &theme.Light
 	}
@@ -781,6 +799,7 @@ func ThemeCSS(pal *theme.Palette) string {
 	cssCol := func(c ui.Color) string {
 		return fmt.Sprintf("rgba(%d, %d, %d, %.3f)", c.R, c.G, c.B, float64(c.A)/255)
 	}
+	fontStack := formatUIFontStack(uiFont)
 	return fmt.Sprintf(`:root {
   color-scheme: %s;
   --hyla-bg: %s;
@@ -804,7 +823,7 @@ func ThemeCSS(pal *theme.Palette) string {
   --hyla-tl-sub: %s;
   --hyla-tl-wait: %s;
   --hyla-tl-fail: %s;
-  --hyla-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --hyla-font-ui: %s;
   --hyla-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 html, body {
@@ -836,7 +855,39 @@ html, body {
 		cssCol(pal.TlSub),
 		cssCol(pal.TlWait),
 		cssCol(pal.TlFail),
+		fontStack,
 	)
+}
+
+func formatUIFontStack(raw string) string {
+	const defaultStack = `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+	if strings.TrimSpace(raw) == "" {
+		return defaultStack
+	}
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		f := strings.Map(func(r rune) rune {
+			switch r {
+			case '"', '\'', ';', '{', '}', '\r', '\n', '\t', '<', '>':
+				return -1
+			}
+			return r
+		}, strings.TrimSpace(part))
+		if f == "" {
+			continue
+		}
+		switch strings.ToLower(f) {
+		case "system-ui", "sans-serif", "serif", "monospace", "ui-sans-serif", "ui-serif", "ui-monospace":
+			out = append(out, strings.ToLower(f))
+		default:
+			out = append(out, `"`+f+`"`)
+		}
+	}
+	if len(out) == 0 {
+		return defaultStack
+	}
+	out = append(out, defaultStack)
+	return strings.Join(out, ", ")
 }
 
 const bridgeJS = `(() => {

@@ -69,34 +69,75 @@ func (a *App) termFamily() string {
 // fallbackFonts are the families of font-fallback, less those the
 // terminal's font has already.
 func (a *App) fallbackFonts() []string {
-	var out []string
-	for _, f := range settings.ParseFontFallback(a.settingsIn.FontFallback) {
-		// The terminal's own font is not a fallback, whichever field names it.
-		if strings.EqualFold(f, a.termFamily()) {
-			continue
-		}
-		out = append(out, f)
-	}
-	return out
+	return normalizeFallbacks(a.settingsIn.FontFallback, a.termFamily())
 }
 
 // removeFallback removes the i'th of font-fallback.
 func (a *App) removeFallback(i int) {
-	f := a.fallbackFonts()
-	if i < 0 || i >= len(f) {
-		return
-	}
-	a.settingsIn.FontFallback = strings.Join(slices.Delete(f, i, i+1), ", ")
+	a.settingsIn.FontFallback = removeFallbackFrom(a.fallbackFonts(), i)
 }
 
 // addFallback adds family to font-fallback: in place, as the i'th of
 // them, else at the end.
 func (a *App) addFallback(family string, i int) {
-	f := a.fallbackFonts()
-	if i < 0 || i > len(f) {
-		f = append(f, family)
-	} else {
-		f = slices.Insert(f, i, family)
+	a.settingsIn.FontFallback = addFallbackTo(a.fallbackFonts(), family, i, false)
+}
+
+// appFallbackFonts are the ordered fallback families tried after the app's primary font.
+func (a *App) appFallbackFonts() []string {
+	return normalizeFallbacks(a.settingsIn.AppFontFallback, strings.TrimSpace(a.settingsIn.AppFontFamily))
+}
+
+// removeAppFallback removes the i'th entry from app-font-fallback.
+func (a *App) removeAppFallback(i int) {
+	a.settingsIn.AppFontFallback = removeFallbackFrom(a.appFallbackFonts(), i)
+}
+
+// addAppFallback adds family to app-font-fallback if non-empty and not already present.
+func (a *App) addAppFallback(family string, i int) {
+	a.settingsIn.AppFontFallback = addFallbackTo(a.appFallbackFonts(), family, i, true)
+}
+
+func normalizeFallbacks(raw, exclude string) []string {
+	var out []string
+	seen := make(map[string]bool)
+	if ex := strings.ToLower(strings.TrimSpace(exclude)); ex != "" {
+		seen[ex] = true
 	}
-	a.settingsIn.FontFallback = strings.Join(f, ", ")
+	for _, f := range settings.ParseFontFallback(raw) {
+		key := strings.ToLower(f)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, f)
+	}
+	return out
+}
+
+func removeFallbackFrom(cur []string, i int) string {
+	if i < 0 || i >= len(cur) {
+		return strings.Join(cur, ", ")
+	}
+	return strings.Join(slices.Delete(cur, i, i+1), ", ")
+}
+
+func addFallbackTo(cur []string, family string, i int, dedupe bool) string {
+	family = strings.TrimSpace(family)
+	if family == "" {
+		return strings.Join(cur, ", ")
+	}
+	if dedupe {
+		for _, existing := range cur {
+			if strings.EqualFold(existing, family) {
+				return strings.Join(cur, ", ")
+			}
+		}
+	}
+	if i < 0 || i > len(cur) {
+		cur = append(cur, family)
+	} else {
+		cur = slices.Insert(cur, i, family)
+	}
+	return strings.Join(cur, ", ")
 }

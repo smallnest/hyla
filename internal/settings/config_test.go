@@ -462,3 +462,30 @@ func TestHTTPProxyKey(t *testing.T) {
 		t.Errorf("a proxy cleared reads %q (%q)", back.HTTPProxy, probs)
 	}
 }
+
+func TestAppFontConfigAndFallback(t *testing.T) {
+	s, probs := parse("app-font-family = Inter\napp-font-fallback = PingFang SC, Apple Color Emoji\n")
+	if len(probs) != 0 {
+		t.Fatalf("unexpected problems: %q", probs)
+	}
+	if s.AppFontFamily != "Inter" || s.AppFontFallback != "PingFang SC, Apple Color Emoji" {
+		t.Fatalf("parsed app fonts = (%q, %q)", s.AppFontFamily, s.AppFontFallback)
+	}
+	if got, want := s.AppFontFamilies(), "Inter, PingFang SC, Apple Color Emoji"; got != want {
+		t.Fatalf("AppFontFamilies() = %q, want %q", got, want)
+	}
+
+	back, probs := parse(format(s, ""))
+	if len(probs) != 0 || back.AppFontFamily != s.AppFontFamily || back.AppFontFallback != s.AppFontFallback {
+		t.Fatalf("round-trip mismatch: (%q, %q) probs=%q", back.AppFontFamily, back.AppFontFallback, probs)
+	}
+
+	onlyFallback := Settings{AppFontFallback: "PingFang SC, Hiragino Sans"}
+	if got, want := onlyFallback.AppFontFamilies(), "system-ui, PingFang SC, Hiragino Sans"; got != want {
+		t.Fatalf("fallback-only AppFontFamilies() = %q, want %q", got, want)
+	}
+
+	if got := (Settings{}).AppFontFamilies(); got != "" {
+		t.Fatalf("empty AppFontFamilies() = %q, want empty", got)
+	}
+}

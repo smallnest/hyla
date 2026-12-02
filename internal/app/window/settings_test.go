@@ -1045,3 +1045,65 @@ func TestSkillInstallOpensAgentsSettings(t *testing.T) {
 		t.Fatalf("skill.install When = %q, want empty", act.When)
 	}
 }
+
+func TestAppFontSettingsAndTheme(t *testing.T) {
+	a := testApp(t)
+	a.Ss.Page = "appearance"
+	a.settingsIn.FontFamily = "Menlo"
+	a.settingsIn.AppFontFamily = "Inter"
+	a.settingsIn.AppFontFallback = "PingFang SC, Apple Color Emoji"
+
+	// Theme font derives from AppFontFamily + AppFontFallback, not Terminal's FontFamily.
+	a.apply(a.settingsIn, false)
+	var gotThemeFont string
+	ttTheme := ui.NewTester(func(c *ui.Context) {
+		gotThemeFont = borderless(c, &theme.Light).Font
+	}, 400, 200)
+	ttTheme.Frame()
+	if want := "Inter, PingFang SC, Apple Color Emoji"; gotThemeFont != want {
+		t.Fatalf("borderless Theme().Font = %q, want %q", gotThemeFont, want)
+	}
+
+	// Clearing primary AppFontFamily while keeping fallbacks prepends system-ui.
+	a.settingsIn.AppFontFamily = ""
+	a.apply(a.settingsIn, false)
+	ttTheme.Frame()
+	if want := "system-ui, PingFang SC, Apple Color Emoji"; gotThemeFont != want {
+		t.Fatalf("fallback-only Theme().Font = %q, want %q", gotThemeFont, want)
+	}
+
+	// Appearance page lets the user add another fallback font, deduplicates, and removes entries.
+	tt := ui.NewTester(uisettings.View(a), 820, 980)
+	tt.Frame()
+	if err := tt.Click(locales.SetFallbackAddMore()); err != nil {
+		t.Fatalf("no app fallback picker: %v; texts %q", err, tt.Texts())
+	}
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	tt.Type("Hiragino Sans")
+	for range 3 {
+		tt.Frame()
+	}
+	item, ok := tt.Find("Hiragino Sans")
+	if !ok {
+		t.Fatalf("expected Hiragino Sans option in app fallback menu; texts=%q", tt.Texts())
+	}
+	tt.ClickAt(item.X+6, item.Y+item.H/2)
+	tt.Frame()
+	if want := "PingFang SC, Apple Color Emoji, Hiragino Sans"; a.settingsIn.AppFontFallback != want {
+		t.Fatalf("after adding Hiragino Sans, AppFontFallback = %q, want %q", a.settingsIn.AppFontFallback, want)
+	}
+
+	// Duplicate add is ignored.
+	a.AddAppFallback("pingfang sc")
+	if want := "PingFang SC, Apple Color Emoji, Hiragino Sans"; a.settingsIn.AppFontFallback != want {
+		t.Fatalf("duplicate fallback should be ignored, got %q", a.settingsIn.AppFontFallback)
+	}
+
+	// Removing first entry leaves the remaining two in order.
+	a.RemoveAppFallback(0)
+	if want := "Apple Color Emoji, Hiragino Sans"; a.settingsIn.AppFontFallback != want {
+		t.Fatalf("after RemoveAppFallback(0), got %q, want %q", a.settingsIn.AppFontFallback, want)
+	}
+}

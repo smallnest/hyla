@@ -106,6 +106,11 @@ func (a *App) PluginsView() uisettings.PluginsApp { return &appPluginsSettings{a
 func (a *App) AddFallback(font string) { a.addFallback(font, -1) }
 func (a *App) RemoveFallback(at int)   { a.removeFallback(at) }
 
+// AppFallbackFonts, AddAppFallback, and RemoveAppFallback manage the ordered App UI fallback font stack.
+func (a *App) AppFallbackFonts() []string  { return a.appFallbackFonts() }
+func (a *App) AddAppFallback(font string)  { a.addAppFallback(font, -1) }
+func (a *App) RemoveAppFallback(at int)    { a.removeAppFallback(at) }
+
 // Sync, Feishu, BeaconTower, Tailcat and P2P are the pages and the forms the root keeps.
 func (a *App) Sync(c *ui.Context, pal *theme.Palette)        { a.syncPage(c, pal) }
 func (a *App) Feishu(c *ui.Context, pal *theme.Palette)      { uisettings.Feishu(a, c, pal) }

@@ -90,6 +90,12 @@ type App interface {
 	AddFallback(font string)
 	// RemoveFallback removes the fallback font at.
 	RemoveFallback(at int)
+	// AppFallbackFonts are the ordered fallback fonts tried after the app's primary font.
+	AppFallbackFonts() []string
+	// AddAppFallback appends a fallback font to the app UI font stack.
+	AddAppFallback(font string)
+	// RemoveAppFallback removes the app fallback font at index at.
+	RemoveAppFallback(at int)
 	// UIFeatures converts features as terminal.Font takes them to those
 	// that ui.Span.Features takes.
 	UIFeatures(fs []string) string

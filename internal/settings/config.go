@@ -212,6 +212,8 @@ var keys = append([]key{
 			return fmt.Errorf("%q is none of %s", val, strings.Join(file, ", "))
 		}},
 	boolKey("window-translucent", "let the desktop show through the window", func(s *Settings) *bool { return &s.Vibrancy }),
+	stringKey("app-font-family", "the app interface's font: empty for the system's UI font; names separated by commas are tried in order", func(s *Settings) *string { return &s.AppFontFamily }),
+	stringKey("app-font-fallback", `the fonts of what app-font-family lacks, in the order they are tried, as "PingFang SC"; empty for the system's choice`, func(s *Settings) *string { return &s.AppFontFallback }),
 
 	stringKey("font-family", "the terminals' font: empty for JetBrains Mono Nerd Font, which Hyla carries; monospace for the system's", func(s *Settings) *string { return &s.FontFamily }),
 	stringKey("font-fallback", `the fonts of what font-family lacks, in the order they are tried, as "PingFang SC"; empty for the system's choice`, func(s *Settings) *string { return &s.FontFallback }),

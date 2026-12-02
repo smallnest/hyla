@@ -3564,6 +3564,56 @@ func (msgs Messages) SetFontSystem() string {
 	return Catalog.Format(msgs.locale, "setFontSystem", nil)
 }
 
+// SetAppFontGroup says "Font"
+// in the language the app shows.
+func SetAppFontGroup() string { return In(i18n.Locale()).SetAppFontGroup() }
+
+// SetAppFontGroup says "Font"
+// in the language of msgs.
+func (msgs Messages) SetAppFontGroup() string {
+	return Catalog.Format(msgs.locale, "setAppFontGroup", nil)
+}
+
+// SetAppFont says "App font"
+// in the language the app shows.
+func SetAppFont() string { return In(i18n.Locale()).SetAppFont() }
+
+// SetAppFont says "App font"
+// in the language of msgs.
+func (msgs Messages) SetAppFont() string {
+	return Catalog.Format(msgs.locale, "setAppFont", nil)
+}
+
+// SetAppFontDetail says "The font for Hyla’s interface. Leave as System for the default; names separated by commas are tried in order."
+// in the language the app shows.
+func SetAppFontDetail() string { return In(i18n.Locale()).SetAppFontDetail() }
+
+// SetAppFontDetail says "The font for Hyla’s interface. Leave as System for the default; names separated by commas are tried in order."
+// in the language of msgs.
+func (msgs Messages) SetAppFontDetail() string {
+	return Catalog.Format(msgs.locale, "setAppFontDetail", nil)
+}
+
+// SetAppFontFallback says "Additional fonts"
+// in the language the app shows.
+func SetAppFontFallback() string { return In(i18n.Locale()).SetAppFontFallback() }
+
+// SetAppFontFallback says "Additional fonts"
+// in the language of msgs.
+func (msgs Messages) SetAppFontFallback() string {
+	return Catalog.Format(msgs.locale, "setAppFontFallback", nil)
+}
+
+// SetAppFontFallbackDetail says "Additional fonts tried in order for characters the app font lacks, such as Chinese, Japanese, or emoji."
+// in the language the app shows.
+func SetAppFontFallbackDetail() string { return In(i18n.Locale()).SetAppFontFallbackDetail() }
+
+// SetAppFontFallbackDetail says "Additional fonts tried in order for characters the app font lacks, such as Chinese, Japanese, or emoji."
+// in the language of msgs.
+func (msgs Messages) SetAppFontFallbackDetail() string {
+	return Catalog.Format(msgs.locale, "setAppFontFallbackDetail", nil)
+}
+
 // SetFontFallback says "Fallback font"
 // in the language the app shows.
 func SetFontFallback() string { return In(i18n.Locale()).SetFontFallback() }

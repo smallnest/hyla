@@ -42,6 +42,8 @@ func Index() []Entry {
 		{"appearance", locales.SetAppearance(), "window-theme dark light mode system"},
 		{"appearance", locales.SetSessionSwitch(), "session-switch animation switch session transition dissolve slide push cover zoom none 切换 动画 溶解 滑动 推移 覆盖 缩放"},
 		{"appearance", locales.SetLanguage(), "language locale translation chinese english 语言 中文"},
+		{"appearance", locales.SetAppFont(), "app-font-family font typeface ui interface 字体 应用字体 界面字体"},
+		{"appearance", locales.SetAppFontFallback(), "app-font-fallback fonts chinese cjk han emoji glyphs missing 回退字体 备用字体 多字体"},
 		{"appearance", locales.SetTranslucent(), "window-translucent vibrancy blur material transparency"},
 		{"appearance", locales.SetWindowOpacity(), "window-opacity opacity translucent transparency see-through dim 透明度 不透明度"},
 		{"appearance", locales.SetWindowBlur(), "window-blur blur frosted vibrancy material transparency 模糊 毛玻璃"},

@@ -1287,7 +1287,8 @@ func (a *App) apply(s settings.Settings, save bool) {
 		// Only in the running app: before it runs, the call waits for it.
 		mygo.Theme.SetSource(mygo.ThemeSource(s.Appearance))
 	}
-	if old.Appearance != s.Appearance || old.LightTheme != s.LightTheme || old.DarkTheme != s.DarkTheme {
+	if old.Appearance != s.Appearance || old.LightTheme != s.LightTheme || old.DarkTheme != s.DarkTheme ||
+		old.AppFontFamily != s.AppFontFamily || old.AppFontFallback != s.AppFontFallback {
 		a.broadcastPluginTheme()
 	}
 	if old.Language != s.Language && a.Win != nil {

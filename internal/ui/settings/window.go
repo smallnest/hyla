@@ -800,7 +800,7 @@ func materialName(id string) string {
 }
 
 func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
-	s := x.Settings()
+	ss, s := x.SettingsState(), x.Settings()
 	kit.Group(c, pal, "", "", func() {
 		kit.Row(c, pal, locales.SetAppearance(), "", func() {
 			kit.Segmented(c, "appearance", &s.Appearance, []string{"system", "light", "dark"}, []string{locales.SetThemeSystem(), locales.SetThemeLight(), locales.SetThemeDark()})
@@ -848,6 +848,27 @@ func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
 				ui.Textf(c, "%.0f%%", s.SidebarImageOpacity*100).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
 			})
 		}
+	})
+	kit.Group(c, pal, locales.SetAppFontGroup(), "", func() {
+		kit.Row(c, pal, locales.SetAppFont(), locales.SetAppFontDetail(), func() {
+			family := strings.TrimSpace(s.AppFontFamily)
+			if family == "" || strings.EqualFold(family, "system-ui") {
+				family = locales.SetFontSystem()
+			}
+			opts := appFontOptions()
+			if !slices.Contains(opts, family) {
+				opts = append([]string{family}, opts...)
+			}
+			controls.SearchPopup(c, &ss.Menus, "app-font", family, opts, 240, locales.SetUseFont, pal, func(v string) {
+				if v == locales.SetFontSystem() {
+					v = ""
+				}
+				s.AppFontFamily = v
+			})
+		})
+		kit.Group(c, pal, "", locales.SetAppFontFallbackDetail(), func() {
+			appFontFallbackField(x, c, pal)
+		})
 	})
 	kit.Group(c, pal, locales.SetPetGroup(), "", func() {
 		kit.Row(c, pal, locales.SetPet(), locales.SetPetDetail(), func() {
@@ -1240,18 +1261,24 @@ func terminalPreview(x App, c *ui.Context, pal *theme.Palette) {
 // fontFallbackField shows font-fallback as the families in the order they
 // are tried, each removed by its x, and above them a search menu of the
 // families installed, which adds one: a font may lack Chinese, emoji or
-// icons, which a fallback of the user's draws. It returns the button that
-// adds one.
+// icons, which a fallback of the user's draws.
 func fontFallbackField(x App, c *ui.Context, pal *theme.Palette) {
+	fallbackListField(x, c, pal, "fb", "fallback", x.FallbackFonts(), fallbackOptions(), x.AddFallback, x.RemoveFallback)
+}
+
+func appFontFallbackField(x App, c *ui.Context, pal *theme.Palette) {
+	fallbackListField(x, c, pal, "app-fb", "app-fallback", x.AppFallbackFonts(), appFallbackOptions(), x.AddAppFallback, x.RemoveAppFallback)
+}
+
+func fallbackListField(x App, c *ui.Context, pal *theme.Palette, rowPrefix, menuKey string, cur, opts []string, addFn func(string), removeFn func(int)) {
 	ss := x.SettingsState()
-	cur := x.FallbackFonts()
 	for i, f := range cur {
 		family, at := f, i
-		ui.Row(c.Key("fb-"+family)).Padding(8, 0).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c.Key(rowPrefix+"-"+family)).Padding(8, 0).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Textf(c, "%d", at+1).FontSize(12).TextColor(pal.TextFaint).Width(14).FontFeatures("tnum").Shrink(0)
 			ui.Text(c, family).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1)
-			paints.IconButton(c, "fb-x-"+family, glyph.Close, locales.CommonRemove(), pal, func() {
-				x.RemoveFallback(at)
+			paints.IconButton(c, rowPrefix+"-x-"+family, glyph.Close, locales.CommonRemove(), pal, func() {
+				removeFn(at)
 			})
 		})
 	}
@@ -1260,11 +1287,50 @@ func fontFallbackField(x App, c *ui.Context, pal *theme.Palette) {
 		label = locales.SetFallbackAddMore()
 	}
 	ui.Row(c).Padding(8, 0).AlignItems(ui.Center).Children(func() {
-		controls.SearchPopup(c, &ss.Menus, "fallback", label, fallbackOptions(), 240, locales.SetUseFont, pal, func(v string) {
-			x.AddFallback(v)
+		controls.SearchPopup(c, &ss.Menus, menuKey, label, opts, 240, locales.SetUseFont, pal, func(v string) {
+			addFn(v)
 		})
 	})
 }
+
+var appCommonFonts = []string{
+	"SF Pro", "Inter", "Helvetica Neue", "PingFang SC", "Hiragino Sans", "Segoe UI",
+	"Noto Sans", "Noto Sans SC", "Noto Sans JP", "MiSans", "LXGW WenKai", "Source Han Sans SC",
+	"JetBrains Mono Nerd Font",
+}
+
+// appFontOptions lists System first, then installed UI & CJK families for the App interface.
+func appFontOptions() []string {
+	return append([]string{locales.SetFontSystem()}, appAllFonts()...)
+}
+
+// appFallbackOptions lists all installed font families (CJK & UI first) for App UI fallback selection.
+func appFallbackOptions() []string {
+	return appAllFonts()
+}
+
+var appAllFonts = sync.OnceValue(func() []string {
+	var out, rest []string
+	seen := map[string]bool{bundledFont: true}
+	add := func(list *[]string, name string) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		*list = append(*list, name)
+	}
+	for _, name := range appCommonFonts {
+		add(&out, name)
+	}
+	for _, f := range ui.FontFamilies() {
+		if cjkFamily(f.Name) {
+			add(&out, f.Name)
+		} else {
+			add(&rest, f.Name)
+		}
+	}
+	return append(out, rest...)
+})
 
 // fallbackOptions are the families a fallback may be: the font menu's
 // after hyla's own and the system's, then every other family the machine
