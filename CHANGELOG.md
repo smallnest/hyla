@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.33.0
+
+- **Camera plugin (`hyla.camera`) & `media.capture` permission**: new declarative Camera pane (**Pane › Open Camera Pane**, `Cmd+Alt+C` on macOS / `Ctrl+Alt+C` elsewhere) with live webcam preview, microphone toggle, and recording saved directly to **Downloads** — built for recording tutorials alongside terminals. Plugins can now request the `media.capture` permission for WebView camera/microphone capture.
+
 ## 3.32.0
 
 - **beeGames Games pane (`hyla.webgames` v2.0.0)**: rebuilt the Web Games pane with live Bee.games catalog browsing, instant search, 11 category filters, favorites, recent history, random pick, offline fallback snapshot, and in-pane HTML5 gameplay with coding-agent auto-pause. Plugin webview slots with `network` permission can now opt into `allow_frames = true` for `https:` iframes and user-initiated external links.
