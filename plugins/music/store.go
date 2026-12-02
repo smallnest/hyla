@@ -336,6 +336,23 @@ func (s *Store) SaveLyrics(trackID, lrc string) error {
 	return s.saveLocked()
 }
 
+// SetTrackCover updates a track's CoverKey when it changed and persists the store.
+func (s *Store) SetTrackCover(trackID, coverKey string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.state.Tracks {
+		if s.state.Tracks[i].ID == trackID {
+			if s.state.Tracks[i].CoverKey == coverKey {
+				return false
+			}
+			s.state.Tracks[i].CoverKey = coverKey
+			_ = s.saveLocked()
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Store) CreatePlaylist(name string, trackIDs []string) (Playlist, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {

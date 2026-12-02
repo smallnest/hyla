@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io/fs"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -136,7 +137,29 @@ func ReadTrackFile(absPath, coversDir string, addedAt int64) Track {
 	return tr
 }
 
+// ExtractCoverFromFile reads embedded cover art from audioPath, saves it to coversDir, and returns the CoverKey.
+func ExtractCoverFromFile(audioPath, coversDir string) string {
+	if strings.TrimSpace(audioPath) == "" || strings.TrimSpace(coversDir) == "" {
+		return ""
+	}
+	f, err := os.Open(audioPath)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	meta, err := tag.ReadFrom(f)
+	if err != nil || meta == nil {
+		return ""
+	}
+	pic := meta.Picture()
+	if pic == nil || len(pic.Data) == 0 {
+		return ""
+	}
+	return saveCoverBytes(coversDir, pic.Data, pic.Ext, pic.MIMEType)
+}
+
 func saveCoverBytes(coversDir string, data []byte, ext, mimeType string) string {
+	_ = os.MkdirAll(coversDir, 0o755)
 	sum := sha256.Sum256(data)
 	e := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(ext), "."))
 	switch e {
@@ -149,8 +172,19 @@ func saveCoverBytes(coversDir string, data []byte, ext, mimeType string) string 
 			e = "webp"
 		case "image/gif":
 			e = "gif"
-		default:
+		case "image/jpeg", "image/jpg":
 			e = "jpg"
+		default:
+			switch http.DetectContentType(data) {
+			case "image/png":
+				e = "png"
+			case "image/webp":
+				e = "webp"
+			case "image/gif":
+				e = "gif"
+			default:
+				e = "jpg"
+			}
 		}
 	}
 	if e == "jpeg" {

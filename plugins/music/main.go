@@ -96,6 +96,18 @@ func (s *musicService) initRuntime(ctx context.Context, host *hylaplugin.Host, d
 			s.onPlayerTick(ps, lyricChanged, secChanged)
 		},
 	)
+	eng.SetCoverResolver(st.CoversDir(), cs.URLFor, func(trackID, coverKey string) {
+		if st.SetTrackCover(trackID, coverKey) {
+			s.mu.RLock()
+			h := s.host
+			s.mu.RUnlock()
+			if h != nil {
+				ctx, cancel := context.WithTimeout(s.bgCtx, 2*time.Second)
+				defer cancel()
+				_ = h.WebViewEmit(ctx, paneSlotID, "music.library", s.libraryPayload(st, cs))
+			}
+		}
+	})
 
 	s.mu.Lock()
 	s.host = host

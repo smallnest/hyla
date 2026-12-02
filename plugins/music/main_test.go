@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
 	"math"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -406,5 +408,113 @@ func TestMiniPlayerUIRenderEventsAndWebRPC(t *testing.T) {
 	}
 	if got, ok := svc.store.TrackByID(trID, nil); !ok || !got.Favorite || got.Lyrics != "[00:02.00]Updated" {
 		t.Fatalf("expected favorite+lyrics saved via RPC, got ok=%v track=%+v", ok, got)
+	}
+}
+
+func buildSyntheticID3v2WithPNG(pngData []byte) []byte {
+	var payload bytes.Buffer
+	payload.WriteByte(0x00) // ISO-8859-1 encoding
+	payload.WriteString("image/png")
+	payload.WriteByte(0x00)
+	payload.WriteByte(0x03) // Front cover
+	payload.WriteByte(0x00) // Empty description
+	payload.Write(pngData)
+
+	var frame bytes.Buffer
+	frame.WriteString("APIC")
+	_ = binary.Write(&frame, binary.BigEndian, uint32(payload.Len()))
+	frame.Write([]byte{0x00, 0x00}) // flags
+	frame.Write(payload.Bytes())
+
+	sz := frame.Len()
+	var out bytes.Buffer
+	out.WriteString("ID3")
+	out.Write([]byte{0x03, 0x00, 0x00}) // v2.3.0, flags=0
+	out.Write([]byte{
+		byte(sz>>21) & 0x7f,
+		byte(sz>>14) & 0x7f,
+		byte(sz>>7) & 0x7f,
+		byte(sz) & 0x7f,
+	})
+	out.Write(frame.Bytes())
+	return out.Bytes()
+}
+
+func TestExtractCoverFromID3v2AndStoreUpdate(t *testing.T) {
+	dir := t.TempDir()
+	coversDir := filepath.Join(dir, "covers")
+	mp3Path := filepath.Join(dir, "cover-song.mp3")
+
+	pngData := []byte{
+		0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n',
+		0x00, 0x00, 0x00, 0x0d, 'I', 'H', 'D', 'R',
+		0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+		0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde,
+	}
+	if err := os.WriteFile(mp3Path, buildSyntheticID3v2WithPNG(pngData), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. ReadTrackFile and ExtractCoverFromFile both extract the embedded PNG.
+	tr := ReadTrackFile(mp3Path, coversDir, 1)
+	if !strings.HasSuffix(tr.CoverKey, ".png") {
+		t.Fatalf("expected .png CoverKey from ReadTrackFile, got %q", tr.CoverKey)
+	}
+	extracted := ExtractCoverFromFile(mp3Path, coversDir)
+	if extracted != tr.CoverKey {
+		t.Fatalf("expected ExtractCoverFromFile %q == ReadTrackFile %q", extracted, tr.CoverKey)
+	}
+	savedBytes, err := os.ReadFile(filepath.Join(coversDir, extracted))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(savedBytes, pngData) {
+		t.Fatalf("saved cover bytes mismatch: got %x, want %x", savedBytes, pngData)
+	}
+
+	// 2. saveCoverBytes detects PNG via content sniffing when ext and mimeType are empty.
+	sniffDir := filepath.Join(dir, "sniff-covers")
+	sniffKey := saveCoverBytes(sniffDir, pngData, "", "")
+	if !strings.HasSuffix(sniffKey, ".png") {
+		t.Fatalf("expected .png from content sniffing, got %q", sniffKey)
+	}
+
+	// 3. Store.SetTrackCover persists CoverKey and detects no-op updates.
+	st, err := NewStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trNoCover := Track{ID: "t-cover", Title: "Cover Song", Artist: "Art", Album: "Alb", Path: mp3Path, Source: "local", AddedAt: 1}
+	if _, err := st.AddTracks([]Track{trNoCover}); err != nil {
+		t.Fatal(err)
+	}
+	if !st.SetTrackCover("t-cover", extracted) {
+		t.Fatal("expected SetTrackCover to return true when cover changed")
+	}
+	if st.SetTrackCover("t-cover", extracted) {
+		t.Fatal("expected SetTrackCover to return false when cover unchanged")
+	}
+
+	cs, err := StartCoverServer(coversDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+
+	got, ok := st.TrackByID("t-cover", cs.URLFor)
+	if !ok || got.CoverKey != extracted || got.CoverURL == "" {
+		t.Fatalf("expected persisted CoverKey and CoverURL, got ok=%v track=%+v", ok, got)
+	}
+
+	resp, err := http.Get(got.CoverURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected HTTP 200 from CoverServer, got %d", resp.StatusCode)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("expected Content-Type image/png, got %q", ct)
 	}
 }

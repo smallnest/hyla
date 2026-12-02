@@ -77,9 +77,21 @@ type AudioEngine struct {
 	lastSec    int64
 	closed     bool
 
-	onState func(state PlayerState)
-	onTick  func(state PlayerState, lyricChanged, secChanged bool)
-	quitCh  chan struct{}
+	onState      func(state PlayerState)
+	onTick       func(state PlayerState, lyricChanged, secChanged bool)
+	coversDir    string
+	coverURLFn   func(string) string
+	onTrackCover func(trackID, coverKey string)
+	quitCh       chan struct{}
+}
+
+// SetCoverResolver configures fallback embedded cover extraction when tracks load.
+func (e *AudioEngine) SetCoverResolver(coversDir string, coverURLFn func(string) string, onTrackCover func(trackID, coverKey string)) {
+	e.mu.Lock()
+	e.coversDir = coversDir
+	e.coverURLFn = coverURLFn
+	e.onTrackCover = onTrackCover
+	e.mu.Unlock()
 }
 
 func NewAudioEngine(cacheDir string, volume float64, shuffle bool, repeat string, onState func(PlayerState), onTick func(PlayerState, bool, bool)) *AudioEngine {
@@ -513,6 +525,32 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 		e.failLoad(gen, err)
 		return
 	}
+
+	e.mu.Lock()
+	coversDir := e.coversDir
+	coverURLFn := e.coverURLFn
+	onTrackCover := e.onTrackCover
+	e.mu.Unlock()
+
+	var (
+		needExtract bool
+		extracted   string
+		resolvedURL string
+	)
+	if coversDir != "" {
+		if tr.CoverKey == "" {
+			needExtract = true
+		} else if _, serr := os.Stat(filepath.Join(coversDir, filepath.Base(tr.CoverKey))); serr != nil {
+			needExtract = true
+		}
+		if needExtract {
+			extracted = ExtractCoverFromFile(path, coversDir)
+			if extracted != "" && coverURLFn != nil {
+				resolvedURL = coverURLFn(extracted)
+			}
+		}
+	}
+
 	f, err := os.Open(path)
 	if err != nil {
 		e.failLoad(gen, err)
@@ -538,6 +576,18 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 	})
 	e.player = ap
 	e.loading = false
+	if needExtract {
+		if e.track != nil && e.track.ID == tr.ID {
+			e.track.CoverKey = extracted
+			e.track.CoverURL = resolvedURL
+		}
+		for i := range e.queue {
+			if e.queue[i].ID == tr.ID {
+				e.queue[i].CoverKey = extracted
+				e.queue[i].CoverURL = resolvedURL
+			}
+		}
+	}
 	if dur := ap.Duration(); dur > 0 && e.track != nil && e.track.DurationMS == 0 {
 		e.track.DurationMS = dur.Milliseconds()
 	}
@@ -548,6 +598,9 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 	st := e.snapshotLocked()
 	e.mu.Unlock()
 	e.emitState(st)
+	if needExtract && onTrackCover != nil && extracted != tr.CoverKey {
+		onTrackCover(tr.ID, extracted)
+	}
 }
 
 func (e *AudioEngine) failLoad(gen uint64, err error) {

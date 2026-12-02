@@ -40,7 +40,6 @@
       clearQueue: "Clear Queue",
       lyricsTitle: "Synced Lyrics",
       editLyrics: "Edit LRC",
-      noLyrics: "No lyrics yet. Place a matching .lrc file next to the song or click Edit LRC.",
       unknownArtist: "Unknown Artist",
       unknownAlbum: "Unknown Album",
       foldersTitle: "Watched Local Folders",
@@ -117,7 +116,6 @@
       clearQueue: "清空队列",
       lyricsTitle: "同步歌词",
       editLyrics: "编辑 LRC",
-      noLyrics: "暂无歌词。可在歌曲同目录放置同名 .lrc 文件，或点击「编辑 LRC」。",
       unknownArtist: "未知歌手",
       unknownAlbum: "未知专辑",
       foldersTitle: "本地音乐文件夹",
@@ -194,7 +192,6 @@
       clearQueue: "キューを空にする",
       lyricsTitle: "同期歌詞",
       editLyrics: "LRC を編集",
-      noLyrics: "歌詞がありません。同名の .lrc ファイルを置くか「LRC を編集」から追加できます。",
       unknownArtist: "不明なアーティスト",
       unknownAlbum: "不明なアルバム",
       foldersTitle: "監視フォルダ",
@@ -360,6 +357,44 @@
       container.appendChild(img);
     } else {
       container.textContent = fallbackGlyph || "♪";
+    }
+  }
+
+  function renderVinylDisc(container, playing) {
+    container.textContent = "";
+    container.classList.add("is-vinyl");
+
+    const disc = el("div", `vinyl-disc${playing ? " playing" : ""}`);
+    const sheen = el("div", "vinyl-sheen");
+    const label = el("div", "vinyl-label");
+    label.appendChild(el("span", "vinyl-glyph", "♪"));
+    label.appendChild(el("div", "vinyl-spindle"));
+
+    disc.append(sheen, label);
+    container.appendChild(disc);
+  }
+
+  function fillNowCover(container, coverUrl, playing) {
+    container.textContent = "";
+    container.classList.remove("is-vinyl");
+    if (coverUrl) {
+      const img = document.createElement("img");
+      img.src = coverUrl;
+      img.alt = "";
+      img.addEventListener("error", () => {
+        renderVinylDisc(container, !!state.player.playing);
+      });
+      container.appendChild(img);
+    } else {
+      renderVinylDisc(container, playing);
+    }
+  }
+
+  function updateVinylPlaybackState() {
+    if (!dom.mainView) return;
+    const disc = dom.mainView.querySelector(".vinyl-disc");
+    if (disc) {
+      disc.classList.toggle("playing", !!state.player.playing);
     }
   }
 
@@ -576,6 +611,7 @@
     if (ps.error) {
       showBanner(ps.error, true);
     }
+    updateVinylPlaybackState();
   }
 
   function renderTrackRows(tracks, options) {
@@ -672,11 +708,13 @@
       return;
     }
 
-    const layout = el("div", "now-layout");
+    const lines = state.player.lyrics || [];
+    const hasLyrics = lines.length > 0;
+    const layout = el("div", hasLyrics ? "now-layout" : "now-layout no-lyrics");
     const left = el("div", "now-left");
 
     const cover = el("div", "cover-art now-cover");
-    fillCover(cover, tr.coverUrl, "♪");
+    fillNowCover(cover, tr.coverUrl, !!state.player.playing);
     left.appendChild(cover);
     left.appendChild(el("h2", "now-title", tr.title));
     left.appendChild(el("div", "now-artist", `${tr.artist || t("unknownArtist")} · ${tr.album || t("unknownAlbum")}`));
@@ -687,39 +725,43 @@
     if (tr.durationMs) badges.appendChild(el("span", "pill", fmtTime(tr.durationMs)));
     left.appendChild(badges);
 
+    const editBtn = el("button", "btn small ghost", t("editLyrics"));
+    editBtn.type = "button";
+    editBtn.addEventListener("click", () => openLyricsModal(tr));
+
+    if (!hasLyrics) {
+      left.appendChild(editBtn);
+      layout.appendChild(left);
+      dom.mainView.appendChild(layout);
+      return;
+    }
+
     const lyricsCard = el("div", "lyrics-card");
     const lHead = el("div", "lyrics-head");
     lHead.appendChild(el("span", "", t("lyricsTitle")));
-    const editBtn = el("button", "btn small ghost", t("editLyrics"));
-    editBtn.addEventListener("click", () => openLyricsModal(tr));
     lHead.appendChild(editBtn);
     lyricsCard.appendChild(lHead);
 
     const lScroll = el("div", "lyrics-scroll");
     lScroll.id = "lyricsScroll";
-    const lines = state.player.lyrics || [];
-    if (lines.length === 0) {
-      lScroll.appendChild(el("div", "lyrics-empty", t("noLyrics")));
-    } else {
-      lines.forEach((ln, idx) => {
-        const lineBtn = el("button", `lyric-line${idx === state.player.activeLyricIndex ? " active" : ""}`);
-        lineBtn.type = "button";
-        lineBtn.dataset.lyricIdx = String(idx);
-        lineBtn.appendChild(el("div", "lyric-main", ln.text || ""));
-        if (ln.translation) {
-          lineBtn.appendChild(el("div", "lyric-trans", ln.translation));
-        }
-        if (typeof ln.atMs === "number") {
-          lineBtn.addEventListener("click", async () => {
-            const ps = await rpc("player.seek", { positionMs: ln.atMs });
-            if (ps) state.player = ps;
-            renderPlayerBar();
-            updateActiveLyricDOM();
-          });
-        }
-        lScroll.appendChild(lineBtn);
-      });
-    }
+    lines.forEach((ln, idx) => {
+      const lineBtn = el("button", `lyric-line${idx === state.player.activeLyricIndex ? " active" : ""}`);
+      lineBtn.type = "button";
+      lineBtn.dataset.lyricIdx = String(idx);
+      lineBtn.appendChild(el("div", "lyric-main", ln.text || ""));
+      if (ln.translation) {
+        lineBtn.appendChild(el("div", "lyric-trans", ln.translation));
+      }
+      if (typeof ln.atMs === "number") {
+        lineBtn.addEventListener("click", async () => {
+          const ps = await rpc("player.seek", { positionMs: ln.atMs });
+          if (ps) state.player = ps;
+          renderPlayerBar();
+          updateActiveLyricDOM();
+        });
+      }
+      lScroll.appendChild(lineBtn);
+    });
     lyricsCard.appendChild(lScroll);
 
     layout.append(left, lyricsCard);
