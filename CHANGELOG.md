@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.33.1
+
+- **Camera pane (`hyla.camera` v1.0.1) & `media.capture` improvements**:
+  - Tightened `blob:` download origin checks for `media.capture` plugins, added `download.done` confirmation so large recordings are never revoked before finishing, and disabled WebView background throttling while `media.capture` is granted.
+  - Upgraded the Camera pane with non-disruptive microphone muting, microphone selector + live audio level meter, pause/resume recording with elapsed timer, device hot-plugging & disconnect recovery, Fill/Fit aspect toggle, 1080p ideal resolution with fallback, live theme/locale reload, saved preferences, and WKWebView Picture-in-Picture fallback.
+
 ## 3.33.0
 
 - **Camera plugin (`hyla.camera`) & `media.capture` permission**: new declarative Camera pane (**Pane › Open Camera Pane**, `Cmd+Alt+C` on macOS / `Ctrl+Alt+C` elsewhere) with live webcam preview, microphone toggle, and recording saved directly to **Downloads** — built for recording tutorials alongside terminals. Plugins can now request the `media.capture` permission for WebView camera/microphone capture.
