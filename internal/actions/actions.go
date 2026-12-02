@@ -84,6 +84,7 @@ var All = []Action{
 	// conversation in place of its terminal.
 	{ID: "pane.chat", Title: "Toggle Chat"},
 	{ID: "pet.toggle", Title: "Toggle Hyla", Menu: "View", Keys: "CmdOrCtrl+Shift+K"},
+	{ID: "window.record", Title: "Record Window", Menu: "View", Keys: "CmdOrCtrl+Alt+R", Remote: true},
 	{ID: "text.bigger", Title: "Bigger", Menu: "View", Keys: "CmdOrCtrl+=", Remote: true},
 	{ID: "text.smaller", Title: "Smaller", Menu: "View", Keys: "CmdOrCtrl+-", Remote: true},
 	{ID: "text.reset", Title: "Actual Size", Menu: "View", Keys: "CmdOrCtrl+0", Remote: true},
@@ -137,6 +138,7 @@ var pcKeys = map[string]string{
 	"files.toggle":      "Ctrl+Alt+F",
 	"info.toggle":       "Ctrl+Alt+I",
 	"pet.toggle":        "Ctrl+Shift+K",
+	"window.record":     "",
 	"text.bigger":       "Ctrl+=",
 	"text.smaller":      "Ctrl+-",
 	"text.reset":        "Ctrl+0",

@@ -1771,5 +1771,27 @@
   "contextAdd": "Share",
   "contextClear": "Clear",
   "contextHandoff": "Handoff…",
-  "contextAutoBadge": "auto"
+  "contextAutoBadge": "auto",
+  "actionRecordWindow": "Record Window",
+  "actionStopRecording": "Stop Recording",
+  "winRecUnsupported": "Window recording is only supported on macOS.",
+  "winRecNeedPermission": "Enable Screen Recording permission for Hyla in System Settings.",
+  "winRecStarted": "Recording Hyla window…",
+  "winRecSaved": "Recording saved to Downloads: {name}",
+  "@winRecSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "winRecFailed": "Window recording failed: {err}",
+  "@winRecFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "winRecStop": "Stop"
 }

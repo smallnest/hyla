@@ -1153,5 +1153,13 @@
   "contextAdd": "发布",
   "contextClear": "清空",
   "contextHandoff": "交接…",
-  "contextAutoBadge": "自动"
+  "contextAutoBadge": "自动",
+  "actionRecordWindow": "录制窗口",
+  "actionStopRecording": "停止录制",
+  "winRecUnsupported": "窗口录制目前仅支持 macOS。",
+  "winRecNeedPermission": "请在“系统设置”中为 Hyla 开启屏幕录制权限。",
+  "winRecStarted": "正在录制 Hyla 窗口…",
+  "winRecSaved": "录像已保存到“下载”：{name}",
+  "winRecFailed": "窗口录制失败：{err}",
+  "winRecStop": "停止"
 }

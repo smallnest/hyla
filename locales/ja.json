@@ -1153,5 +1153,13 @@
   "contextAdd": "共有",
   "contextClear": "クリア",
   "contextHandoff": "引き継ぎ…",
-  "contextAutoBadge": "自動"
+  "contextAutoBadge": "自動",
+  "actionRecordWindow": "ウィンドウを録画",
+  "actionStopRecording": "録画を停止",
+  "winRecUnsupported": "ウィンドウ録画は macOS のみ対応しています。",
+  "winRecNeedPermission": "システム設定で Hyla の画面収録権限を許可してください。",
+  "winRecStarted": "Hyla ウィンドウを録画中…",
+  "winRecSaved": "録画をダウンロードに保存しました: {name}",
+  "winRecFailed": "ウィンドウ録画に失敗しました: {err}",
+  "winRecStop": "停止"
 }

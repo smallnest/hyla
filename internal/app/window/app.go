@@ -58,6 +58,7 @@ import (
 	"hyla/internal/ui/theme"
 	"hyla/internal/ui/webpane"
 	"hyla/internal/ui/worktree"
+	"hyla/internal/winrec"
 
 	"hyla/internal/ui/sshdialog"
 	"hyla/locales"
@@ -305,6 +306,12 @@ type App struct {
 	lastPluginState          proto.State
 	lastPluginDark           bool
 	themeOff                 func()
+
+	winRec         windowRecorder
+	winRecStarting bool
+	winRecStopping bool
+	winRecStopTick chan struct{}
+	startWinRecFn  func(winrec.Options) (windowRecorder, error)
 }
 
 // confirmation is a question the app asks before something it cannot undo.

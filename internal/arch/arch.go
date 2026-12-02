@@ -67,6 +67,7 @@ var Layers = []Layer{
 			"hyla/internal/shell",
 			"hyla/internal/timeline",
 			"hyla/internal/update",
+			"hyla/internal/winrec",
 		},
 	},
 	{
@@ -97,6 +98,7 @@ var Layers = []Layer{
 			"hyla/internal/shell",
 			"hyla/internal/timeline",
 			"hyla/internal/update",
+			"hyla/internal/winrec",
 		},
 	},
 	{
@@ -134,6 +136,7 @@ var Layers = []Layer{
 			"hyla/internal/sync",
 			"hyla/internal/timeline",
 			"hyla/internal/update",
+			"hyla/internal/winrec",
 		},
 	},
 	{
@@ -179,6 +182,7 @@ var Layers = []Layer{
 			"hyla/internal/sync",
 			"hyla/internal/timeline",
 			"hyla/internal/update",
+			"hyla/internal/winrec",
 		},
 	},
 	{
@@ -274,6 +278,7 @@ var Layers = []Layer{
 			"hyla/internal/ui/wash",
 			"hyla/internal/timeline",
 			"hyla/internal/update",
+			"hyla/internal/winrec",
 		},
 	},
 	{
@@ -374,6 +379,7 @@ var Layers = []Layer{
 			"hyla/internal/ui/worktree",
 			"hyla/internal/timeline",
 			"hyla/internal/update",
+			"hyla/internal/winrec",
 		},
 	},
 }
@@ -484,6 +490,7 @@ var layerNames = map[string]string{
 	"hyla/internal/ui/webicon":              "ui",
 	"hyla/internal/ui/worktree":             "ui",
 	"hyla/internal/update":                  "base",
+	"hyla/internal/winrec":                  "base",
 }
 
 // LayerOf finds the layer of a package of this module.

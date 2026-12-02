@@ -11417,3 +11417,83 @@ func ContextAutoBadge() string { return In(i18n.Locale()).ContextAutoBadge() }
 func (msgs Messages) ContextAutoBadge() string {
 	return Catalog.Format(msgs.locale, "contextAutoBadge", nil)
 }
+
+// ActionRecordWindow says "Record Window"
+// in the language the app shows.
+func ActionRecordWindow() string { return In(i18n.Locale()).ActionRecordWindow() }
+
+// ActionRecordWindow says "Record Window"
+// in the language of msgs.
+func (msgs Messages) ActionRecordWindow() string {
+	return Catalog.Format(msgs.locale, "actionRecordWindow", nil)
+}
+
+// ActionStopRecording says "Stop Recording"
+// in the language the app shows.
+func ActionStopRecording() string { return In(i18n.Locale()).ActionStopRecording() }
+
+// ActionStopRecording says "Stop Recording"
+// in the language of msgs.
+func (msgs Messages) ActionStopRecording() string {
+	return Catalog.Format(msgs.locale, "actionStopRecording", nil)
+}
+
+// WinRecUnsupported says "Window recording is only supported on macOS."
+// in the language the app shows.
+func WinRecUnsupported() string { return In(i18n.Locale()).WinRecUnsupported() }
+
+// WinRecUnsupported says "Window recording is only supported on macOS."
+// in the language of msgs.
+func (msgs Messages) WinRecUnsupported() string {
+	return Catalog.Format(msgs.locale, "winRecUnsupported", nil)
+}
+
+// WinRecNeedPermission says "Enable Screen Recording permission for Hyla in System Settings."
+// in the language the app shows.
+func WinRecNeedPermission() string { return In(i18n.Locale()).WinRecNeedPermission() }
+
+// WinRecNeedPermission says "Enable Screen Recording permission for Hyla in System Settings."
+// in the language of msgs.
+func (msgs Messages) WinRecNeedPermission() string {
+	return Catalog.Format(msgs.locale, "winRecNeedPermission", nil)
+}
+
+// WinRecStarted says "Recording Hyla window…"
+// in the language the app shows.
+func WinRecStarted() string { return In(i18n.Locale()).WinRecStarted() }
+
+// WinRecStarted says "Recording Hyla window…"
+// in the language of msgs.
+func (msgs Messages) WinRecStarted() string {
+	return Catalog.Format(msgs.locale, "winRecStarted", nil)
+}
+
+// WinRecSaved says "Recording saved to Downloads: {name}"
+// in the language the app shows.
+func WinRecSaved(name string) string { return In(i18n.Locale()).WinRecSaved(name) }
+
+// WinRecSaved says "Recording saved to Downloads: {name}"
+// in the language of msgs.
+func (msgs Messages) WinRecSaved(name string) string {
+	return Catalog.Format(msgs.locale, "winRecSaved", map[string]any{"name": name})
+}
+
+// WinRecFailed says "Window recording failed: {err}"
+// in the language the app shows.
+func WinRecFailed(err string) string { return In(i18n.Locale()).WinRecFailed(err) }
+
+// WinRecFailed says "Window recording failed: {err}"
+// in the language of msgs.
+func (msgs Messages) WinRecFailed(err string) string {
+	return Catalog.Format(msgs.locale, "winRecFailed", map[string]any{"err": err})
+}
+
+// WinRecStop says "Stop"
+// in the language the app shows.
+func WinRecStop() string { return In(i18n.Locale()).WinRecStop() }
+
+// WinRecStop says "Stop"
+// in the language of msgs.
+func (msgs Messages) WinRecStop() string {
+	return Catalog.Format(msgs.locale, "winRecStop", nil)
+}

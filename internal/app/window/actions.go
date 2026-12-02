@@ -152,6 +152,8 @@ func (a *App) run(id string, args map[string]string) {
 	case "pet.toggle":
 		a.settingsIn.Pet = !a.settingsIn.Pet
 		a.applySettings(a.settingsIn)
+	case "window.record":
+		a.toggleWindowRecord()
 	case "text.bigger":
 		a.zoom(1, false)
 	case "text.smaller":

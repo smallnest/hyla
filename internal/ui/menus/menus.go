@@ -31,6 +31,8 @@ type App interface {
 	// CloseSettings closes it.
 	SettingsWindow() *mygo.Window
 	CloseSettings()
+	// WindowRecording reports whether window screen recording is active.
+	WindowRecording() bool
 }
 
 // QuickAction is the quick terminal's action.
@@ -107,12 +109,16 @@ var titles = map[string]func() string{
 	"text.smaller":        locales.ActionSmaller,
 	"text.reset":          locales.ActionActualSize,
 	"pet.toggle":          locales.ActionTogglePet,
+	"window.record":       locales.ActionRecordWindow,
 	QuickAction:           locales.ActionQuickTerminal,
 }
 
 // Title is an action's title as the menus, the palette and Settings show
 // it.
 func Title(a App, id string) string {
+	if id == "window.record" && a != nil && a.WindowRecording() {
+		return locales.ActionStopRecording()
+	}
 	if t, ok := titles[id]; ok {
 		return t()
 	}
@@ -160,7 +166,7 @@ func Menu(a App) *mygo.Menu {
 			{Label: locales.MenuQuit(), Accelerator: QuitKeys, ToolTip: locales.MenuQuitTip(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 			Item(a, "app.quitAll")}}
 	}
-	view := append(Items(a, "View", []string{"sidebar.toggle", "side.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle"},
+	view := append(Items(a, "View", []string{"sidebar.toggle", "side.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle", "window.record"},
 		[]string{"text.bigger", "text.smaller", "text.reset"}, []string{QuickAction}),
 		mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen})
 	// The inspector is a development build's: a production build leaves it
