@@ -107,6 +107,7 @@ const (
 	MountInfoCard              = "info.card"
 	MountSideTab               = "side.tab"
 	MountPane                  = "pane"
+	MountSidebarFooter         = "sidebar.footer"
 	MountSidebarMenu           = "sidebar.menu"
 	MountFilesMenu             = "files.menu"
 	MountPaneMenu              = "pane.menu"
@@ -152,7 +153,7 @@ func BuiltInSettingsMount(mount string) (string, bool) {
 
 type SlotSpec struct {
 	ID          string `toml:"id" json:"id"`
-	Mount       string `toml:"mount" json:"mount"` // "info.card", "side.tab", "pane", "sidebar.menu", "files.menu", "pane.menu", "palette", "settings.plugins", "settings.page", "settings.<page>"
+	Mount       string `toml:"mount" json:"mount"` // "info.card", "side.tab", "pane", "sidebar.footer", "sidebar.menu", "files.menu", "pane.menu", "palette", "settings.plugins", "settings.page", "settings.<page>"
 	Title       string `toml:"title" json:"title"`
 	Icon        string `toml:"icon" json:"icon,omitempty"`
 	Mode        string `toml:"mode" json:"mode,omitempty"` // "declarative" | "webview"
@@ -304,7 +305,7 @@ func (m *Manifest) Validate() error {
 		}
 		seenSlots[s.ID] = true
 		switch s.Mount {
-		case MountInfoCard, MountSideTab, MountPane, MountSidebarMenu, MountFilesMenu, MountPaneMenu, MountPalette, MountSettingsPlugins, MountSettingsPage:
+		case MountInfoCard, MountSideTab, MountPane, MountSidebarFooter, MountSidebarMenu, MountFilesMenu, MountPaneMenu, MountPalette, MountSettingsPlugins, MountSettingsPage:
 		default:
 			if _, ok := BuiltInSettingsMount(s.Mount); !ok {
 				return fmt.Errorf("plugin %q slot %q: unknown mount %q", m.ID, s.ID, s.Mount)

@@ -69,6 +69,7 @@ type App interface {
 	Handoff(c *ui.Context, pal *theme.Palette)
 	DenyTeach(c *ui.Context, pal *theme.Palette)
 	BrowserReplay(c *ui.Context, pal *theme.Palette)
+	PluginFloatingFooter(c *ui.Context, pal *theme.Palette, shown float32)
 	ScreenRecordHUD(c *ui.Context, pal *theme.Palette)
 	// Undo is a removal's words and what puts back what it took away, and
 	// TakeToast a line to show: each clears what it returns.
@@ -158,6 +159,7 @@ func View(x App, c *ui.Context) {
 	x.Handoff(c, pal)
 	x.DenyTeach(c, pal)
 	x.BrowserReplay(c, pal)
+	x.PluginFloatingFooter(c, pal, shown)
 	x.ScreenRecordHUD(c, pal)
 	x.EndFrame(c)
 }

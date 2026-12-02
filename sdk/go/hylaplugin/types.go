@@ -325,6 +325,7 @@ const (
 	MountSideTab               UIMount = "side.tab"
 	MountPane                  UIMount = "pane"
 	MountSidebarMenu           UIMount = "sidebar.menu"
+	MountSidebarFooter         UIMount = "sidebar.footer"
 	MountFilesMenu             UIMount = "files.menu"
 	MountPaneMenu              UIMount = "pane.menu"
 	MountPalette               UIMount = "palette"

@@ -1669,3 +1669,94 @@ camera = "摄像头"
 	a.openPluginPane(s, "com.example.cam", "camera", "", "", nil)
 	expectSplitTitle("摄像头", "camera")
 }
+
+func TestPluginSidebarFooterAndCollapsedFloating(t *testing.T) {
+	a := testApp(t)
+	home := os.Getenv("HYLA_HOME")
+	dir := writeTestPlugin(t, home, "com.example.miniplayer", `
+api_version = 1
+id = "com.example.miniplayer"
+name = "Mini Player"
+version = "1.0.0"
+
+[permissions]
+scopes = ["ui.slot"]
+
+[daemon]
+command = ["echo"]
+
+[[ui.slots]]
+id = "mini"
+mount = "sidebar.footer"
+title = "Now Playing"
+mode = "declarative"
+host = "daemon"
+`)
+	if _, err := a.Plugins.Store.Link(dir, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.reloadPlugins(false); err != nil {
+		t.Fatal(err)
+	}
+
+	var active atomic.Bool
+	active.Store(false)
+
+	mockDC := &mockDaemonCaller{
+		renderFn: func(pluginID, method string, raw json.RawMessage) (any, error) {
+			if method == "ui.render" {
+				if !active.Load() {
+					return rpc.UIRenderResult{Title: "Now Playing", Root: nil}, nil
+				}
+				return rpc.UIRenderResult{
+					Title: "Now Playing",
+					Root: &rpc.UINode{
+						Type: "row",
+						Key:  "mini-row",
+						Children: []*rpc.UINode{
+							{Type: "text", Key: "mini-txt", Props: map[string]any{"text": "Playing Demo Track"}},
+						},
+					},
+				}, nil
+			}
+			return nil, nil
+		},
+	}
+	a.Plugins.DaemonFn = func(hostKey string) uihost.DaemonCaller { return mockDC }
+
+	// 1. When active is false (Root == nil), nothing renders in the open sidebar footer.
+	tt := ui.NewTester(a.view, 1100, 640)
+	tt.Frame()
+	if tt.HasText("Playing Demo Track") {
+		t.Fatalf("expected idle sidebar.footer slot with Root=nil to stay hidden, texts=%v", tt.Texts())
+	}
+
+	// 2. When active is true and sidebar is open, miniplayer renders docked in the sidebar footer.
+	active.Store(true)
+	a.Plugins.Invalidate("com.example.miniplayer", []string{"mini"})
+	for i := 0; i < 25 && !tt.HasText("Playing Demo Track"); i++ {
+		tt.Frame()
+		time.Sleep(10 * time.Millisecond)
+	}
+	rectOpen, ok := tt.Find("Playing Demo Track")
+	if !ok {
+		t.Fatalf("expected docked sidebar.footer slot visible when active, texts=%v", tt.Texts())
+	}
+	if rectOpen.Y < 450 {
+		t.Fatalf("expected docked miniplayer near sidebar bottom (Y>=450), got %+v", rectOpen)
+	}
+
+	// 3. When sidebar is collapsed, miniplayer floats compactly at bottom-left.
+	a.Prefs.SidebarHidden = true
+	for i := 0; i < 30; i++ {
+		tt.Frame()
+		time.Sleep(10 * time.Millisecond)
+	}
+	rectCollapsed, ok := tt.Find("Playing Demo Track")
+	if !ok {
+		t.Fatalf("expected floating bottom-left sidebar.footer slot when sidebar collapsed, texts=%v", tt.Texts())
+	}
+	if rectCollapsed.X > 40 || rectCollapsed.Y < 500 {
+		t.Fatalf("expected collapsed floating miniplayer near bottom-left corner, got %+v", rectCollapsed)
+	}
+}

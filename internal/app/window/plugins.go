@@ -154,6 +154,9 @@ func (a *App) initPlugins(snap *manifest.Snapshot) {
 
 func (a *App) InvalidatePluginUI() {
 	a.main(func() {
+		if a.Win != nil {
+			a.Win.Invalidate()
+		}
 		if a.SetWin != nil {
 			a.SetWin.Invalidate()
 		}

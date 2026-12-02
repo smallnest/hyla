@@ -149,6 +149,8 @@ type App interface {
 	PutCopy(text string)
 	// PluginSessionMenu appends enabled plugin actions for sidebar session context menus.
 	PluginSessionMenu(m *ui.Menu, s *proto.Session)
+	// PluginSidebarFooter draws enabled sidebar.footer plugin slots above the sidebar footer.
+	PluginSidebarFooter(c *ui.Context, pal *theme.Palette)
 }
 
 // app is the sidebar's app, as the order asks it: it names the state as
@@ -246,6 +248,7 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 			}
 		}
 	})
+	x.PluginSidebarFooter(c, pal)
 	sidebarFooter(x, c, pal)
 	c.After(20 * time.Second) // times ago move on
 }

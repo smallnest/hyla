@@ -572,3 +572,29 @@ timeline = "タイムライン"
 		t.Fatalf("ApplyBaseInLanguage did not localize action target: %+v", meta)
 	}
 }
+
+func TestMountSidebarFooterValidation(t *testing.T) {
+	tomlSrc := `
+api_version = 1
+id = "com.example.miniplayer"
+name = "Mini Player"
+version = "1.0.0"
+
+[permissions]
+scopes = ["ui.slot"]
+
+[[ui.slots]]
+id = "mini"
+mount = "sidebar.footer"
+title = "Now Playing"
+mode = "declarative"
+host = "app"
+`
+	m, err := Parse([]byte(tomlSrc))
+	if err != nil {
+		t.Fatalf("expected sidebar.footer slot to validate cleanly, got error: %v", err)
+	}
+	if len(m.UI.Slots) != 1 || m.UI.Slots[0].Mount != MountSidebarFooter {
+		t.Fatalf("unexpected parsed slots: %+v", m.UI.Slots)
+	}
+}

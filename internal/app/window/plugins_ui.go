@@ -33,6 +33,7 @@ import (
 	"hyla/internal/ui/settings/kit"
 	"hyla/internal/ui/settings/search"
 	"hyla/internal/ui/side"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
@@ -434,6 +435,75 @@ func (a *App) PluginSessionMenu(m *ui.Menu, s *proto.Session) {
 		p = s.FocusPane()
 	}
 	a.appendPluginMountMenuItems(m, "sidebar.menu", s, p, nil)
+}
+
+type renderedFooterSlot struct {
+	slot uihost.SlotEntry
+	cr   uihost.CachedRender
+}
+
+func (a *App) activeSidebarFooterSlots(pal *theme.Palette) []renderedFooterSlot {
+	if a.Plugins == nil {
+		return nil
+	}
+	var out []renderedFooterSlot
+	for _, sl := range a.effectivePluginSlots(a.Local(), manifest.MountSidebarFooter, nil, nil) {
+		if sl.Host == "daemon" && (a.Plugins.DaemonFn == nil || a.Plugins.DaemonFn("local") == nil) {
+			continue
+		}
+		cr := a.Plugins.RenderSlot("local", sl, rpc.UIRenderParams{
+			SlotID: sl.Slot.ID,
+			Mount:  manifest.MountSidebarFooter,
+			Dark:   pal.Dark,
+			Locale: a.pluginLocaleValue(),
+		})
+		if cr.Loading || cr.Error != "" || cr.Result == nil || cr.Result.Root == nil {
+			continue
+		}
+		out = append(out, renderedFooterSlot{slot: sl, cr: cr})
+	}
+	return out
+}
+
+// PluginSidebarFooter draws active sidebar.footer plugin cards docked above the sidebar footer.
+func (a *App) PluginSidebarFooter(c *ui.Context, pal *theme.Palette) {
+	items := a.activeSidebarFooterSlots(pal)
+	if len(items) == 0 {
+		return
+	}
+	ui.Column(c.Key("plg-sidebar-footer")).Padding(0, 10, 6, 10).Gap(6).AlignItems(ui.Stretch).Children(func() {
+		for _, item := range items {
+			slotCopy := item.slot
+			card := ui.Column(c.Key("plg-sf-" + slotCopy.PluginID + ":" + slotCopy.Slot.ID)).
+				Radius(10).Padding(8, 10).Background(pal.Card).AlignItems(ui.Stretch)
+			style.Raised(card, pal)
+			card.Children(func() {
+				a.renderPluginSlot(c, pal, "local", slotCopy, "", "", item.cr, false)
+			})
+		}
+	})
+}
+
+// PluginFloatingFooter floats active sidebar.footer plugin cards at bottom-left when the sidebar is collapsed.
+func (a *App) PluginFloatingFooter(c *ui.Context, pal *theme.Palette, shown float32) {
+	if shown >= 0.1 {
+		return
+	}
+	items := a.activeSidebarFooterSlots(pal)
+	if len(items) == 0 {
+		return
+	}
+	ui.Column(c.Key("plg-floating-footer")).Absolute().Left(16).Bottom(16).Width(248).Gap(6).AlignItems(ui.Stretch).Children(func() {
+		for _, item := range items {
+			slotCopy := item.slot
+			card := ui.Column(c.Key("plg-ff-" + slotCopy.PluginID + ":" + slotCopy.Slot.ID)).
+				Radius(12).Padding(8, 10).Background(pal.Popover).AlignItems(ui.Stretch)
+			style.Floating(card, pal)
+			card.Children(func() {
+				a.renderPluginSlot(c, pal, "local", slotCopy, "", "", item.cr, false)
+			})
+		}
+	})
 }
 
 // PluginFileMenu injects enabled files.menu plugin actions into Files context menus.
