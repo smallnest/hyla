@@ -1549,3 +1549,123 @@ command = ["echo"]
 		t.Fatalf("expected page to remain on p2 after frame, got %q", a.Ss.Page)
 	}
 }
+
+func TestRunPluginActionOpenPaneUsesSlotTitle(t *testing.T) {
+	a := testApp(t)
+	a.Local().Conn = host.StateReady
+	s := a.session("s1")
+	s.Focus = "a"
+	a.Focus["s1"] = "a"
+
+	splits := make(chan proto.CreateParams, 4)
+	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
+		if method == "split" {
+			var p proto.CreateParams
+			if err := json.Unmarshal(raw, &p); err != nil {
+				return nil, err
+			}
+			splits <- p
+			return proto.Session{ID: "s1"}, nil
+		}
+		return nil, fmt.Errorf("unexpected method %s", method)
+	})
+	a.Local().Client = cl
+	defer stop()
+
+	home := os.Getenv("HYLA_HOME")
+	dir := writeTestPlugin(t, home, "com.example.cam", `
+api_version = 1
+id = "com.example.cam"
+name = "Camera"
+version = "1.0.0"
+
+[permissions]
+scopes = ["ui.webview", "ui.slot"]
+
+[[actions]]
+id = "open"
+title = "Open Camera Pane"
+menu = "Pane"
+target = "open_pane"
+view = "camera"
+
+[[actions]]
+id = "open_bare"
+title = "Open Bare"
+menu = "Pane"
+target = "open_pane"
+view = "bare"
+
+[[ui.slots]]
+id = "camera"
+mount = "pane"
+title = "Camera"
+mode = "webview"
+host = "app"
+web_root = "web"
+entry = "index.html"
+
+[[ui.slots]]
+id = "bare"
+mount = "pane"
+mode = "webview"
+host = "app"
+web_root = "web"
+entry = "index.html"
+
+[i18n.zh-Hans]
+name = "摄像头"
+
+[i18n.zh-Hans.actions]
+open = "打开摄像头窗格"
+
+[i18n.zh-Hans.slots]
+camera = "摄像头"
+`)
+	if err := os.MkdirAll(filepath.Join(dir, "web"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "web", "index.html"), []byte("<html><body>cam</body></html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := a.Plugins.Store.Link(dir, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.reloadPlugins(false); err != nil {
+		t.Fatal(err)
+	}
+	a.Plugins.ApplyLocale("en")
+
+	expectSplitTitle := func(wantTitle, wantView string) {
+		t.Helper()
+		select {
+		case p := <-splits:
+			if p.Plugin != "com.example.cam" || p.PluginView != wantView || p.PluginTitle != wantTitle {
+				t.Fatalf("expected plugin=%q view=%q title=%q, got %+v", "com.example.cam", wantView, wantTitle, p)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("timed out waiting for split")
+		}
+	}
+
+	if !a.runPluginAction("com.example.cam.open", nil) {
+		t.Fatal("expected runPluginAction(com.example.cam.open) to return true")
+	}
+	expectSplitTitle("Camera", "camera")
+
+	a.Plugins.ApplyLocale("zh-Hans")
+
+	if !a.runPluginAction("com.example.cam.open", nil) {
+		t.Fatal("expected runPluginAction(com.example.cam.open) in zh-Hans to return true")
+	}
+	expectSplitTitle("摄像头", "camera")
+
+	if !a.runPluginAction("com.example.cam.open_bare", nil) {
+		t.Fatal("expected runPluginAction(com.example.cam.open_bare) to return true")
+	}
+	expectSplitTitle("摄像头", "bare")
+
+	a.openPluginPane(s, "com.example.cam", "camera", "", "", nil)
+	expectSplitTitle("摄像头", "camera")
+}

@@ -135,6 +135,8 @@
   let meterRAF = 0;
   let meterBuf = null;
   let curLocale = normalizeLocale(new URLSearchParams(location.search).get("locale") || "en");
+  let probeTask = null;
+  let unloaded = false;
   const pendingDownloads = new Map();
 
   function normalizeLocale(raw) {
@@ -370,42 +372,135 @@
     }
   }
 
-  async function refreshDevices(activeCamId, activeMicId) {
+  function activeTrackLabels(s) {
+    const v = s && s.getVideoTracks && s.getVideoTracks()[0];
+    const a = s && s.getAudioTracks && s.getAudioTracks()[0];
+    return {
+      video: (v && v.label) || "",
+      audio: (a && a.label) || "",
+    };
+  }
+
+  function selectedLabel(selectEl) {
+    if (!selectEl || !selectEl.options) return "";
+    const opt = selectEl.options[selectEl.selectedIndex];
+    return (opt && opt.textContent) || "";
+  }
+
+  function populateDeviceSelect(selectEl, devices, prevId, savedLabel, activeId, trackLabel, singleFallback, indexedFallback) {
+    selectEl.replaceChildren();
+    devices.forEach((d, i) => {
+      const opt = document.createElement("option");
+      opt.value = d.deviceId;
+      const useTrack = trackLabel && ((d.deviceId && d.deviceId === activeId) || devices.length === 1);
+      const useSingle = devices.length === 1 ? (savedLabel || singleFallback) : "";
+      opt.textContent = d.label || (useTrack ? trackLabel : "") || useSingle || indexedFallback.replace("{n}", String(i + 1));
+      selectEl.appendChild(opt);
+    });
+    if (prevId && [...selectEl.options].some((o) => o.value === prevId)) {
+      selectEl.value = prevId;
+    } else if (savedLabel) {
+      const match = devices.find((d) => d.label && d.label === savedLabel);
+      if (match) selectEl.value = match.deviceId;
+    }
+  }
+
+  async function refreshDevices(activeCamId, activeMicId, trackLabels = {}) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     const all = await navigator.mediaDevices.enumerateDevices();
+    if (unloaded) return;
     const prefs = loadPrefs();
 
     const cams = all.filter((d) => d.kind === "videoinput");
     const prevCam = activeCamId || camera.value || prefs.cameraId || "";
-    camera.replaceChildren();
-    cams.forEach((d, i) => {
-      const opt = document.createElement("option");
-      opt.value = d.deviceId;
-      opt.textContent = d.label || t("cameraN").replace("{n}", String(i + 1));
-      camera.appendChild(opt);
-    });
-    if (prevCam && [...camera.options].some((o) => o.value === prevCam)) {
-      camera.value = prevCam;
-    }
+    populateDeviceSelect(camera, cams, prevCam, prefs.cameraLabel, activeCamId, trackLabels.video, t("camera"), t("cameraN"));
 
     const mics = all.filter((d) => d.kind === "audioinput");
     const prevMic = activeMicId || micSelect.value || prefs.micId || "";
-    micSelect.replaceChildren();
     if (mics.length === 0) {
+      micSelect.replaceChildren();
       const opt = document.createElement("option");
       opt.value = "";
       opt.textContent = t("noMic");
       micSelect.appendChild(opt);
     } else {
-      mics.forEach((d, i) => {
-        const opt = document.createElement("option");
-        opt.value = d.deviceId;
-        opt.textContent = d.label || t("micN").replace("{n}", String(i + 1));
-        micSelect.appendChild(opt);
-      });
-      if (prevMic && [...micSelect.options].some((o) => o.value === prevMic)) {
-        micSelect.value = prevMic;
+      populateDeviceSelect(micSelect, mics, prevMic, prefs.micLabel, activeMicId, trackLabels.audio, t("mic"), t("micN"));
+    }
+
+    const patch = {};
+    if (cams.some((d) => d.label) || trackLabels.video) {
+      const lbl = selectedLabel(camera);
+      if (lbl) patch.cameraLabel = lbl;
+    }
+    if (mics.length > 0 && (mics.some((d) => d.label) || trackLabels.audio)) {
+      const lbl = selectedLabel(micSelect);
+      if (lbl) patch.micLabel = lbl;
+    }
+    if (Object.keys(patch).length > 0) savePrefs(patch);
+  }
+
+  async function probeStream(constraints) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch {
+      return null;
+    }
+  }
+
+  async function initDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const cams = all.filter((d) => d.kind === "videoinput");
+    const mics = all.filter((d) => d.kind === "audioinput");
+    const needVideo = cams.length === 0 || cams.some((d) => !d.label);
+    const needAudio = mics.length === 0 || mics.some((d) => !d.label);
+
+    if ((needVideo || needAudio) && window.isSecureContext && navigator.mediaDevices.getUserMedia && !stream && !unloaded) {
+      const probed = [];
+      try {
+        if (needVideo && needAudio) {
+          const both = await probeStream({ video: true, audio: true });
+          if (both) {
+            probed.push(both);
+          } else {
+            const vOnly = await probeStream({ video: true, audio: false });
+            if (vOnly) probed.push(vOnly);
+            const aOnly = await probeStream({ video: false, audio: true });
+            if (aOnly) probed.push(aOnly);
+          }
+        } else {
+          const one = await probeStream({ video: needVideo, audio: needAudio });
+          if (one) probed.push(one);
+        }
+
+        if (unloaded) return;
+
+        const trackLabels = { video: "", audio: "" };
+        let probeCamId = "";
+        let probeMicId = "";
+        for (const s of probed) {
+          const tl = activeTrackLabels(s);
+          if (!trackLabels.video && tl.video) trackLabels.video = tl.video;
+          if (!trackLabels.audio && tl.audio) trackLabels.audio = tl.audio;
+          const vt = s.getVideoTracks && s.getVideoTracks()[0];
+          const at = s.getAudioTracks && s.getAudioTracks()[0];
+          const vs = vt && vt.getSettings ? vt.getSettings() : null;
+          const as = at && at.getSettings ? at.getSettings() : null;
+          if (!probeCamId && vs && vs.deviceId) probeCamId = vs.deviceId;
+          if (!probeMicId && as && as.deviceId) probeMicId = as.deviceId;
+        }
+        await refreshDevices(activeVideoId() || probeCamId, activeAudioId() || probeMicId, trackLabels);
+        return;
+      } finally {
+        for (const s of probed) {
+          for (const track of s.getTracks()) {
+            try { track.stop(); } catch {}
+          }
+        }
       }
+    }
+    if (!unloaded) {
+      await refreshDevices(activeVideoId(), activeAudioId());
     }
   }
 
@@ -445,12 +540,13 @@
       setStatus(t("insecure"));
       return;
     }
-    const camId = camera.value;
-    const micId = micSelect.value;
-    const wantAudio = micBtn.getAttribute("aria-pressed") === "true";
     busy = true;
     labelButtons();
     try {
+      if (probeTask) await probeTask;
+      const camId = camera.value;
+      const micId = micSelect.value;
+      const wantAudio = micBtn.getAttribute("aria-pressed") === "true";
       await endStream(true);
       stream = await acquireStream(camId, micId, wantAudio);
       const vTrack = stream.getVideoTracks()[0];
@@ -469,8 +565,15 @@
       syncAudioTracks(wantAudio);
       const actualCam = activeVideoId();
       const actualMic = activeAudioId();
-      await refreshDevices(actualCam, actualMic);
-      savePrefs({ cameraId: actualCam || camera.value, micId: actualMic || micSelect.value });
+      const trackLabels = activeTrackLabels(stream);
+      await refreshDevices(actualCam, actualMic, trackLabels);
+      const prefPatch = {
+        cameraId: actualCam || camera.value,
+        micId: actualMic || micSelect.value,
+      };
+      if (trackLabels.video) prefPatch.cameraLabel = trackLabels.video;
+      if (trackLabels.audio) prefPatch.micLabel = trackLabels.audio;
+      savePrefs(prefPatch);
       setStatus("");
     } catch (err) {
       stopTracks();
@@ -620,12 +723,18 @@
   });
 
   camera.addEventListener("change", () => {
-    savePrefs({ cameraId: camera.value });
+    const patch = { cameraId: camera.value };
+    const lbl = selectedLabel(camera);
+    if (camera.value && lbl) patch.cameraLabel = lbl;
+    savePrefs(patch);
     if (stream && !isRecording()) openCamera();
   });
 
   micSelect.addEventListener("change", () => {
-    savePrefs({ micId: micSelect.value });
+    const patch = { micId: micSelect.value };
+    const lbl = selectedLabel(micSelect);
+    if (micSelect.value && lbl) patch.micLabel = lbl;
+    savePrefs(patch);
     if (stream && !isRecording() && micBtn.getAttribute("aria-pressed") === "true") {
       openCamera();
     }
@@ -692,7 +801,7 @@
 
   if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === "function") {
     navigator.mediaDevices.addEventListener("devicechange", () => {
-      void refreshDevices(activeVideoId(), activeAudioId());
+      void refreshDevices(activeVideoId(), activeAudioId(), activeTrackLabels(stream));
     });
   }
 
@@ -703,7 +812,7 @@
         if (next !== curLocale) {
           curLocale = next;
           labelButtons();
-          void refreshDevices(activeVideoId(), activeAudioId());
+          void refreshDevices(activeVideoId(), activeAudioId(), activeTrackLabels(stream));
         }
       }
     });
@@ -715,6 +824,7 @@
   }
 
   window.addEventListener("pagehide", () => {
+    unloaded = true;
     if (isRecording()) {
       try { recorder.stop(); } catch {}
       setTimeout(stopTracks, 500);
@@ -723,7 +833,7 @@
     stopTracks();
   });
 
-  // Restore persisted mirror and fit preferences.
+  // Restore persisted mirror, fit, and cached real device name placeholders.
   const initPrefs = loadPrefs();
   if (initPrefs.mirror === false) {
     mirrorBtn.setAttribute("aria-pressed", "false");
@@ -732,7 +842,19 @@
   if (initPrefs.fit === "contain") {
     preview.classList.add("contain");
   }
+  if (initPrefs.cameraLabel) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = initPrefs.cameraLabel;
+    camera.appendChild(opt);
+  }
+  if (initPrefs.micLabel) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = initPrefs.micLabel;
+    micSelect.appendChild(opt);
+  }
 
   labelButtons();
-  void refreshDevices();
+  probeTask = initDevices().catch(() => {}).finally(() => { probeTask = null; });
 })();

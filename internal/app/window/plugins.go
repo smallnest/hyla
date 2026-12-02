@@ -512,7 +512,8 @@ func (a *App) runPluginAction(id string, args map[string]string) bool {
 
 	// Open-pane actions open the declared plugin pane directly without an RPC round-trip.
 	if meta.Action.Target == "open_pane" && meta.Action.View != "" {
-		a.openPluginPane(s, meta.PluginID, meta.Action.View, meta.Action.Title, "", args)
+		title := a.pluginSlotTitle(h, meta.PluginID, meta.Action.View, meta.Action.Title)
+		a.openPluginPane(s, meta.PluginID, meta.Action.View, title, "", args)
 		return true
 	}
 
@@ -550,6 +551,29 @@ func (a *App) runPluginAction(id string, args map[string]string) bool {
 	return true
 }
 
+// pluginSlotTitle returns the localized title of a declared plugin slot,
+// falling back to the plugin's localized display name and then fallback.
+func (a *App) pluginSlotTitle(h *host.Host, pluginID, slotID, fallback string) string {
+	if sl, ok := a.findEffectiveSlot(h, pluginID, slotID); ok {
+		if t := strings.TrimSpace(sl.Slot.Title); t != "" {
+			return t
+		}
+	}
+	if a.Plugins != nil {
+		if snap := a.Plugins.Snapshot(); snap != nil {
+			for _, p := range snap.Plugins {
+				if p.Entry.ID == pluginID && p.Manifest != nil {
+					if t := strings.TrimSpace(p.Manifest.Name); t != "" {
+						return t
+					}
+					break
+				}
+			}
+		}
+	}
+	return strings.TrimSpace(fallback)
+}
+
 func (a *App) openPluginPane(s *proto.Session, pluginID, slotID, title, direction string, args map[string]string) {
 	a.openPluginPaneWithOptions(s, pluginID, slotID, title, direction, "", args, false)
 }
@@ -559,6 +583,9 @@ func (a *App) openPluginPaneWithOptions(s *proto.Session, pluginID, slotID, titl
 		h := a.Local()
 		if h.Client == nil {
 			return
+		}
+		if strings.TrimSpace(title) == "" {
+			title = a.pluginSlotTitle(h, pluginID, slotID, "")
 		}
 		a.create(h, proto.CreateParams{
 			Plugin:      pluginID,
@@ -571,6 +598,9 @@ func (a *App) openPluginPaneWithOptions(s *proto.Session, pluginID, slotID, titl
 	h := a.hostOf(s.ID)
 	if a.remoteControl(h) == false && h.Remote() {
 		return
+	}
+	if strings.TrimSpace(title) == "" {
+		title = a.pluginSlotTitle(h, pluginID, slotID, "")
 	}
 	if focusExisting {
 		for i := range s.Panes {
