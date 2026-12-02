@@ -234,6 +234,53 @@ allow_frames = true
 	}
 }
 
+func TestWebViewBackgroundThrottlingForMediaCapture(t *testing.T) {
+	base := t.TempDir()
+	st := &manifest.Store{BaseDir: base, UseKeychain: boolPtr(false)}
+
+	writePlugin := func(id, perms string) {
+		t.Helper()
+		pDir := filepath.Join(base, id)
+		if err := os.MkdirAll(filepath.Join(pDir, "web"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.WriteFile(filepath.Join(pDir, manifest.ManifestFileName), []byte(`
+api_version = 1
+id = "`+id+`"
+name = "Test"
+version = "1.0.0"
+
+[permissions]
+scopes = [`+perms+`]
+
+[[ui.slots]]
+id = "main"
+mount = "pane"
+title = "Main"
+mode = "webview"
+web_root = "web"
+entry = "index.html"
+`), 0o644)
+		_ = os.WriteFile(filepath.Join(pDir, "web", "index.html"), []byte("<html>ok</html>"), 0o644)
+		if _, err := st.Link(pDir, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writePlugin("com.example.cam", `"ui.webview", "media.capture"`)
+	writePlugin("com.example.plain", `"ui.webview"`)
+
+	bridge := NewWebBridge(st, func() *theme.Palette { return &theme.Light }, nil)
+	camInst, _ := bridge.lookupPlugin(st, "com.example.cam")
+	if got := webViewBackgroundThrottling(camInst); got != mygo.ThrottlingOff {
+		t.Fatalf("media.capture webViewBackgroundThrottling = %v, want ThrottlingOff", got)
+	}
+	plainInst, _ := bridge.lookupPlugin(st, "com.example.plain")
+	if got := webViewBackgroundThrottling(plainInst); got != mygo.ThrottlingOn {
+		t.Fatalf("plain webViewBackgroundThrottling = %v, want ThrottlingOn", got)
+	}
+}
+
 func TestWebViewCSPMediaCapture(t *testing.T) {
 	base := t.TempDir()
 	st := &manifest.Store{BaseDir: base, UseKeychain: boolPtr(false)}

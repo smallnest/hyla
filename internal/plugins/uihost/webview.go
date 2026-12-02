@@ -199,10 +199,11 @@ func (b *WebBridge) EnsurePaneWebView(win *mygo.Window, sessionID string, p *pro
 	// is the exception, applied once the page exists.
 	wv, err := win.NewWebView(mygo.WebViewOptions{
 		Page: mygo.PageOptions{
-			Untrusted: true,
-			Session:   sess,
-			DevTools:  mygo.DevToolsEnabled,
-			Autoplay:  webViewAutoplay(inst),
+			Untrusted:            true,
+			Session:              sess,
+			DevTools:             mygo.DevToolsEnabled,
+			BackgroundThrottling: webViewBackgroundThrottling(inst),
+			Autoplay:             webViewAutoplay(inst),
 			// WKWebView keeps picture in picture to Safari. A live TV pane
 			// and a camera pane both want a small window over other apps.
 			PictureInPicture: webViewAllowsPictureInPicture(inst),
@@ -218,9 +219,6 @@ func (b *WebBridge) EnsurePaneWebView(win *mygo.Window, sessionID string, p *pro
 	entry.View = wv
 
 	pg := wv.Page()
-	if inst != nil && inst.Entry.HasPermission(manifest.PermMediaCapture) {
-		grantMediaCapture(pg, p.Plugin)
-	}
 	b.mu.Lock()
 	b.bindings[pg] = pageBinding{
 		PluginID:  p.Plugin,
@@ -232,7 +230,11 @@ func (b *WebBridge) EnsurePaneWebView(win *mygo.Window, sessionID string, p *pro
 	}
 	b.paneEntries[p.ID] = entry
 	openExt := b.openExtFn
+	emitFn := b.emitPageFn
 	b.mu.Unlock()
+	if inst != nil && inst.Entry.HasPermission(manifest.PermMediaCapture) {
+		grantMediaCapture(pg, p.Plugin, slot.ID, emitFn)
+	}
 
 	pg.OnWillNavigate(func(e *mygo.NavigateEvent) {
 		u, perr := url.Parse(e.URL)
@@ -734,6 +736,13 @@ func webViewAutoplay(inst *manifest.InstalledPlugin) mygo.Autoplay {
 		return mygo.AutoplayAllow
 	}
 	return mygo.AutoplayUserGesture
+}
+
+func webViewBackgroundThrottling(inst *manifest.InstalledPlugin) mygo.BackgroundThrottling {
+	if inst != nil && inst.Entry.HasPermission(manifest.PermMediaCapture) {
+		return mygo.ThrottlingOff
+	}
+	return mygo.ThrottlingOn
 }
 
 // webViewAllowsPictureInPicture allows picture in picture for a plugin

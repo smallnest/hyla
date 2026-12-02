@@ -44,14 +44,19 @@ func TestAllowPluginDownload(t *testing.T) {
 		want bool
 	}{
 		{"blob", id, "blob:hylaplugin://hyla.camera/clip", true},
-		{"blob other host", id, "blob:https://example.com/uuid", true},
+		{"blob host case", id, "blob:hylaplugin://Hyla.Camera/clip", true},
+		{"blob null origin", id, "blob:null/uuid-123", true},
+		{"blob https rejected", id, "blob:https://example.com/uuid", false},
+		{"blob other plugin rejected", id, "blob:hylaplugin://hyla.other/clip", false},
+		{"blob port rejected", id, "blob:hylaplugin://hyla.camera:443/clip", false},
+		{"blob bare rejected", id, "blob:abc", false},
 		{"own file", id, "hylaplugin://hyla.camera/clip.webm", true},
 		{"own file case", id, "hylaplugin://Hyla.Camera/clip.webm", true},
 		{"https", id, "https://evil.example/clip.webm", false},
 		{"file", id, "file:///tmp/clip.webm", false},
 		{"other plugin", id, "hylaplugin://hyla.other/x", false},
 		{"port", id, "hylaplugin://hyla.camera:443/x", false},
-		{"empty plugin", "", "blob:abc", false},
+		{"empty plugin", "", "blob:hylaplugin://hyla.camera/clip", false},
 		{"empty url", id, "", false},
 	}
 	for _, tc := range cases {
