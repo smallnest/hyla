@@ -1,7 +1,7 @@
 api_version = 1
 id = "hyla.music"
 name = "Music"
-version = "1.0.1"
+version = "1.0.2"
 description = "Native music player pane with synced LRC lyrics, albums, playlists, local library scanning, and a persistent sidebar mini-player."
 author = "Hyla"
 homepage = "https://github.com/smallnest/hyla/tree/master/plugins/music"

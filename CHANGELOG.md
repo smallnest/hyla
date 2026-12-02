@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.2
+
+- **Music pane (`hyla.music` v1.0.2) playback fixes**: playback now defaults to **Repeat All**, so a queue keeps playing after the last track instead of stopping. The repeat button shows a different icon for each mode (repeat all, repeat one, and "play through once" without repeat), and the transport and playlist buttons no longer wrap their labels onto two lines in a narrow pane.
+
 ## 3.37.1
 
 - **Music pane (`hyla.music` v1.0.1) Now Playing polish**:
