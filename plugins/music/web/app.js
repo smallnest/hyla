@@ -249,7 +249,7 @@
       volume: 0.8,
       muted: false,
       shuffle: false,
-      repeat: "off",
+      repeat: "all",
       queue: [],
       queueIndex: -1,
       lyrics: [],
@@ -591,8 +591,8 @@
     dom.pbShuffleBtn.classList.toggle("active", !!ps.shuffle);
     dom.pbPlayBtn.textContent = ps.loading ? "…" : (ps.playing ? "⏸" : "▶");
 
-    const rep = ps.repeat || "off";
-    dom.pbRepeatBtn.textContent = rep === "one" ? "↻1" : "↻";
+    const rep = ps.repeat || "all";
+    dom.pbRepeatBtn.textContent = rep === "one" ? "↻1" : (rep === "all" ? "↻" : "→");
     dom.pbRepeatBtn.classList.toggle("active", rep !== "off");
     dom.pbRepeatBtn.setAttribute("aria-pressed", String(rep !== "off"));
     dom.pbRepeatBtn.title = rep === "one" ? t("repeatOne") : (rep === "all" ? t("repeatAll") : t("repeatOff"));

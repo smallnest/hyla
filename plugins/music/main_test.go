@@ -518,3 +518,89 @@ func TestExtractCoverFromID3v2AndStoreUpdate(t *testing.T) {
 		t.Fatalf("expected Content-Type image/png, got %q", ct)
 	}
 }
+
+func waitEngineLoaded(t *testing.T, eng *AudioEngine) PlayerState {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		st := eng.State()
+		if !st.Loading {
+			return st
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	return eng.State()
+}
+
+func currentEngineGen(eng *AudioEngine) uint64 {
+	eng.mu.Lock()
+	defer eng.mu.Unlock()
+	return eng.gen
+}
+
+func TestAudioEngineRepeatModesAndDefault(t *testing.T) {
+	dir := t.TempDir()
+	st, err := NewStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, _, _, defaultRepeat, _ := st.Snapshot(nil)
+	if defaultRepeat != RepeatAll {
+		t.Fatalf("expected NewStore default repeat %q, got %q", RepeatAll, defaultRepeat)
+	}
+
+	wav1 := filepath.Join(dir, "one.wav")
+	wav2 := filepath.Join(dir, "two.wav")
+	writeSyntheticWAV(t, wav1, 22050, 1500, 330)
+	writeSyntheticWAV(t, wav2, 22050, 1500, 440)
+	t1 := ReadTrackFile(wav1, filepath.Join(dir, "covers"), 1)
+	t2 := ReadTrackFile(wav2, filepath.Join(dir, "covers"), 2)
+
+	eng := NewAudioEngine(filepath.Join(dir, "cache"), 0.5, false, "", nil, nil)
+	defer eng.Close()
+	if eng.State().Repeat != RepeatAll {
+		t.Fatalf("expected empty repeat to default to %q, got %q", RepeatAll, eng.State().Repeat)
+	}
+
+	// RepeatAll at last track wraps back to first track.
+	eng.PlayQueue([]Track{t1, t2}, t2.ID)
+	waitEngineLoaded(t, eng)
+	eng.handleEnded(currentEngineGen(eng))
+	stAfterAll := waitEngineLoaded(t, eng)
+	if stAfterAll.Track == nil || stAfterAll.Track.ID != t1.ID {
+		t.Fatalf("expected RepeatAll to wrap to t1 (%s), got %+v", t1.ID, stAfterAll.Track)
+	}
+	if !stAfterAll.Playing {
+		t.Fatalf("expected RepeatAll wrapped track to be playing, got state=%+v", stAfterAll)
+	}
+
+	// RepeatOff at last track stops playback.
+	eng.PlayQueue([]Track{t1, t2}, t2.ID)
+	waitEngineLoaded(t, eng)
+	eng.CycleRepeat() // all -> one
+	eng.CycleRepeat() // one -> off
+	if eng.State().Repeat != RepeatOff {
+		t.Fatalf("expected RepeatOff, got %q", eng.State().Repeat)
+	}
+	eng.handleEnded(currentEngineGen(eng))
+	stAfterOff := eng.State()
+	if stAfterOff.Playing {
+		t.Fatalf("expected RepeatOff at end of queue to stop playing, got %+v", stAfterOff)
+	}
+
+	// RepeatOne replays current track when audio output is available.
+	if stAfterAll.Error == "" {
+		eng.PlayQueue([]Track{t1, t2}, t2.ID)
+		waitEngineLoaded(t, eng)
+		eng.CycleRepeat() // off -> all
+		eng.CycleRepeat() // all -> one
+		if eng.State().Repeat != RepeatOne {
+			t.Fatalf("expected RepeatOne, got %q", eng.State().Repeat)
+		}
+		eng.handleEnded(currentEngineGen(eng))
+		stAfterOne := eng.State()
+		if stAfterOne.Track == nil || stAfterOne.Track.ID != t2.ID || !stAfterOne.Playing {
+			t.Fatalf("expected RepeatOne to keep playing t2, got %+v", stAfterOne)
+		}
+	}
+}

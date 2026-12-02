@@ -90,7 +90,7 @@ func NewStore(dataDir string) (*Store, error) {
 			Favorites:    make(map[string]bool),
 			CustomLyrics: make(map[string]string),
 			Volume:       0.8,
-			Repeat:       "off",
+			Repeat:       RepeatAll,
 		},
 	}
 	if b, err := os.ReadFile(st.path); err == nil && len(b) > 0 {
@@ -106,7 +106,7 @@ func NewStore(dataDir string) (*Store, error) {
 				loaded.Volume = 0.8
 			}
 			if loaded.Repeat == "" {
-				loaded.Repeat = "off"
+				loaded.Repeat = RepeatAll
 			}
 			st.state = loaded
 		}

@@ -100,7 +100,7 @@ func NewAudioEngine(cacheDir string, volume float64, shuffle bool, repeat string
 		volume = 0.8
 	}
 	if repeat != RepeatOff && repeat != RepeatAll && repeat != RepeatOne {
-		repeat = RepeatOff
+		repeat = RepeatAll
 	}
 	if cacheDir != "" {
 		_ = os.MkdirAll(cacheDir, 0o755)
