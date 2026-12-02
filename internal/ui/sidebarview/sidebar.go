@@ -644,7 +644,7 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 	if detailed {
 		h = layout.RowH2
 	}
-	row := ui.Row(c.Key(s.ID)).Height(h).Padding(0, 10, 0, inset).Gap(layout.RowGap).AlignItems(ui.Center).Radius(8).Margin(0, 0, 1, 0)
+	row := ui.Row(c.Key(s.ID)).Height(h).Padding(0, 10, 0, inset).Gap(layout.RowGap).AlignItems(ui.Center).Radius(10).Margin(0, 0, 1, 0)
 	hovered := row.Hovered()
 	if pal.Dark {
 		// Room for the chosen row's edge in every row, so that choosing

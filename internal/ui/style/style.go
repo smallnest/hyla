@@ -33,14 +33,21 @@ func Raised(e ui.Element, pal *theme.Palette) ui.Element {
 	return e.Shadow(0, 1, 2, 0, pal.CardShadow).Shadow(0, 1, 6, 0, pal.CardShadow2)
 }
 
-// chosen lifts the chosen row of a list, the sidebars', a hair: an even
-// ring a shade darker than what is under it, and a faint shadow close
-// under it, as Rex's rows, lighter than a card's. In the dark, as raised.
+// chosen lifts the chosen row of a list, giving it a subtle embossed
+// inner highlight and soft drop shadow in light mode, and a lit raised
+// bevel in dark mode.
 func Chosen(e ui.Element, pal *theme.Palette) ui.Element {
 	if pal.Dark {
-		return Raised(e, pal)
+		return Raised(e, pal).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08)).
+			Shadow(0, 4, 10, -2, ui.RGBA(0, 0, 0, 0.35))
 	}
-	return e.Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06)).Shadow(0, 0.5, 2, 0, ui.RGBA(0, 0, 0, 0.05))
+	return e.
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.92)).
+		InsetShadow(0, -0.5, 0, 0, ui.RGBA(0, 0, 0, 0.04)).
+		Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.075)).
+		Shadow(0, 1, 2, 0, pal.RowShadow).
+		Shadow(0, 3, 8, -1, pal.RowShadow.Alpha(0.11))
 }
 
 // menu lifts a menu as macOS 27 does, measured from its own: a fill a
