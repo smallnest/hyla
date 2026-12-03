@@ -50,6 +50,9 @@ func collectPluginState(st *manifest.Store) (*manifest.Registry, map[string]json
 				if id == "hyla.feishu" || manifest.ValidateID(id) != nil {
 					continue
 				}
+				if e.Source == "builtin" && !manifest.IsBuiltin(id) {
+					continue
+				}
 				e.LinkPath = ""
 				if e.Source == "link" {
 					if manifest.IsBuiltin(id) {
@@ -169,6 +172,9 @@ func applyRemotePlugins(st *manifest.Store, remoteReg *manifest.Registry, remote
 				hasLocalLink := hasLocal && localEntry.Source == "link" && localEntry.LinkPath != "" && manifestExists(localEntry.LinkPath)
 				pDir, _ := st.PluginDir(id)
 				hasUnpacked := pDir != "" && manifestExists(pDir)
+				if rEntry.Source == "builtin" && !isBuiltin && !hasLocalLink && !hasUnpacked {
+					continue
+				}
 
 				if hasLocal && localEntry.InstalledAt != 0 && rEntry.InstalledAt == 0 {
 					rEntry.InstalledAt = localEntry.InstalledAt

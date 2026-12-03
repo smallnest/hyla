@@ -578,12 +578,12 @@ hyla plugin logs <id> [-n N]                    Print plugin log tail (via hylad
 
 ---
 
-## Cross-Machine Sync & Built-in Plugins
+## Cross-Machine Sync & Official Plugins
 
-### Built-in Official Plugins
+### Official Plugins
 
-Hyla bundles one official plugin enabled by default:
-- **`hyla.magpie`**: Displays Magpie coding-agent gateway metrics (`info.card` slot + `Refresh Magpie Usage` palette action + configurable gateway URL).
+Hyla ships first-party external plugins in the **Plugin Marketplace** (source under `plugins/` in the repository), including:
+- **`hyla.magpie`** (`plugins/magpie`): Displays Magpie coding-agent gateway metrics (`info.card` slot + `Refresh Magpie Usage` palette action + configurable gateway URL).
 
 Feishu is a feature of Hyla's own, not a plugin: its bot runs in hylad, and **Settings › Feishu** is where it is set up. An installation that configured it through 3.17.0's `hyla.feishu` plugin keeps that configuration, which the first start of this version moves into the Feishu settings and then removes the plugin.
 

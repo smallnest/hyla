@@ -460,8 +460,7 @@ func (s *Store) Discover() ([]InstalledPlugin, error) {
 
 	// 2. Load registry entries (packages, links, pending-install remote plugins).
 	for id, entry := range reg.Plugins {
-		if b, isBuiltin := byID[id]; isBuiltin && entry.Source == "builtin" {
-			_ = b
+		if entry.Source == "builtin" {
 			continue
 		}
 		if isBuiltinEntry(id) && entry.Source == "" {

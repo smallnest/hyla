@@ -16,7 +16,7 @@ Hyla 的插件让你不重新编译就能扩展它：教它认识一个新的编
 这一页每层各做一个。[插件参考](./plugins.md)是查阅用的：每一个清单字段、RPC 方法、UI 节点、权限范围和错误码。
 
 ::: tip
-想看一个做完的插件，最好是 Hyla 自带的 **`hyla.magpie`**：它在信息面板画卡片、有一个命令面板动作、还有一个设置项。源码在仓库的 `internal/plugins/builtins/magpie`。
+想看一个做完的插件，最好看插件市场里的官方插件 **`hyla.magpie`**：它在信息面板画卡片、有一个命令面板动作、还有一个设置项。源码在仓库的 `plugins/magpie`。
 :::
 
 ## 开始之前
@@ -232,7 +232,7 @@ if err := hylaplugin.Run(plg); err != nil {
 
 `hylaplugin.Run` 就是那个循环、握手和日志规则；`Host` 是回调 Hyla 的入口（`GetState`、`ReadScreen`、`SendInput`、`Focus`、`Notify`、`GetSettings`）。每种节点都有构造器：`Column`、`Row`、`Text`、`Badge`、`Button`、`Toggle`、`TextInput`、`Progress`、`InfoCard`。`sdk/go/hylaplugin/examples/hello-agent` 就是这个插件写全的样子，还带一个智能体和一条时间线：编译它，`hyla plugin link sdk/go/hylaplugin/examples/hello-agent --grant-all`，然后在窗格里跑 `hello-agent`。
 
-SDK 的 `NewTestHarness(plg)` 不用 Hyla 就能调用你的处理器，SDK 自己的测试和自带的 Magpie 插件都是这么测的。
+SDK 的 `NewTestHarness(plg)` 不用 Hyla 就能调用你的处理器，SDK 自己的测试和 `hyla.magpie` 插件都是这么测的。
 
 ::: tip
 要为运行它的那台机器编译。daemon 插件跑在 `hylad` 里，而那可能是另一台机器——**Go** 二进制得按那个平台编译，**TypeScript** 插件则跑在那台机器的 Bun 上。
@@ -399,5 +399,5 @@ hyla plugin install aurora.hylapkg
 - [插件参考](./plugins.md) —— 清单、RPC 方法与事件、UI 节点与配色令牌、挂载点、错误码。
 - `sdk/go/hylaplugin` —— Go SDK，带 `examples/hello-agent`（智能体、时间线和卡片）和 `examples/git-summary`。
 - `sdk/ts` —— `@hyla/plugin-sdk` 写宿主进程，它的 `/web` 入口给 WebView 页面用。
-- 自带的 `hyla.magpie` 插件（`internal/plugins/builtins/magpie`）是「读一个服务、画一张卡片、带一个设置」的样板。
+- `hyla.magpie` 插件（`plugins/magpie`）是「读一个服务、画一张卡片、带一个设置」的样板。
 - `hyla plugin --help` 列出命令行支持的全部命令。

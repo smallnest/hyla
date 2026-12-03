@@ -216,6 +216,32 @@
       },
       "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.music-{version}-{os}-{arch}.hylapkg",
       "sha256_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.music-{version}-{os}-{arch}.hylapkg.sha256"
+    },
+    {
+      "id": "hyla.magpie",
+      "name": "Magpie",
+      "author": "Hyla",
+      "description": "Displays Magpie coding agent gateway usage, cost, tokens, and plan limits.",
+      "homepage": "https://github.com/smallnest/hyla/tree/master/plugins/magpie",
+      "version": "1.0.0",
+      "min_hyla_version": "3.37.0",
+      "permissions": [
+        "ui.slot",
+        "session.read",
+        "network"
+      ],
+      "i18n": {
+        "zh-Hans": {
+          "name": "Magpie",
+          "description": "显示 Magpie 编码 agent 网关的用量、费用、Token 和套餐限额。"
+        },
+        "ja": {
+          "name": "Magpie",
+          "description": "Magpie コーディングエージェントのゲートウェイ使用量、コスト、トークン、プラン上限を表示します。"
+        }
+      },
+      "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.magpie-{version}-{os}-{arch}.hylapkg",
+      "sha256_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.magpie-{version}-{os}-{arch}.hylapkg.sha256"
     }
   ]
 }

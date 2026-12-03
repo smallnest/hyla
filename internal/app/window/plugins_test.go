@@ -458,8 +458,8 @@ type = "secret"
 	tt.Frame()
 
 	texts := strings.Join(tt.Texts(), "\n")
-	if !strings.Contains(texts, "Config Demo") || !strings.Contains(texts, "Magpie") {
-		t.Fatalf("expected Config Demo and Magpie in Settings › Plugins, got:\n%s", texts)
+	if !strings.Contains(texts, "Config Demo") {
+		t.Fatalf("expected Config Demo in Settings › Plugins, got:\n%s", texts)
 	}
 
 	// Saving config via PluginsView writes exclusively to plugin-config/<id>.json, not settings.json.
@@ -1007,13 +1007,13 @@ mode = "declarative"
 	if !ok {
 		t.Fatalf("expected Slot Only row in Settings › Plugins, texts=%v", tt.Texts())
 	}
-	builtinRow, ok := tt.Find("Magpie · v1.0.0")
+	marketRow, ok := tt.Find(locales.SetPluginsMarketGroup())
 	if !ok {
-		t.Fatalf("expected Magpie row in Settings › Plugins, texts=%v", tt.Texts())
+		t.Fatalf("expected Plugin Marketplace group below Slot Only row, texts=%v", tt.Texts())
 	}
 	var slotOnlyBtn bool
 	for _, ac := range tt.AccessAll() {
-		if ac.Role == ui.RoleButton && ac.Name == locales.SetPluginsSettings() && ac.Bounds.Y >= slotOnlyRow.Y && ac.Bounds.Y < builtinRow.Y {
+		if ac.Role == ui.RoleButton && ac.Name == locales.SetPluginsSettings() && ac.Bounds.Y >= slotOnlyRow.Y && ac.Bounds.Y < marketRow.Y {
 			slotOnlyBtn = true
 			break
 		}

@@ -110,6 +110,12 @@ type Project struct {
 	Default bool   `json:"default,omitempty"`
 }
 
+// AgentSession mirrors proto.AgentSession wire fields on a Pane.
+type AgentSession struct {
+	Agent string `json:"agent,omitempty"`
+	ID    string `json:"id,omitempty"`
+}
+
 type Pane struct {
 	ID             string            `json:"id"`
 	Shell          string            `json:"shell,omitempty"`
@@ -123,6 +129,7 @@ type Pane struct {
 	ProcessDir     string            `json:"processDir,omitempty"`
 	Agent          string            `json:"agent,omitempty"`
 	AgentSessionID string            `json:"agentSessionId,omitempty"`
+	AgentSession   *AgentSession     `json:"agentSession,omitempty"`
 	Status         Status            `json:"status,omitempty"`
 	Message        string            `json:"message,omitempty"`
 	Kind           string            `json:"kind,omitempty"`
@@ -361,6 +368,7 @@ type UIEventParams struct {
 	Value       any               `json:"value,omitempty"`
 	SessionID   string            `json:"sessionId,omitempty"`
 	PaneID      string            `json:"paneId,omitempty"`
+	Locale      string            `json:"locale,omitempty"`
 	Args        map[string]string `json:"args,omitempty"`
 }
 

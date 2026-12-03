@@ -273,9 +273,6 @@ type App struct {
 	Side     side.State   // the side panel, beside a session's panes
 	// info is what the Info views read, by pane (info.go).
 	Info paneinfo.Panes
-	// magpie is what Magpie shows of itself (magpie.go), nil until the
-	// Info view shows.
-	Magpie *magpieInfo
 	// Subagents is what the side panel's Subagents view shows, of the
 	// session it shows (subagents.go), and what a subagents pane shows of
 	// its session (subagents_pane.go).

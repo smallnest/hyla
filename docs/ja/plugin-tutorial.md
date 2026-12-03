@@ -16,7 +16,7 @@ Hyla のプラグインは、Hyla 自体を作り直さずに拡張します。�
 このページで各層を一つずつ作ります。リファレンスは[プラグイン](./plugins.md)にあります——マニフェストの全フィールド、RPC メソッド、UI ノード、権限スコープ、エラーコード。
 
 ::: tip
-完成したプラグインを最短で見るなら、Hyla が同梱している **`hyla.magpie`** です。情報パネルにカードを描き、パレットのアクションと設定を持っています。ソースはリポジトリの `internal/plugins/builtins/magpie`。
+完成したプラグインを最短で見るなら、プラグインマーケットプレイスの公式プラグイン **`hyla.magpie`** です。情報パネルにカードを描き、パレットのアクションと設定を持っています。ソースはリポジトリの `plugins/magpie`。
 :::
 
 ## はじめる前に
@@ -232,7 +232,7 @@ if err := hylaplugin.Run(plg); err != nil {
 
 `hylaplugin.Run` がループとハンドシェイク、ログの作法を引き受けます。`Host` は Hyla への呼び出し口（`GetState`、`ReadScreen`、`SendInput`、`Focus`、`Notify`、`GetSettings`）。ノードのビルダーも揃っています: `Column`、`Row`、`Text`、`Badge`、`Button`、`Toggle`、`TextInput`、`Progress`、`InfoCard`。`sdk/go/hylaplugin/examples/hello-agent` はこのプラグインを最後まで書いた例で、エージェントとタイムラインも付いています。ビルドして `hyla plugin link sdk/go/hylaplugin/examples/hello-agent --grant-all`、ペインで `hello-agent` を動かしてください。
 
-SDK の `NewTestHarness(plg)` は Hyla なしでハンドラを呼べます。SDK 自身のテストも、同梱の Magpie プラグインもこうやって試しています。
+SDK の `NewTestHarness(plg)` は Hyla なしでハンドラを呼べます。SDK 自身のテストも、`hyla.magpie` プラグインもこうやって試しています。
 
 ::: tip
 動かすマシンに合わせてビルドしてください。daemon プラグインは `hylad` で動き、それが別のマシンのこともあります。**Go** のバイナリはそのプラットフォーム向けに、**TypeScript** ならそのマシンの Bun の上で。
@@ -399,5 +399,5 @@ hyla plugin install aurora.hylapkg
 - [プラグイン](./plugins.md) —— リファレンス: マニフェスト、RPC メソッドとイベント、UI ノードと配色トークン、マウント位置、エラーコード。
 - `sdk/go/hylaplugin` —— Go SDK。`examples/hello-agent`（エージェント、タイムライン、カード）と `examples/git-summary`。
 - `sdk/ts` —— `@hyla/plugin-sdk`（ホストプロセス用）と、WebView ページ用の `/web` エントリ。
-- 同梱の `hyla.magpie`（`internal/plugins/builtins/magpie`）は「サービスを読み、カードを描き、設定を持つ」型の手本です。
+- `hyla.magpie` プラグイン（`plugins/magpie`）は「サービスを読み、カードを描き、設定を持つ」型の手本です。
 - `hyla plugin --help` にコマンド一覧があります。

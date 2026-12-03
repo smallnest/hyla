@@ -33,8 +33,6 @@ func (a *App) SetFocus(s *proto.Session, pane string) { a.setFocus(s, pane) }
 
 func (a *App) Split(s *proto.Session, p proto.CreateParams) { a.split(s, p) }
 
-func (a *App) InfoMagpie(c *ui.Context, pal *theme.Palette) { a.infoMagpie(c, pal) }
-
 func (a *App) InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
 	a.infoPluginCards(c, pal, s, p)
 }

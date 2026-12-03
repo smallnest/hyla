@@ -1,6 +1,6 @@
-// Package magpie reads Magpie's usage: a coding agents' gateway that runs
-// on this machine, on port 3425, and keeps a file of what they spent.
-package magpie
+// Magpie client reads usage, quotas, and request history from a Magpie
+// coding agent gateway (defaulting to http://127.0.0.1:3425).
+package main
 
 import (
 	"encoding/json"
@@ -18,13 +18,11 @@ import (
 
 const (
 	// pages bounds the reads of its requests, which one session's calls
-	// may lie deep in, and Wait keeps them off the redraws: a read that
-	// takes that long is off the table until it answers.
+	// may lie deep in.
 	pages = 16
-	Wait  = time.Minute
 )
 
-// Usage is Magpie's usage as the Info view shows it.
+// Usage is Magpie's usage as the Info card shows it.
 type Usage struct {
 	Today       Bucket
 	Session     int  // this pane's conversation's calls, 0 if another
@@ -61,8 +59,7 @@ type Bucket struct {
 	Cost       float64 `json:"cost"`
 }
 
-// Tokens counts the bucket's tokens: those it read with the cache, as read
-// and as written, and wrote.
+// Count counts the bucket's tokens: input, output, cache read/write, and reasoning.
 func (b Bucket) Count() int {
 	return b.Input + b.Output + b.CacheRead + b.CacheWrite + b.Reasoning
 }
@@ -75,9 +72,8 @@ func (b Bucket) HitShare() float64 {
 	return 0
 }
 
-// URL is where Magpie answers: MAGPIE_URL, else its port, else its
-// own.
-func URL() string {
+// defaultMagpieURL is where Magpie answers: MAGPIE_URL, else MAGPIE_PORT, else 3425.
+func defaultMagpieURL() string {
 	if u := strings.TrimSpace(os.Getenv("MAGPIE_URL")); u != "" {
 		return strings.TrimRight(u, "/")
 	}
@@ -88,17 +84,15 @@ func URL() string {
 	return "http://127.0.0.1:" + port
 }
 
-// Fetch reads Magpie at base: its usage, the calls of session and
-// the plan windows. The session's calls are the requests, which the
-// daemon of another machine does not answer: they come from this
-// machine's usage file alone.
-func Fetch(base, session string) (*Usage, error) {
+// fetchMagpie reads Magpie at base: its usage, the calls of session and
+// the plan windows.
+func fetchMagpie(base, session string) (*Usage, error) {
 	now := time.Now()
-	if !Runs(base) {
+	if !runsMagpie(base) {
 		return nil, errors.New("magpie does not run at " + base)
 	}
 	var usage usageJSON
-	if err := get(base+"/v1/magpie/usage", &usage); err != nil {
+	if err := getJSON(base+"/v1/magpie/usage", &usage); err != nil {
 		return nil, err
 	}
 	u := &Usage{Today: usage.Bucket}
@@ -109,17 +103,15 @@ func Fetch(base, session string) (*Usage, error) {
 			}
 		}
 	}
-	// The windows come next: a gateway whose plans it does not read yet is
-	// still a gateway.
 	var quotas quotasJSON
-	if err := get(base+"/v1/magpie/quotas", &quotas); err == nil {
+	if err := getJSON(base+"/v1/magpie/quotas", &quotas); err == nil {
 		u.Windows = mostLeft(quotas)
 	}
 	var reqs struct {
 		requestsJSON
 		Since string `json:"since"`
 	}
-	if err := get(base+"/v1/magpie/usage/requests?limit=1", &reqs); err != nil || len(reqs.Rows) == 0 {
+	if err := getJSON(base+"/v1/magpie/usage/requests?limit=1", &reqs); err != nil || len(reqs.Rows) == 0 {
 		return u, nil
 	}
 	l := reqs.Rows[0]
@@ -131,8 +123,6 @@ func Fetch(base, session string) (*Usage, error) {
 		u.Session, u.SessionCost = 1, l.Cost
 		return u, nil
 	}
-	// The requests come newest first: a page that reaches today's start
-	// holds every call of it.
 	since, err := time.Parse(time.RFC3339, reqs.Since)
 	if err != nil {
 		since = startOfDay(now)
@@ -140,7 +130,7 @@ func Fetch(base, session string) (*Usage, error) {
 	for page, offset := 0, 0; page < pages; page, offset = page+1, offset+500 {
 		var r requestsJSON
 		url := base + "/v1/magpie/usage/requests?limit=500&offset=" + strconv.Itoa(offset)
-		if err := get(url, &r); err != nil {
+		if err := getJSON(url, &r); err != nil {
 			u.SessErr = true
 			return u, nil
 		}
@@ -166,12 +156,12 @@ func Fetch(base, session string) (*Usage, error) {
 	return u, nil
 }
 
-// Runs reports whether Magpie answers at base.
-func Runs(base string) bool {
+// runsMagpie reports whether Magpie answers at base.
+func runsMagpie(base string) bool {
 	var root struct {
 		Name string `json:"name"`
 	}
-	if err := get(base+"/", &root); err != nil {
+	if err := getJSON(base+"/", &root); err != nil {
 		return false
 	}
 	return strings.Contains(strings.ToLower(root.Name), "magpie")
@@ -188,8 +178,7 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }
 
-// get reads url's JSON into v.
-func get(url string, v any) error {
+func getJSON(url string, v any) error {
 	client := http.Client{Timeout: 4 * time.Second}
 	res, err := client.Get(url)
 	if err != nil {
@@ -202,8 +191,6 @@ func get(url string, v any) error {
 	return json.NewDecoder(io.LimitReader(res.Body, 16<<20)).Decode(v)
 }
 
-// mostLeft picks the plan's windows closest to their limits: the
-// fewest left first.
 func mostLeft(q quotasJSON) []Window {
 	var all []Window
 	for _, p := range q.Data {
@@ -250,21 +237,8 @@ type quotasJSON struct {
 	} `json:"data"`
 }
 
-// Left is a window's share left in words.
-func Left(left float64) string {
-	return strconv.Itoa(int(math.Round(left))) + "%"
-}
-
-// Hit is how much of today's input the cache read.
-func Hit(b Bucket) string {
-	if b.Input+b.CacheRead+b.CacheWrite == 0 {
-		return "—"
-	}
-	return strconv.Itoa(int(math.Round(b.HitShare()))) + "%"
-}
-
-// Cost is dollars in words: $1.18, $0.042, $0.0006.
-func Cost(c float64) string {
+// formatCost formats dollars in short words: $1.18, $0.042, $0.0006.
+func formatCost(c float64) string {
 	switch {
 	case c >= 100:
 		return "$" + strconv.Itoa(int(math.Round(c)))
@@ -280,8 +254,8 @@ func Cost(c float64) string {
 	return "$0"
 }
 
-// Tokens is a count of tokens in short words: 1.2M, 34.5k, 812.
-func Tokens(n int) string {
+// formatTokensShort formats token counts in short words: 1.2M, 34.5k, 812.
+func formatTokensShort(n int) string {
 	switch {
 	case n >= 10_000_000:
 		return strconv.Itoa(n/1_000_000) + "M"
@@ -293,12 +267,4 @@ func Tokens(n int) string {
 		return strconv.FormatFloat(float64(n)/1e3, 'f', 1, 64) + "k"
 	}
 	return strconv.Itoa(n)
-}
-
-// FmtTime is a duration in short words: 1.4s, 840ms.
-func FmtTime(ms int) string {
-	if ms < 1000 {
-		return strconv.Itoa(ms) + "ms"
-	}
-	return strconv.FormatFloat(float64(ms)/1000, 'f', 1, 64) + "s"
 }

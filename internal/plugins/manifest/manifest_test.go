@@ -598,3 +598,62 @@ host = "app"
 		t.Fatalf("unexpected parsed slots: %+v", m.UI.Slots)
 	}
 }
+
+func TestDiscoverSkipsRetiredBuiltinAndAllowsExternalTakeover(t *testing.T) {
+	base := t.TempDir()
+	useKC := false
+	st := &Store{BaseDir: base, UseKeychain: &useKC}
+
+	const id = "hyla.retired"
+	if err := st.SaveConfig(id, map[string]any{"url": "http://127.0.0.1:3425"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveRegistry(&Registry{
+		Version: 1,
+		Plugins: map[string]RegistryEntry{
+			id: {
+				ID:      id,
+				Enabled: true,
+				Version: "1.0.0",
+				Source:  "builtin",
+			},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := st.Discover()
+	if err != nil {
+		t.Fatalf("Discover with retired builtin: %v", err)
+	}
+	if len(list) != 0 {
+		t.Fatalf("expected retired builtin entry to be skipped, got %+v", list)
+	}
+	cfg, err := st.LoadConfig(id)
+	if err != nil || cfg["url"] != "http://127.0.0.1:3425" {
+		t.Fatalf("expected plugin-config preserved across retired builtin skip, got %+v err=%v", cfg, err)
+	}
+
+	extDir := filepath.Join(t.TempDir(), "ext-retired")
+	if err := os.MkdirAll(extDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(extDir, ManifestFileName), []byte(`
+api_version = 1
+id = "hyla.retired"
+name = "Retired External"
+version = "1.0.0"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Link(extDir, true); err != nil {
+		t.Fatalf("Link over retired builtin: %v", err)
+	}
+	list, err = st.Discover()
+	if err != nil {
+		t.Fatalf("Discover after Link: %v", err)
+	}
+	if len(list) != 1 || list[0].Entry.ID != id || list[0].Entry.Source != "link" || list[0].LoadError != "" || list[0].Builtin {
+		t.Fatalf("unexpected discovered plugins after Link takeover: %+v", list)
+	}
+}

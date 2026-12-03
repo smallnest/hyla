@@ -12,7 +12,6 @@ import (
 
 	"hyla/internal/build"
 	"hyla/internal/feishu"
-	_ "hyla/internal/plugins/builtins/magpie"
 	"hyla/internal/plugins/daemonhost"
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/plugins/rpc"

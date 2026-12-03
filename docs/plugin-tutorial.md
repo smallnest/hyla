@@ -16,7 +16,7 @@ Hyla plugins extend the app without recompiling it: a coding agent it doesn't kn
 This page builds one of each. [Plugins](./plugins.md) is the reference: every manifest field, RPC method, UI node, permission scope and error code.
 
 ::: tip
-The fastest way to see a finished plugin is the one Hyla bundles: **`hyla.magpie`** draws its card in the Info panel, has a palette action and a setting. Its source is `internal/plugins/builtins/magpie` in the repository.
+The fastest way to see a finished plugin is **`hyla.magpie`**, an official plugin in the Plugin Marketplace: it draws its card in the Info panel, has a palette action and a setting. Its source is `plugins/magpie` in the repository.
 :::
 
 ## Before you start
@@ -232,7 +232,7 @@ if err := hylaplugin.Run(plg); err != nil {
 
 `hylaplugin.Run` is the loop, the handshake and the logging rule; `Host` is the calls back into Hyla (`GetState`, `ReadScreen`, `SendInput`, `Focus`, `Notify`, `GetSettings`). The SDK also has builders for every node: `Column`, `Row`, `Text`, `Badge`, `Button`, `Toggle`, `TextInput`, `Progress`, `InfoCard`. `sdk/go/hylaplugin/examples/hello-agent` is this plugin complete, with an agent and a timeline: build it, `hyla plugin link sdk/go/hylaplugin/examples/hello-agent --grant-all`, and run `hello-agent` in a pane.
 
-The SDK's `NewTestHarness(plg)` calls your handlers without Hyla, which is how the SDK's own tests and the bundled Magpie plugin are tested.
+The SDK's `NewTestHarness(plg)` calls your handlers without Hyla, which is how the SDK's own tests and the `hyla.magpie` plugin are tested.
 
 ::: tip
 Build for the machine that runs it. A daemon plugin runs in `hylad`, which may be another machine's — **Go** binaries need to be built for that platform, while a **TypeScript** plugin runs under that machine's Bun.
@@ -399,5 +399,5 @@ Plugins travel between your machines with Hyla's sync, minus what should not tra
 - [Plugins](./plugins.md) — the reference: manifest, RPC methods and events, UI nodes and palette tokens, mount points, error codes.
 - `sdk/go/hylaplugin` — the Go SDK, with `examples/hello-agent` (an agent, a timeline and a card) and `examples/git-summary`.
 - `sdk/ts` — `@hyla/plugin-sdk` for a host process, and its `/web` entry for a WebView page.
-- The bundled `hyla.magpie` plugin, in `internal/plugins/builtins/magpie`, is the pattern for a card that reads a service and has a setting.
+- The `hyla.magpie` plugin, in `plugins/magpie`, is the pattern for a card that reads a service and has a setting.
 - `hyla plugin --help` lists every command the CLI has.

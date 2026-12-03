@@ -52,8 +52,6 @@ type App interface {
 	Copied() *string
 	// Split splits a pane, with the session's params.
 	Split(s *proto.Session, p proto.CreateParams)
-	// InfoMagpie draws Magpie's card.
-	InfoMagpie(c *ui.Context, pal *theme.Palette)
 	// InfoPluginCards renders declarative UI cards contributed by enabled plugins.
 	InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	// InfoFeishu draws the Feishu bot's card.
@@ -105,7 +103,6 @@ func Body(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, p *proto.P
 		infoDir(c, x, pal, s, p, st)
 		infoProcs(c, x, pal, p, st)
 		infoPorts(c, x, pal, p, st)
-		x.InfoMagpie(c, pal)
 		x.InfoPluginCards(c, pal, s, p)
 		x.InfoFeishu(c, pal, p)
 	})
@@ -186,7 +183,6 @@ const (
 	FoldDir        = "dir"
 	FoldProcs      = "procs"
 	FoldPorts      = "ports"
-	FoldMagpie     = "magpie"
 	FoldFeishu     = "feishu"
 	infoFoldFeishu = "feishu"
 )

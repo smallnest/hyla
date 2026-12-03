@@ -127,15 +127,14 @@ The side panel shows an Info view of the session's pane. The view shows:
 
 Panes keep isolated conversations by default, and coordinate intentionally through five interaction modes — **Cross-Pane Handoff** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd>), the **Shared Context Board** (`hyla context`), **Fork Agent Session** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd>), **Cross-Review** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd>), and direct **`hyla` CLI & path claims**. See [Working Across Panes](./pane-collaboration.md).
 
-When Magpie runs on this machine, the view shows its card last. Magpie is a gateway for coding agents. The card shows:
+When the **Magpie** plugin (`hyla.magpie`, installable from **Settings › Plugins › Plugin Marketplace**) is installed and Magpie runs on this machine, the view shows its card. Magpie is a gateway for coding agents. The card shows:
 
-- Call count, tokens and cost of today.
-- The cache hit rate of the input.
-- The calls of the session in this pane, when the agent told Hyla its session.
+- Call count, cost, and tokens of today.
+- The calls and cost of the conversation in this pane, when the agent told Hyla its session.
+- The latest call: its status and duration.
 - The plan windows with the least quota left, by provider.
-- The latest call: its status, the model that served it and its time.
 
-Hyla reads the gateway on `http://127.0.0.1:3425`. Set `MAGPIE_URL` (or `MAGPIE_PORT`) to use another address. Hyla shows no card when Magpie does not run.
+The plugin reads the gateway on `http://127.0.0.1:3425` by default. Set **Gateway URL** in the plugin's settings, or `MAGPIE_URL` (or `MAGPIE_PORT`), to use another address.
 
 Click the Info tab in the panel's header, or press <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>I</kbd> (`info.toggle`) to show the view, and press it again to close the panel.
 

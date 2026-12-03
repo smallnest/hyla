@@ -43,14 +43,10 @@ func (a *App) infoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Sessio
 	if a.Plugins == nil {
 		return
 	}
-	hasMagpieFixture := a.hasMagpieFixture()
 	h := a.pluginHostForSession(s)
 	hostKey := a.pluginHostKey(h)
 
 	for _, sl := range a.effectivePluginSlots(h, "info.card", s, p) {
-		if sl.PluginID == "hyla.magpie" && hasMagpieFixture {
-			continue
-		}
 		if sl.Host == "daemon" && (a.Plugins.DaemonFn == nil || a.Plugins.DaemonFn(hostKey) == nil) {
 			continue
 		}
