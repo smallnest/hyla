@@ -266,6 +266,19 @@ func sel(name string) objc.SEL {
 	return s
 }
 
+// enterAutoreleasePool locks the goroutine to its OS thread and pushes an
+// Objective-C autorelease pool. Defer the returned closure so poolPop always
+// runs on the same OS thread before UnlockOSThread, even if the goroutine
+// parks on channels in between.
+func enterAutoreleasePool() func() {
+	runtime.LockOSThread()
+	pool := poolPush()
+	return func() {
+		defer runtime.UnlockOSThread()
+		poolPop(pool)
+	}
+}
+
 func send(obj objc.ID, name string, args ...any) objc.ID { return obj.Send(sel(name), args...) }
 func class(name string) objc.ID                         { return objc.ID(objc.GetClass(name)) }
 func key(name string) objc.ID                           { return objc.ID(sckKeys[name]) }
@@ -446,8 +459,7 @@ func start(opts Options) (*Recorder, error) {
 		fps = 30
 	}
 
-	pool := poolPush()
-	defer poolPop(pool)
+	defer enterAutoreleasePool()()
 
 	scWin, frame, err := findSCWindow(windowID)
 	if err != nil {
@@ -712,8 +724,7 @@ func (r *Recorder) handleSample(sb uintptr, outputType int64) {
 	if sb == 0 || !cmSampleBufferIsValid(sb) || !cmSampleBufferDataIsReady(sb) {
 		return
 	}
-	pool := poolPush()
-	defer poolPop(pool)
+	defer enterAutoreleasePool()()
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -803,8 +814,7 @@ func (r *Recorder) handleStreamStopped(nserr objc.ID) {
 
 func (r *Recorder) stop() (string, error) {
 	r.stopOnce.Do(func() {
-		pool := poolPush()
-		defer poolPop(pool)
+		defer enterAutoreleasePool()()
 
 		r.mu.Lock()
 		r.stopping = true

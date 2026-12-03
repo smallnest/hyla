@@ -308,6 +308,8 @@ type App struct {
 	winRecStarting bool
 	winRecStopping bool
 	winRecStopTick chan struct{}
+	winRecHUD      *mygo.Window
+	winRecHUDOff   []func()
 	startWinRecFn  func(winrec.Options) (windowRecorder, error)
 }
 

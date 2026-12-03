@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/internal/winrec"
 	"hyla/locales"
@@ -89,6 +88,7 @@ func (a *App) toggleWindowRecord() {
 		OnStop: func(err error) {
 			a.main(func() {
 				a.stopWinRecTicker()
+				a.closeWinRecHUD()
 				if a.winRec == nil {
 					return
 				}
@@ -124,6 +124,7 @@ func (a *App) toggleWindowRecord() {
 				return
 			}
 			a.winRec = rec
+			a.openWinRecHUD()
 			a.startWinRecTicker()
 			a.refreshWindowMenu()
 			a.toast(locales.WinRecStarted())
@@ -141,10 +142,14 @@ func (a *App) stopWindowRecord() {
 	rec := a.winRec
 	a.winRecStopping = true
 	a.stopWinRecTicker()
+	if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
+		a.winRecHUD.Invalidate()
+	}
 
 	go func() {
 		path, err := rec.Stop()
 		a.main(func() {
+			a.closeWinRecHUD()
 			a.winRec = nil
 			a.winRecStopping = false
 			a.refreshWindowMenu()
@@ -162,6 +167,7 @@ func (a *App) stopWindowRecord() {
 
 func (a *App) shutdownWindowRecord() {
 	a.stopWinRecTicker()
+	a.closeWinRecHUD()
 	a.winRecStarting = false
 	if a.winRec == nil {
 		return
@@ -176,6 +182,7 @@ func (a *App) startWinRecTicker() {
 	a.stopWinRecTicker()
 	stopCh := make(chan struct{})
 	a.winRecStopTick = stopCh
+	hud := a.winRecHUD
 	go func() {
 		tk := time.NewTicker(500 * time.Millisecond)
 		defer tk.Stop()
@@ -184,8 +191,8 @@ func (a *App) startWinRecTicker() {
 			case <-stopCh:
 				return
 			case <-tk.C:
-				if a.Win != nil {
-					a.Win.Invalidate()
+				if hud != nil && !hud.IsDestroyed() {
+					hud.Invalidate()
 				}
 			}
 		}
@@ -199,21 +206,89 @@ func (a *App) stopWinRecTicker() {
 	}
 }
 
-// ScreenRecordHUD draws a compact floating pill at the bottom-right while
-// the main window is being recorded.
-func (a *App) ScreenRecordHUD(c *ui.Context, pal *theme.Palette) {
+const (
+	winRecHUDWidth  = 152
+	winRecHUDHeight = 34
+	winRecHUDMargin = 16
+)
+
+func winRecHUDPosition(b mygo.Rectangle) (int, int) {
+	return b.X + b.Width - winRecHUDWidth - winRecHUDMargin,
+		b.Y + b.Height - winRecHUDHeight - winRecHUDMargin
+}
+
+// openWinRecHUD creates a standalone, capture-excluded floating panel so the
+// recording pill stays visible on screen without appearing in the recorded video.
+func (a *App) openWinRecHUD() {
+	a.closeWinRecHUD()
+	if a.Win == nil || a.Win.IsDestroyed() {
+		return
+	}
+	x, y := winRecHUDPosition(a.Win.Bounds())
+	hud := mygo.NewWindow(mygo.WindowOptions{
+		Title:         locales.ActionRecordWindow(),
+		Panel:         true,
+		Hidden:        true,
+		Frameless:     true,
+		DisableResize: true,
+		DisableClose:  true,
+		X:             x,
+		Y:             y,
+		Width:         winRecHUDWidth,
+		Height:        winRecHUDHeight,
+		CornerRadius:  winRecHUDHeight / 2,
+		Content:       ui.View(a.winRecHUDView),
+	})
+	hud.SetContentProtection(true)
+	hud.ShowInactive()
+	a.winRecHUD = hud
+	a.winRecHUDOff = []func(){
+		a.Win.OnMove(a.placeWinRecHUD),
+		a.Win.OnResize(a.placeWinRecHUD),
+	}
+}
+
+func (a *App) placeWinRecHUD() {
+	if a.Win == nil || a.Win.IsDestroyed() || a.winRecHUD == nil || a.winRecHUD.IsDestroyed() {
+		return
+	}
+	x, y := winRecHUDPosition(a.Win.Bounds())
+	a.winRecHUD.SetPosition(x, y)
+}
+
+func (a *App) closeWinRecHUD() {
+	for _, off := range a.winRecHUDOff {
+		off()
+	}
+	a.winRecHUDOff = nil
+	hud := a.winRecHUD
+	a.winRecHUD = nil
+	if hud != nil && !hud.IsDestroyed() {
+		hud.Destroy()
+	}
+}
+
+// winRecHUDView draws the compact recording pill inside the floating HUD panel.
+func (a *App) winRecHUDView(c *ui.Context) {
+	pal := theme.For(c)
+	c.Root().Background(pal.Popover)
 	if a.winRec == nil {
 		return
 	}
 	red := ui.Hex("#ef4444")
-	pill := ui.Row(c.Key("winrec-hud")).Absolute().Right(16).Bottom(16).
-		Radius(999).Padding(5, 8, 5, 12).Gap(8).AlignItems(ui.Center).
-		Background(pal.Popover)
-	style.Floating(pill, pal)
+	borderColor := ui.RGBA(0, 0, 0, 0.12)
+	if pal.Dark {
+		borderColor = pal.Text.Alpha(0.14)
+	}
+	pill := ui.Row(c.Key("winrec-hud")).Fill().Radius(winRecHUDHeight/2).
+		Padding(0, 8, 0, 12).Gap(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).
+		Background(pal.Popover).Border(1, borderColor).DragWindow()
 	pill.Children(func() {
-		ui.Box(c).Size(8, 8).Radius(4).Background(red)
-		ui.Text(c, winrec.FormatElapsed(a.winRec.Elapsed())).
-			Font("monospace").FontSize(12).FontWeight(600).TextColor(pal.Text)
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Box(c).Size(8, 8).Radius(4).Background(red)
+			ui.Text(c, winrec.FormatElapsed(a.winRec.Elapsed())).
+				Font("monospace").FontSize(12).FontWeight(600).TextColor(pal.Text)
+		})
 		btnBg := red.Alpha(0.14)
 		stopBtn := ui.Box(c.Key("winrec-stop")).Radius(999).Padding(3, 10).Background(btnBg)
 		if !a.winRecStopping {
@@ -228,7 +303,7 @@ func (a *App) ScreenRecordHUD(c *ui.Context, pal *theme.Palette) {
 			ui.Text(c, locales.WinRecStop()).FontSize(12).FontWeight(600).TextColor(red)
 		})
 		if !a.winRecStopping && stopBtn.Clicked() {
-			a.RunLater(a.stopWindowRecord)
+			a.main(a.stopWindowRecord)
 		}
 	})
 }

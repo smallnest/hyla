@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/ui/menus"
@@ -102,19 +103,25 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	}
 	a.PendingToast = ""
 
-	// 2. Render frame and verify HUD timer + Stop button appear; click Stop.
-	tt := ui.NewTester(a.view, 1000, 680)
-	tt.Frame()
-	if !tt.HasText("00:05") {
-		t.Fatalf("expected HUD elapsed time 00:05 in texts=%v", tt.Texts())
+	// 2. Render main window (must NOT contain HUD) and floating HUD view; click Stop in HUD.
+	mainTT := ui.NewTester(a.view, 1000, 680)
+	mainTT.Frame()
+	if mainTT.HasText("00:05") || mainTT.HasText(locales.WinRecStop()) {
+		t.Fatalf("expected main window not to render recording HUD, got texts=%v", mainTT.Texts())
 	}
-	if !tt.HasText(locales.WinRecStop()) {
-		t.Fatalf("expected HUD stop button %q in texts=%v", locales.WinRecStop(), tt.Texts())
+
+	hudTT := ui.NewTester(a.winRecHUDView, winRecHUDWidth, winRecHUDHeight)
+	hudTT.Frame()
+	if !hudTT.HasText("00:05") {
+		t.Fatalf("expected HUD elapsed time 00:05 in texts=%v", hudTT.Texts())
 	}
-	if err := tt.Click(locales.WinRecStop()); err != nil {
+	if !hudTT.HasText(locales.WinRecStop()) {
+		t.Fatalf("expected HUD stop button %q in texts=%v", locales.WinRecStop(), hudTT.Texts())
+	}
+	if err := hudTT.Click(locales.WinRecStop()); err != nil {
 		t.Fatalf("click HUD stop button: %v", err)
 	}
-	tt.Frame() // runs a.Later -> stopWindowRecord()
+	pumpMain() // runs a.stopWindowRecord queued by stopBtn.Clicked()
 
 	select {
 	case <-fakeRec.stopCh:
@@ -157,5 +164,15 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	fakeRec2.mu.Unlock()
 	if !stopped {
 		t.Fatal("expected fakeRec2.Stop() to be called on windowClosed()")
+	}
+}
+
+func TestWinRecHUDPosition(t *testing.T) {
+	b := mygo.Rectangle{X: 100, Y: 50, Width: 1180, Height: 760}
+	x, y := winRecHUDPosition(b)
+	wantX := b.X + b.Width - winRecHUDWidth - winRecHUDMargin
+	wantY := b.Y + b.Height - winRecHUDHeight - winRecHUDMargin
+	if x != wantX || y != wantY {
+		t.Fatalf("winRecHUDPosition(%+v) = (%d, %d), want (%d, %d)", b, x, y, wantX, wantY)
 	}
 }
