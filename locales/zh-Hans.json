@@ -1152,5 +1152,6 @@
   "winRecStarted": "正在录制 Hyla 窗口…",
   "winRecSaved": "录像已保存到“下载”：{name}",
   "winRecFailed": "窗口录制失败：{err}",
+  "winRecStart": "开始录制",
   "winRecStop": "停止"
 }

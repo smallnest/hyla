@@ -11398,6 +11398,16 @@ func (msgs Messages) WinRecFailed(err string) string {
 	return Catalog.Format(msgs.locale, "winRecFailed", map[string]any{"err": err})
 }
 
+// WinRecStart says "Start Recording"
+// in the language the app shows.
+func WinRecStart() string { return In(i18n.Locale()).WinRecStart() }
+
+// WinRecStart says "Start Recording"
+// in the language of msgs.
+func (msgs Messages) WinRecStart() string {
+	return Catalog.Format(msgs.locale, "winRecStart", nil)
+}
+
 // WinRecStop says "Stop"
 // in the language the app shows.
 func WinRecStop() string { return In(i18n.Locale()).WinRecStop() }

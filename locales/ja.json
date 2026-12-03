@@ -1152,5 +1152,6 @@
   "winRecStarted": "Hyla ウィンドウを録画中…",
   "winRecSaved": "録画をダウンロードに保存しました: {name}",
   "winRecFailed": "ウィンドウ録画に失敗しました: {err}",
+  "winRecStart": "録画開始",
   "winRecStop": "停止"
 }

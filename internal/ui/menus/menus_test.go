@@ -98,3 +98,28 @@ func TestSkillInstallInPluginsMenu(t *testing.T) {
 		t.Fatalf("skill.install Menu = %q, want %q", act.Menu, "Plugins")
 	}
 }
+
+func TestWindowRecordAtBottomOfPluginsMenu(t *testing.T) {
+	items := PluginMenuItems(&stubMenusApp{})
+	if len(items) < 2 {
+		t.Fatalf("PluginMenuItems len = %d, want >= 2", len(items))
+	}
+	sep := items[len(items)-2]
+	last := items[len(items)-1]
+	if sep.Type != mygo.MenuItemSeparator {
+		t.Fatalf("second-to-last Plugins menu item Type = %v, want MenuItemSeparator", sep.Type)
+	}
+	if last.ID != "window.record" {
+		t.Fatalf("last Plugins menu item ID = %q, want %q", last.ID, "window.record")
+	}
+	if last.Label != locales.ActionRecordWindow() {
+		t.Fatalf("last Plugins menu item Label = %q, want %q", last.Label, locales.ActionRecordWindow())
+	}
+	act, ok := actions.Find("window.record")
+	if !ok {
+		t.Fatal("expected window.record in actions.Find")
+	}
+	if act.Menu != "Plugins" {
+		t.Fatalf("window.record Menu = %q, want %q", act.Menu, "Plugins")
+	}
+}

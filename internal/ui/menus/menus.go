@@ -166,7 +166,7 @@ func Menu(a App) *mygo.Menu {
 			{Label: locales.MenuQuit(), Accelerator: QuitKeys, ToolTip: locales.MenuQuitTip(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 			Item(a, "app.quitAll")}}
 	}
-	view := append(Items(a, "View", []string{"sidebar.toggle", "side.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle", "window.record"},
+	view := append(Items(a, "View", []string{"sidebar.toggle", "side.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle"},
 		[]string{"text.bigger", "text.smaller", "text.reset"}, []string{QuickAction}),
 		mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen})
 	// The inspector is a development build's: a production build leaves it
@@ -244,7 +244,7 @@ func PluginMenuItems(a App) []*mygo.MenuItem {
 		Click: func(*mygo.MenuItem, *mygo.Window) {
 			a.Update(func() { a.RunID("settings.open", map[string]string{"page": "plugins"}) })
 		},
-	}, Item(a, "skill.install"))
+	}, Item(a, "skill.install"), mygo.Separator(), Item(a, "window.record"))
 	return out
 }
 

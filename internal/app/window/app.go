@@ -305,6 +305,7 @@ type App struct {
 	themeOff                 func()
 
 	winRec         windowRecorder
+	winRecBarOpen  bool
 	winRecStarting bool
 	winRecStopping bool
 	winRecStopTick chan struct{}

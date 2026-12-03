@@ -84,7 +84,6 @@ var All = []Action{
 	// conversation in place of its terminal.
 	{ID: "pane.chat", Title: "Toggle Chat"},
 	{ID: "pet.toggle", Title: "Toggle Hyla", Menu: "View", Keys: "CmdOrCtrl+Shift+K"},
-	{ID: "window.record", Title: "Record Window", Menu: "View", Keys: "CmdOrCtrl+Alt+R", Remote: true},
 	{ID: "text.bigger", Title: "Bigger", Menu: "View", Keys: "CmdOrCtrl+=", Remote: true},
 	{ID: "text.smaller", Title: "Smaller", Menu: "View", Keys: "CmdOrCtrl+-", Remote: true},
 	{ID: "text.reset", Title: "Actual Size", Menu: "View", Keys: "CmdOrCtrl+0", Remote: true},
@@ -93,6 +92,7 @@ var All = []Action{
 	{ID: "quickTerminal.toggle", Title: "Quick Terminal", Menu: "View", Keys: "Ctrl+`", Remote: true, Global: true},
 
 	{ID: "skill.install", Title: "Install Skill for Agents", Menu: "Plugins", Remote: true},
+	{ID: "window.record", Title: "Record Window", Menu: "Plugins", Keys: "CmdOrCtrl+Alt+R", Remote: true},
 }
 
 // pcKeys are the defaults on Windows and Linux, where Control is the

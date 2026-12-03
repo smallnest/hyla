@@ -75,8 +75,10 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		elapsed: 5 * time.Second,
 		stopCh:  make(chan struct{}),
 	}
+	var startCalls int
 	var gotOpts winrec.Options
 	a.startWinRecFn = func(opts winrec.Options) (windowRecorder, error) {
+		startCalls++
 		gotOpts = opts
 		return fakeRec, nil
 	}
@@ -85,12 +87,51 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		t.Fatalf("initial menu title = %q, want %q", got, locales.ActionRecordWindow())
 	}
 
-	// 1. Trigger window.record to start recording.
+	// 1. Trigger window.record: opens the control bar without starting recording yet.
 	a.run("window.record", nil)
-	pumpMain()
+	if !a.winRecBarOpen {
+		t.Fatal("expected winRecBarOpen == true after window.record")
+	}
+	if a.WindowRecording() {
+		t.Fatal("expected WindowRecording() == false before clicking Start Recording")
+	}
+	if startCalls != 0 {
+		t.Fatalf("expected startFn not to be called yet, got %d calls", startCalls)
+	}
+	if got := menus.Title(a, "window.record"); got != locales.ActionRecordWindow() {
+		t.Fatalf("armed menu title = %q, want %q", got, locales.ActionRecordWindow())
+	}
 
+	mainTT := ui.NewTester(a.view, 1000, 680)
+	mainTT.Frame()
+	if mainTT.HasText(locales.WinRecStart()) || mainTT.HasText("00:05") || mainTT.HasText(locales.WinRecStop()) {
+		t.Fatalf("expected main window not to render recording HUD, got texts=%v", mainTT.Texts())
+	}
+
+	hudTT := ui.NewTester(a.winRecHUDView, winRecHUDWidth, winRecHUDHeight)
+	hudTT.Frame()
+	if !hudTT.HasText(locales.WinRecStart()) {
+		t.Fatalf("expected HUD start button %q in texts=%v", locales.WinRecStart(), hudTT.Texts())
+	}
+	if !hudTT.HasText("×") {
+		t.Fatalf("expected HUD close button × in texts=%v", hudTT.Texts())
+	}
+	if hudTT.HasText(locales.WinRecStop()) {
+		t.Fatalf("did not expect Stop button before recording starts, texts=%v", hudTT.Texts())
+	}
+
+	// 2. Click Start Recording on the control bar to begin recording.
+	if err := hudTT.Click(locales.WinRecStart()); err != nil {
+		t.Fatalf("click HUD start button: %v", err)
+	}
+	pumpMain() // runs a.startWindowRecord queued by startBtn.Clicked()
+	pumpMain() // applies startFn result on main
+
+	if startCalls != 1 {
+		t.Fatalf("startCalls = %d, want 1", startCalls)
+	}
 	if !a.WindowRecording() {
-		t.Fatal("expected WindowRecording() == true after start")
+		t.Fatal("expected WindowRecording() == true after Start Recording")
 	}
 	if !gotOpts.WithMic || !gotOpts.ShowCursor || gotOpts.FPS != 30 {
 		t.Fatalf("unexpected winrec.Options: %+v", gotOpts)
@@ -98,19 +139,15 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	if got := menus.Title(a, "window.record"); got != locales.ActionStopRecording() {
 		t.Fatalf("recording menu title = %q, want %q", got, locales.ActionStopRecording())
 	}
-	if a.PendingToast != locales.WinRecStarted() {
-		t.Fatalf("PendingToast = %q, want %q", a.PendingToast, locales.WinRecStarted())
+	if a.PendingToast != "" {
+		t.Fatalf("expected no start toast so video stays clean, got %q", a.PendingToast)
 	}
-	a.PendingToast = ""
 
-	// 2. Render main window (must NOT contain HUD) and floating HUD view; click Stop in HUD.
-	mainTT := ui.NewTester(a.view, 1000, 680)
 	mainTT.Frame()
 	if mainTT.HasText("00:05") || mainTT.HasText(locales.WinRecStop()) {
 		t.Fatalf("expected main window not to render recording HUD, got texts=%v", mainTT.Texts())
 	}
 
-	hudTT := ui.NewTester(a.winRecHUDView, winRecHUDWidth, winRecHUDHeight)
 	hudTT.Frame()
 	if !hudTT.HasText("00:05") {
 		t.Fatalf("expected HUD elapsed time 00:05 in texts=%v", hudTT.Texts())
@@ -118,6 +155,8 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	if !hudTT.HasText(locales.WinRecStop()) {
 		t.Fatalf("expected HUD stop button %q in texts=%v", locales.WinRecStop(), hudTT.Texts())
 	}
+
+	// 3. Click Stop on the control bar to stop recording and close the bar.
 	if err := hudTT.Click(locales.WinRecStop()); err != nil {
 		t.Fatalf("click HUD stop button: %v", err)
 	}
@@ -133,6 +172,9 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	if a.WindowRecording() {
 		t.Fatal("expected WindowRecording() == false after stop")
 	}
+	if a.winRecBarOpen {
+		t.Fatal("expected winRecBarOpen == false after stop")
+	}
 	if got := menus.Title(a, "window.record"); got != locales.ActionRecordWindow() {
 		t.Fatalf("menu title after stop = %q, want %q", got, locales.ActionRecordWindow())
 	}
@@ -141,7 +183,24 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		t.Fatalf("PendingToast = %q, want %q", a.PendingToast, wantToast)
 	}
 
-	// 3. Verify windowClosed / shutdownWindowRecord stops an active recording synchronously.
+	// 4. Verify dismissing the armed control bar via × without starting recording.
+	a.run("window.record", nil)
+	if !a.winRecBarOpen {
+		t.Fatal("expected winRecBarOpen == true after window.record")
+	}
+	hudTT.Frame()
+	if err := hudTT.Click("×"); err != nil {
+		t.Fatalf("click HUD close button: %v", err)
+	}
+	pumpMain() // runs a.dismissWinRecBar queued by closeBtn.Clicked()
+	if a.winRecBarOpen {
+		t.Fatal("expected winRecBarOpen == false after clicking ×")
+	}
+	if startCalls != 1 {
+		t.Fatalf("expected startFn not to run on close, got %d total calls", startCalls)
+	}
+
+	// 5. Verify windowClosed / shutdownWindowRecord stops an active recording started via bar + Start button.
 	fakeRec2 := &fakeWindowRecorder{
 		outPath: filepath.Join(t.TempDir(), "hyla-window-close.mp4"),
 		elapsed: 2 * time.Second,
@@ -151,13 +210,18 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		return fakeRec2, nil
 	}
 	a.run("window.record", nil)
+	hudTT.Frame()
+	if err := hudTT.Click(locales.WinRecStart()); err != nil {
+		t.Fatalf("click HUD start button for second recording: %v", err)
+	}
+	pumpMain()
 	pumpMain()
 	if !a.WindowRecording() {
 		t.Fatal("expected second recording active")
 	}
 	a.windowClosed()
-	if a.WindowRecording() {
-		t.Fatal("expected windowClosed() to stop active recording")
+	if a.WindowRecording() || a.winRecBarOpen {
+		t.Fatal("expected windowClosed() to stop active recording and close bar")
 	}
 	fakeRec2.mu.Lock()
 	stopped := fakeRec2.stopped

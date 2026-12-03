@@ -30,14 +30,33 @@ func (a *App) refreshWindowMenu() {
 }
 
 func (a *App) toggleWindowRecord() {
-	if a.winRecStopping {
+	if a.winRecStopping || a.winRecStarting {
 		return
 	}
 	if a.winRec != nil {
 		a.stopWindowRecord()
 		return
 	}
-	if a.winRecStarting {
+	if a.winRecBarOpen {
+		a.dismissWinRecBar()
+		return
+	}
+	if a.startWinRecFn == nil && !winrec.Supported() {
+		a.toast(locales.WinRecUnsupported())
+		return
+	}
+	a.openWinRecHUD()
+}
+
+func (a *App) dismissWinRecBar() {
+	if a.winRec != nil || a.winRecStarting || a.winRecStopping {
+		return
+	}
+	a.closeWinRecHUD()
+}
+
+func (a *App) startWindowRecord() {
+	if a.winRec != nil || a.winRecStarting || a.winRecStopping {
 		return
 	}
 	if a.startWinRecFn == nil && !winrec.Supported() {
@@ -68,8 +87,15 @@ func (a *App) toggleWindowRecord() {
 		windowID = 1
 	}
 
+	if a.winRecHUD == nil {
+		a.openWinRecHUD()
+	}
+	a.winRecBarOpen = true
 	a.winRecStarting = true
 	a.refreshWindowMenu()
+	if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
+		a.winRecHUD.Invalidate()
+	}
 
 	startFn := a.startWinRecFn
 	if startFn == nil {
@@ -112,6 +138,9 @@ func (a *App) toggleWindowRecord() {
 			if err != nil {
 				a.refreshWindowMenu()
 				a.toast(locales.WinRecFailed(err.Error()))
+				if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
+					a.winRecHUD.Invalidate()
+				}
 				if a.Win != nil {
 					a.Win.Invalidate()
 				}
@@ -124,12 +153,13 @@ func (a *App) toggleWindowRecord() {
 				return
 			}
 			a.winRec = rec
-			a.openWinRecHUD()
+			if a.winRecHUD == nil {
+				a.openWinRecHUD()
+			}
 			a.startWinRecTicker()
 			a.refreshWindowMenu()
-			a.toast(locales.WinRecStarted())
-			if a.Win != nil {
-				a.Win.Invalidate()
+			if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
+				a.winRecHUD.Invalidate()
 			}
 		})
 	}()
@@ -207,8 +237,8 @@ func (a *App) stopWinRecTicker() {
 }
 
 const (
-	winRecHUDWidth  = 152
-	winRecHUDHeight = 34
+	winRecHUDWidth  = 176
+	winRecHUDHeight = 36
 	winRecHUDMargin = 16
 )
 
@@ -221,6 +251,7 @@ func winRecHUDPosition(b mygo.Rectangle) (int, int) {
 // recording pill stays visible on screen without appearing in the recorded video.
 func (a *App) openWinRecHUD() {
 	a.closeWinRecHUD()
+	a.winRecBarOpen = true
 	if a.Win == nil || a.Win.IsDestroyed() {
 		return
 	}
@@ -257,6 +288,7 @@ func (a *App) placeWinRecHUD() {
 }
 
 func (a *App) closeWinRecHUD() {
+	a.winRecBarOpen = false
 	for _, off := range a.winRecHUDOff {
 		off()
 	}
@@ -272,7 +304,7 @@ func (a *App) closeWinRecHUD() {
 func (a *App) winRecHUDView(c *ui.Context) {
 	pal := theme.For(c)
 	c.Root().Background(pal.Popover)
-	if a.winRec == nil {
+	if !a.winRecBarOpen && a.winRec == nil {
 		return
 	}
 	red := ui.Hex("#ef4444")
@@ -281,9 +313,47 @@ func (a *App) winRecHUDView(c *ui.Context) {
 		borderColor = pal.Text.Alpha(0.14)
 	}
 	pill := ui.Row(c.Key("winrec-hud")).Fill().Radius(winRecHUDHeight/2).
-		Padding(0, 8, 0, 12).Gap(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).
+		Padding(0, 8, 0, 10).Gap(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).
 		Background(pal.Popover).Border(1, borderColor).DragWindow()
 	pill.Children(func() {
+		if a.winRec == nil {
+			startBtn := ui.Row(c.Key("winrec-start")).Radius(999).Padding(4, 10).Gap(6).
+				AlignItems(ui.Center).Background(red)
+			if !a.winRecStarting {
+				if startBtn.Hovered() {
+					startBtn.Background(red.Alpha(0.88))
+				}
+				startBtn.Cursor(ui.CursorPointer)
+			} else {
+				startBtn.Opacity(0.6)
+			}
+			startBtn.Children(func() {
+				ui.Box(c).Size(7, 7).Radius(4).Background(ui.Hex("#ffffff"))
+				ui.Text(c, locales.WinRecStart()).FontSize(12).FontWeight(600).TextColor(ui.Hex("#ffffff"))
+			})
+			if !a.winRecStarting && startBtn.Clicked() {
+				a.main(a.startWindowRecord)
+			}
+
+			closeBtn := ui.Row(c.Key("winrec-close")).Size(22, 22).Radius(11).
+				AlignItems(ui.Center).Justify(ui.Center)
+			if !a.winRecStarting {
+				if closeBtn.Hovered() {
+					closeBtn.Background(pal.Text.Alpha(0.1))
+				}
+				closeBtn.Cursor(ui.CursorPointer)
+			} else {
+				closeBtn.Opacity(0.4)
+			}
+			closeBtn.Children(func() {
+				ui.Text(c, "×").FontSize(14).TextColor(pal.Text.Alpha(0.75))
+			})
+			if !a.winRecStarting && closeBtn.Clicked() {
+				a.main(a.dismissWinRecBar)
+			}
+			return
+		}
+
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(8, 8).Radius(4).Background(red)
 			ui.Text(c, winrec.FormatElapsed(a.winRec.Elapsed())).
