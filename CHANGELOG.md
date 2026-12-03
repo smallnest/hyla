@@ -4,6 +4,13 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.3
+
+- **macOS window recording stability & clean capture (`View › Record Window`)**:
+  - Fixed an immediate crash when starting or stopping window recording caused by Objective-C autorelease pools being popped on a different OS thread after awaiting ScreenCaptureKit callbacks.
+  - Moved the recording timer/Stop pill out of the main window into a standalone capture-excluded floating panel (`NSWindowSharingNone`), so the recording controls remain visible on screen without appearing in the recorded MP4 video.
+- **Magpie moved to the plugin catalog (`hyla.magpie`)**: moved the built-in Magpie pane to an optional external first-party plugin installable from the plugin catalog while keeping existing upgrades smooth.
+
 ## 3.37.2
 
 - **Music pane (`hyla.music` v1.0.2) playback fixes**: playback now defaults to **Repeat All**, so a queue keeps playing after the last track instead of stopping. The repeat button shows a different icon for each mode (repeat all, repeat one, and "play through once" without repeat), and the transport and playlist buttons no longer wrap their labels onto two lines in a narrow pane.
