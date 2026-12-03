@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.4
+
+- **Window recording control bar workflow & menu placement (`Plugins › Record Window`)**:
+  - Clicking **Record Window** (`Cmd+Alt+R`) now opens the capture-excluded floating control bar first without immediately starting capture; recording begins when you click **Start Recording** on the bar (with a `×` button to dismiss before recording) and ends when you click **Stop**.
+  - Moved **Record Window** to the bottom of the **Plugins** menu beneath a separator (and grouped its shortcut under **Plugins** in **Settings › Keyboard**).
+
 ## 3.37.3
 
 - **macOS window recording stability & clean capture (`View › Record Window`)**:
