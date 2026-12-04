@@ -240,7 +240,7 @@ func Default() Settings {
 		ConfirmClose:        true,
 		RestoreSessions:     true,
 		ResumeAgents:        true,
-		ResumePrograms:      false,
+		ResumePrograms:      true,
 		QuitConfirm:         true,
 		Tailcat:             true,
 		AppIcon:             "dock-and-menubar",

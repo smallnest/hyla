@@ -489,3 +489,19 @@ func TestAppFontConfigAndFallback(t *testing.T) {
 		t.Fatalf("empty AppFontFamilies() = %q, want empty", got)
 	}
 }
+
+func TestResumeProgramsDefault(t *testing.T) {
+	if !Default().ResumePrograms {
+		t.Fatal("Default().ResumePrograms = false, want true")
+	}
+	s, probs := parse("resume-programs = false\n")
+	if len(probs) != 0 {
+		t.Fatalf("unexpected problems: %q", probs)
+	}
+	if s.ResumePrograms {
+		t.Fatal("parsed ResumePrograms = true, want false")
+	}
+	if out := format(s, ""); !strings.Contains(out, "resume-programs = false\n") {
+		t.Errorf("formatted:\n%s\nwant resume-programs = false", out)
+	}
+}
