@@ -235,8 +235,7 @@ func (s *pane) handleOSC(body []byte) {
 		// tells no work the user waits on.
 		s.progress = string(body[2:])
 	case bytes.HasPrefix(body, []byte("133;A")):
-		// A new prompt: what ran is over.
-		s.dropLive()
+		// A new prompt: what ran is over, and the screen tells from it.
 	case bytes.HasPrefix(body, []byte("133;D")):
 		// A command ended, with its exit status: the first to, of a pane
 		// started with one, is that command (shellArgs).
@@ -295,7 +294,9 @@ func (s *pane) applyReport(r proto.Record) {
 }
 
 // dropLive drops the records that end with their program: working and
-// blocked ones, as its process exits or a prompt starts; s.mu is held.
+// blocked ones, as its process exits; s.mu is held. A prompt (OSC 133;A)
+// is the screen telling, and its records stay: the program runs still,
+// and its word stands as a declared status does.
 func (s *pane) dropLive() {
 	changed := false
 	for id, r := range s.records {

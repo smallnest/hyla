@@ -59,11 +59,13 @@ type pane struct {
 	// tells that the screen was read since it last changed; idleFrom
 	// holds back working going idle (idleHold). lookedProcess is the
 	// program the screen was last read under: another one in the pane
-	// makes what the last showed no verdict on it.
-	seen          detect.State
-	looked        bool
-	lookedProcess string
-	idleFrom      time.Time
+	// makes what the last showed no verdict on it; statusByScreen tells
+	// that the status is a screen's still, not another source's since.
+	seen           detect.State
+	looked         bool
+	lookedProcess  string
+	statusByScreen bool
+	idleFrom       time.Time
 	// osc finds OSC 7501, 133 and 9;4 in the output; records are the
 	// programs' status reports (OSC 7501), by id, and reported tells that
 	// one came; progress is the last OSC 9;4 after "9;", as "4;1;40",
@@ -341,7 +343,8 @@ func (s *pane) setStatus(st proto.Status) {
 	}
 	s.info.Status = st
 	s.info.Since = time.Now().UnixMilli()
-	s.wake()
+	// wake goes to the caller, after the lock, as the tick sends it: in a
+	// tick, nothing under s.mu sends.
 	s.d.git.poke(s.info.WorkDir())
 	if prev == proto.Working && st == proto.Idle && len(s.info.Agent) > 0 {
 		go s.d.autoContextSync(s.sid, s.info.ID, s.info.Agent, s.info.WorkDir())
@@ -355,100 +358,118 @@ func (s *pane) wake() {
 }
 
 // tick follows the foreground program and the shell's directory, and ends
-// work that went quiet.
-func (s *pane) tick(now time.Time) bool {
+// work that went quiet. The changed it returns says that the pane's state
+// changed: the caller sends it, after the lock is free.
+func (s *pane) tick(now time.Time) (changed bool) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed || s.proc == nil || s.info.Status == proto.Exited {
+	var dir string
+	defer func() {
+		// Nothing under the lock sends: a subscriber that is busy, or a
+		// git follow that waits for its mutex, would hold every pane's.
+		s.mu.Unlock()
+		if changed {
+			s.wake()
+			s.d.git.poke(dir)
+			s.d.changed()
+		}
+	}()
+	defer func() {
+		if changed {
+			dir = s.info.WorkDir()
+		}
+	}()
+	if s.closed || s.info.Status == proto.Exited {
 		return false
 	}
-	changed := false
-	pg := s.proc.Foreground()
-	s.fgPGID = pg
-	proc, agent, runtime := "", "", ""
-	if pg != 0 && pg != s.shellPID {
-		proc = procName(pg)
-		args := procArgs(pg)
-		agent = detectAgent(proc, args)
-		if proc == "node" || proc == "bun" || proc == "python" || proc == "python3" || proc == "deno" {
-			// A script: name it by the script, as "codex", not "node".
-			if len(args) > 1 {
-				runtime = strings.TrimSuffix(proc, "3")
-				proc = strings.TrimSuffix(filepath.Base(args[1]), filepath.Ext(args[1]))
+	if s.proc != nil { // a program runs: a browser's and a file's have none
+		pg := s.proc.Foreground()
+		s.fgPGID = pg
+		proc, agent, runtime := "", "", ""
+
+		if pg != 0 && pg != s.shellPID {
+			proc = procName(pg)
+			args := procArgs(pg)
+			agent = detectAgent(proc, args)
+			if proc == "node" || proc == "bun" || proc == "python" || proc == "python3" || proc == "deno" {
+				// A script: name it by the script, as "codex", not "node".
+				if len(args) > 1 {
+					runtime = strings.TrimSuffix(proc, "3")
+					proc = strings.TrimSuffix(filepath.Base(args[1]), filepath.Ext(args[1]))
+				}
+			}
+			if agent != "" {
+				proc = agent
 			}
 		}
-		if agent != "" {
-			proc = agent
-		}
-	}
-	if proc == "" && s.info.Process != "" {
-		// The program ended: its live reports go with it, and an agent's
-		// session is no more to resume.
-		s.dropLive()
-		s.progress = ""
-		s.lastTitle = ""
-		// Nor is a resume record, which only makes sense while its owner
-		// runs; the shell's own survives, as a wrapper reports for it.
-		if s.resume != nil && s.resume.PID != s.shellPID {
-			s.resume = nil
-		}
-		// The conversations store hears of it, as the pane's agent ends.
-		if s.info.AgentSession != nil {
-			// This tick holds s.mu: locking it again here would stop
-			// the daemon for good.
-			s.d.noteEndedLocked(s)
-		}
-		if s.info.AgentSession != nil {
-			s.info.AgentSession = nil
-		}
-	}
-	agentChanged := agent != s.info.Agent
-	if proc != s.info.Process || agent != s.info.Agent || runtime != s.info.Runtime {
-		if s.info.Agent != "" && agent != s.info.Agent {
-			// Another agent starts from no progress; the first keeps what
-			// it showed before it was told.
+		if proc == "" && s.info.Process != "" {
+			// The program ended: its live reports go with it, and an agent's
+			// session is no more to resume.
+			// The program ended: its live reports go with it, the pane's
+			// status from the screen after them.
+			s.dropLive()
+			s.statusByScreen = false
 			s.progress = ""
+			s.lastTitle = ""
+			// Nor is a resume record, which only makes sense while its owner
+			// runs; the shell's own survives, as a wrapper reports for it.
+			if s.resume != nil && s.resume.PID != s.shellPID {
+				s.resume = nil
+			}
+			// The conversations store hears of it, as the pane's agent ends.
+			if s.info.AgentSession != nil {
+				// This tick holds s.mu: locking it again here would stop
+				// the daemon for good.
+				s.d.noteEndedLocked(s)
+			}
+			if s.info.AgentSession != nil {
+				s.info.AgentSession = nil
+			}
 		}
-		s.info.Process, s.info.Agent, s.info.Runtime = proc, agent, runtime
-		s.seen, s.looked = "", false
-		changed = true
-	}
-	cwdTick := now.Sub(s.cwdAt) > 1500*time.Millisecond
-	if cwdTick || proc == "" && s.info.ProcessDir != "" {
-		s.cwdAt = now
-		if dir := procCwd(s.shellPID); dir != "" && dir != s.info.Dir {
-			s.info.Dir = dir
-			changed = true
-			s.d.save()
-			s.d.git.poke(dir)
-		}
-		// The program's own, from its group's leader, as an agent's that
-		// went into a worktree: the shell under it stays where it was.
-		pdir := ""
-		if proc != "" {
-			pdir = procCwd(pg)
-		}
-		if pdir == s.info.Dir {
-			pdir = ""
-		}
-		if pdir != s.info.ProcessDir {
-			s.info.ProcessDir = pdir
-			changed = true
-			s.d.git.poke(s.info.WorkDir())
-		}
-	}
-	if (agent == "agy" || agent == "antigravity") && pg != 0 && pg != s.shellPID && (cwdTick || agentChanged) {
-		if id := procAgyConversation(pg); id != "" && (s.info.AgentSession == nil || s.info.AgentSession.Agent != agent || s.info.AgentSession.ID != id) {
-			s.info.AgentSession = &proto.AgentSession{Agent: agent, ID: id}
-			s.info.AgentSessionID = id
+		agentChanged := agent != s.info.Agent
+		if proc != s.info.Process || agent != s.info.Agent || runtime != s.info.Runtime {
+			if s.info.Agent != "" && agent != s.info.Agent {
+				// Another agent starts from no progress; the first keeps what
+				// it showed before it was told.
+				s.progress = ""
+			}
+			s.info.Process, s.info.Agent, s.info.Runtime = proc, agent, runtime
+			s.seen, s.looked = "", false
 			changed = true
 		}
-	}
-	if agentChanged && agent != "" && s.info.AgentSession == nil {
-		// An agent that starts without Hyla's hook is one that Hyla told
-		// nothing: it installs the hook, so that the next one reports its
-		// session, and the pane can fork it.
-		s.ensureHook(agent)
+		cwdTick := now.Sub(s.cwdAt) > 1500*time.Millisecond
+		if cwdTick || proc == "" && s.info.ProcessDir != "" {
+			s.cwdAt = now
+			if dir := procCwd(s.shellPID); dir != "" && dir != s.info.Dir {
+				s.info.Dir = dir
+				changed = true
+			}
+			// The program's own, from its group's leader, as an agent's that
+			// went into a worktree: the shell under it stays where it was.
+			pdir := ""
+			if proc != "" {
+				pdir = procCwd(pg)
+			}
+			if pdir == s.info.Dir {
+				pdir = ""
+			}
+			if pdir != s.info.ProcessDir {
+				s.info.ProcessDir = pdir
+				changed = true
+			}
+		}
+		if (agent == "agy" || agent == "antigravity") && pg != 0 && pg != s.shellPID && (cwdTick || agentChanged) {
+			if id := procAgyConversation(pg); id != "" && (s.info.AgentSession == nil || s.info.AgentSession.Agent != agent || s.info.AgentSession.ID != id) {
+				s.info.AgentSession = &proto.AgentSession{Agent: agent, ID: id}
+				s.info.AgentSessionID = id
+				changed = true
+			}
+		}
+		if agentChanged && agent != "" && s.info.AgentSession == nil {
+			// An agent that starts without Hyla's hook is one that Hyla told
+			// nothing: it installs the hook, so that the next one reports its
+			// session, and the pane can fork it.
+			s.ensureHook(agent)
+		}
 	}
 	if s.look(now) {
 		changed = true
@@ -502,10 +523,13 @@ func (s *pane) look(now time.Time) bool {
 	if p := s.info.Process; p != s.lookedProcess {
 		// Another program is in the pane: what the last one showed says
 		// nothing of this one. A shell that took the agent's place then
-		// tells nothing, and the pane is idle, not still working.
+		// tells nothing, and the pane is idle, not still working. What
+		// detect finds for the program before it may be its own, from the
+		// last read: only a program that tells by its screen, an agent, is
+		// read anew.
 		if !detect.Known(s.info.Agent) {
 			s.looked, s.seen, s.idleFrom = false, "", time.Time{}
-			if prev := s.info.Status; prev == proto.Working || prev == proto.Waiting {
+			if prev := s.info.Status; prev == proto.Working || prev == proto.Waiting || s.statusByScreen {
 				s.setStatus(proto.Idle)
 				s.info.Message = ""
 			}
@@ -542,6 +566,7 @@ func (s *pane) look(now time.Time) bool {
 	s.idleFrom = time.Time{}
 	s.seen = st
 	before := s.info.Status
+	s.statusByScreen = true
 	switch st {
 	case detect.Working:
 		s.setStatus(proto.Working)

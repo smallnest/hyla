@@ -72,3 +72,34 @@ func TestDeclaredStatusSurvivesScreenChanges(t *testing.T) {
 		t.Fatalf("the declared message is gone: %q", s.info.Message)
 	}
 }
+
+// A tick that changes the pane tells the daemon, after the lock: the tick
+// loop sends it no longer, and a change only the tick saw would go unread
+// by the clients and the pocket watch. The shell's prompt shows no agent,
+// and its program is gone.
+func TestTickChangeReachesTheDaemon(t *testing.T) {
+	s := testPane(t)
+	s.d.pocketWatch = map[*PocketWatch]struct{}{}
+	s.d.changeCh = make(chan struct{}, 1)
+	w := s.d.PocketWatch()
+	go s.d.broadcastLoop()
+	t.Cleanup(w.Close)
+	s.mu.Lock()
+	s.proc = &ptyProc{code: -1}
+	s.info.Agent, s.info.Process = "gone", "gone"
+	s.mu.Unlock()
+	if !s.tick(time.Now()) {
+		t.Fatal("the tick saw no change")
+	}
+	s.mu.Lock()
+	proc := s.info.Process
+	s.mu.Unlock()
+	if proc != "" {
+		t.Fatalf("the probe program is still there: %q", proc)
+	}
+	select {
+	case <-w.C:
+	case <-time.After(time.Second):
+		t.Fatal("the daemon heard nothing of the tick's change")
+	}
+}
