@@ -8,14 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo"
+	"hyla/internal/app/host"
+	"hyla/internal/proto"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/egoist/mygo"
-
-	"hyla/internal/app/host"
-	"hyla/internal/proto"
 )
 
 func cookieCount(n int) string {

@@ -3,18 +3,17 @@ package cli
 import (
 	"bufio"
 	"encoding/json"
+	"hyla/internal/actions"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
+	"hyla/internal/ui/wash"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
-
-	"hyla/internal/actions"
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
-	"hyla/internal/settings"
-	"hyla/internal/ui/wash"
 )
 
 func TestCLIPreloadBaseActionsWashAndDo(t *testing.T) {

@@ -71,7 +71,7 @@ func (b *Bot) takeIt(event string) string {
 // takeAt is "feishu.take": with a host, it takes the event unless
 // another took it; it gives the host that has it.
 func (b *Bot) takeAt(event, host string) string {
-	var k struct{ Host string }
+	var k proto.FeishuTaken
 	r := &take{Event: event, Host: host}
 	if b.api.Call("feishu.take", r, &k) == nil && k.Host != "" {
 		return k.Host
@@ -86,7 +86,10 @@ func (b *Bot) takeAt(event, host string) string {
 
 // take is "feishu.take"'s params: the host takes the event, which hylad
 // gives to it or to the host that has it.
-type take struct{ Event, Host string }
+type take struct {
+	Event string `json:"event"`
+	Host  string `json:"host"`
+}
 
 func (b *Bot) claim(parent, chatID string) (event string, leave bool) {
 	if !b.shared() {

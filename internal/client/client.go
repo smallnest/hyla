@@ -6,6 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/ui"
+	"hyla/internal/detach"
+	"hyla/internal/proto"
+	"hyla/internal/service"
 	"io"
 	"net"
 	"os"
@@ -17,13 +22,6 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/egoist/mygo/plugins/terminal"
-	"github.com/egoist/mygo/ui"
-
-	"hyla/internal/detach"
-	"hyla/internal/proto"
-	"hyla/internal/service"
 )
 
 // ErrVersion is returned when the daemon running speaks another protocol,
@@ -378,7 +376,6 @@ type Client struct {
 	Welcome proto.Welcome
 
 	wmu     sync.Mutex
-	enc     *json.Encoder
 	mu      sync.Mutex
 	nextID  int64
 	pending map[int64]chan response
@@ -407,7 +404,7 @@ func ConnectVia(d Dialer) (*Client, error) {
 		conn.Close()
 		return nil, err
 	}
-	c := &Client{conn: conn, Welcome: w, enc: json.NewEncoder(conn), pending: map[int64]chan response{}, closed: make(chan struct{})}
+	c := &Client{conn: conn, Welcome: w, pending: map[int64]chan response{}, closed: make(chan struct{})}
 	go c.read(r)
 	return c, nil
 }
@@ -483,7 +480,7 @@ func (c *Client) Call(method string, params, out any) error {
 	c.pending[id] = ch
 	c.mu.Unlock()
 	c.wmu.Lock()
-	err := c.enc.Encode(proto.Request{ID: id, Method: method, Params: params})
+	err := json.NewEncoder(c.conn).Encode(proto.Request{ID: id, Method: method, Params: params})
 	c.wmu.Unlock()
 	if err != nil {
 		c.mu.Lock()

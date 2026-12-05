@@ -6,7 +6,6 @@ package quit
 import (
 	"time"
 
-
 	"hyla/internal/app/host"
 	"hyla/internal/client"
 	"hyla/internal/proto"

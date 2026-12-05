@@ -2,13 +2,12 @@ package daemon
 
 import (
 	"encoding/json"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 func TestContextBoardCRUDAndIncrementalDelta(t *testing.T) {

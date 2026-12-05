@@ -4,18 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"io"
-	"net"
-	"os"
-	"path/filepath"
-	"reflect"
-	"slices"
-	"strings"
-	"testing"
-	"time"
-
 	"github.com/egoist/mygo/ui"
-
 	"hyla/internal/app/host"
 	"hyla/internal/app/link"
 	"hyla/internal/beacontower"
@@ -29,6 +18,15 @@ import (
 	"hyla/internal/ui/settings/draft"
 	"hyla/internal/ui/settings/kit"
 	"hyla/locales"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
 )
 
 // aRemoteHylad answers as another machine's hylad at a tcp:// listener:

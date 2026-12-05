@@ -14,13 +14,13 @@ type stubMenusApp struct {
 	st settings.Settings
 }
 
-func (s *stubMenusApp) Settings() *settings.Settings         { return &s.st }
-func (s *stubMenusApp) Recording() string                    { return "" }
+func (s *stubMenusApp) Settings() *settings.Settings            { return &s.st }
+func (s *stubMenusApp) Recording() string                       { return "" }
 func (s *stubMenusApp) RunID(id string, args map[string]string) {}
-func (s *stubMenusApp) Update(fn func())                     { fn() }
-func (s *stubMenusApp) SettingsWindow() *mygo.Window         { return nil }
-func (s *stubMenusApp) CloseSettings()                       {}
-func (s *stubMenusApp) WindowRecording() bool                { return false }
+func (s *stubMenusApp) Update(fn func())                        { fn() }
+func (s *stubMenusApp) SettingsWindow() *mygo.Window            { return nil }
+func (s *stubMenusApp) CloseSettings()                          {}
+func (s *stubMenusApp) WindowRecording() bool                   { return false }
 
 func TestPluginMenuItemsExcludesContextMenuOnly(t *testing.T) {
 	t.Cleanup(actions.ClearPluginActions)

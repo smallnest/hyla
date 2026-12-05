@@ -14,13 +14,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/settings"
 )
 
 // OnPluginsApplied is invoked after remote plugin registry/config changes and

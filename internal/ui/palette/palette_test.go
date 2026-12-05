@@ -15,25 +15,25 @@ type stubPaletteApp struct {
 	session *proto.Session
 }
 
-func (a *stubPaletteApp) Settings() *settings.Settings                 { return &a.st }
-func (a *stubPaletteApp) Projects() []proto.Project                    { return nil }
-func (a *stubPaletteApp) Groups() [][]*proto.Session                   { return nil }
-func (a *stubPaletteApp) HostOf(string) *host.Host                     { return &host.Host{} }
-func (a *stubPaletteApp) Local() *host.Host                            { return &host.Host{} }
-func (a *stubPaletteApp) Shown() string                                { return a.session.ID }
-func (a *stubPaletteApp) Session(id string) *proto.Session             { return a.session }
-func (a *stubPaletteApp) Collapsed() map[string]bool                   { return map[string]bool{} }
-func (a *stubPaletteApp) Update(fn func())                             { fn() }
-func (a *stubPaletteApp) AllHosts() []*host.Host                       { return nil }
-func (a *stubPaletteApp) Pages() []Page                                { return nil }
-func (a *stubPaletteApp) ActionTitle(id string) string                 { act, _ := actions.Find(id); return act.Title }
-func (a *stubPaletteApp) Run(string)                                   {}
-func (a *stubPaletteApp) OpenSettings(string)                          {}
-func (a *stubPaletteApp) NewSession(string)                            {}
-func (a *stubPaletteApp) SelectSession(string)                         {}
+func (a *stubPaletteApp) Settings() *settings.Settings                      { return &a.st }
+func (a *stubPaletteApp) Projects() []proto.Project                         { return nil }
+func (a *stubPaletteApp) Groups() [][]*proto.Session                        { return nil }
+func (a *stubPaletteApp) HostOf(string) *host.Host                          { return &host.Host{} }
+func (a *stubPaletteApp) Local() *host.Host                                 { return &host.Host{} }
+func (a *stubPaletteApp) Shown() string                                     { return a.session.ID }
+func (a *stubPaletteApp) Session(id string) *proto.Session                  { return a.session }
+func (a *stubPaletteApp) Collapsed() map[string]bool                        { return map[string]bool{} }
+func (a *stubPaletteApp) Update(fn func())                                  { fn() }
+func (a *stubPaletteApp) AllHosts() []*host.Host                            { return nil }
+func (a *stubPaletteApp) Pages() []Page                                     { return nil }
+func (a *stubPaletteApp) ActionTitle(id string) string                      { act, _ := actions.Find(id); return act.Title }
+func (a *stubPaletteApp) Run(string)                                        {}
+func (a *stubPaletteApp) OpenSettings(string)                               {}
+func (a *stubPaletteApp) NewSession(string)                                 {}
+func (a *stubPaletteApp) SelectSession(string)                              {}
 func (a *stubPaletteApp) ResumeConversation(*host.Host, proto.Conversation) {}
-func (a *stubPaletteApp) RestartDaemon()                               {}
-func (a *stubPaletteApp) FocusTerminal()                               {}
+func (a *stubPaletteApp) RestartDaemon()                                    {}
+func (a *stubPaletteApp) FocusTerminal()                                    {}
 
 func TestPaletteHonorsNoPaletteAndWhen(t *testing.T) {
 	t.Cleanup(actions.ClearPluginActions)

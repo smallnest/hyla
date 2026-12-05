@@ -11,6 +11,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo/plugins/terminal"
+	"hyla/internal/agenthooks"
+	"hyla/internal/build"
+	"hyla/internal/clilink"
+	"hyla/internal/detach"
+	"hyla/internal/feishu"
+	"hyla/internal/plugins/daemonhost"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
+	"hyla/internal/shell"
+	"hyla/internal/update"
 	"io"
 	"log"
 	"net"
@@ -26,19 +37,6 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
-
-	"github.com/egoist/mygo/plugins/terminal"
-
-	"hyla/internal/agenthooks"
-	"hyla/internal/build"
-	"hyla/internal/clilink"
-	"hyla/internal/detach"
-	"hyla/internal/feishu"
-	"hyla/internal/plugins/daemonhost"
-	"hyla/internal/proto"
-	"hyla/internal/settings"
-	"hyla/internal/shell"
-	"hyla/internal/update"
 )
 
 // Daemon is hylad's state.
@@ -775,7 +773,6 @@ func detectAgent(name string, args []string) string {
 type controlConn struct {
 	conn net.Conn
 	wmu  sync.Mutex
-	enc  *json.Encoder
 	out  chan proto.Message
 	done chan struct{}
 }
@@ -784,7 +781,7 @@ func (c *controlConn) write(m proto.Message) {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
 	c.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-	if err := c.enc.Encode(m); err != nil {
+	if err := json.NewEncoder(c.conn).Encode(m); err != nil {
 		c.conn.Close()
 	}
 }
@@ -973,7 +970,7 @@ func typed(input []byte) bool {
 }
 
 func (d *Daemon) serveControl(conn net.Conn, r *bufio.Reader) {
-	c := &controlConn{conn: conn, enc: json.NewEncoder(conn), out: make(chan proto.Message, 64), done: make(chan struct{})}
+	c := &controlConn{conn: conn, out: make(chan proto.Message, 64), done: make(chan struct{})}
 	defer close(c.done)
 	defer func() {
 		d.mu.Lock()

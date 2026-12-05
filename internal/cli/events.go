@@ -3,15 +3,14 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"hyla/internal/client"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"os"
 	"slices"
 	"strings"
 	"sync"
 	"time"
-
-	"hyla/internal/client"
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // event is a change hyla events reports: what hylad's states tell, the
@@ -342,7 +341,6 @@ func eventsCmd(c *client.Client, st proto.State, args []string) error {
 		}
 		return nil
 	}
-	enc := json.NewEncoder(os.Stdout)
 	var w follower
 	for {
 		closed := false
@@ -368,7 +366,7 @@ func eventsCmd(c *client.Client, st proto.State, args []string) error {
 			for _, e := range evs {
 				if f.match(e) {
 					if fl.set["json"] {
-						err = enc.Encode(e)
+						err = json.NewEncoder(os.Stdout).Encode(e)
 					} else {
 						_, err = fmt.Println(eventLine(e))
 					}

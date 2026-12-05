@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/git"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
-
-	"hyla/internal/git"
-	"hyla/internal/proto"
 )
 
 type sessionContextBoard struct {

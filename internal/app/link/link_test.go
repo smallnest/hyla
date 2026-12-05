@@ -3,16 +3,15 @@ package link
 import (
 	"bufio"
 	"encoding/json"
+	"hyla/internal/app/host"
+	"hyla/internal/client"
+	"hyla/internal/proto"
 	"io"
 	"net"
 	"os"
 	"sync"
 	"testing"
 	"time"
-
-	"hyla/internal/app/host"
-	"hyla/internal/client"
-	"hyla/internal/proto"
 )
 
 type stubApp struct {

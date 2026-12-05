@@ -8,18 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"os"
-	"path"
-	"path/filepath"
-	"slices"
-	"strconv"
-	"strings"
-	"text/tabwriter"
-	"time"
-
 	"golang.org/x/term"
-
 	"hyla/internal/actions"
 	"hyla/internal/build"
 	"hyla/internal/client"
@@ -31,6 +20,15 @@ import (
 	"hyla/internal/settings"
 	"hyla/internal/ui/wash"
 	"hyla/internal/update"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+	"time"
 )
 
 // Commands lists the subcommands, which main sends here.
@@ -1206,9 +1204,13 @@ func parseTimeout(s string) (int64, error) {
 }
 
 func printJSON(v any) error {
-	enc := json.NewEncoder(os.Stdout)
-	enc.SetIndent("", "  ")
-	return enc.Encode(v)
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	b = append(b, '\n')
+	_, err = os.Stdout.Write(b)
+	return err
 }
 
 // keys are the names hyla key takes, as the bytes a terminal sends.

@@ -31,6 +31,8 @@ type listeners struct {
 	// them.
 	on     map[string]*listener
 	closed bool
+	// tcpConns is how many connections the tcp:// listeners serve now.
+	tcpConns int
 	// pocket is HylaPocket's server, which a tailcat listener answers
 	// beside hylad's, under HylaPocket's own paths.
 	pocket PocketServer
@@ -356,13 +358,25 @@ func (l *listeners) tcpListener(lis *listener) {
 		return
 	}
 	lis.tcp = ln
+	l.tcpConns = 0 // the connections it took before are gone
 	l.mu.Unlock()
 	l.d.log.Printf("listening on %s (tcp)", addr)
 	for {
 		c, err := ln.Accept()
 		if err != nil {
 			if lis.ctx.Err() != nil {
-				return
+				// A connection that reached the port as its listener ended
+				// is served, rather than reset, as the port's clients ask
+				// again then.
+				served := 0
+				for {
+					c, err := ln.Accept()
+					if err != nil || served == maxTCPConns {
+						return
+					}
+					served++
+					go l.serveTCPUncounted(c)
+				}
 			}
 			// The port went, as another program took it: the listener starts
 			// again, once its port is free, as the first try does.
@@ -373,8 +387,53 @@ func (l *listeners) tcpListener(lis *listener) {
 			go l.tcpListener(lis)
 			return
 		}
-		go l.serveTCP(c)
+		if !l.admitTCP() {
+			// The listener has as many connections as it takes: the one
+			// over is closed, and the client asks again, as it does after
+			// a listener restarts.
+			l.d.log.Printf("listen %s: %d connections: refused %s", lis.spec, maxTCPConns, c.RemoteAddr())
+			c.Close()
+			continue
+		}
+		go func() {
+			defer l.endTCP()
+			l.serveTCP(c)
+		}()
 	}
+}
+
+// serveTCPUncounted serves a connection whose listener ended as it came,
+// closed once it says its Hello.
+func (l *listeners) serveTCPUncounted(c net.Conn) {
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_, _ = bufio.NewReaderSize(c, 64<<10).ReadString('\n')
+	c.Close()
+}
+
+// maxTCPConns is how many connections a tcp:// listener serves at once:
+// enough for this machine's clients, its many panes' streams, and a
+// few other machines', and few enough that a flood of connections, which
+// the password has not admitted yet, cannot take this daemon's memory, or
+// the clients' places.
+const maxTCPConns = 256
+
+// admitTCP takes a place among a tcp:// listener's connections, unless
+// there is none.
+func (l *listeners) admitTCP() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.tcpConns >= maxTCPConns {
+		return false
+	}
+	l.tcpConns++
+	return true
+}
+
+// endTCP gives up a place among a tcp:// listener's connections.
+func (l *listeners) endTCP() {
+	l.mu.Lock()
+	l.tcpConns--
+	l.mu.Unlock()
 }
 
 // serveTCP takes a connection of a tcp:// listener: the password first,

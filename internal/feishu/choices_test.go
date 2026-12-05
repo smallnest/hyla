@@ -2,12 +2,11 @@ package feishu
 
 import (
 	"encoding/json"
+	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
 	"slices"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
 )
 
 // A list of the agent's that asks the chat to choose is a question, with

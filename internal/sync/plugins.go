@@ -3,13 +3,12 @@ package sync
 import (
 	"bytes"
 	"encoding/json"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/settings"
 )
 
 // syncPluginStore picks the plugin storage root for sync operations: when a
@@ -253,12 +252,14 @@ func applyRemotePlugins(st *manifest.Store, remoteReg *manifest.Registry, remote
 			if err != nil {
 				return err
 			}
-			var pretty bytes.Buffer
-			if err := json.Indent(&pretty, raw, "", "  "); err != nil {
-				pretty.Write(raw)
+			var prettyBuf bytes.Buffer
+			err = json.Indent(&prettyBuf, raw, "", "  ")
+			pretty := prettyBuf.Bytes()
+			if err != nil {
+				pretty = raw
 			}
-			pretty.WriteByte('\n')
-			if err := os.WriteFile(cfgPath, pretty.Bytes(), 0o644); err != nil {
+			pretty = append(pretty, '\n')
+			if err := os.WriteFile(cfgPath, pretty, 0o644); err != nil {
 				return err
 			}
 		}

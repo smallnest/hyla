@@ -5,13 +5,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"hyla/internal/client"
+	"hyla/internal/proto"
 	"io"
 	"os"
 	"strconv"
 	"strings"
-
-	"hyla/internal/client"
-	"hyla/internal/proto"
 )
 
 // cookiesCmd saves the cookies of the browser panes' pages to a file, or

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/git"
+	"hyla/internal/proto"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,9 +17,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"hyla/internal/git"
-	"hyla/internal/proto"
 )
 
 func agentPromptCommand(agent, prompt string) []string {

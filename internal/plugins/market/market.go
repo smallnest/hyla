@@ -11,6 +11,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/netproxy"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/update"
 	"io"
 	"net/http"
 	"net/url"
@@ -19,10 +22,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"hyla/internal/netproxy"
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/update"
 )
 
 //go:embed plugin_market.json

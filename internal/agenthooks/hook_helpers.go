@@ -5,15 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/client"
+	"hyla/internal/proto"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
-
-	"hyla/internal/client"
-	"hyla/internal/proto"
 )
 
 // HookCmd is what an agent runs as its session starts (the hook `hyla
@@ -375,9 +374,7 @@ func (o object) MarshalJSON() ([]byte, error) { return o.marshal(), nil }
 
 func marshal(v any) json.RawMessage {
 	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	enc.SetEscapeHTML(false)
-	enc.Encode(v)
+	_ = json.NewEncoder(&b).Encode(v)
 	return bytes.TrimSpace(b.Bytes())
 }
 

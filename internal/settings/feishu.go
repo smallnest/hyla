@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/detect"
+	"hyla/internal/proto"
 	"maps"
 	"os"
 	"path/filepath"
@@ -12,9 +14,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"hyla/internal/detect"
-	"hyla/internal/proto"
 )
 
 // Feishu is the configuration's Feishu keys: the app hylad connects to,

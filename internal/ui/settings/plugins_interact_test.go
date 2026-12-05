@@ -7,10 +7,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	appsettings "hyla/internal/settings"
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/plugins/market"
 	"hyla/internal/plugins/rpc"
+	appsettings "hyla/internal/settings"
 	"hyla/internal/ui/settings/search"
 	"hyla/internal/ui/theme"
 )
@@ -44,10 +44,10 @@ type recordingPluginsApp struct {
 	searchCalls  int
 	renderSlotFn func(c *ui.Context, pal *theme.Palette, mount, pluginID string)
 
-	market      MarketState
-	refreshCnt  int
-	installMkt  []market.Plugin
-	openedURLs  []string
+	market     MarketState
+	refreshCnt int
+	installMkt []market.Plugin
+	openedURLs []string
 }
 
 func (r *recordingPluginsApp) List() []manifest.InstalledPlugin { return r.plugins }
@@ -89,7 +89,7 @@ func (r *recordingPluginsApp) SetPermission(id, scope string, granted bool) {
 		r.plugins[0].Entry.GrantedPermissions = slices.DeleteFunc(r.plugins[0].Entry.GrantedPermissions, func(s string) bool { return s == scope })
 	}
 }
-func (r *recordingPluginsApp) Restart(id string) { r.restartCalls = append(r.restartCalls, id) }
+func (r *recordingPluginsApp) Restart(id string)         { r.restartCalls = append(r.restartCalls, id) }
 func (r *recordingPluginsApp) Remove(id string)          {}
 func (r *recordingPluginsApp) ReadLogs(id string) string { return "" }
 func (r *recordingPluginsApp) LoadConfig(id string) map[string]any {

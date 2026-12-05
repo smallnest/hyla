@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/proto"
 	"image/png"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 type browserRecording struct {

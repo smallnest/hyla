@@ -4,13 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 func TestCanForkSession(t *testing.T) {

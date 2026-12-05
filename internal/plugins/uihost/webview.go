@@ -4,6 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/plugins/rpc"
+	"hyla/internal/proto"
+	"hyla/internal/ui/theme"
 	"io"
 	"maps"
 	"mime"
@@ -15,14 +21,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
-
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/plugins/rpc"
-	"hyla/internal/proto"
-	"hyla/internal/ui/theme"
 )
 
 const (

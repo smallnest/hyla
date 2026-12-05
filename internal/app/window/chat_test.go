@@ -2,7 +2,12 @@ package window
 
 import (
 	"encoding/json"
+	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/ui"
 	"hyla/internal/app/host"
+	"hyla/internal/client"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"io"
 	"net"
 	"os"
@@ -11,13 +16,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/plugins/terminal"
-	"github.com/egoist/mygo/ui"
-
-	"hyla/internal/client"
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // fakeHylad is a hylad that answers a chat window's methods, on a socket
@@ -126,13 +124,13 @@ func (f *fakeHylad) serve(t *testing.T, ln net.Listener) {
 func (f *fakeHylad) conn(t *testing.T, c net.Conn) {
 	{
 		defer c.Close()
-		dec, enc := json.NewDecoder(c), json.NewEncoder(c)
+		dec := json.NewDecoder(c)
 		// The connection's greeting, as hylad answers it.
 		var hello proto.Hello
 		if err := dec.Decode(&hello); err != nil {
 			return
 		}
-		if err := enc.Encode(proto.Welcome{Version: proto.Version}); err != nil {
+		if err := json.NewEncoder(c).Encode(proto.Welcome{Version: proto.Version}); err != nil {
 			return
 		}
 		for {
@@ -143,7 +141,7 @@ func (f *fakeHylad) conn(t *testing.T, c net.Conn) {
 				}
 				return
 			}
-			if err := enc.Encode(f.answer(req)); err != nil {
+			if err := json.NewEncoder(c).Encode(f.answer(req)); err != nil {
 				return
 			}
 		}

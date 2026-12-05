@@ -5,17 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
+	"hyla/internal/detect"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"maps"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
-
-	"hyla/internal/detect"
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 const (
@@ -1243,6 +1241,13 @@ func messageText(content string) string {
 			return strings.TrimSpace(s)
 		}
 		return strings.TrimSpace(content)
+	}
+	if c.Text == "" {
+		// A string's JSON is the text itself.
+		var s string
+		if json.Unmarshal([]byte(content), &s) == nil {
+			return strings.TrimSpace(s)
+		}
 	}
 	return strings.TrimSpace(c.Text)
 }

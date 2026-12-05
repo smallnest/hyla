@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"encoding/json"
+	"hyla/internal/proto"
 	"io"
 	"log"
 	"net"
@@ -9,8 +10,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 func testDaemon(t *testing.T) *Daemon {

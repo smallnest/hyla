@@ -4,11 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"testing"
-	"time"
-
 	"github.com/egoist/mygo/ui"
-
 	"hyla/internal/app/host"
 	"hyla/internal/client"
 	"hyla/internal/plugins/manifest"
@@ -16,6 +12,8 @@ import (
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/ui/theme"
+	"testing"
+	"time"
 )
 
 type fakeRemoteCaller struct {
@@ -126,7 +124,7 @@ func TestInfoCardUnwrapSkipEmptyAndRemoteSlots(t *testing.T) {
 			"rem-sess": remoteH,
 			"rem-pane": remoteH,
 		},
-		St: proto.State{Sessions: []proto.Session{remoteSess}},
+		St:      proto.State{Sessions: []proto.Session{remoteSess}},
 		Plugins: coord,
 		DaemonPluginStatuses: map[string][]rpc.PluginStatus{
 			"remote:prod-box": remoteCaller.statuses,

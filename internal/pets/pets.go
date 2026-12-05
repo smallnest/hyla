@@ -16,6 +16,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo/ui"
+	_ "golang.org/x/image/webp" // spritesheets
+	pluginmanifest "hyla/internal/plugins/manifest"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"image"
 	_ "image/png" // previews, and hyla's own pet
 	"io"
@@ -27,13 +32,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/egoist/mygo/ui"
-	_ "golang.org/x/image/webp" // spritesheets
-
-	pluginmanifest "hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // A frame is 192×208 pixels, as the Codex app draws it; a row holds

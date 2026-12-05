@@ -280,11 +280,11 @@ func enterAutoreleasePool() func() {
 }
 
 func send(obj objc.ID, name string, args ...any) objc.ID { return obj.Send(sel(name), args...) }
-func class(name string) objc.ID                         { return objc.ID(objc.GetClass(name)) }
-func key(name string) objc.ID                           { return objc.ID(sckKeys[name]) }
-func nsString(s string) objc.ID                         { return send(class("NSString"), "stringWithUTF8String:", s) }
-func nsInt(n int64) objc.ID                             { return send(class("NSNumber"), "numberWithLongLong:", n) }
-func cptr(a uintptr) unsafe.Pointer                     { return *(*unsafe.Pointer)(unsafe.Pointer(&a)) }
+func class(name string) objc.ID                          { return objc.ID(objc.GetClass(name)) }
+func key(name string) objc.ID                            { return objc.ID(sckKeys[name]) }
+func nsString(s string) objc.ID                          { return send(class("NSString"), "stringWithUTF8String:", s) }
+func nsInt(n int64) objc.ID                              { return send(class("NSNumber"), "numberWithLongLong:", n) }
+func cptr(a uintptr) unsafe.Pointer                      { return *(*unsafe.Pointer)(unsafe.Pointer(&a)) }
 
 func nsDict(kv ...objc.ID) objc.ID {
 	n := len(kv) / 2

@@ -7,6 +7,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+	"hyla/internal/adblock"
+	"hyla/internal/proto"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,9 +16,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-
-	"hyla/internal/adblock"
-	"hyla/internal/proto"
 )
 
 // Settings are the user's choices. The zero value of a field is never a

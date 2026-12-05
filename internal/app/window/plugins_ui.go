@@ -470,7 +470,7 @@ func (a *App) PluginSidebarFooter(c *ui.Context, pal *theme.Palette) {
 	ui.Column(c.Key("plg-sidebar-footer")).Padding(0, 10, 6, 10).Gap(6).AlignItems(ui.Stretch).Children(func() {
 		for _, item := range items {
 			slotCopy := item.slot
-			card := ui.Column(c.Key("plg-sf-" + slotCopy.PluginID + ":" + slotCopy.Slot.ID)).
+			card := ui.Column(c.Key("plg-sf-"+slotCopy.PluginID+":"+slotCopy.Slot.ID)).
 				Radius(10).Padding(8, 10).Background(pal.Card).AlignItems(ui.Stretch)
 			style.Raised(card, pal)
 			card.Children(func() {
@@ -492,7 +492,7 @@ func (a *App) PluginFloatingFooter(c *ui.Context, pal *theme.Palette, shown floa
 	ui.Column(c.Key("plg-floating-footer")).Absolute().Left(16).Bottom(16).Width(248).Gap(6).AlignItems(ui.Stretch).Children(func() {
 		for _, item := range items {
 			slotCopy := item.slot
-			card := ui.Column(c.Key("plg-ff-" + slotCopy.PluginID + ":" + slotCopy.Slot.ID)).
+			card := ui.Column(c.Key("plg-ff-"+slotCopy.PluginID+":"+slotCopy.Slot.ID)).
 				Radius(12).Padding(8, 10).Background(pal.Popover).AlignItems(ui.Stretch)
 			style.Floating(card, pal)
 			card.Children(func() {

@@ -43,36 +43,52 @@ func tcpListenerFor(t *testing.T, d *Daemon, token string) string {
 	home := t.TempDir()
 	t.Setenv("HYLA_HOME", home)
 	t.Setenv("HYLA_CONFIG", filepath.Join(home, "config"))
+	l := startListeners(t, d)
+	if l.pocket == nil {
+		l.pocket = d.pocket
+	}
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	port := probe.Addr().(*net.TCPAddr).Port
 	probe.Close()
-
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	set := settings.Load()
-	set.Listen = []string{fmt.Sprintf("tcp://127.0.0.1:%d", port)}
+	set.Listen = []string{"tcp://" + addr}
 	set.ListenToken = token
 	if err := settings.Save(set); err != nil {
 		t.Fatal(err)
 	}
 	settings.Reload()
-	l := &listeners{d: d, on: map[string]*listener{}}
-	t.Cleanup(l.close)
+	l.d = d
 	l.set(set.Listen)
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	for end := time.Now().Add(5 * time.Second); ; {
 		c, err := net.DialTimeout("tcp", addr, time.Second)
 		if err == nil {
 			c.Close()
-			break
+			return addr
 		}
 		if time.Now().After(end) {
 			t.Fatalf("listening on %s: %v", addr, err)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	return addr
+}
+
+// startListeners is the listeners the tests of the tcp:// listener start,
+// one daemon's, since a configuration's listeners are the process's.
+var listenerForTest *listeners
+
+func startListeners(t *testing.T, d *Daemon) *listeners {
+	t.Helper()
+	if listenerForTest == nil {
+		listenerForTest = &listeners{d: d, on: map[string]*listener{}}
+		t.Cleanup(listenerForTest.close)
+		t.Cleanup(func() { listenerForTest = nil })
+	}
+	listenerForTest.d = d
+	return listenerForTest
 }
 
 // A tcp:// listener takes Hyla's own protocol, with the password of the
@@ -241,5 +257,66 @@ func TestLooksHTTP(t *testing.T) {
 		if got := looksHTTP(line); got != want {
 			t.Errorf("looksHTTP(%q) = %v", strings.TrimSpace(line), got)
 		}
+	}
+}
+
+// A tcp:// listener takes no more than maxTCPConns connections at once,
+// and takes them again as they end.
+func TestTCPListenerConnectionCap(t *testing.T) {
+	d := pocketForTest()
+	d.clients = map[*proto.ClientInfo]struct{}{}
+	t.Cleanup(d.stop)
+	addr := tcpListenerFor(t, d, "s3cret-pass")
+	// ask is HylaPocket's request for the state: HTTP, with the password.
+	ask := func() (int, error) {
+		req, err := http.NewRequest("GET", "http://"+addr+pocketPrefix+"api/state", nil)
+		if err != nil {
+			return 0, err
+		}
+		req.Header.Set("Authorization", "Bearer s3cret-pass")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return 0, err
+		}
+		resp.Body.Close()
+		return resp.StatusCode, nil
+	}
+	var held []net.Conn
+	defer func() {
+		for _, c := range held {
+			c.Close()
+		}
+	}()
+	for range maxTCPConns {
+		c, err := net.DialTimeout("tcp", addr, time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		held = append(held, c)
+	}
+
+	// One over is refused: closed, before it says anything.
+	over, err := net.DialTimeout("tcp", addr, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer over.Close()
+	over.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if b, err := io.ReadAll(over); err != nil || len(b) != 0 {
+		t.Errorf("a connection over the cap read %q, %v", b, err)
+	}
+
+	// A place its client leaves is one another takes, at once. The
+	// request over the cap asked again: none of their connections is its.
+	held[len(held)-1].Close()
+	held = held[:len(held)-1]
+	for end := time.Now().Add(5 * time.Second); ; {
+		if code, err := ask(); err == nil && code == 200 {
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatal("a place a connection left is not taken again")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }

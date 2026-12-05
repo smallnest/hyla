@@ -5,12 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-
 	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
-
 	"hyla/internal/proto"
+	"os"
 )
 
 // BuildApprovalCardJSON builds a Feishu Schema 2.0 interactive card with an
@@ -41,10 +39,10 @@ func BuildApprovalCardJSON(title, summary, laneID, imgKey, state string) (string
 	}
 	if laneID != "" {
 		elems = append(elems, map[string]any{
-			"tag":     "button",
-			"type":    "primary",
-			"text":    map[string]any{"tag": "plain_text", "content": "Approve & Requeue"},
-			"value":   map[string]any{"hyla": "mq.approve", "lane": laneID},
+			"tag":   "button",
+			"type":  "primary",
+			"text":  map[string]any{"tag": "plain_text", "content": "Approve & Requeue"},
+			"value": map[string]any{"hyla": "mq.approve", "lane": laneID},
 		})
 		elems = append(elems, map[string]any{
 			"tag":   "button",

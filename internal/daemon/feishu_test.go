@@ -2,15 +2,14 @@ package daemon
 
 import (
 	"encoding/json"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
-
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // The bot's API is a client's: what it sends reaches the pane, its wait

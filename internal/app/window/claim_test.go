@@ -3,13 +3,12 @@ package window
 import (
 	"bufio"
 	"encoding/json"
+	"hyla/internal/client"
+	"hyla/internal/proto"
 	"net"
 	"slices"
 	"testing"
 	"time"
-
-	"hyla/internal/client"
-	"hyla/internal/proto"
 )
 
 // pipeDialer dials a hylad that welcomes an attach and hands what the

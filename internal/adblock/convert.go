@@ -23,7 +23,7 @@ type Rule struct {
 // Trigger chooses the loads, and pages, a rule applies to.
 type Trigger struct {
 	URLFilter     string   `json:"url-filter"`
-	CaseSensitive bool     `json:"url-filter-is-case-sensitive,omitempty"`
+	CaseSensitive bool     `json:"url-filter-is-case-sensitive,omitzero"`
 	IfDomain      []string `json:"if-domain,omitempty"`
 	UnlessDomain  []string `json:"unless-domain,omitempty"`
 	IfTopURL      []string `json:"if-top-url,omitempty"`

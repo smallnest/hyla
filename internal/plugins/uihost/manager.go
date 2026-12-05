@@ -55,15 +55,15 @@ type renderKey struct {
 // Coordinator ties together local [app] plugin processes, Declarative UI rendering cache,
 // Sandboxed WebView bridge, and daemon plugin RPC calls.
 type Coordinator struct {
-	AppMgr     *daemonhost.Manager
-	Web        *WebBridge
-	State      *RenderState
-	Store      *manifest.Store
-	OnUpdate   func()
-	OnMessage  func(msg string)
-	DaemonFn   func(hostKey string) DaemonCaller
-	RemoteRef  func(hostKey string) bool
-	PaneHostFn func(sessionID, paneID string) string
+	AppMgr                *daemonhost.Manager
+	Web                   *WebBridge
+	State                 *RenderState
+	Store                 *manifest.Store
+	OnUpdate              func()
+	OnMessage             func(msg string)
+	DaemonFn              func(hostKey string) DaemonCaller
+	RemoteRef             func(hostKey string) bool
+	PaneHostFn            func(sessionID, paneID string) string
 	LocaleFunc            func() string
 	ThemeFunc             func() (appearance string, dark bool)
 	OnPluginSettingsSaved func(pluginID string)

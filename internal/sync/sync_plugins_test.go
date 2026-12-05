@@ -3,6 +3,8 @@ package sync
 import (
 	"context"
 	"encoding/json"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/settings"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,9 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/settings"
 )
 
 func boolPtrSync(b bool) *bool { return &b }

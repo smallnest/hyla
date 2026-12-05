@@ -9,9 +9,9 @@ import (
 
 func TestVideoDimensions(t *testing.T) {
 	tests := []struct {
-		name           string
-		pw, ph, scale  float64
-		wantW, wantH   int
+		name          string
+		pw, ph, scale float64
+		wantW, wantH  int
 	}{
 		{"retina standard", 1180, 760, 2, 2360, 1520},
 		{"odd points rounded even", 801, 501, 1, 800, 500},

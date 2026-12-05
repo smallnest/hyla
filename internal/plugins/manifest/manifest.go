@@ -15,23 +15,23 @@ const ManifestFileName = "hyla-plugin.toml"
 
 // Manifest represents a parsed hyla-plugin.toml plugin declaration.
 type Manifest struct {
-	APIVersion  int               `toml:"api_version" json:"apiVersion"`
-	ID          string            `toml:"id" json:"id"`
-	Name        string            `toml:"name" json:"name"`
-	Version     string            `toml:"version" json:"version"`
-	Description string            `toml:"description" json:"description,omitempty"`
-	Author      string            `toml:"author" json:"author,omitempty"`
-	Homepage    string            `toml:"homepage" json:"homepage,omitempty"`
-	Engines     EnginesSpec       `toml:"engines" json:"engines,omitempty"`
-	Permissions PermissionsSpec   `toml:"permissions" json:"permissions,omitempty"`
-	Daemon      *HostProcessSpec  `toml:"daemon" json:"daemon,omitempty"`
-	App         *HostProcessSpec  `toml:"app" json:"app,omitempty"`
-	Agents      []AgentSpec       `toml:"agents" json:"agents,omitempty"`
-	Actions     []ActionSpec      `toml:"actions" json:"actions,omitempty"`
-	UI          UISpec            `toml:"ui" json:"ui,omitempty"`
-	Themes      []ThemeSpec       `toml:"themes" json:"themes,omitempty"`
-	Washes      []WashSpec        `toml:"washes" json:"washes,omitempty"`
-	Pets        []PetSpec         `toml:"pets" json:"pets,omitempty"`
+	APIVersion  int                       `toml:"api_version" json:"apiVersion"`
+	ID          string                    `toml:"id" json:"id"`
+	Name        string                    `toml:"name" json:"name"`
+	Version     string                    `toml:"version" json:"version"`
+	Description string                    `toml:"description" json:"description,omitempty"`
+	Author      string                    `toml:"author" json:"author,omitempty"`
+	Homepage    string                    `toml:"homepage" json:"homepage,omitempty"`
+	Engines     EnginesSpec               `toml:"engines" json:"engines,omitempty"`
+	Permissions PermissionsSpec           `toml:"permissions" json:"permissions,omitempty"`
+	Daemon      *HostProcessSpec          `toml:"daemon" json:"daemon,omitempty"`
+	App         *HostProcessSpec          `toml:"app" json:"app,omitempty"`
+	Agents      []AgentSpec               `toml:"agents" json:"agents,omitempty"`
+	Actions     []ActionSpec              `toml:"actions" json:"actions,omitempty"`
+	UI          UISpec                    `toml:"ui" json:"ui,omitempty"`
+	Themes      []ThemeSpec               `toml:"themes" json:"themes,omitempty"`
+	Washes      []WashSpec                `toml:"washes" json:"washes,omitempty"`
+	Pets        []PetSpec                 `toml:"pets" json:"pets,omitempty"`
 	Hooks       []HookSpec                `toml:"hooks" json:"hooks,omitempty"`
 	Skills      []SkillSpec               `toml:"skills" json:"skills,omitempty"`
 	Settings    []SettingSpec             `toml:"settings" json:"settings,omitempty"`

@@ -3,11 +3,10 @@ package daemon
 import (
 	"encoding/base64"
 	"encoding/json"
+	"hyla/internal/proto"
 	"strings"
 	"testing"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 func TestScannerAcrossReads(t *testing.T) {

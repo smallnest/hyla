@@ -11,14 +11,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/clilink"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
-
-	"hyla/internal/clilink"
-	"hyla/internal/proto"
 )
 
 // Integration is what Hyla installs in an agent, beside its skill, to
@@ -289,15 +288,15 @@ func (h AgentHook) edit(add bool) error {
 		settings = settings.del("hooks")
 	}
 	out := settings.marshal()
-	var pretty bytes.Buffer
-	if err := json.Indent(&pretty, out, "", "  "); err != nil {
+	pretty, err := jsonIndentRaw(out)
+	if err != nil {
 		return err
 	}
-	pretty.WriteByte('\n')
-	if bytes.Equal(pretty.Bytes(), b) {
+	pretty = append(pretty, '\n')
+	if bytes.Equal(pretty, b) {
 		return nil
 	}
-	return writeFileAtomic(h.File, pretty.Bytes())
+	return writeFileAtomic(h.File, pretty)
 }
 
 // stops tells whether the agent's Stop hook says a turn's end for an
@@ -458,8 +457,14 @@ func NewMember(key string, v json.RawMessage) Member { return member{Key: key, V
 // NewObject is an Object of members, in their order.
 func NewObject(m ...Member) Object { return object(m) }
 
-// ParseObject reads a JSON object.
-func ParseObject(b []byte) (Object, error) { return parseObject(b) }
+// ParseObject reads a JSON object, and nil, without error, for a key an
+// object has none of.
+func ParseObject(b []byte) (Object, error) {
+	if b == nil {
+		return nil, nil
+	}
+	return parseObject(b)
+}
 
 // Get is an object's key's value, nil when it has none.
 func (o object) Get(key string) json.RawMessage { return o.get(key) }
@@ -502,4 +507,22 @@ func OneLine(text string, n int) string {
 		return text
 	}
 	return text[:n] + "…"
+}
+
+// Command is a hook handler's command, and "" for one without it.
+func (o object) Command() string {
+	var command string
+	if b, err := json.Marshal(o.get("command")); err == nil {
+		_ = json.Unmarshal(b, &command)
+	}
+	return command
+}
+
+// jsonIndentRaw is raw as indented JSON, which must be one value.
+func jsonIndentRaw(raw []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := json.Indent(&buf, raw, "", "  "); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }

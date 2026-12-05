@@ -207,12 +207,12 @@ func TestViewFitSizing(t *testing.T) {
 	tsNoPixels := viewTermSize{cols: 80, rows: 24}
 
 	cases := []struct {
-		name                  string
-		srcW, srcH            int
-		opt                   viewOptions
-		ts                    viewTermSize
-		wantW, wantH          int
-		wantCols, wantRows    int
+		name               string
+		srcW, srcH         int
+		opt                viewOptions
+		ts                 viewTermSize
+		wantW, wantH       int
+		wantCols, wantRows int
 	}{
 		{
 			name:     "small image not upscaled",
@@ -389,11 +389,11 @@ func TestViewJPEGExifOrientation(t *testing.T) {
 
 	ts := viewTermSize{cols: 80, rows: 24, cellW: 10, cellH: 20, hasPixels: true}
 	cases := []struct {
-		orient     uint16
-		le         bool
+		orient       uint16
+		le           bool
 		wantW, wantH int
-		wantTL     string
-		wantTR     string
+		wantTL       string
+		wantTR       string
 	}{
 		{1, false, 32, 16, "red", "green"},
 		{3, true, 32, 16, "yellow", "blue"},

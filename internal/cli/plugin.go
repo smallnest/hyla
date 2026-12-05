@@ -2,6 +2,11 @@ package cli
 
 import (
 	"fmt"
+	"hyla/internal/build"
+	"hyla/internal/client"
+	"hyla/internal/plugins/daemonhost"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/plugins/rpc"
 	"io/fs"
 	"os"
 	"os/signal"
@@ -12,12 +17,6 @@ import (
 	"syscall"
 	"text/tabwriter"
 	"time"
-
-	"hyla/internal/build"
-	"hyla/internal/client"
-	"hyla/internal/plugins/daemonhost"
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/plugins/rpc"
 )
 
 func pluginCmd(args []string) error {
@@ -678,7 +677,6 @@ type rpcResp struct {
 func main() {
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(make([]byte, 64*1024), 16<<20)
-	enc := json.NewEncoder(os.Stdout)
 	clicks := 0
 	for sc.Scan() {
 		var req rpcReq
@@ -706,19 +704,19 @@ func main() {
 			res = map[string]any{"ok": true, "message": "Refreshed"}
 		case "shutdown":
 			if len(req.ID) > 0 {
-				_ = enc.Encode(rpcResp{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{"ok": true}})
+				_ = json.NewEncoder(os.Stdout).Encode(rpcResp{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{"ok": true}})
 			}
 			return
 		}
 		if len(req.ID) > 0 {
-			_ = enc.Encode(rpcResp{JSONRPC: "2.0", ID: req.ID, Result: res})
+			_ = json.NewEncoder(os.Stdout).Encode(rpcResp{JSONRPC: "2.0", ID: req.ID, Result: res})
 		}
 	}
 }
 `,
-		"Makefile":  "build:\n\tgo build -o bin/plugin .\n",
+		"Makefile":   "build:\n\tgo build -o bin/plugin .\n",
 		".gitignore": "bin/\n*.hylapkg\n",
-		"README.md": fmt.Sprintf("# %s\n\n```sh\nmake build\nhyla plugin link . --grant-all\n```\n", name),
+		"README.md":  fmt.Sprintf("# %s\n\n```sh\nmake build\nhyla plugin link . --grant-all\n```\n", name),
 	}
 }
 

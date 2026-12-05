@@ -4,11 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 // downloads is where the messages' files go: hylad's directory, so that a

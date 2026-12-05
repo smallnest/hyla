@@ -3,11 +3,10 @@ package client
 import (
 	"bufio"
 	"encoding/json"
+	"hyla/internal/proto"
 	"net"
 	"strings"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 // A call that ends in an error still decodes its result, as a wait that
@@ -16,7 +15,7 @@ func TestCallKeepsTheResultOfAFailedCall(t *testing.T) {
 	cli, srv := net.Pipe()
 	defer cli.Close()
 	defer srv.Close()
-	c := &Client{conn: cli, enc: json.NewEncoder(cli), pending: map[int64]chan response{}, closed: make(chan struct{})}
+	c := &Client{conn: cli, pending: map[int64]chan response{}, closed: make(chan struct{})}
 	go c.read(bufio.NewReader(cli))
 	go func() {
 		if _, err := proto.ReadLine(bufio.NewReader(srv), proto.MaxLine); err != nil {

@@ -169,7 +169,7 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 }
 
 func drawLaneRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, lane *proto.MergeLane) {
-	ui.Column(c.Key("lane-"+lane.ID)).Padding(10).Gap(6).Radius(10).Background(pal.Chip).Children(func() {
+	ui.Column(c.Key("lane-" + lane.ID)).Padding(10).Gap(6).Radius(10).Background(pal.Chip).Children(func() {
 		ui.Row(c.Key("top")).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Column(c.Key("meta")).Grow(1).MinWidth(0).Gap(2).Children(func() {
 				title := fmt.Sprintf("%s → %s", lane.Branch, lane.Base)

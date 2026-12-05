@@ -3,12 +3,11 @@ package feishu
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
 )
 
 // The agent sometimes asks the user to pick from a list, as "Which color:

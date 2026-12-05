@@ -2,14 +2,13 @@ package daemon
 
 import (
 	"encoding/json"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"sync"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 func projectDaemon(t *testing.T) *Daemon {

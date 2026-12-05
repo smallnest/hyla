@@ -5,33 +5,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hyla/internal/app/favicon"
-	"hyla/internal/app/host"
-	"hyla/internal/app/paneinfo"
-	"hyla/internal/app/quit"
-	"hyla/internal/platform"
-	"hyla/internal/ui/layout"
-	"maps"
-	"os"
-	"path/filepath"
-	"reflect"
-	"runtime"
-	"slices"
-	"strings"
-	"sync"
-	"sync/atomic"
-	"time"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
-
 	"hyla/internal/actions"
 	"hyla/internal/adblock"
+	"hyla/internal/app/favicon"
 	"hyla/internal/app/filepane"
+	"hyla/internal/app/host"
+	"hyla/internal/app/paneinfo"
+	"hyla/internal/app/quit"
 	configsync "hyla/internal/app/sync"
 	"hyla/internal/client"
+	"hyla/internal/platform"
 	"hyla/internal/plugins/rpc"
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
@@ -43,6 +30,7 @@ import (
 	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/hosts"
 	"hyla/internal/ui/k8sdialog"
+	"hyla/internal/ui/layout"
 	"hyla/internal/ui/marks"
 	"hyla/internal/ui/mqdialog"
 	"hyla/internal/ui/palette"
@@ -54,14 +42,23 @@ import (
 	"hyla/internal/ui/side"
 	"hyla/internal/ui/sidebar"
 	"hyla/internal/ui/sidebarview"
+	"hyla/internal/ui/sshdialog"
 	"hyla/internal/ui/subagentsview"
 	"hyla/internal/ui/theme"
 	"hyla/internal/ui/webpane"
 	"hyla/internal/ui/worktree"
 	"hyla/internal/winrec"
-
-	"hyla/internal/ui/sshdialog"
 	"hyla/locales"
+	"maps"
+	"os"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
 )
 
 // connState is how the app stands with hylad.
@@ -154,21 +151,21 @@ type App struct {
 	St       proto.State
 	Loaded   bool // a state came
 
-	Prefs      prefs
-	settingsIn settings.Settings // the user's settings: Settings' controls edit it
-	Applied    settings.Settings // set, as last applied and saved
+	Prefs           prefs
+	settingsIn      settings.Settings // the user's settings: Settings' controls edit it
+	Applied         settings.Settings // set, as last applied and saved
 	SetWin          *mygo.Window      // the Settings window, while open
 	openSettingsWin func(content any) // test hook replacing mygo.NewWindow in openSettings
 	Ss              uisettings.State
-	Selected   string
-	Terms      map[string]*termEntry
-	Webs       map[string]*webpane.Entry // browser panes' pages, by pane
-	Files      filepane.Panes            // file panes' files, by pane
-	Ads        adblock.State             // what their pages block
-	IconsCache favicon.Cache             // and the icons they show
-	Lru        []string
-	Refs       map[string]*ui.Handle // panes' terminals, and splits, by id
-	Focus      map[string]string     // the pane the user is in, by session
+	Selected        string
+	Terms           map[string]*termEntry
+	Webs            map[string]*webpane.Entry // browser panes' pages, by pane
+	Files           filepane.Panes            // file panes' files, by pane
+	Ads             adblock.State             // what their pages block
+	IconsCache      favicon.Cache             // and the icons they show
+	Lru             []string
+	Refs            map[string]*ui.Handle // panes' terminals, and splits, by id
+	Focus           map[string]string     // the pane the user is in, by session
 	// PaneChatMap are the panes the palette gave their session's chat in
 	// their terminal's place (toggleChat).
 	PaneChatMap map[string]bool

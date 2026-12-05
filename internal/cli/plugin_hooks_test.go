@@ -2,12 +2,11 @@ package cli
 
 import (
 	"encoding/json"
+	"hyla/internal/plugins/manifest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"hyla/internal/plugins/manifest"
 )
 
 func TestPluginHooksAndSkillsSync(t *testing.T) {

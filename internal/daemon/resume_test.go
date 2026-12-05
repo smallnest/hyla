@@ -6,15 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
-
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 func b64(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }

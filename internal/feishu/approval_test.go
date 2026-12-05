@@ -2,12 +2,10 @@ package feishu
 
 import (
 	"encoding/json"
+	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
+	"hyla/internal/proto"
 	"strings"
 	"testing"
-
-	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
-
-	"hyla/internal/proto"
 )
 
 type fakeApprovalLuna struct {

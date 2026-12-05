@@ -329,7 +329,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 				renderCardHeader(c, rc, pal, key, title, aside, collapsible, foldedPtr)
 			}
 			if !collapsible || !*foldedPtr {
-				ui.Column(c.Key(key + "-body")).Padding(10, 12).Gap(6).Children(func() {
+				ui.Column(c.Key(key+"-body")).Padding(10, 12).Gap(6).Children(func() {
 					for i, ch := range n.Children {
 						renderNode(c, rc, ch, key, i)
 					}
@@ -342,7 +342,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 		note := propString(n.Props, "note", "")
 		ui.Column(c.Key(key)).Gap(8).Children(func() {
 			if title != "" {
-				trow := ui.Row(c.Key(key + "-title-row")).Padding(0, 4)
+				trow := ui.Row(c.Key(key+"-title-row")).Padding(0, 4)
 				trow.Children(func() {
 					if rc.SettingsSearch {
 						kit.Highlight(c, trow, title, pal, 2, 3)
@@ -350,7 +350,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 					ui.Text(c.Key(key+"-title"), title).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
 				})
 			}
-			box := ui.Column(c.Key(key + "-box")).Radius(12).Background(pal.Chip).Padding(4, 16)
+			box := ui.Column(c.Key(key+"-box")).Radius(12).Background(pal.Chip).Padding(4, 16)
 			box.Children(func() {
 				for i, ch := range n.Children {
 					if i > 0 {
@@ -718,7 +718,7 @@ func emitAsync(cb EventCallback, compID, eventType string, value any) {
 }
 
 func renderCardHeader(c *ui.Context, rc RenderContext, pal *theme.Palette, key, title, aside string, collapsible bool, folded *bool) {
-	head := ui.ButtonBase(c.Key(key + "-head")).Height(38).Padding(0, 12).Gap(8).AlignItems(ui.Center)
+	head := ui.ButtonBase(c.Key(key+"-head")).Height(38).Padding(0, 12).Gap(8).AlignItems(ui.Center)
 	if collapsible {
 		head.Cursor(ui.CursorPointer)
 	}

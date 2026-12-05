@@ -3,6 +3,7 @@ package daemon
 import (
 	"bytes"
 	"encoding/json"
+	"hyla/internal/proto"
 	"image"
 	"image/color"
 	"image/png"
@@ -10,8 +11,6 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 func makeTestPNG(t *testing.T, c color.RGBA) []byte {

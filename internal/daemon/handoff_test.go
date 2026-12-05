@@ -2,12 +2,11 @@ package daemon
 
 import (
 	"encoding/json"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 func TestBuildHandoffBriefAndRPC(t *testing.T) {

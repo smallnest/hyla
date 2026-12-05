@@ -6,14 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/beacontower"
+	"hyla/internal/proto"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
-
-	"hyla/internal/beacontower"
-	"hyla/internal/proto"
 )
 
 // BeaconTowerKey holds this machine's persistent BeaconTower identity key and

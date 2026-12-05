@@ -2,11 +2,10 @@ package uihost
 
 import (
 	"encoding/json"
+	"github.com/egoist/mygo"
 	"net/url"
 	"path/filepath"
 	"strings"
-
-	"github.com/egoist/mygo"
 )
 
 // allowPluginCapture reports whether a plugin page may use the devices it

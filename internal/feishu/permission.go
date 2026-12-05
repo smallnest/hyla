@@ -307,7 +307,7 @@ func permissionInput(e *callback.CardActionTriggerEvent) string {
 			Input     string         `json:"input_value"`
 		} `json:"action"`
 	}
-	if json.NewDecoder(bytes.NewReader(e.EventReq.Body)).Decode(&in) != nil {
+	if json.Unmarshal(e.EventReq.Body, &in) != nil {
 		return ""
 	}
 	var words []string

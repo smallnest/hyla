@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"hyla/internal/app/host"
+	"hyla/internal/client"
+	"hyla/internal/proto"
 	"io"
 	"net"
 	"path/filepath"
@@ -13,9 +15,6 @@ import (
 	"syscall"
 	"testing"
 	"time"
-
-	"hyla/internal/client"
-	"hyla/internal/proto"
 )
 
 // Split Right creates a session when there is no pane to split, and
@@ -90,13 +89,13 @@ func projectClient(t *testing.T, handle func(string, json.RawMessage) (any, erro
 			return
 		}
 		defer conn.Close()
-		dec, enc := json.NewDecoder(conn), json.NewEncoder(conn)
+		dec := json.NewDecoder(conn)
 		var hello proto.Hello
 		if err := dec.Decode(&hello); err != nil {
 			t.Error(err)
 			return
 		}
-		if err := enc.Encode(proto.Welcome{Version: proto.Version}); err != nil {
+		if err := json.NewEncoder(conn).Encode(proto.Welcome{Version: proto.Version}); err != nil {
 			t.Error(err)
 			return
 		}
@@ -119,7 +118,7 @@ func projectClient(t *testing.T, handle func(string, json.RawMessage) (any, erro
 			if err != nil {
 				msg.Error = err.Error()
 			}
-			if err := enc.Encode(msg); err != nil {
+			if err := json.NewEncoder(conn).Encode(msg); err != nil {
 				return
 			}
 		}

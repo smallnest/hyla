@@ -6,13 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/proto"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 var errOpenCodeLegacyCLI = errors.New("opencode cli lacks api subcommand")
@@ -217,8 +216,7 @@ func defaultOpenCodeFork(ctx context.Context, id, dir string) (string, error) {
 			ID string `json:"id"`
 		} `json:"data"`
 	}
-	dec := json.NewDecoder(bytes.NewReader(bytes.TrimSpace(stdout.Bytes())))
-	if err := dec.Decode(&payload); err != nil {
+	if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &payload); err != nil {
 		return "", fmt.Errorf("opencode fork returned invalid JSON: %w", err)
 	}
 	newID := payload.Data.ID
@@ -241,7 +239,7 @@ func extractJSONErrorMessage(sources ...[]byte) string {
 			Message string `json:"message"`
 			Error   string `json:"error"`
 		}
-		if json.NewDecoder(bytes.NewReader(trimmed)).Decode(&obj) == nil {
+		if json.Unmarshal(trimmed, &obj) == nil {
 			if obj.Message != "" {
 				return obj.Message
 			}

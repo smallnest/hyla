@@ -4,14 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"hyla/internal/agenthooks"
+	"hyla/internal/client"
+	"hyla/internal/proto"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"hyla/internal/agenthooks"
-	"hyla/internal/client"
-	"hyla/internal/proto"
 )
 
 // answerCmd is what an agent runs as each turn ends, by the Stop hook
@@ -33,7 +32,7 @@ func answerCmd(args []string) error {
 		Last    string `json:"last_assistant_message"`
 		Reason  string `json:"reason"` // "stop" ends a turn, others ask
 	}
-	json.NewDecoder(io.LimitReader(os.Stdin, 16<<20)).Decode(&in)
+	_ = json.NewDecoder(io.LimitReader(os.Stdin, 16<<20)).Decode(&in)
 	if in.Event == "" {
 		in.Event = "Stop" // a hook that names no event, as pi's and opencode's do
 	}

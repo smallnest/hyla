@@ -3,10 +3,9 @@ package daemon
 import (
 	"encoding/json"
 	"errors"
+	"hyla/internal/proto"
 	"strings"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 func TestPickReviewerAgent(t *testing.T) {

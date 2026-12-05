@@ -761,7 +761,7 @@ func DenyView(x App, c *ui.Context, pal *theme.Palette) {
 				d.Open = false
 			}
 			canSave := !d.Busy && strings.TrimSpace(d.Reason) != ""
-			if (style.ButtonDisabled(c, "dt-confirm", locales.ChangesDenyConfirm(), "", true, !canSave, pal) || (submit && canSave)) {
+			if style.ButtonDisabled(c, "dt-confirm", locales.ChangesDenyConfirm(), "", true, !canSave, pal) || (submit && canSave) {
 				submitDenyRule(x, ch, d)
 			}
 		})

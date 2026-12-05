@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/netproxy"
 	"io"
 	"net/http"
 	"os"
@@ -27,8 +28,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"hyla/internal/netproxy"
 )
 
 // PublicKey checks Hyla's releases: mygo.json's updates.publicKey, whose

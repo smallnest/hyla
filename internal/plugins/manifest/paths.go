@@ -4,12 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo"
+	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"sync"
-
-	"github.com/egoist/mygo"
-	"hyla/internal/proto"
 )
 
 // Store manages plugin paths, registry persistence, per-plugin JSON configs,
@@ -207,7 +206,7 @@ func (s *Store) DeleteSecret(id, key string) error {
 	}
 	var firstErr error
 	if s.useKeychain() {
-		if err := mygo.Secrets.Service("hyla-plugin:"+id).Delete(key); err != nil &&
+		if err := mygo.Secrets.Service("hyla-plugin:" + id).Delete(key); err != nil &&
 			!errors.Is(err, mygo.ErrSecretNotFound) && !errors.Is(err, errors.ErrUnsupported) {
 			firstErr = err
 		}

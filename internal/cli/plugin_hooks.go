@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/agenthooks"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/proto"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -14,10 +17,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"hyla/internal/agenthooks"
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 )
 
 func execSinglePluginHook(pluginID, rootDir, agent, event, scriptPath string, stdinData []byte) error {
@@ -480,18 +479,16 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 		var kept []agenthooks.Object
 		existingCmds := []string{}
 		for _, g := range groups {
-			var handlers []json.RawMessage
+			var handlers []agenthooks.Object
 			_ = json.Unmarshal(g.Get("hooks"), &handlers)
 			n := len(handlers)
-			var filtered []json.RawMessage
-			for _, raw := range handlers {
-				var hd struct{ Type, Command string }
-				_ = json.Unmarshal(raw, &hd)
-				if hd.Type == "command" && isPluginHookCommand(hd.Command) {
-					existingCmds = append(existingCmds, hd.Command)
+			var filtered []agenthooks.Object
+			for _, h := range handlers {
+				if isPluginHookCommand(h.Command()) {
+					existingCmds = append(existingCmds, h.Command())
 					continue
 				}
-				filtered = append(filtered, raw)
+				filtered = append(filtered, h)
 			}
 			if n > 0 && len(filtered) == 0 {
 				continue
@@ -527,13 +524,14 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 	} else {
 		settings = settings.Del("hooks")
 	}
-	var pretty bytes.Buffer
-	if err := json.Indent(&pretty, settings.Raw(), "", "  "); err != nil {
+	var prettyBuf bytes.Buffer
+	if err := json.Indent(&prettyBuf, settings.Raw(), "", "  "); err != nil {
 		return err
 	}
-	pretty.WriteByte('\n')
-	if bytes.Equal(pretty.Bytes(), b) {
+	pretty := prettyBuf.Bytes()
+	pretty = append(pretty, '\n')
+	if bytes.Equal(pretty, b) {
 		return nil
 	}
-	return agenthooks.WriteFileAtomic(file, pretty.Bytes())
+	return agenthooks.WriteFileAtomic(file, pretty)
 }

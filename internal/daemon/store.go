@@ -3,6 +3,8 @@ package daemon
 import (
 	"cmp"
 	"encoding/json"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,9 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // The daemon keeps its projects and sessions in state.json, and each

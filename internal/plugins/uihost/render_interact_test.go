@@ -16,9 +16,9 @@ func TestRenderSelectToggleSpinnerAndPropSync(t *testing.T) {
 	var (
 		mu     sync.Mutex
 		events []struct {
-			id   string
-			typ  string
-			val  any
+			id  string
+			typ string
+			val any
 		}
 		inputVal = "initial"
 	)

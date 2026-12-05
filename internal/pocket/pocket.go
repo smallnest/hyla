@@ -14,17 +14,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/coder/websocket"
+	"hyla/internal/build"
+	"hyla/internal/daemon"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/coder/websocket"
-
-	"hyla/internal/build"
-	"hyla/internal/daemon"
 )
 
 // Version is the revision of the wire this package serves.

@@ -237,7 +237,7 @@ var commands = []command{
 	{
 		name: "clash", group: "agents",
 		summary: "detect cross-branch conflicts in a disposable trial merge",
-		usage: `hyla clash check [--repo path] [--base branch] [--branches a,b] [--cmd cmd]`,
+		usage:   `hyla clash check [--repo path] [--base branch] [--branches a,b] [--cmd cmd]`,
 	},
 	{
 		name: "checkpoint", group: "agents",
@@ -251,7 +251,7 @@ var commands = []command{
 	{
 		name: "rule", group: "agents",
 		summary: "append guardrail rules into AGENTS.md or .hyla/rules.md",
-		usage: `hyla rule add <reason> [--dir path] [--file path] [--dest agents|hyla]`,
+		usage:   `hyla rule add <reason> [--dir path] [--file path] [--dest agents|hyla]`,
 	},
 	{
 		name: "factory", group: "agents",

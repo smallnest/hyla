@@ -163,7 +163,7 @@ func drawCheckpointRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, cp *pro
 			if cp.Auto {
 				badgeText, bg, fg = locales.CpAutoBadge(), pal.Chip, pal.TextMuted
 			}
-			ui.Box(c.Key("badge-" + cp.ID)).Padding(2, 7).Radius(5).Background(bg).Children(func() {
+			ui.Box(c.Key("badge-"+cp.ID)).Padding(2, 7).Radius(5).Background(bg).Children(func() {
 				ui.Text(c, badgeText).FontSize(11).FontWeight(550).TextColor(fg).SingleLine()
 			})
 

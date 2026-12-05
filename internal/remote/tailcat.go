@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tailscale/tailcat"
+	"hyla/internal/proto"
 	"net"
 	"os"
 	"path/filepath"
@@ -12,10 +14,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-
-	"github.com/tailscale/tailcat"
-
-	"hyla/internal/proto"
 	"tailscale.com/tailcfg"
 )
 

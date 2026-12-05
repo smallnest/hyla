@@ -5,6 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	larkevent "github.com/larksuite/oapi-sdk-go/v3/event"
+	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
+	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,14 +17,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	larkevent "github.com/larksuite/oapi-sdk-go/v3/event"
-	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
-
-	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
-
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // fakeLuna is hylad: sessions, panes, and what the bot sends.
@@ -75,18 +72,28 @@ func (f *fakeLuna) Call(method string, params, out any) error {
 	b, _ := json.Marshal(params)
 	// Each method's params, by name: SendParams' ID is a pane's, and
 	// WaitParams' too, which a struct of embedded types would not tell.
+	//
+	// The names are the JSON ones: JSON v2 finds a field by its tag, and
+	// not by its name in either case.
 	var p struct {
-		ID, Data, Project, Dir, Text, Parent string
-		Event, Host, Chat                    string
-		Command                              []string
-		Scrollback                           bool
-		Lines                                int
-		Status                               []proto.Status
-		Exit                                 bool
-		Timeout                              int64
-		Out                                  string
-		From                                 int64
-		Pane                                 string
+		ID         string         `json:"id"`
+		Data       string         `json:"data"`
+		Project    string         `json:"project"`
+		Dir        string         `json:"dir"`
+		Text       string         `json:"text"`
+		Parent     string         `json:"parent"`
+		Event      string         `json:"event"`
+		Host       string         `json:"host"`
+		Chat       string         `json:"chat"`
+		Command    []string       `json:"command"`
+		Scrollback bool           `json:"scrollback"`
+		Lines      int            `json:"lines"`
+		Status     []proto.Status `json:"status"`
+		Exit       bool           `json:"exit"`
+		Timeout    int64          `json:"timeout"`
+		Out        string         `json:"out"`
+		From       int64          `json:"from"`
+		Pane       string         `json:"pane"`
 	}
 	if err := json.Unmarshal(b, &p); err != nil {
 		return err

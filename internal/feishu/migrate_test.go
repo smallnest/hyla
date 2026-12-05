@@ -2,12 +2,11 @@ package feishu
 
 import (
 	"encoding/json"
+	"hyla/internal/plugins/manifest"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"testing"
-
-	"hyla/internal/plugins/manifest"
-	"hyla/internal/settings"
 )
 
 // What Hyla 3.17.0's hyla.feishu plugin kept of the bot is the

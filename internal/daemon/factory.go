@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hyla/internal/git"
+	"hyla/internal/proto"
 	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"hyla/internal/git"
-	"hyla/internal/proto"
 )
 
 func (d *Daemon) findFactoryRunLocked(ref string) *proto.FactoryRun {

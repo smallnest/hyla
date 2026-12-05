@@ -215,7 +215,7 @@ func pluginsPage(x App, c *ui.Context, pal *theme.Palette) {
 						txt = "(empty)"
 					}
 					ui.Column(c.Key("plg-logs-"+id)).Height(140).Radius(8).Padding(8, 10).Margin(0, 0, 10, 0).Background(pal.Card).Children(func() {
-						ui.Scroll(c.Key("plg-log-scroll-"+id)).Grow(1).MinHeight(0).Children(func() {
+						ui.Scroll(c.Key("plg-log-scroll-" + id)).Grow(1).MinHeight(0).Children(func() {
 							ui.Text(c, txt).Font("monospace").FontSize(11).TextColor(pal.TextMuted).Wrap()
 						})
 					})

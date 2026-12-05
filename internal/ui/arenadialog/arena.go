@@ -279,7 +279,7 @@ func drawListTab(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 }
 
 func drawArenaCard(a App, c *ui.Context, pal *theme.Palette, d *Ask, ar *proto.Arena) {
-	card := ui.Column(c.Key("arena-"+ar.ID)).Padding(12).Gap(8).Radius(10).Background(pal.Chip)
+	card := ui.Column(c.Key("arena-" + ar.ID)).Padding(12).Gap(8).Radius(10).Background(pal.Chip)
 	card.Children(func() {
 		ui.Row(c.Key("hdr")).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Column(c.Key("meta")).Grow(1).MinWidth(0).Gap(2).Children(func() {

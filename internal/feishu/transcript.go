@@ -5,13 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"hyla/internal/proto"
+	"hyla/internal/settings"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"hyla/internal/proto"
-	"hyla/internal/settings"
 )
 
 // A chat window in Hyla shows the agent's conversation in a session:
@@ -467,12 +466,11 @@ func (b *Bot) keepTurn(agent, conversation, prompt, answer string) {
 	}
 	defer f.Close()
 	at := time.Now().Format(time.RFC3339)
-	enc := json.NewEncoder(f)
 	for _, l := range []struct{ Kind, Text string }{{"user", prompt}, {"agent", answer}} {
 		if strings.TrimSpace(l.Text) == "" {
 			continue
 		}
-		enc.Encode(struct {
+		json.NewEncoder(f).Encode(struct {
 			At   string `json:"at"`
 			Kind string `json:"kind"`
 			Text string `json:"text"`
