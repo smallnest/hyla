@@ -108,10 +108,36 @@ func TestTCPListenerHyla(t *testing.T) {
 	}
 }
 
+// pocketForTest is a daemon with a HylaPocket server that serves every
+// path, as pocket does.
+func pocketForTest() *Daemon {
+	d := PocketForTest(log.New(io.Discard, "", 0))
+	d.pocket = streamingPocket{}
+	return d
+}
+
+// streamingPocket is HylaPocket's server, as a stream: it writes slowly,
+// for longer than one answer could wait.
+type streamingPocket struct{}
+
+func (streamingPocket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	f, _ := w.(http.Flusher)
+	for i := 0; i < 5; i++ {
+		fmt.Fprintf(w, "a line of the pane\n")
+		if f != nil {
+			f.Flush()
+		}
+		time.Sleep(time.Second)
+	}
+}
+func (streamingPocket) Close()             {}
+func (streamingPocket) PocketPath() string { return pocketPrefix }
+
 // HylaPocket answers on the same listener, by its HTTP paths, and only
 // with the password in its Authorization header.
 func TestTCPListenerPocket(t *testing.T) {
-	d := PocketForTest(log.New(io.Discard, "", 0))
+	d := pocketForTest()
 	t.Cleanup(d.stop)
 	addr := tcpListenerFor(t, d, "s3cret-pass")
 

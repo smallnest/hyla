@@ -364,9 +364,12 @@ func (l *listeners) tcpListener(lis *listener) {
 			if lis.ctx.Err() != nil {
 				return
 			}
-			// The listener closed under it, as it is no longer asked for:
-			// it starts again, as a configuration's listener does.
-			l.d.log.Printf("listen %s: %v: trying again", lis.spec, err)
+			// The port went, as another program took it: the listener starts
+			// again, once its port is free, as the first try does.
+			l.d.log.Printf("listen %s: %v: listening again", lis.spec, err)
+			l.mu.Lock()
+			lis.tcp = nil
+			l.mu.Unlock()
 			go l.tcpListener(lis)
 			return
 		}
@@ -378,14 +381,16 @@ func (l *listeners) tcpListener(lis *listener) {
 // then Hyla's own protocol, or, as a client of HylaPocket asks, HTTP.
 func (l *listeners) serveTCP(c net.Conn) {
 	r := bufio.NewReaderSize(c, 64<<10)
+	// Not the server's ReadTimeout: HylaPocket's WebSocket reads the
+	// pane's input for as long as it shows it.
 	c.SetReadDeadline(time.Now().Add(15 * time.Second))
 	line, err := r.ReadString('\n')
 	if err != nil {
 		c.Close()
 		return
 	}
-	c.SetReadDeadline(time.Time{})
 	if looksHTTP(line) {
+		c.SetReadDeadline(time.Time{})
 		l.serveHTTP(c, r, line)
 		return
 	}
@@ -428,6 +433,7 @@ func looksHTTP(line string) bool {
 func (l *listeners) serveHTTP(c net.Conn, r *bufio.Reader, line string) {
 	conn := &readConn{Conn: c, r: io.MultiReader(strings.NewReader(line), r)}
 	h := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		conn.stream = strings.HasPrefix(req.URL.Path, pocketPrefix)
 		if !l.token(req) {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="hyla"`)
 			http.Error(w, "this is Hyla's: the password admits you", http.StatusUnauthorized)
@@ -440,7 +446,23 @@ func (l *listeners) serveHTTP(c net.Conn, r *bufio.Reader, line string) {
 		l.pocket.ServeHTTP(w, req)
 	})
 	one := &oneConn{conn: conn, addr: c.LocalAddr()}
-	srv := &http.Server{Handler: h, ReadHeaderTimeout: 15 * time.Second, ErrorLog: l.d.log}
+	srv := &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 15 * time.Second,
+		// A client that stops reading ends, rather than holding its
+		// connection and its goroutine for good. HylaPocket's stream
+		// shows the pane as long as it runs, and keeps no write deadline
+		// while it does, which would end it mid-stream.
+		ReadTimeout:    40 * time.Second,
+		WriteTimeout:   2 * time.Minute,
+		MaxHeaderBytes: 1 << 20,
+		ConnState: func(c net.Conn, st http.ConnState) {
+			if st == http.StateActive {
+				c.SetWriteDeadline(conn.deadline())
+			}
+		},
+		ErrorLog: l.d.log,
+	}
 	srv.Serve(one)
 }
 
@@ -459,9 +481,28 @@ func (l *listeners) token(r *http.Request) bool {
 type readConn struct {
 	net.Conn
 	r io.Reader
+	// mu guards r, which another read of the server's waiter takes once
+	// this connection waits for its next request.
+	mu sync.Mutex
+	// stream tells that its request is HylaPocket's, which the handler
+	// reads before the server sets the write deadline.
+	stream bool
 }
 
-func (c *readConn) Read(p []byte) (int, error) { return c.r.Read(p) }
+// deadline is when a write of the connection's request times out: never,
+// for HylaPocket's stream.
+func (c *readConn) deadline() time.Time {
+	if c.stream {
+		return time.Time{}
+	}
+	return time.Now().Add(2 * time.Minute)
+}
+
+func (c *readConn) Read(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.r.Read(p)
+}
 
 // oneConn is a listener of one connection, for the HTTP server of a
 // HylaPocket connection.

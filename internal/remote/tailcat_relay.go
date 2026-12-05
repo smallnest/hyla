@@ -75,8 +75,14 @@ func servePocket(conn net.Conn) {
 		return
 	}
 	srv := &http.Server{
-		Handler:           h,
+		Handler: h,
+		// A connection of the relay's port that reads but never answers
+		// ends: its header, and each request's, within the time, and one
+		// that trickles a body gets at most a little more.
 		ReadHeaderTimeout: 10 * time.Second,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    1 << 20,
 		ErrorLog:          log.New(io.Discard, "", 0),
 		ConnState: func(_ net.Conn, st http.ConnState) {
 			// A hijacked connection belongs to its handler now - HylaPocket's WebSocket, which

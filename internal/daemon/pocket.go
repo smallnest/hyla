@@ -21,6 +21,12 @@ import (
 	"hyla/internal/proto"
 )
 
+// pocketPrefix is the path prefix of HylaPocket's requests, whose
+// handlers take a while: a WebSocket that waits on the pane's frames. A
+// listener leaves them out of its HTTP server's write timeout, which
+// would end such a connection.
+const pocketPrefix = "/pocket/"
+
 // PocketServer is what a HylaPocket server does: serve the requests
 // under pocket.PocketPath, which hylad's socket and its tailcat relay
 // serve beside Hyla's, and close.
