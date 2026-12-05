@@ -4,6 +4,15 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.5
+
+- **Music pane (`hyla.music` v1.0.3) synced lyrics from the web**: the Music pane now finds synced LRC lyrics on LRCLIB, with NetEase as the fallback, and saves them beside local tracks. Turn it on or off with **Auto-download missing lyrics** in the plugin's settings (on by default). Your own lyrics edit always wins over a downloaded one, and you can replace a downloaded lyric or clear your edit.
+- **Settings › Hosts › `tcp://` listener**: a listener now times out a client that stops responding (40 seconds to send a request header, 2 minutes to write a response, 1 MiB headers), and takes at most 256 connections at once. A flood of connections no longer holds the daemon's memory.
+- **Feishu**: a sender who is not on `feishu-allow` can no longer take a message or a window's event before being refused, and Hyla tells them to add their open_id to the list. A message whose text arrives as a plain JSON string now shows as its text.
+- **Pane status**: a program that takes an agent's place in a pane ends the agent's working or waiting status, and a status the agent declares stands while its program changes the screen.
+- **Agent detection**: detection rules load in a stable order, and a prompt after the current one no longer counts as the area after the current prompt.
+- **Hooks**: installing an agent hook keeps the hook settings file's other keys as they are.
+
 ## 3.37.4
 
 - **Window recording control bar workflow & menu placement (`Plugins › Record Window`)**:
