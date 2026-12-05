@@ -194,9 +194,9 @@
       "id": "hyla.music",
       "name": "Music",
       "author": "Hyla",
-      "description": "Native music player pane with synced LRC lyrics, albums, playlists, local library scanning, and a persistent sidebar mini-player.",
+      "description": "Native music player pane with synced LRC lyrics, downloaded from LRCLIB, albums, playlists, local library scanning, and a persistent sidebar mini-player.",
       "homepage": "https://github.com/smallnest/hyla/tree/master/plugins/music",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "min_hyla_version": "3.35.0",
       "permissions": [
         "ui.webview",
@@ -207,11 +207,11 @@
       "i18n": {
         "zh-Hans": {
           "name": "音乐",
-          "description": "原生音乐播放器窗格：支持同步歌词字幕、专辑墙、播放列表、本地曲库扫描，并在侧边栏底部提供常驻迷你控制条。"
+          "description": "原生音乐播放器窗格：支持从 LRCLIB 自动搜索下载同步歌词、专辑墙、播放列表、本地曲库扫描，并在侧边栏底部提供常驻迷你控制条。"
         },
         "ja": {
           "name": "ミュージック",
-          "description": "同期歌詞・アルバム・プレイリスト・ローカル曲スキャンに対応した音楽プレーヤーペイン。ペインを閉じてもサイドバー下部のミニプレーヤーで再生・操作できます。"
+          "description": "LRCLIB から同期歌詞を自動検索・ダウンロードできる、アルバム・プレイリスト・ローカル曲スキャン対応の音楽プレーヤーペイン。ペインを閉じてもサイドバー下部のミニプレーヤーで再生・操作できます。"
         }
       },
       "download_url": "https://github.com/smallnest/hyla/releases/latest/download/hyla.music-{version}-{os}-{arch}.hylapkg",
