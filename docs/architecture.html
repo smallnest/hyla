@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hyla 架构图</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      background: #FAF9F6;
+      min-height: 100vh;
+      padding: 2.5rem 2rem;
+      color: #1a1a1a;
+    }
+
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 2rem;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.375rem;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      background: #D97757;
+      border-radius: 50%;
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.9); }
+    }
+
+    h1 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1a1a1a;
+    }
+
+    .subtitle {
+      color: #8B8680;
+      font-size: 0.8125rem;
+      margin-left: 1.625rem;
+      letter-spacing: 0.01em;
+    }
+
+    .diagram-desc {
+      color: #B0AAA4;
+      font-size: 0.6875rem;
+      margin-top: 0.5rem;
+      margin-left: 1.625rem;
+      line-height: 1.5;
+      font-style: italic;
+    }
+
+    .diagram-container {
+      background: #FFFFFF;
+      border-radius: 12px;
+      border: 1px solid #E8E4DE;
+      padding: 1.5rem;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.02);
+    }
+
+    svg {
+      width: 100%;
+      min-width: 1100px;
+      display: block;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .card {
+      background: #FFFFFF;
+      border-radius: 10px;
+      border: 1px solid #E8E4DE;
+      padding: 1.125rem 1.25rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.625rem;
+    }
+
+    .card-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .card-dot.terracotta { background: #D97757; }
+    .card-dot.sage { background: #5B8A72; }
+    .card-dot.slate { background: #6B7280; }
+    .card-dot.plum { background: #8B6F8A; }
+    .card-dot.rose { background: #C96464; }
+
+    .card h3 {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .card ul {
+      list-style: none;
+      color: #6B6560;
+      font-size: 0.75rem;
+      line-height: 1.6;
+    }
+
+    .card li {
+      margin-bottom: 0.25rem;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      color: #B0AAA4;
+      font-size: 0.6875rem;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>Hyla 架构</h1>
+      </div>
+      <p class="subtitle">给编码 agent 用的终端 · 会话活在窗口之外 · macOS / Windows / Linux · 三个构建：cmd/hyla（App + CLI + hylad）、cmd/hyla-server（无界面）、cmd/beacontower（中继）</p>
+      <p class="diagram-desc"><b>架构图 (Architecture Diagram)</b> — 结构性图形。描述软件系统的整体结构：两个进程、一套线协议、一个守护进程里的子系统，以及它们与外部世界的连接。</p>
+    </div>
+
+    <div class="diagram-container">
+        <svg viewBox="0 0 1500 1390">
+        <defs>
+      <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse">
+        <polygon points="0 0, 8 3, 0 6" fill="#B0AAA4" />
+      </marker>
+      <marker id="arrowhead-terracotta" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse">
+        <polygon points="0 0, 8 3, 0 6" fill="#D97757" />
+      </marker>
+      <marker id="arrowhead-sage" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse">
+        <polygon points="0 0, 8 3, 0 6" fill="#5B8A72" />
+      </marker>
+      <marker id="arrowhead-rose" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse">
+        <polygon points="0 0, 8 3, 0 6" fill="#C96464" />
+      </marker>
+      <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="0.6" fill="#E0DCD6"/>
+      </pattern>
+    </defs>
+        <rect width="100%" height="100%" fill="url(#dots)" />
+        <rect x="40" y="50" width="340" height="950" rx="12" fill="#FDFCFB" stroke="#5B8A72" stroke-width="1" stroke-dasharray="6,4"/>
+        <text x="56" y="74" fill="#5B8A72" font-size="11" font-weight="600" text-anchor="start">客户端 · cmd/hyla</text>
+        <text x="56" y="90" fill="#8B8680" font-size="9" font-weight="400" text-anchor="start">同一可执行文件：App / CLI / hylad</text>
+        <rect x="52" y="110" width="316" height="640" rx="12" fill="#FFFFFF" stroke="#5B8A72" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="68" y="134" fill="#5B8A72" font-size="11" font-weight="600" text-anchor="start">Hyla.app 桌面窗口</text>
+        <text x="68" y="150" fill="#8B8680" font-size="9" font-weight="400" text-anchor="start">internal/app/window · mygo/ui 原生界面</text>
+        <rect x="52" y="770" width="316" height="215" rx="12" fill="#FFFFFF" stroke="#5B8A72" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="68" y="794" fill="#5B8A72" font-size="11" font-weight="600" text-anchor="start">hyla CLI · internal/cli</text>
+        <rect x="450" y="50" width="205" height="950" rx="12" fill="#FDFCFB" stroke="#6B7280" stroke-width="1" stroke-dasharray="6,4"/>
+        <text x="466" y="74" fill="#6B7280" font-size="11" font-weight="600" text-anchor="start">internal/proto</text>
+        <text x="466" y="90" fill="#8B8680" font-size="9" font-weight="400" text-anchor="start">线协议 v4 · 客户端 ⇄ hylad</text>
+        <rect x="705" y="50" width="755" height="950" rx="12" fill="#FDFCFB" stroke="#D97757" stroke-width="1" stroke-dasharray="6,4"/>
+        <text x="721" y="74" fill="#D97757" font-size="11" font-weight="600" text-anchor="start">hylad · 守护进程</text>
+        <text x="721" y="90" fill="#8B8680" font-size="9" font-weight="400" text-anchor="start">internal/daemon · 拥有每个会话的伪终端 —— 退出窗口，会话继续跑</text>
+        <line x1="368" y1="190" x2="450" y2="190" stroke="#5B8A72" stroke-width="1.2" marker-start="url(#arrowhead-sage)" marker-end="url(#arrowhead-sage)"/>
+        <text x="409" y="183" fill="#6B6560" font-size="8" font-weight="400" text-anchor="middle">control</text>
+        <line x1="368" y1="340" x2="450" y2="340" stroke="#5B8A72" stroke-width="1.2" marker-start="url(#arrowhead-sage)" marker-end="url(#arrowhead-sage)"/>
+        <text x="409" y="333" fill="#6B6560" font-size="8" font-weight="400" text-anchor="middle">attach</text>
+        <line x1="368" y1="880" x2="450" y2="880" stroke="#5B8A72" stroke-width="1.2" marker-start="url(#arrowhead-sage)" marker-end="url(#arrowhead-sage)"/>
+        <text x="409" y="873" fill="#6B6560" font-size="8" font-weight="400" text-anchor="middle">control + attach</text>
+        <line x1="655" y1="190" x2="705" y2="190" stroke="#D97757" stroke-width="1.2" marker-start="url(#arrowhead-terracotta)" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="680" y="183" fill="#6B6560" font-size="8" font-weight="400" text-anchor="middle">JSON</text>
+        <line x1="655" y1="340" x2="705" y2="340" stroke="#D97757" stroke-width="1.2" marker-start="url(#arrowhead-terracotta)" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="680" y="333" fill="#6B6560" font-size="8" font-weight="400" text-anchor="middle">frames</text>
+        <line x1="655" y1="745" x2="705" y2="745" stroke="#D97757" stroke-width="1.2" marker-start="url(#arrowhead-terracotta)" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="680" y="738" fill="#6B6560" font-size="8" font-weight="400" text-anchor="middle">mux</text>
+        <line x1="135" y1="1000" x2="135" y2="1100" stroke="#5B8A72" stroke-width="1.2" marker-end="url(#arrowhead-sage)"/>
+        <text x="142" y="1052" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">HTTPS</text>
+        <path d="M 1080 1000 V 1040" fill="none" stroke="#D97757" stroke-width="1.4"/>
+        <path d="M 339 1040 H 1359" fill="none" stroke="#D97757" stroke-width="1.4"/>
+        <text x="1088" y="1024" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">hylad 出站</text>
+        <line x1="339" y1="1040" x2="339" y2="1100" stroke="#D97757" stroke-width="1.2" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="345" y="1068" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">PTY</text>
+        <line x1="543" y1="1040" x2="543" y2="1100" stroke="#D97757" stroke-width="1.2" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="549" y="1068" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">hooks / 读记录</text>
+        <line x1="747" y1="1040" x2="747" y2="1100" stroke="#D97757" stroke-width="1.2" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="753" y="1068" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">lark ws</text>
+        <line x1="951" y1="1040" x2="951" y2="1100" stroke="#D97757" stroke-width="1.2" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="957" y="1068" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">WebSocket</text>
+        <line x1="1155" y1="1040" x2="1155" y2="1100" stroke="#D97757" stroke-width="1.2" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="1161" y="1068" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">E2EE 隧道</text>
+        <line x1="1359" y1="1040" x2="1359" y2="1100" stroke="#D97757" stroke-width="1.2" marker-end="url(#arrowhead-terracotta)"/>
+        <text x="1365" y="1068" fill="#D97757" font-size="8" font-weight="500" text-anchor="start">mux</text>
+        <rect x="66" y="165" width="288" height="100" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="78" y="187" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">窗口与侧栏</text>
+        <text x="78" y="207" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">会话按项目分组 · 排序 / 折叠 / 彩色徽章</text>
+        <text x="78" y="221" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">每台机器一组 · ⌘J 跳到需要你的会话</text>
+        <text x="78" y="235" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">侧栏视图：Files · Changes · Info</text>
+        <text x="78" y="249" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">毛玻璃 · 透明度 · 已安装的等宽字体</text>
+        <rect x="66" y="280" width="288" height="120" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="78" y="302" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">窗格 Panes</text>
+        <text x="78" y="322" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">终端（libghostty 渲染 · Ghostty 主题与字体）</text>
+        <text x="78" y="336" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">浏览器（WebKit · 广告拦截 · 录制回放）</text>
+        <text x="78" y="350" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">文件 · 聊天 · 时间线 · 子代理 · 插件 WebView</text>
+        <text x="78" y="364" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">分屏 / 缩放 / 拖放 / 拖入文件</text>
+        <text x="78" y="378" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">每个窗格 = hylad 里的一个 pane</text>
+        <rect x="66" y="415" width="288" height="100" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="78" y="437" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">状态 · 通知 · 宠物</text>
+        <text x="78" y="457" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">working / waiting / idle / error / exited</text>
+        <text x="78" y="471" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">agent 完成、失败、被阻塞时通知你</text>
+        <text x="78" y="485" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">树蛙 Hyla：需要你时跳、工作时读、平静时打盹</text>
+        <text x="78" y="499" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">状态来自 hylad 的屏幕检测</text>
+        <rect x="66" y="530" width="288" height="100" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="78" y="552" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">命令面板 · 设置 · 主机</text>
+        <text x="78" y="572" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">命令面板 / 菜单 / 可重绑定的快捷键</text>
+        <text x="78" y="586" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Settings › Hosts：远程机器与监听器</text>
+        <text x="78" y="600" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">SSH / WSL / K8s pod：侧栏里的终端会话</text>
+        <text x="78" y="614" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">配置同步 · 签名更新 · 插件市场</text>
+        <rect x="66" y="645" width="288" height="90" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="78" y="667" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">App 插件宿主 · 窗口录制</text>
+        <text x="78" y="687" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">声明式 UI（mygo/ui）· 沙箱 WebView</text>
+        <text x="78" y="701" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">winrec：ScreenCaptureKit 把窗口录成 MP4</text>
+        <text x="78" y="715" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">hylaplugin:// 隔离会话</text>
+        <rect x="66" y="808" width="288" height="162" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="78" y="830" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">agent 可驱动的命令</text>
+        <text x="78" y="850" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">new · split · send · wait · read · view</text>
+        <text x="78" y="864" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">select · do · events · answer · notify</text>
+        <text x="78" y="878" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hook · skill · plugin · daemon · feishu</text>
+        <text x="78" y="892" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hyla __hylad：同一个可执行文件就是守护进程</text>
+        <text x="78" y="906" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hyla-server 构建：只有 CLI 与 hylad</text>
+        <text x="78" y="920" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">Remote Control：agent 在窗格旁跑工作</text>
+        <rect x="464" y="110" width="177" height="130" rx="8" fill="#F6F7F9" stroke="#6B7280" stroke-width="1.2"/>
+        <text x="476" y="132" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Control 控制连接</text>
+        <text x="476" y="152" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">JSON Lines</text>
+        <text x="476" y="166" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Hello → Welcome</text>
+        <text x="476" y="180" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">request / response</text>
+        <text x="476" y="194" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">event（订阅状态与事件）</text>
+        <text x="476" y="208" fill="#6B7280" font-size="9" font-weight="500" text-anchor="start">115 个 RPC 方法</text>
+        <rect x="464" y="255" width="177" height="130" rx="8" fill="#F6F7F9" stroke="#6B7280" stroke-width="1.2"/>
+        <text x="476" y="277" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Attach 附着连接</text>
+        <text x="476" y="297" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">二进制帧：kind + len + payload</text>
+        <text x="476" y="311" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">o 输出 · i 输入 · r 尺寸</text>
+        <text x="476" y="325" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">z 重绘 · c 关闭 · k 清屏</text>
+        <text x="476" y="339" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">t 主题 · m 认领</text>
+        <text x="476" y="353" fill="#6B7280" font-size="9" font-weight="500" text-anchor="start">先发屏幕快照，再追帧</text>
+        <rect x="464" y="400" width="177" height="110" rx="8" fill="#F6F7F9" stroke="#6B7280" stroke-width="1.2"/>
+        <text x="476" y="422" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">握手与版本</text>
+        <text x="476" y="442" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">协议版本不同 → 拒绝</text>
+        <text x="476" y="456" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">并提示重启 hylad</text>
+        <text x="476" y="470" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">MuxVersion 独立于协议</text>
+        <text x="476" y="484" fill="#6B7280" font-size="9" font-weight="500" text-anchor="start">Welcome 带 PID 与构建指纹</text>
+        <rect x="464" y="525" width="177" height="130" rx="8" fill="#F6F7F9" stroke="#6B7280" stroke-width="1.2"/>
+        <text x="476" y="547" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">本机通道</text>
+        <text x="476" y="567" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Unix socket</text>
+        <text x="476" y="581" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">$HYLA_SOCKET，或</text>
+        <text x="476" y="595" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">配置目录下的 hylad.sock</text>
+        <text x="476" y="609" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">路径过长时改用短路径</text>
+        <text x="476" y="623" fill="#6B7280" font-size="9" font-weight="500" text-anchor="start">macOS / Windows / Linux</text>
+        <rect x="464" y="670" width="177" height="150" rx="8" fill="#F6F7F9" stroke="#6B7280" stroke-width="1.2"/>
+        <text x="476" y="692" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Mux 远程复用</text>
+        <text x="476" y="712" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">一条连接（yamux）多路流</text>
+        <text x="476" y="726" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">每条流 = 一个 control</text>
+        <text x="476" y="740" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">或一个 attach 连接</text>
+        <text x="476" y="754" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">sftp · host.restart</text>
+        <text x="476" y="768" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">host.update · host.tailcat</text>
+        <text x="476" y="782" fill="#6B7280" font-size="9" font-weight="500" text-anchor="start">deflate 压缩</text>
+        <rect x="464" y="835" width="177" height="135" rx="8" fill="#F6F7F9" stroke="#6B7280" stroke-width="1.2"/>
+        <text x="476" y="857" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">远程通道</text>
+        <text x="476" y="877" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">tcp://:7473 · 地址 + 密码</text>
+        <text x="476" y="891" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">tailcat:// · 配对码</text>
+        <text x="476" y="905" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">beacontower:// · 配对码</text>
+        <text x="476" y="919" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">配对码既是地址也是密钥</text>
+        <text x="476" y="933" fill="#6B7280" font-size="9" font-weight="500" text-anchor="start">手机走 pocket 端口</text>
+        <rect x="720" y="110" width="232" height="280" rx="8" fill="#FFF5F0" stroke="#D97757" stroke-width="1.2"/>
+        <text x="732" y="132" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">会话 &amp; 窗格</text>
+        <text x="732" y="152" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">session = 侧栏一行：项目 + 布局</text>
+        <text x="732" y="166" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">pane = 一个 PTY（creack/pty）</text>
+        <text x="732" y="180" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">每个 pane 一个 headless</text>
+        <text x="732" y="194" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">libghostty-vt 终端模拟器</text>
+        <text x="732" y="208" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">屏幕与回滚常驻内存</text>
+        <text x="732" y="222" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">多客户端 attach · claim 认领</text>
+        <text x="732" y="236" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">焦点 / 缩放 / 分屏布局</text>
+        <text x="732" y="250" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">pane 类型：终端 · 浏览器 · 文件</text>
+        <text x="732" y="264" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  · 时间线 · 子代理 · 聊天</text>
+        <text x="732" y="278" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">输入 / 尺寸 / 清屏 / 主题都走帧</text>
+        <text x="732" y="292" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">浏览器 pane 由 app 渲染，hylad 记 URL</text>
+        <text x="732" y="306" fill="#D97757" font-size="9" font-weight="500" text-anchor="start">agent 在这里跑，窗口只是视图</text>
+        <rect x="720" y="405" width="232" height="280" rx="8" fill="#F5F3F8" stroke="#8B6F8A" stroke-width="1.2"/>
+        <text x="732" y="427" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">状态检测 detect</text>
+        <text x="732" y="447" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">读屏幕文本判断 agent 在做什么</text>
+        <text x="732" y="461" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">输入：屏幕文本、末尾几行、</text>
+        <text x="732" y="475" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  标题、OSC 9;4 进度</text>
+        <text x="732" y="489" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">herdr 的规则清单（TOML）</text>
+        <text x="732" y="503" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">idle / working / blocked</text>
+        <text x="732" y="517" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">匹配的规则里优先级最高者胜</text>
+        <text x="732" y="531" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">没有规则匹配 → idle</text>
+        <text x="732" y="545" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">重绘不算工作（resize、回显、时钟）</text>
+        <text x="732" y="559" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">pane 状态 → session 状态 → 侧栏</text>
+        <text x="732" y="573" fill="#8B6F8A" font-size="9" font-weight="500" text-anchor="start">idleHold 700ms 去抖</text>
+        <rect x="720" y="700" width="232" height="280" rx="8" fill="#F5F3F8" stroke="#8B6F8A" stroke-width="1.2"/>
+        <text x="732" y="722" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">持久化 &amp; 恢复</text>
+        <text x="732" y="742" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">state.json：项目 / 会话 / 布局</text>
+        <text x="732" y="756" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">sessions/&lt;id&gt;.vt：屏幕与回滚</text>
+        <text x="732" y="770" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hylad 自己退出，或机器重启后</text>
+        <text x="732" y="784" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">下一个 hylad 把会话原地拉起</text>
+        <text x="732" y="798" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">ended：已结束的会话，可恢复</text>
+        <text x="732" y="812" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">目录 / 命令 / URL / worktree 都记下</text>
+        <text x="732" y="826" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">worktree：会话独占的 git 工作树</text>
+        <text x="732" y="840" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hylad 持锁；socket 已有人听就复用</text>
+        <text x="732" y="854" fill="#8B6F8A" font-size="9" font-weight="500" text-anchor="start">配置目录 ~/.config/hyla</text>
+        <rect x="968" y="110" width="232" height="280" rx="8" fill="#FFF5F0" stroke="#D97757" stroke-width="1.2"/>
+        <text x="980" y="132" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">RPC 调度 · 115 方法</text>
+        <text x="980" y="152" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">state · create · close · rename</text>
+        <text x="980" y="166" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">send · wait · read · view · select</text>
+        <text x="980" y="180" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">pane.* · session.* · layout</text>
+        <text x="980" y="194" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">git.changes · fs.* · paste.*</text>
+        <text x="980" y="208" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">browser.record / replay</text>
+        <text x="980" y="222" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">plugin.* · host.info · clients</text>
+        <text x="980" y="236" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">feishu.* · conversations</text>
+        <text x="980" y="250" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">wait：等屏幕上出现某段文字</text>
+        <text x="980" y="264" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">watch：只看不改的观察者</text>
+        <text x="980" y="278" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">stay：让 hylad 不因空闲退出</text>
+        <text x="980" y="292" fill="#D97757" font-size="9" font-weight="500" text-anchor="start">control 连接上的 JSON 行</text>
+        <rect x="968" y="405" width="232" height="280" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="980" y="427" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Agent 集成</text>
+        <text x="980" y="447" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">agenthooks：把 hook 与 skill</text>
+        <text x="980" y="461" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">装进 Claude Code / Codex /</text>
+        <text x="980" y="475" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">OpenCode / Pi</text>
+        <text x="980" y="489" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">timeline：读 agent 自己的记录</text>
+        <text x="980" y="503" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">（transcripts / session logs）</text>
+        <text x="980" y="517" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">subagents：它派出的子代理</text>
+        <text x="980" y="531" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">chat：pane 的对话</text>
+        <text x="980" y="545" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">resume：恢复 agent 的会话</text>
+        <text x="980" y="559" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">pane.answer：回答 agent 的提问</text>
+        <text x="980" y="573" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">conversations：对话记录</text>
+        <text x="980" y="587" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">hylad 见到 agent 启动就补装钩子</text>
+        <rect x="968" y="700" width="232" height="280" rx="8" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1.2"/>
+        <text x="980" y="722" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">多 Agent 协作与护栏</text>
+        <text x="980" y="742" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">handoff · context board · fork</text>
+        <text x="980" y="756" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">cross-review · pane.claim</text>
+        <text x="980" y="770" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">path claims · clash radar</text>
+        <text x="980" y="784" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">checkpoints（逐轮时间旅行）</text>
+        <text x="980" y="798" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">rules（deny-to-teach）</text>
+        <text x="980" y="812" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">arena：多 agent 赛跑（worktree）</text>
+        <text x="980" y="826" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">merge queue + 反作弊 diff 守卫</text>
+        <text x="980" y="840" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">mq.*：合并队列的增删与审批</text>
+        <text x="980" y="854" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">context.delta：增量同步</text>
+        <text x="980" y="868" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">factory：无人值守过夜</text>
+        <text x="980" y="882" fill="#5B8A72" font-size="9" font-weight="500" text-anchor="start">护栏在 hylad 里，agent 不必知道</text>
+        <rect x="1216" y="110" width="232" height="206" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="1228" y="132" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">监听器 listeners</text>
+        <text x="1228" y="152" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hylad.sock（本机）</text>
+        <text x="1228" y="166" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">tcp://:7473 · 地址 + 密码</text>
+        <text x="1228" y="180" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">tailcat://:7473 · 配对码</text>
+        <text x="1228" y="194" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  WireGuard 端到端 + DERP</text>
+        <text x="1228" y="208" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">beacontower:// · 配对码</text>
+        <text x="1228" y="222" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  X25519 + PSK + AEAD</text>
+        <text x="1228" y="236" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">pocket 端口（Android）</text>
+        <text x="1228" y="250" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">远程 Hyla / CLI / 手机从这里进来</text>
+        <rect x="1216" y="331" width="232" height="206" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="1228" y="353" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Feishu / Lark 机器人</text>
+        <text x="1228" y="373" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">lark ws 长连接收消息</text>
+        <text x="1228" y="387" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">消息 → 聊天绑定的那个会话</text>
+        <text x="1228" y="401" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">轮询屏幕判断一轮结束</text>
+        <text x="1228" y="415" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">回复为卡片 · 权限按钮 · 选项</text>
+        <text x="1228" y="429" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">keep-alive 让 hylad 不空闲退出</text>
+        <text x="1228" y="443" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">transcript：整轮对话回卡片</text>
+        <text x="1228" y="457" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">多台机器可共享一个应用</text>
+        <rect x="1216" y="552" width="232" height="206" rx="8" fill="#F7F6F4" stroke="#C5C0BA" stroke-width="1.2"/>
+        <text x="1228" y="574" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">插件守护宿主</text>
+        <text x="1228" y="594" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">JSON-RPC 2.0（NDJSON）</text>
+        <text x="1228" y="608" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">stdio / Unix socket / 命名管道</text>
+        <text x="1228" y="622" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">清单包：detect · themes</text>
+        <text x="1228" y="636" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">marks · pets · washes</text>
+        <text x="1228" y="650" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">热重载 · 崩溃重启退避</text>
+        <text x="1228" y="664" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">channel driver：外部聊天通道</text>
+        <text x="1228" y="678" fill="#8B8680" font-size="9" font-weight="500" text-anchor="start">权限 scope：ui.webview · session.read</text>
+        <rect x="1216" y="773" width="232" height="206" rx="8" fill="#F7F6F4" stroke="#C5C0BA" stroke-width="1.2"/>
+        <text x="1228" y="795" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">服务化 &amp; 工具</text>
+        <text x="1228" y="815" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">launchd（macOS）· systemd</text>
+        <text x="1228" y="829" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Task Scheduler（Windows）</text>
+        <text x="1228" y="843" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">git / worktree / fs 读写</text>
+        <text x="1228" y="857" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">browser trace · 进程与端口探测</text>
+        <text x="1228" y="871" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">锁 · 分离启动 · 空闲退出</text>
+        <text x="1228" y="885" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">profiling：按信号写 profile</text>
+        <text x="1228" y="899" fill="#8B8680" font-size="9" font-weight="500" text-anchor="start">hyla daemon install-service</text>
+        <rect x="40" y="1100" width="190" height="180" rx="8" fill="#F7F6F4" stroke="#C5C0BA" stroke-width="1.2"/>
+        <text x="52" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">配置同步 · 发布 · 市场</text>
+        <text x="52" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">配置是一个文件，端到端加密</text>
+        <text x="52" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">WebDAV / S3 / GitHub</text>
+        <text x="52" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">服务端只存密文</text>
+        <text x="52" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">更新：ed25519 签名</text>
+        <text x="52" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">GitHub Releases</text>
+        <text x="52" y="1212" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hyla daemon update：服务端自更新</text>
+        <text x="52" y="1226" fill="#8B8680" font-size="9" font-weight="500" text-anchor="start">插件市场 .hylapkg</text>
+        <rect x="244" y="1100" width="190" height="180" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="256" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">编码 Agent</text>
+        <text x="256" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">跑在 pane 的 PTY 里</text>
+        <text x="256" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Claude Code · Codex</text>
+        <text x="256" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">OpenCode · Pi</text>
+        <text x="256" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Antigravity · DeepSeek</text>
+        <text x="256" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">dev server · 测试监视器</text>
+        <text x="256" y="1212" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">任何命令行程序都可以</text>
+        <text x="256" y="1226" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">hylad 的子进程</text>
+        <rect x="448" y="1100" width="190" height="180" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="460" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Agent 记录 &amp; 钩子</text>
+        <text x="460" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">各 agent 的设置文件</text>
+        <text x="460" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hook 与 skill 写进去</text>
+        <text x="460" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">transcripts / session logs</text>
+        <text x="460" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">timeline 与 subagents 读取</text>
+        <text x="460" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">git：只读，不动 index</text>
+        <text x="460" y="1212" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">读 agent 自己的记录</text>
+        <rect x="652" y="1100" width="190" height="180" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="664" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">Feishu / Lark 开放平台</text>
+        <text x="664" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">一个飞书应用</text>
+        <text x="664" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">消息事件 · 卡片回调</text>
+        <text x="664" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">群聊里 @ 机器人</text>
+        <text x="664" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">会话留在侧栏，可随时接管</text>
+        <text x="664" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hyla feishu setup 绑定应用</text>
+        <text x="664" y="1212" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">lark ws 长连接</text>
+        <rect x="856" y="1100" width="190" height="180" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="868" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">HylaPocket（Android）</text>
+        <text x="868" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Hyla Pocket</text>
+        <text x="868" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">控制 WebSocket：JSON 方法</text>
+        <text x="868" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">数据 WebSocket：终端</text>
+        <text x="868" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">经 tailcat，或地址 + 密码</text>
+        <text x="868" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">手机上读屏、输入、看状态</text>
+        <text x="868" y="1212" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">rexpocket 的线协议</text>
+        <rect x="1060" y="1100" width="190" height="180" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="1072" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">中继 Relay</text>
+        <text x="1072" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">Tailcat：公共 DERP</text>
+        <text x="1072" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  只用来找到对端</text>
+        <text x="1072" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">BeaconTower：自建</text>
+        <text x="1072" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  零信任，只转发 AEAD 帧</text>
+        <text x="1072" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">  BT01 / WebSocket 单端口</text>
+        <text x="1072" y="1212" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">cmd/beacontower</text>
+        <rect x="1264" y="1100" width="190" height="180" rx="8" fill="#FFF5F5" stroke="#C96464" stroke-width="1.2"/>
+        <text x="1276" y="1122" fill="#1a1a1a" font-size="11" font-weight="600" text-anchor="start">另一台机器的 hylad</text>
+        <text x="1276" y="1142" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hyla-server（无界面）</text>
+        <text x="1276" y="1156" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">或另一台 Hyla.app</text>
+        <text x="1276" y="1170" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">它自己的会话与窗格</text>
+        <text x="1276" y="1184" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">本机 app 用同一协议连它</text>
+        <text x="1276" y="1198" fill="#6B6560" font-size="9" font-weight="400" text-anchor="start">hylad 可被远程重启或更新</text>
+        <text x="1276" y="1212" fill="#C96464" font-size="9" font-weight="500" text-anchor="start">断线只显示断开，会话仍在</text>
+        <text x="40" y="1322" fill="#1a1a1a" font-size="10" font-weight="600" text-anchor="start">Legend</text>
+        <rect x="40" y="1334" width="16" height="10" rx="3" fill="#F5F8F6" stroke="#5B8A72" stroke-width="1"/>
+        <text x="62" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">客户端（Hyla.app / CLI）</text>
+        <rect x="230" y="1334" width="16" height="10" rx="3" fill="#F6F7F9" stroke="#6B7280" stroke-width="1"/>
+        <text x="252" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">线协议 internal/proto</text>
+        <rect x="410" y="1334" width="16" height="10" rx="3" fill="#FFF5F0" stroke="#D97757" stroke-width="1"/>
+        <text x="432" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">hylad 核心（会话 / RPC）</text>
+        <rect x="610" y="1334" width="16" height="10" rx="3" fill="#F5F3F8" stroke="#8B6F8A" stroke-width="1"/>
+        <text x="632" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">状态与存储</text>
+        <rect x="740" y="1334" width="16" height="10" rx="3" fill="#FFF5F5" stroke="#C96464" stroke-width="1"/>
+        <text x="762" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">外部依赖与网络边界</text>
+        <rect x="920" y="1334" width="16" height="10" rx="3" fill="#F7F6F4" stroke="#C5C0BA" stroke-width="1"/>
+        <text x="942" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">通用 / 工具</text>
+        <line x1="1090" y1="1339" x2="1112" y2="1339" stroke="#5B8A72" stroke-width="1.2" marker-start="url(#arrowhead-sage)" marker-end="url(#arrowhead-sage)"/>
+        <text x="1118" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">双向连接</text>
+        <rect x="1200" y="1334" width="16" height="10" rx="3" fill="#FDFCFB" stroke="#D97757" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="1222" y="1343" fill="#6B6560" font-size="8" font-weight="400" text-anchor="start">进程 / 包边界</text>
+        </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot terracotta"></div>
+          <h3>会话 outlive 窗口</h3>
+        </div>
+        <ul>
+          <li>• 每个 pane 是一个 PTY 加一个 headless libghostty-vt 模拟器，屏幕与回滚常驻 hylad</li>
+          <li>• 退出 Hyla 只是 detach；重开窗口，每个 pane 与回滚原样回来</li>
+          <li>• state.json 与 sessions/&lt;id&gt;.vt 让 hylad 自己重启后也能把会话拉起</li>
+          <li>• Quit and End All Sessions 结束本机会话，其他机器的继续跑</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot plum"></div>
+          <h3>状态从屏幕上读出来</h3>
+        </div>
+        <ul>
+          <li>• detect 用 herdr 的规则清单读屏幕：working / blocked / idle</li>
+          <li>• 匹配的规则里优先级最高者胜；没有匹配就是 idle</li>
+          <li>• agent 可用 OSC 9;4 自己上报进度</li>
+          <li>• 侧栏状态、通知、⌘J、树蛙宠物都建在它之上</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot slate"></div>
+          <h3>一套协议，三种通道</h3>
+        </div>
+        <ul>
+          <li>• control：Unix socket 上的 JSON Lines，115 个 RPC 方法，订阅后收事件</li>
+          <li>• attach：二进制帧（o 输出、i 输入、r 尺寸、m 认领…），先快照再追帧</li>
+          <li>• mux：远程一条连接（yamux）承载多条 control / attach 流</li>
+          <li>• 协议版本不同就拒绝，并提示重启 hylad</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot rose"></div>
+          <h3>远程与中继</h3>
+        </div>
+        <ul>
+          <li>• tcp://:7473：地址加密码，局域网或你信任的网络</li>
+          <li>• tailcat://：配对码，WireGuard 端到端，公共 DERP 只用来找到对端</li>
+          <li>• beacontower://：自建零信任中继，只转发 AEAD 帧，看不到明文</li>
+          <li>• HylaPocket（Android）走 pocket 端口；SSH / WSL / K8s 是侧栏里的终端会话</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot sage"></div>
+          <h3>插件三层</h3>
+        </div>
+        <ul>
+          <li>• 清单包（hyla-plugin.toml）：detect 规则、主题、图标、宠物、wash、hook、skill</li>
+          <li>• 进程外 JSON-RPC 2.0：daemon 宿主与 app 宿主，stdio 或本地 socket / 命名管道</li>
+          <li>• UI 载荷：声明式 UI 树，或 hylaplugin:// 沙箱 WebView</li>
+          <li>• 仓库自带 music、iptv、podcast、camera、pomodoro 等插件</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot terracotta"></div>
+          <h3>多 Agent 协作与护栏</h3>
+        </div>
+        <ul>
+          <li>• 跨窗格：handoff、context board、fork、cross-review、path claims</li>
+          <li>• 护栏：clash radar、逐轮 checkpoint、deny-to-teach 规则</li>
+          <li>• 规模化：arena 在独立 worktree 里赛跑，merge queue 带反作弊 diff 守卫</li>
+          <li>• factory 无人值守过夜；飞书卡片上做审批</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer">
+      hyla · github.com/smallnest/hyla · 由 /insight-diagram 生成 · 2026-12-05
+    </p>
+  </div>
+</body>
+</html>
