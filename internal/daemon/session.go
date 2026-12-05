@@ -57,10 +57,13 @@ type pane struct {
 	// which a status of other origin (a notification, the user's input)
 	// then stands against until the screen shows something else; looked
 	// tells that the screen was read since it last changed; idleFrom
-	// holds back working going idle (idleHold).
-	seen     detect.State
-	looked   bool
-	idleFrom time.Time
+	// holds back working going idle (idleHold). lookedProcess is the
+	// program the screen was last read under: another one in the pane
+	// makes what the last showed no verdict on it.
+	seen          detect.State
+	looked        bool
+	lookedProcess string
+	idleFrom      time.Time
 	// osc finds OSC 7501, 133 and 9;4 in the output; records are the
 	// programs' status reports (OSC 7501), by id, and reported tells that
 	// one came; progress is the last OSC 9;4 after "9;", as "4;1;40",
@@ -495,6 +498,19 @@ func (s *pane) look(now time.Time) bool {
 	}
 	if s.looked && s.idleFrom.IsZero() || s.info.Status == proto.Exited {
 		return false
+	}
+	if p := s.info.Process; p != s.lookedProcess {
+		// Another program is in the pane: what the last one showed says
+		// nothing of this one. A shell that took the agent's place then
+		// tells nothing, and the pane is idle, not still working.
+		if !detect.Known(s.info.Agent) {
+			s.looked, s.seen, s.idleFrom = false, "", time.Time{}
+			if prev := s.info.Status; prev == proto.Working || prev == proto.Waiting {
+				s.setStatus(proto.Idle)
+				s.info.Message = ""
+			}
+		}
+		s.lookedProcess = p
 	}
 	s.looked = true
 	st, visible := detect.Idle, true

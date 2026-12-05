@@ -13,6 +13,8 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io/fs"
+	"slices"
 	"regexp"
 	"strconv"
 	"strings"
@@ -131,6 +133,7 @@ func parseManifest(source string, data []byte) (*manifest, error) {
 func loadLocked() {
 	loaded = map[string]*manifest{}
 	entries, _ := manifestFS.ReadDir("manifests")
+	slices.SortFunc(entries, func(a, b fs.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
 	for _, e := range entries {
 		name := strings.TrimSuffix(e.Name(), ".toml")
 		data, _ := manifestFS.ReadFile("manifests/" + e.Name())
@@ -388,6 +391,11 @@ func region(in Input, spec string) string {
 		ls := lines(s)
 		if i := currentPrompt(ls); i >= 0 {
 			for j := i - 1; j >= 0; j-- {
+				// A newer prompt ends the block of an older one: what it
+				// answers came before the newer prompt.
+				if promptLine(ls[j]) {
+					return ""
+				}
 				if blockLine(ls[j]) {
 					return join(ls[j:])
 				}

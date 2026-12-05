@@ -70,6 +70,20 @@ func TestRegions(t *testing.T) {
 	}
 }
 
+// A Codex prompt that follows a block answers nothing: the block above it
+// is the older prompt's, and the region after its marker is empty.
+func TestRegionAfterAnOlderPromptBlock(t *testing.T) {
+	s := "• Working (2s • esc to interrupt)\n\n› old prompt\n  old answer\n\n› new prompt\n"
+	if got := region(Input{Screen: s}, "after_current_prompt_block_marker"); got != "" {
+		t.Errorf("after an older prompt's block: %q, want empty", got)
+	}
+	// The block of the current prompt is what the region tells.
+	s = "• Working (2s • esc to interrupt)\n\n› new prompt\n"
+	if got, want := region(Input{Screen: s}, "after_current_prompt_block_marker"), "• Working (2s • esc to interrupt)\n\n› new prompt\n"; got != want {
+		t.Errorf("after the current prompt's block: %q, want %q", got, want)
+	}
+}
+
 // Kiro's progress turns while it works.
 func TestProgress(t *testing.T) {
 	if got := Detect("kiro-cli", Input{Progress: "4;3"}); got.State != Working {

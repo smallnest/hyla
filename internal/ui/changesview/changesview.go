@@ -564,10 +564,10 @@ func LineCounts(x App, c *ui.Context, pal *theme.Palette, added, removed int, si
 	plus, minus, _ := DiffColors(x, pal)
 	ui.Row(c).Gap(5).Shrink(0).Children(func() {
 		if added > 0 {
-			ui.Text(c, "+"+itoa(added)).FontSize(size).FontFeatures("tnum").TextColor(plus).SingleLine()
+			ui.Text(c, "+"+strconv.Itoa(added)).FontSize(size).FontFeatures("tnum").TextColor(plus).SingleLine()
 		}
 		if removed > 0 {
-			ui.Text(c, "−"+itoa(removed)).FontSize(size).FontFeatures("tnum").TextColor(minus).SingleLine()
+			ui.Text(c, "−"+strconv.Itoa(removed)).FontSize(size).FontFeatures("tnum").TextColor(minus).SingleLine()
 		}
 	})
 }
@@ -911,9 +911,6 @@ func writeBack(x App, sf *File) {
 		})
 	}()
 }
-
-// itoa is an int in decimal, for the counts of lines.
-func itoa(n int) string { return strconv.Itoa(n) }
 
 // b2f is a bool as 0 or 1, for animations.
 func b2f(b bool) float32 {

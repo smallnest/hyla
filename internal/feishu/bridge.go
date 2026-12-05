@@ -62,6 +62,20 @@ func (b *Bot) onMessage(clientCtx context.Context, e *larkim.P2MessageReceiveV1)
 			return nil
 		}
 	}
+	openID, userID := "", ""
+	if e.Event.Sender != nil && e.Event.Sender.SenderId != nil {
+		openID = deref(e.Event.Sender.SenderId.OpenId)
+		userID = deref(e.Event.Sender.SenderId.UserId)
+	}
+	// A sender not on feishu-allow does nothing, named or not: no claim of a
+	// window's event or of a message, which another host would then leave.
+	if !b.allowed(openID, userID) {
+		if b.answers(chatID) {
+			b.reply(chatID, "You are not allowed to use Hyla on this machine. Add your open_id ("+
+				firstNotEmpty(openID, userID)+") to feishu-allow in ~/.config/hyla/config.")
+		}
+		return nil
+	}
 	if !b.answers(chatID) {
 		return nil
 	}
@@ -75,16 +89,6 @@ func (b *Bot) onMessage(clientCtx context.Context, e *larkim.P2MessageReceiveV1)
 		if !b.replyToBot(m) {
 			return nil
 		}
-	}
-	openID, userID := "", ""
-	if e.Event.Sender != nil && e.Event.Sender.SenderId != nil {
-		openID = deref(e.Event.Sender.SenderId.OpenId)
-		userID = deref(e.Event.Sender.SenderId.UserId)
-	}
-	if !b.allowed(openID, userID) {
-		b.reply(chatID, "You are not allowed to use Hyla on this machine. Add your open_id ("+
-			firstNotEmpty(openID, userID)+") to feishu-allow in ~/.config/hyla/config.")
-		return nil
 	}
 	// A group's messages go to the session of the chat, and each reply
 	// to the message it answers: the thread's root is the chat's topic.

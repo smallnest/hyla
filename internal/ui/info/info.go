@@ -308,7 +308,7 @@ func infoProcs(c *ui.Context, x App, pal *theme.Palette, p *proto.Pane, st *pane
 	}
 	aside := ""
 	if len(st.Procs) > 0 {
-		aside = itoa(len(st.Procs))
+		aside = strconv.Itoa(len(st.Procs))
 	}
 	Card(c, x, pal, FoldProcs, glyph.CPU, locales.InfoProcess(), aside, func() {
 		switch {
@@ -339,14 +339,14 @@ func Empty(c *ui.Context, pal *theme.Palette, text string) {
 // processRow is a process of the list: its name over its PID and how long
 // it ran, and on the right its ports, its CPU and its logo.
 func processRow(c *ui.Context, pal *theme.Palette, pr proto.Process) {
-	row := ui.Row(c.Key("proc-"+itoa(pr.PID))).MinHeight(42).Padding(0, 12).Gap(10).AlignItems(ui.Center)
+	row := ui.Row(c.Key("proc-"+strconv.Itoa(pr.PID))).MinHeight(42).Padding(0, 12).Gap(10).AlignItems(ui.Center)
 	if row.Hovered() {
 		row.Background(pal.RowHover)
 	}
 	row.Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
 			ui.Text(c, pr.Name).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…")
-			sub := "PID " + itoa(pr.PID)
+			sub := "PID " + strconv.Itoa(pr.PID)
 			if age := duration(pr.Age); age != "" {
 				sub += " · " + age
 			}
@@ -370,7 +370,7 @@ func infoPorts(c *ui.Context, x App, pal *theme.Palette, p *proto.Pane, st *pane
 	}
 	aside := ""
 	if st.Ports > 0 {
-		aside = itoa(st.Ports)
+		aside = strconv.Itoa(st.Ports)
 	}
 	Card(c, x, pal, FoldPorts, glyph.Globe, locales.InfoPorts(), aside, func() {
 		switch {
@@ -399,15 +399,15 @@ func infoPorts(c *ui.Context, x App, pal *theme.Palette, p *proto.Pane, st *pane
 
 // portRow is a port a process listens on, which opens in the browser.
 func portRow(c *ui.Context, pal *theme.Palette, name string, port int) {
-	row := ui.Row(c.Key("port-"+itoa(port))).MinHeight(36).Padding(0, 12).Gap(10).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+	row := ui.Row(c.Key("port-"+strconv.Itoa(port))).MinHeight(36).Padding(0, 12).Gap(10).AlignItems(ui.Center).Cursor(ui.CursorPointer)
 	if row.Hovered() {
 		row.Background(pal.RowHover)
 	}
 	if row.Clicked() {
-		platform.OpenPath("http://localhost:" + itoa(port))
+		platform.OpenPath("http://localhost:" + strconv.Itoa(port))
 	}
 	row.Children(func() {
-		ui.Text(c, "localhost:"+itoa(port)).FontSize(12.5).FontWeight(600).TextColor(pal.Accent).FontFeatures("tnum").SingleLine().Shrink(0)
+		ui.Text(c, "localhost:"+strconv.Itoa(port)).FontSize(12.5).FontWeight(600).TextColor(pal.Accent).FontFeatures("tnum").SingleLine().Shrink(0)
 		ui.Text(c, name).FontSize(11.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		ui.Icon(c, glyph.Link).Size(11, 11).TextColor(pal.TextFaint).Opacity(0.8)
 	})
@@ -460,12 +460,12 @@ func duration(age string) string {
 		return ""
 	}
 	if days > 0 || hours > 0 {
-		return itoa(days*24+hours) + "h " + itoa(minutes) + "m"
+		return strconv.Itoa(days*24+hours) + "h " + strconv.Itoa(minutes) + "m"
 	}
 	if minutes > 0 {
-		return itoa(minutes) + "m " + itoa(seconds) + "s"
+		return strconv.Itoa(minutes) + "m " + strconv.Itoa(seconds) + "s"
 	}
-	return itoa(seconds) + "s"
+	return strconv.Itoa(seconds) + "s"
 }
 
 // atoi reads a string of digits as a number.
@@ -486,9 +486,4 @@ func b2f(b bool) float32 {
 		return 1
 	}
 	return 0
-}
-
-// itoa writes n as a decimal.
-func itoa(n int) string {
-	return strconv.Itoa(n)
 }

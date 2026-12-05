@@ -20,6 +20,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
@@ -960,10 +961,7 @@ func TitleBusy(t string) bool {
 }
 
 func firstRune(s string) (rune, int) {
-	for _, r := range s {
-		return r, len(string(r))
-	}
-	return 0, 0
+	return utf8.DecodeRuneInString(s)
 }
 
 func isTitleGlyph(r rune) bool {

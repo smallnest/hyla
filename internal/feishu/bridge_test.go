@@ -738,6 +738,21 @@ func TestNotAllowed(t *testing.T) {
 	}
 }
 
+// A sender not on feishu-allow claims nothing before it is refused: a
+// claim of a message or of a chat window's event would keep the other
+// hosts of a shared bot from answering it.
+func TestStrangerClaimsNothing(t *testing.T) {
+	b, luna, _ := newBot(t)
+	b.cfg.Allow = nil
+	window := textMsg("c1", "ou_stranger", feedRef+" c9\nrun the tests")
+	window.Event.Message.MessageId = str("om_window")
+	b.onMessage(nil, window)
+	b.onMessage(nil, textMsgFrom("c1", "om_stranger", "fix the tests"))
+	if len(luna.took) != 0 {
+		t.Fatalf("a stranger took events: %v", luna.took)
+	}
+}
+
 // In a group, only a message that @-mentions the bot, or answers it,
 // acts.
 func TestGroupMentions(t *testing.T) {
