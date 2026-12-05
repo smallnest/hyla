@@ -82,6 +82,13 @@ type = "boolean"
 default = false
 
 [[settings]]
+key = "auto_fetch_lyrics"
+title = "Auto-download missing lyrics"
+description = "Automatically search and download synced LRC lyrics when playing songs without lyrics"
+type = "boolean"
+default = true
+
+[[settings]]
 key = "default_volume"
 title = "Default Volume (%)"
 description = "Initial playback volume percentage (0–100)"
@@ -110,6 +117,10 @@ description = "用于扫描本地音乐的文件夹路径（支持逗号或换�
 title = "Agent 完成后自动暂停"
 description = "当 Hyla 中的编程 Agent 完成工作时自动暂停音乐播放"
 
+[i18n.zh-Hans.settings.auto_fetch_lyrics]
+title = "自动下载缺失歌词"
+description = "播放暂无歌词的歌曲时自动搜索并下载同步 LRC 歌词"
+
 [i18n.zh-Hans.settings.default_volume]
 title = "默认音量（%）"
 description = "初始化播放音量百分比（0–100）"
@@ -135,6 +146,10 @@ description = "ローカル音楽をスキャンするフォルダパス（カ�
 [i18n.ja.settings.auto_pause_on_agent]
 title = "エージェント完了時に自動一時停止"
 description = "Hyla のコーディングエージェント完了時に音楽の再生を自動で一時停止します"
+
+[i18n.ja.settings.auto_fetch_lyrics]
+title = "不足している歌詞を自動ダウンロード"
+description = "歌詞のない曲を再生するときに同期 LRC 歌詞を自動検索してダウンロードします"
 
 [i18n.ja.settings.default_volume]
 title = "デフォルト音量（%）"

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -125,4 +126,58 @@ func LoadSidecarLRC(audioPath string) string {
 		}
 	}
 	return ""
+}
+
+// SidecarLRCPath returns the sibling .lrc path for audioPath, or "" if audioPath is empty.
+func SidecarLRCPath(audioPath string) string {
+	if strings.TrimSpace(audioPath) == "" {
+		return ""
+	}
+	return strings.TrimSuffix(audioPath, filepath.Ext(audioPath)) + ".lrc"
+}
+
+// SaveSidecarLRC atomically writes normalized LRC text to the sibling .lrc file alongside audioPath.
+func SaveSidecarLRC(audioPath, lrc string) (string, error) {
+	dst := SidecarLRCPath(audioPath)
+	if dst == "" {
+		return "", errors.New("audio path is required")
+	}
+	normalized := strings.TrimPrefix(lrc, "\ufeff")
+	normalized = strings.ReplaceAll(normalized, "\r\n", "\n")
+	if strings.TrimSpace(normalized) == "" {
+		return "", errors.New("lyrics content is empty")
+	}
+	if !strings.HasSuffix(normalized, "\n") {
+		normalized += "\n"
+	}
+
+	dir := filepath.Dir(dst)
+	tmpFile, err := os.CreateTemp(dir, ".lrc-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	tmpPath := tmpFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
+
+	if _, err := tmpFile.WriteString(normalized); err != nil {
+		_ = tmpFile.Close()
+		return "", err
+	}
+	if err := tmpFile.Chmod(0o644); err != nil {
+		_ = tmpFile.Close()
+		return "", err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return "", err
+	}
+	if err := os.Rename(tmpPath, dst); err != nil {
+		return "", err
+	}
+	cleanup = false
+	return dst, nil
 }

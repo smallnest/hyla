@@ -336,6 +336,41 @@ func (s *Store) SaveLyrics(trackID, lrc string) error {
 	return s.saveLocked()
 }
 
+// HasCustomLyrics reports whether trackID has a non-empty user/custom lyrics override.
+func (s *Store) HasCustomLyrics(trackID string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return strings.TrimSpace(s.state.CustomLyrics[trackID]) != ""
+}
+
+// SetTrackLyrics updates a track's stored Lyrics (optionally clearing any CustomLyrics override) and persists the store.
+func (s *Store) SetTrackLyrics(trackID, lrc string, clearCustom bool) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lrc = strings.TrimPrefix(lrc, "\ufeff")
+	changed := false
+	if clearCustom {
+		if _, ok := s.state.CustomLyrics[trackID]; ok {
+			delete(s.state.CustomLyrics, trackID)
+			changed = true
+		}
+	}
+	for i := range s.state.Tracks {
+		if s.state.Tracks[i].ID == trackID {
+			if s.state.Tracks[i].Lyrics != lrc {
+				s.state.Tracks[i].Lyrics = lrc
+				changed = true
+			}
+			break
+		}
+	}
+	if !changed {
+		return false
+	}
+	_ = s.saveLocked()
+	return true
+}
+
 // SetTrackCover updates a track's CoverKey when it changed and persists the store.
 func (s *Store) SetTrackCover(trackID, coverKey string) bool {
 	s.mu.Lock()

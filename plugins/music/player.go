@@ -46,6 +46,7 @@ type PlayerState struct {
 	Queue            []Track     `json:"queue"`
 	QueueIndex       int         `json:"queueIndex"`
 	Lyrics           []LyricLine `json:"lyrics"`
+	LyricsSearching  bool        `json:"lyricsSearching,omitempty"`
 	ActiveLyricIndex int         `json:"activeLyricIndex"`
 	ActiveLyricText  string      `json:"activeLyricText,omitempty"`
 	ActiveLyricTrans string      `json:"activeLyricTrans,omitempty"`
@@ -65,23 +66,25 @@ type AudioEngine struct {
 	volume  float64
 	muted   bool
 
-	track      *Track
-	player     *audio.Player
-	endOff     func()
-	lyrics     []LyricLine
-	activeLyr  int
-	loading    bool
-	playing    bool
-	errMsg     string
-	gen        uint64
-	lastSec    int64
-	closed     bool
+	track           *Track
+	player          *audio.Player
+	endOff          func()
+	lyrics          []LyricLine
+	lyricsSearching bool
+	activeLyr       int
+	loading         bool
+	playing         bool
+	errMsg          string
+	gen             uint64
+	lastSec         int64
+	closed          bool
 
 	onState      func(state PlayerState)
 	onTick       func(state PlayerState, lyricChanged, secChanged bool)
 	coversDir    string
 	coverURLFn   func(string) string
 	onTrackCover func(trackID, coverKey string)
+	onTrackPlay  func(tr Track)
 	quitCh       chan struct{}
 }
 
@@ -92,6 +95,26 @@ func (e *AudioEngine) SetCoverResolver(coversDir string, coverURLFn func(string)
 	e.coverURLFn = coverURLFn
 	e.onTrackCover = onTrackCover
 	e.mu.Unlock()
+}
+
+// SetOnTrackPlay registers a callback invoked asynchronously when a track begins loading/playing.
+func (e *AudioEngine) SetOnTrackPlay(fn func(Track)) {
+	e.mu.Lock()
+	e.onTrackPlay = fn
+	e.mu.Unlock()
+}
+
+// SetLyricsSearching updates the lyricsSearching indicator for the currently active track.
+func (e *AudioEngine) SetLyricsSearching(trackID string, searching bool) {
+	e.mu.Lock()
+	if e.closed || e.track == nil || e.track.ID != trackID || e.lyricsSearching == searching {
+		e.mu.Unlock()
+		return
+	}
+	e.lyricsSearching = searching
+	st := e.snapshotLocked()
+	e.mu.Unlock()
+	e.emitState(st)
 }
 
 func NewAudioEngine(cacheDir string, volume float64, shuffle bool, repeat string, onState func(PlayerState), onTick func(PlayerState, bool, bool)) *AudioEngine {
@@ -289,6 +312,7 @@ func (e *AudioEngine) stopLocked() {
 	e.at = -1
 	e.track = nil
 	e.lyrics = nil
+	e.lyricsSearching = false
 	e.activeLyr = -1
 	e.lastSec = -1
 	e.loading = false
@@ -477,6 +501,9 @@ func (e *AudioEngine) UpdateTrackMetadata(tr Track) {
 		cp := tr
 		e.track = &cp
 		e.lyrics = ParseLRC(cp.Lyrics)
+		if len(e.lyrics) > 0 {
+			e.lyricsSearching = false
+		}
 		var posMS int64
 		if e.player != nil {
 			posMS = e.player.Position().Milliseconds()
@@ -501,6 +528,7 @@ func (e *AudioEngine) startCurrentLocked() {
 	e.errMsg = ""
 	e.lastSec = -1
 	e.activeLyr = -1
+	e.lyricsSearching = false
 	if e.at < 0 || e.at >= len(e.order) {
 		e.track = nil
 		e.lyrics = nil
@@ -530,6 +558,7 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 	coversDir := e.coversDir
 	coverURLFn := e.coverURLFn
 	onTrackCover := e.onTrackCover
+	onTrackPlay := e.onTrackPlay
 	e.mu.Unlock()
 
 	var (
@@ -560,6 +589,12 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 	if err != nil {
 		_ = f.Close()
 		e.failLoad(gen, err)
+		e.mu.Lock()
+		stillCurrent := !e.closed && e.gen == gen
+		e.mu.Unlock()
+		if stillCurrent && onTrackPlay != nil {
+			onTrackPlay(tr)
+		}
 		return
 	}
 
@@ -588,8 +623,14 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 			}
 		}
 	}
-	if dur := ap.Duration(); dur > 0 && e.track != nil && e.track.DurationMS == 0 {
-		e.track.DurationMS = dur.Milliseconds()
+	trForLyrics := tr
+	if dur := ap.Duration(); dur > 0 {
+		if e.track != nil && e.track.DurationMS == 0 {
+			e.track.DurationMS = dur.Milliseconds()
+		}
+		if trForLyrics.DurationMS == 0 {
+			trForLyrics.DurationMS = dur.Milliseconds()
+		}
 	}
 	e.updateActiveLyricLocked(0)
 	if e.playing {
@@ -600,6 +641,9 @@ func (e *AudioEngine) loadAndPlay(gen uint64, tr Track) {
 	e.emitState(st)
 	if needExtract && onTrackCover != nil && extracted != tr.CoverKey {
 		onTrackCover(tr.ID, extracted)
+	}
+	if onTrackPlay != nil {
+		onTrackPlay(trForLyrics)
 	}
 }
 
@@ -776,6 +820,7 @@ func (e *AudioEngine) snapshotLocked() PlayerState {
 		Queue:            slices.Clone(e.queue),
 		QueueIndex:       queueIdx,
 		Lyrics:           slices.Clone(e.lyrics),
+		LyricsSearching:  e.lyricsSearching,
 		ActiveLyricIndex: e.activeLyr,
 		ActiveLyricText:  lyrText,
 		ActiveLyricTrans: lyrTrans,

@@ -5,11 +5,14 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -602,5 +605,452 @@ func TestAudioEngineRepeatModesAndDefault(t *testing.T) {
 		if stAfterOne.Track == nil || stAfterOne.Track.ID != t2.ID || !stAfterOne.Playing {
 			t.Fatalf("expected RepeatOne to keep playing t2, got %+v", stAfterOne)
 		}
+	}
+}
+
+func TestNormalizeTrackQuery(t *testing.T) {
+	q1 := normalizeTrackQuery(Track{
+		Title:      "Bohemian Rhapsody",
+		Artist:     "Queen",
+		Album:      "A Night at the Opera",
+		DurationMS: 354000,
+	})
+	if q1.title != "Bohemian Rhapsody" || q1.cleanTitle != "Bohemian Rhapsody" || q1.artist != "Queen" || q1.album != "A Night at the Opera" || q1.durationSec != 354 {
+		t.Fatalf("unexpected tagged query: %+v", q1)
+	}
+
+	q2 := normalizeTrackQuery(Track{
+		Title:  "01 - Jay Chou - 晴天",
+		Artist: "Unknown Artist",
+		Album:  "Unknown Album",
+	})
+	if q2.artist != "Jay Chou" || q2.title != "晴天" || q2.album != "" {
+		t.Fatalf("unexpected '01 - Artist - Title' split with placeholder artist: %+v", q2)
+	}
+
+	q3 := normalizeTrackQuery(Track{
+		Title:  "02. Yesterday (Remastered 2011) [FLAC]",
+		Artist: "The Beatles",
+	})
+	if q3.title != "Yesterday (Remastered 2011) [FLAC]" || q3.cleanTitle != "Yesterday" || q3.artist != "The Beatles" {
+		t.Fatalf("unexpected stripped edition query: %+v", q3)
+	}
+
+	q4 := normalizeTrackQuery(Track{
+		Title:  "https://example.com/live/stream.mp3",
+		Artist: "Stream",
+		Album:  "Web Streams",
+	})
+	if q4.title != "" || q4.cleanTitle != "" {
+		t.Fatalf("expected raw URL title to produce empty query, got %+v", q4)
+	}
+}
+
+func TestSaveAndLoadSidecarLRC(t *testing.T) {
+	dir := t.TempDir()
+	audioPath := filepath.Join(dir, "01 Song.mp3")
+	if err := os.WriteFile(audioPath, []byte("dummy"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	raw := "\ufeff[00:01.00]Line One\r\n[00:05.00]Line Two"
+	savedPath, err := SaveSidecarLRC(audioPath, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPath := filepath.Join(dir, "01 Song.lrc")
+	if savedPath != wantPath {
+		t.Fatalf("savedPath = %q, want %q", savedPath, wantPath)
+	}
+
+	loaded := LoadSidecarLRC(audioPath)
+	if loaded != "[00:01.00]Line One\n[00:05.00]Line Two\n" {
+		t.Fatalf("unexpected loaded sidecar LRC: %q", loaded)
+	}
+	if lines := ParseLRC(loaded); len(lines) != 2 || lines[0].Text != "Line One" || lines[1].Text != "Line Two" {
+		t.Fatalf("unexpected parsed sidecar LRC: %+v", lines)
+	}
+}
+
+func TestLyricsFetcherLRCLIBAndNetEaseFallback(t *testing.T) {
+	t.Run("exact LRCLIB match", func(t *testing.T) {
+		lrcSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/get" {
+				_ = json.NewEncoder(w).Encode(lrclibEntry{
+					TrackName:    "Yellow",
+					ArtistName:   "Coldplay",
+					AlbumName:    "Parachutes",
+					Duration:     266,
+					SyncedLyrics: "[00:35.00]Look at the stars",
+				})
+				return
+			}
+			http.NotFound(w, r)
+		}))
+		defer lrcSrv.Close()
+
+		f := NewLyricsFetcher(lrcSrv.Client())
+		f.lrclibBase = lrcSrv.URL
+		f.neteaseBase = ""
+
+		res, err := f.Fetch(context.Background(), Track{
+			Title:      "Yellow",
+			Artist:     "Coldplay",
+			Album:      "Parachutes",
+			DurationMS: 266000,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Source != "lrclib" || !strings.Contains(res.LRC, "Look at the stars") {
+			t.Fatalf("unexpected exact LRCLIB result: %+v", res)
+		}
+	})
+
+	t.Run("LRCLIB 404 falls back to search and skips instrumental/wrong duration", func(t *testing.T) {
+		lrcSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/get":
+				http.NotFound(w, r)
+			case "/api/search":
+				_ = json.NewEncoder(w).Encode([]lrclibEntry{
+					{
+						TrackName:    "Clocks",
+						ArtistName:   "Coldplay",
+						Duration:     307,
+						Instrumental: true,
+						SyncedLyrics: "[00:01.00]Instrumental tag",
+					},
+					{
+						TrackName:    "Clocks",
+						ArtistName:   "Coldplay",
+						Duration:     120, // wrong duration
+						SyncedLyrics: "[00:01.00]Wrong cut",
+					},
+					{
+						TrackName:    "Clocks",
+						ArtistName:   "Coldplay",
+						Duration:     307,
+						SyncedLyrics: "[00:25.00]The lights go out",
+					},
+				})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer lrcSrv.Close()
+
+		f := NewLyricsFetcher(lrcSrv.Client())
+		f.lrclibBase = lrcSrv.URL
+		f.neteaseBase = ""
+
+		res, err := f.Fetch(context.Background(), Track{
+			Title:      "Clocks (Remastered)",
+			Artist:     "Coldplay",
+			DurationMS: 307000,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(res.LRC, "The lights go out") {
+			t.Fatalf("expected best search match, got %+v", res)
+		}
+	})
+
+	t.Run("LRCLIB error falls back to NetEase with bilingual translation merge", func(t *testing.T) {
+		lrcSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "upstream error", http.StatusInternalServerError)
+		}))
+		defer lrcSrv.Close()
+
+		neSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/search/get/web":
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"result": map[string]any{
+						"songs": []map[string]any{
+							{
+								"id":       186016,
+								"name":     "晴天",
+								"duration": 269000,
+								"artists":  []map[string]any{{"name": "周杰伦"}},
+								"album":    map[string]any{"name": "叶惠美"},
+							},
+						},
+					},
+				})
+			case "/api/song/lyric":
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"code": 200,
+					"lrc": map[string]any{
+						"lyric": "[00:29.36]故事的小黄花\n[00:32.77]从出生那年就飘着\n",
+					},
+					"tlyric": map[string]any{
+						"lyric": "[00:29.38]Little yellow flower in the story\n[00:32.77]Floating since the year of birth\n",
+					},
+				})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer neSrv.Close()
+
+		f := NewLyricsFetcher(neSrv.Client())
+		f.lrclibBase = lrcSrv.URL
+		f.neteaseBase = neSrv.URL
+
+		res, err := f.Fetch(context.Background(), Track{
+			Title:      "晴天",
+			Artist:     "周杰伦",
+			DurationMS: 269000,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Source != "netease" {
+			t.Fatalf("expected source netease, got %q", res.Source)
+		}
+		lines := ParseLRC(res.LRC)
+		if len(lines) != 2 || lines[0].Text != "故事的小黄花" || lines[0].Translation != "Little yellow flower in the story" {
+			t.Fatalf("expected bilingual parsed lines, got %+v", lines)
+		}
+	})
+
+	t.Run("unrelated results return ErrLyricsNotFound", func(t *testing.T) {
+		lrcSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/search" {
+				_ = json.NewEncoder(w).Encode([]lrclibEntry{
+					{
+						TrackName:    "Completely Different Song",
+						ArtistName:   "Someone Else",
+						Duration:     180,
+						SyncedLyrics: "[00:01.00]Unrelated",
+					},
+				})
+				return
+			}
+			http.NotFound(w, r)
+		}))
+		defer lrcSrv.Close()
+
+		neSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewEncoder(w).Encode(map[string]any{"result": map[string]any{"songs": []any{}}})
+		}))
+		defer neSrv.Close()
+
+		f := NewLyricsFetcher(lrcSrv.Client())
+		f.lrclibBase = lrcSrv.URL
+		f.neteaseBase = neSrv.URL
+
+		_, err := f.Fetch(context.Background(), Track{
+			Title:      "Target Song",
+			Artist:     "Target Artist",
+			DurationMS: 240000,
+		})
+		if !errors.Is(err, ErrLyricsNotFound) {
+			t.Fatalf("expected ErrLyricsNotFound, got %v", err)
+		}
+	})
+}
+
+func TestAutoFetchLyricsOnPlayAndManualFetch(t *testing.T) {
+	dataDir := t.TempDir()
+	musicDir := filepath.Join(dataDir, "music")
+	wavNoLRC := filepath.Join(musicDir, "Artist One - Missing Lyrics.wav")
+	wavWithLRC := filepath.Join(musicDir, "Artist One - Has Lyrics.wav")
+	wavMissed := filepath.Join(musicDir, "Artist One - Missed Song.wav")
+	writeSyntheticWAV(t, wavNoLRC, 22050, 1200, 440)
+	writeSyntheticWAV(t, wavWithLRC, 22050, 1200, 523)
+	writeSyntheticWAV(t, wavMissed, 22050, 1200, 660)
+	if err := os.WriteFile(SidecarLRCPath(wavWithLRC), []byte("[00:00.00]Existing Lyric\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var reqCount atomic.Int32
+	var serveMissed atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqCount.Add(1)
+		q := r.URL.Query()
+		title := q.Get("track_name")
+		if title == "" {
+			title = q.Get("q")
+		}
+		if strings.Contains(title, "Missing Lyrics") {
+			_ = json.NewEncoder(w).Encode(lrclibEntry{
+				TrackName:    "Missing Lyrics",
+				ArtistName:   "Artist One",
+				Duration:     1,
+				SyncedLyrics: "[00:00.00]Downloaded Line One\n[00:00.80]Downloaded Line Two\n",
+			})
+			return
+		}
+		if strings.Contains(title, "Missed Song") && serveMissed.Load() {
+			_ = json.NewEncoder(w).Encode(lrclibEntry{
+				TrackName:    "Missed Song",
+				ArtistName:   "Artist One",
+				Duration:     1,
+				SyncedLyrics: "[00:00.00]Manual Retry Line\n",
+			})
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+
+	svc := newMusicService()
+	defer svc.shutdown()
+	svc.lyricsFetcher = NewLyricsFetcher(srv.Client())
+	svc.lyricsFetcher.lrclibBase = srv.URL
+	svc.lyricsFetcher.neteaseBase = ""
+
+	if err := svc.initRuntime(context.Background(), nil, dataDir, "en", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.store.AddFolder(musicDir); err != nil {
+		t.Fatal(err)
+	}
+	svc.rescanLibrary()
+
+	_, tracks, _, _, _, _, _ := svc.store.Snapshot(nil)
+	byPath := make(map[string]Track, len(tracks))
+	for _, tr := range tracks {
+		byPath[tr.Path] = tr
+	}
+	trMissing := byPath[wavNoLRC]
+	trExisting := byPath[wavWithLRC]
+	trMissed := byPath[wavMissed]
+
+	// 1. Playing track without lyrics auto-downloads, writes sidecar .lrc, updates engine & miniplayer.
+	playParams, _ := json.Marshal(map[string]any{"trackId": trMissing.ID})
+	if _, err := svc.handleWebRPC(context.Background(), nil, hylaplugin.WebViewRPCParams{
+		Method: "player.playTrack",
+		Params: playParams,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(svc.engine.State().Lyrics) > 0 {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	if got := svc.engine.State().Lyrics; len(got) != 2 || got[0].Text != "Downloaded Line One" {
+		t.Fatalf("expected downloaded lyrics in engine state, got %+v", got)
+	}
+	if disk := LoadSidecarLRC(wavNoLRC); !strings.Contains(disk, "Downloaded Line One") {
+		t.Fatalf("expected sibling .lrc written on disk, got %q", disk)
+	}
+	if stored, ok := svc.store.TrackByID(trMissing.ID, nil); !ok || !strings.Contains(stored.Lyrics, "Downloaded Line One") {
+		t.Fatalf("expected lyrics persisted in store, got ok=%v track=%+v", ok, stored)
+	}
+	ui, err := svc.handleUIRender(context.Background(), nil, hylaplugin.UIRenderParams{SlotID: miniSlotID, Locale: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uiJSON, _ := json.Marshal(ui.Root)
+	if !strings.Contains(string(uiJSON), "Downloaded Line One") {
+		t.Fatalf("expected active downloaded lyric in miniplayer UI, got %s", string(uiJSON))
+	}
+
+	// 2. Playing track that already has lyrics makes 0 HTTP requests.
+	beforeExisting := reqCount.Load()
+	playExisting, _ := json.Marshal(map[string]any{"trackId": trExisting.ID})
+	if _, err := svc.handleWebRPC(context.Background(), nil, hylaplugin.WebViewRPCParams{
+		Method: "player.playTrack",
+		Params: playExisting,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitEngineLoaded(t, svc.engine)
+	time.Sleep(80 * time.Millisecond)
+	if after := reqCount.Load(); after != beforeExisting {
+		t.Fatalf("expected 0 HTTP requests for track with existing lyrics, got %d new requests", after-beforeExisting)
+	}
+
+	// 3. Playing with auto_fetch_lyrics=false makes 0 HTTP requests.
+	svc.mu.Lock()
+	svc.applySettingsLocked(map[string]any{"auto_fetch_lyrics": false})
+	svc.mu.Unlock()
+
+	beforeDisabled := reqCount.Load()
+	playMissed, _ := json.Marshal(map[string]any{"trackId": trMissed.ID})
+	if _, err := svc.handleWebRPC(context.Background(), nil, hylaplugin.WebViewRPCParams{
+		Method: "player.playTrack",
+		Params: playMissed,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitEngineLoaded(t, svc.engine)
+	time.Sleep(80 * time.Millisecond)
+	if after := reqCount.Load(); after != beforeDisabled {
+		t.Fatalf("expected 0 HTTP requests when auto_fetch_lyrics=false, got %d new requests", after-beforeDisabled)
+	}
+
+	// 4. Enable auto_fetch_lyrics=true: miss is cached on first failure; manual lyrics.fetch bypasses cache.
+	svc.mu.Lock()
+	svc.applySettingsLocked(map[string]any{"auto_fetch_lyrics": true})
+	svc.mu.Unlock()
+
+	if _, err := svc.handleWebRPC(context.Background(), nil, hylaplugin.WebViewRPCParams{
+		Method: "player.playTrack",
+		Params: playMissed,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	deadline = time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		svc.lyricsMu.Lock()
+		missed := svc.lyricsMissed[trMissed.ID]
+		inFlight := svc.lyricsInFlight[trMissed.ID]
+		svc.lyricsMu.Unlock()
+		if missed && !inFlight {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	svc.lyricsMu.Lock()
+	wasMissed := svc.lyricsMissed[trMissed.ID]
+	svc.lyricsMu.Unlock()
+	if !wasMissed {
+		t.Fatal("expected failed auto-fetch to be recorded in lyricsMissed")
+	}
+
+	beforeReplayMissed := reqCount.Load()
+	if _, err := svc.handleWebRPC(context.Background(), nil, hylaplugin.WebViewRPCParams{
+		Method: "player.playTrack",
+		Params: playMissed,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitEngineLoaded(t, svc.engine)
+	time.Sleep(80 * time.Millisecond)
+	if after := reqCount.Load(); after != beforeReplayMissed {
+		t.Fatalf("expected missed cache to suppress repeat auto-fetch, got %d requests", after-beforeReplayMissed)
+	}
+
+	serveMissed.Store(true)
+	fetchParams, _ := json.Marshal(map[string]any{"trackId": trMissed.ID})
+	fetchRes, err := svc.handleWebRPC(context.Background(), nil, hylaplugin.WebViewRPCParams{
+		Method: "lyrics.fetch",
+		Params: fetchParams,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawFetch, _ := json.Marshal(fetchRes.Data)
+	var fetchOut struct {
+		Found  bool   `json:"found"`
+		Source string `json:"source"`
+	}
+	if err := json.Unmarshal(rawFetch, &fetchOut); err != nil {
+		t.Fatal(err)
+	}
+	if !fetchOut.Found || fetchOut.Source != "lrclib" {
+		t.Fatalf("expected manual lyrics.fetch to bypass miss cache and succeed, got %s", string(rawFetch))
+	}
+	if disk := LoadSidecarLRC(wavMissed); !strings.Contains(disk, "Manual Retry Line") {
+		t.Fatalf("expected manual fetch to write sidecar .lrc, got %q", disk)
 	}
 }

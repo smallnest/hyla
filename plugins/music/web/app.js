@@ -40,6 +40,10 @@
       clearQueue: "Clear Queue",
       lyricsTitle: "Synced Lyrics",
       editLyrics: "Edit LRC",
+      fetchLyrics: "Fetch Lyrics",
+      searchingLyrics: "Searching...",
+      fetchedLyrics: "Downloaded synced lyrics",
+      lyricsNotFound: "No synced lyrics found",
       unknownArtist: "Unknown Artist",
       unknownAlbum: "Unknown Album",
       foldersTitle: "Watched Local Folders",
@@ -116,6 +120,10 @@
       clearQueue: "清空队列",
       lyricsTitle: "同步歌词",
       editLyrics: "编辑 LRC",
+      fetchLyrics: "搜索歌词",
+      searchingLyrics: "搜索中...",
+      fetchedLyrics: "已下载同步歌词",
+      lyricsNotFound: "未找到同步歌词",
       unknownArtist: "未知歌手",
       unknownAlbum: "未知专辑",
       foldersTitle: "本地音乐文件夹",
@@ -192,6 +200,10 @@
       clearQueue: "キューを空にする",
       lyricsTitle: "同期歌詞",
       editLyrics: "LRC を編集",
+      fetchLyrics: "歌詞を検索",
+      searchingLyrics: "検索中...",
+      fetchedLyrics: "同期歌詞をダウンロードしました",
+      lyricsNotFound: "同期歌詞が見つかりませんでした",
       unknownArtist: "不明なアーティスト",
       unknownAlbum: "不明なアルバム",
       foldersTitle: "監視フォルダ",
@@ -253,6 +265,7 @@
       queue: [],
       queueIndex: -1,
       lyrics: [],
+      lyricsSearching: false,
       activeLyricIndex: -1,
       activeLyricText: "",
       activeLyricTrans: "",
@@ -729,8 +742,37 @@
     editBtn.type = "button";
     editBtn.addEventListener("click", () => openLyricsModal(tr));
 
+    const fetchBtn = el(
+      "button",
+      "btn small ghost",
+      state.player.lyricsSearching ? t("searchingLyrics") : t("fetchLyrics")
+    );
+    fetchBtn.type = "button";
+    fetchBtn.disabled = !!state.player.lyricsSearching;
+    fetchBtn.addEventListener("click", async () => {
+      state.player.lyricsSearching = true;
+      renderMain();
+      try {
+        const res = await rpc("lyrics.fetch", { trackId: tr.id });
+        if (res && res.library) state.library = res.library;
+        if (res && res.player) state.player = res.player;
+        if (res && res.found) {
+          showBanner(t("fetchedLyrics"));
+        } else {
+          showBanner(t("lyricsNotFound"));
+        }
+      } catch {
+        // Error banner already shown by rpc().
+      } finally {
+        state.player.lyricsSearching = false;
+        renderAll();
+      }
+    });
+
     if (!hasLyrics) {
-      left.appendChild(editBtn);
+      const actions = el("div", "now-actions");
+      actions.append(fetchBtn, editBtn);
+      left.appendChild(actions);
       layout.appendChild(left);
       dom.mainView.appendChild(layout);
       return;
@@ -739,7 +781,9 @@
     const lyricsCard = el("div", "lyrics-card");
     const lHead = el("div", "lyrics-head");
     lHead.appendChild(el("span", "", t("lyricsTitle")));
-    lHead.appendChild(editBtn);
+    const headActions = el("div", "lyrics-head-actions");
+    headActions.append(fetchBtn, editBtn);
+    lHead.appendChild(headActions);
     lyricsCard.appendChild(lHead);
 
     const lScroll = el("div", "lyrics-scroll");

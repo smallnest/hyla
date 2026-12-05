@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -29,22 +30,41 @@ type musicService struct {
 	engine           *AudioEngine
 	locale           string
 	autoPauseOnAgent bool
+	autoFetchLyrics  bool
 	scanning         bool
 	lastSessionID    string
 	bgCtx            context.Context
 	bgCancel         context.CancelFunc
+	lyricsFetcher    *LyricsFetcher
+	lyricsMu         sync.Mutex
+	lyricsInFlight   map[string]bool
+	lyricsMissed     map[string]bool
+	lyricsSearchRef  map[string]int
+	lyricsAutoCancel context.CancelFunc
 }
 
 func newMusicService() *musicService {
 	bgCtx, bgCancel := context.WithCancel(context.Background())
 	return &musicService{
-		locale:   "en",
-		bgCtx:    bgCtx,
-		bgCancel: bgCancel,
+		locale:          "en",
+		autoFetchLyrics: true,
+		bgCtx:           bgCtx,
+		bgCancel:        bgCancel,
+		lyricsFetcher:   NewLyricsFetcher(nil),
+		lyricsInFlight:  make(map[string]bool),
+		lyricsMissed:    make(map[string]bool),
+		lyricsSearchRef: make(map[string]int),
 	}
 }
 
 func (s *musicService) shutdown() {
+	s.lyricsMu.Lock()
+	cancelAuto := s.lyricsAutoCancel
+	s.lyricsAutoCancel = nil
+	s.lyricsMu.Unlock()
+	if cancelAuto != nil {
+		cancelAuto()
+	}
 	s.bgCancel()
 	s.mu.Lock()
 	eng := s.engine
@@ -108,6 +128,7 @@ func (s *musicService) initRuntime(ctx context.Context, host *hylaplugin.Host, d
 			}
 		}
 	})
+	eng.SetOnTrackPlay(s.onTrackPlay)
 
 	s.mu.Lock()
 	s.host = host
@@ -211,6 +232,9 @@ func (s *musicService) applySettingsLocked(raw map[string]any) {
 	if ap, ok := raw["auto_pause_on_agent"].(bool); ok {
 		s.autoPauseOnAgent = ap
 	}
+	if af, ok := raw["auto_fetch_lyrics"].(bool); ok {
+		s.autoFetchLyrics = af
+	}
 	if foldersRaw, ok := raw["music_folders"].(string); ok && strings.TrimSpace(foldersRaw) != "" && s.store != nil {
 		changed := false
 		for _, part := range splitFolders(foldersRaw) {
@@ -297,6 +321,155 @@ func (s *musicService) onPlayerTick(ps PlayerState, lyricChanged, secChanged boo
 	})
 	if lyricChanged {
 		_ = h.InvalidateUI(ctx, miniSlotID)
+	}
+}
+
+func (s *musicService) beginLyricsSearch(eng *AudioEngine, trackID string) {
+	s.lyricsMu.Lock()
+	s.lyricsSearchRef[trackID]++
+	first := s.lyricsSearchRef[trackID] == 1
+	s.lyricsMu.Unlock()
+	if first && eng != nil {
+		eng.SetLyricsSearching(trackID, true)
+	}
+}
+
+func (s *musicService) endLyricsSearch(eng *AudioEngine, trackID string) {
+	s.lyricsMu.Lock()
+	n := s.lyricsSearchRef[trackID] - 1
+	last := n <= 0
+	if last {
+		delete(s.lyricsSearchRef, trackID)
+	} else {
+		s.lyricsSearchRef[trackID] = n
+	}
+	s.lyricsMu.Unlock()
+	if last && eng != nil {
+		eng.SetLyricsSearching(trackID, false)
+	}
+}
+
+func (s *musicService) onTrackPlay(tr Track) {
+	go s.maybeAutoFetchLyrics(tr)
+}
+
+func (s *musicService) maybeAutoFetchLyrics(tr Track) {
+	s.mu.RLock()
+	autoFetch := s.autoFetchLyrics
+	st := s.store
+	cs := s.covers
+	eng := s.engine
+	h := s.host
+	fetcher := s.lyricsFetcher
+	s.mu.RUnlock()
+
+	if !autoFetch || st == nil || eng == nil || fetcher == nil {
+		return
+	}
+	if len(ParseLRC(tr.Lyrics)) > 0 || st.HasCustomLyrics(tr.ID) {
+		return
+	}
+	if tr.Source == "local" && tr.Path != "" {
+		if sidecar := LoadSidecarLRC(tr.Path); len(ParseLRC(sidecar)) > 0 {
+			st.SetTrackLyrics(tr.ID, sidecar, false)
+			s.applyFetchedLyricsToEngine(st, cs, eng, h, tr, sidecar)
+			return
+		}
+	}
+
+	s.lyricsMu.Lock()
+	if s.lyricsMissed[tr.ID] || s.lyricsInFlight[tr.ID] {
+		s.lyricsMu.Unlock()
+		return
+	}
+	prevCancel := s.lyricsAutoCancel
+	ctx, cancel := context.WithTimeout(s.bgCtx, 15*time.Second)
+	s.lyricsAutoCancel = cancel
+	s.lyricsInFlight[tr.ID] = true
+	s.lyricsMu.Unlock()
+
+	if prevCancel != nil {
+		prevCancel()
+	}
+
+	s.beginLyricsSearch(eng, tr.ID)
+	defer func() {
+		cancel()
+		s.lyricsMu.Lock()
+		delete(s.lyricsInFlight, tr.ID)
+		s.lyricsMu.Unlock()
+		s.endLyricsSearch(eng, tr.ID)
+	}()
+
+	res, _, err := s.fetchAndSaveLyrics(ctx, tr)
+	if err != nil {
+		if !errors.Is(err, context.Canceled) && ctx.Err() != context.Canceled {
+			s.lyricsMu.Lock()
+			s.lyricsMissed[tr.ID] = true
+			s.lyricsMu.Unlock()
+		}
+		return
+	}
+	if res.LRC != "" {
+		s.lyricsMu.Lock()
+		delete(s.lyricsMissed, tr.ID)
+		s.lyricsMu.Unlock()
+	}
+}
+
+func (s *musicService) fetchAndSaveLyrics(ctx context.Context, tr Track) (LyricsSearchResult, string, error) {
+	s.mu.RLock()
+	st := s.store
+	cs := s.covers
+	eng := s.engine
+	h := s.host
+	fetcher := s.lyricsFetcher
+	s.mu.RUnlock()
+
+	if st == nil || eng == nil || fetcher == nil {
+		return LyricsSearchResult{}, "", ErrLyricsNotFound
+	}
+
+	res, err := fetcher.Fetch(ctx, tr)
+	if err != nil {
+		return LyricsSearchResult{}, "", err
+	}
+
+	var savedPath string
+	if tr.Source == "local" && tr.Path != "" {
+		if p, werr := SaveSidecarLRC(tr.Path, res.LRC); werr == nil {
+			savedPath = p
+			st.SetTrackLyrics(tr.ID, res.LRC, true)
+		} else if serr := st.SaveLyrics(tr.ID, res.LRC); serr != nil {
+			return LyricsSearchResult{}, "", serr
+		}
+	} else {
+		if serr := st.SaveLyrics(tr.ID, res.LRC); serr != nil {
+			return LyricsSearchResult{}, "", serr
+		}
+	}
+
+	s.applyFetchedLyricsToEngine(st, cs, eng, h, tr, res.LRC)
+	return res, savedPath, nil
+}
+
+func (s *musicService) applyFetchedLyricsToEngine(st *Store, cs *CoverServer, eng *AudioEngine, h *hylaplugin.Host, tr Track, lrc string) {
+	var coverFn func(string) string
+	if cs != nil {
+		coverFn = cs.URLFor
+	}
+	updated, ok := st.TrackByID(tr.ID, coverFn)
+	if !ok {
+		updated = tr
+		updated.Lyrics = lrc
+	} else if strings.TrimSpace(updated.Lyrics) == "" {
+		updated.Lyrics = lrc
+	}
+	eng.UpdateTrackMetadata(updated)
+	if h != nil {
+		emitCtx, cancel := context.WithTimeout(s.bgCtx, 2*time.Second)
+		defer cancel()
+		_ = h.WebViewEmit(emitCtx, paneSlotID, "music.library", s.libraryPayload(st, cs))
 	}
 }
 
@@ -984,12 +1157,64 @@ func (s *musicService) handleWebRPC(ctx context.Context, host *hylaplugin.Host, 
 		if err := st.SaveLyrics(req.TrackID, req.Lyrics); err != nil {
 			return hylaplugin.WebViewRPCResult{}, err
 		}
+		s.lyricsMu.Lock()
+		if strings.TrimSpace(req.Lyrics) == "" {
+			s.lyricsMissed[req.TrackID] = true
+		} else {
+			delete(s.lyricsMissed, req.TrackID)
+		}
+		s.lyricsMu.Unlock()
 		if updated, ok := st.TrackByID(req.TrackID, coverFn); ok {
 			eng.UpdateTrackMetadata(updated)
 		}
 		data = map[string]any{
 			"library": s.libraryPayload(st, cs),
 			"player":  eng.State(),
+		}
+
+	case "lyrics.fetch":
+		var req struct {
+			TrackID string `json:"trackId"`
+		}
+		_ = json.Unmarshal(p.Params, &req)
+		tr, ok := st.TrackByID(req.TrackID, coverFn)
+		if !ok {
+			if cur := eng.State().Track; cur != nil && (req.TrackID == "" || cur.ID == req.TrackID) {
+				tr = *cur
+				ok = true
+			}
+		} else if cur := eng.State().Track; cur != nil && cur.ID == tr.ID && tr.DurationMS == 0 && cur.DurationMS > 0 {
+			tr.DurationMS = cur.DurationMS
+		}
+		if !ok {
+			return hylaplugin.WebViewRPCResult{}, fmt.Errorf("track %q not found", req.TrackID)
+		}
+		s.lyricsMu.Lock()
+		delete(s.lyricsMissed, tr.ID)
+		s.lyricsMu.Unlock()
+		s.beginLyricsSearch(eng, tr.ID)
+		defer s.endLyricsSearch(eng, tr.ID)
+
+		fetchCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		res, savedPath, ferr := s.fetchAndSaveLyrics(fetchCtx, tr)
+		if ferr != nil {
+			if errors.Is(ferr, ErrLyricsNotFound) {
+				data = map[string]any{
+					"found":   false,
+					"library": s.libraryPayload(st, cs),
+					"player":  eng.State(),
+				}
+				break
+			}
+			return hylaplugin.WebViewRPCResult{}, ferr
+		}
+		data = map[string]any{
+			"found":     true,
+			"source":    res.Source,
+			"savedPath": savedPath,
+			"library":   s.libraryPayload(st, cs),
+			"player":    eng.State(),
 		}
 
 	default:

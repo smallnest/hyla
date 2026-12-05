@@ -449,6 +449,14 @@ button {
   flex-wrap: wrap;
 }
 
+.now-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .lyrics-card {
   display: flex;
   flex-direction: column;
@@ -469,6 +477,12 @@ button {
   font-size: 12px;
   font-weight: 600;
   color: var(--hyla-text-muted);
+}
+
+.lyrics-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .lyrics-scroll {
