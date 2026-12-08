@@ -416,11 +416,11 @@ func (msgs Messages) ActionPaneBelow() string {
 	return Catalog.Format(msgs.locale, "actionPaneBelow", nil)
 }
 
-// ActionToggleSidebar says "Toggle Sidebar"
+// ActionToggleSidebar says "Toggle Left Sidebar"
 // in the language the app shows.
 func ActionToggleSidebar() string { return In(i18n.Locale()).ActionToggleSidebar() }
 
-// ActionToggleSidebar says "Toggle Sidebar"
+// ActionToggleSidebar says "Toggle Left Sidebar"
 // in the language of msgs.
 func (msgs Messages) ActionToggleSidebar() string {
 	return Catalog.Format(msgs.locale, "actionToggleSidebar", nil)

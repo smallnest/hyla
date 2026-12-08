@@ -165,8 +165,6 @@ var icons = map[string]*ui.SVG{
 	"pane.handoff":        glyph.Link,
 	"palette.open":        glyph.Search,
 	"session.attention":   glyph.Bell,
-	"session.next":        glyph.ChevronDown,
-	"session.previous":    glyph.ChevronUp,
 	"pane.restart":        glyph.Reload,
 	"find.open":           glyph.Search,
 	"find.next":           glyph.ChevronDown,
@@ -184,16 +182,18 @@ var icons = map[string]*ui.SVG{
 	"subagents.open":      glyph.Chat,
 	"pane.chat":           glyph.Chat,
 	"sidebar.toggle":      glyph.Sidebar,
-	"side.toggle":         glyph.SidePanel,
 	"changes.toggle":      glyph.Diff,
 	"files.toggle":        glyph.Doc,
 	"info.toggle":         glyph.Info,
 	"pet.toggle":          glyph.Sparkles,
 	QuickAction:           glyph.Terminal,
 
-	// The Edit menu's own items, the two the app shows with an arrow.
-	"edit.undo": glyph.Undo,
-	"edit.redo": glyph.Redo,
+	// The Edit menu's own items, which the app draws.
+	"edit.undo":  glyph.Undo,
+	"edit.redo":  glyph.Redo,
+	"edit.cut":   glyph.Cut,
+	"edit.copy":  glyph.CopyPages,
+	"edit.paste": glyph.Paste,
 }
 
 // menuIcons are the icons made of icons' SVGs, by action: MyGo holds one
@@ -285,7 +285,7 @@ func Menu(a App) *mygo.Menu {
 			{Label: locales.MenuQuit(), Accelerator: QuitKeys, ToolTip: locales.MenuQuitTip(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 			Item(a, "app.quitAll")}}
 	}
-	view := append(Items(a, "View", []string{"sidebar.toggle", "side.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle"},
+	view := append(Items(a, "View", []string{"sidebar.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle"},
 		[]string{"text.bigger", "text.smaller", "text.reset"}, []string{QuickAction}),
 		mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen})
 	// The inspector is a development build's: a production build leaves it
@@ -304,18 +304,31 @@ func Menu(a App) *mygo.Menu {
 			[]string{"pane.close", "session.close"})},
 		// The Edit menu's own items, then finding.
 		{Role: mygo.RoleEditMenu, Submenu: append([]*mygo.MenuItem{roleItem(mygo.RoleUndo, "edit.undo"), roleItem(mygo.RoleRedo, "edit.redo"), mygo.Separator(),
-			{Role: mygo.RoleCut}, {Role: mygo.RoleCopy}, {Role: mygo.RolePaste}, {Role: mygo.RoleSelectAll}, mygo.Separator()},
+			roleItem(mygo.RoleCut, "edit.cut"), roleItem(mygo.RoleCopy, "edit.copy"), roleItem(mygo.RolePaste, "edit.paste"),
+			{Role: mygo.RoleSelectAll}, mygo.Separator()},
 			Items(a, "Edit", []string{"find.open", "find.next", "find.previous"})...)},
 		{Label: locales.MenuPane(), Submenu: PaneMenuItems(a)},
 		{Label: locales.MenuView(), Submenu: view},
 		{Label: locales.MenuPlugins(), Submenu: pluginsSubmenu},
-		// The Window menu's items are the system's, and it draws them.
-		{Role: mygo.RoleWindowMenu},
+		// The Window menu is the system's, and the list of windows comes
+		// after these items: they are the app's here for the icon column,
+		// which the system's own would not hold (roleSubmenu).
+		{Role: mygo.RoleWindowMenu, Submenu: windowMenuItems()},
 	}
 	for _, it := range top {
 		it.Submenu = alignIcons(it.Submenu)
 	}
 	return mygo.NewMenu(top)
+}
+
+// windowMenuItems are the Window menu's items as the system has them, which
+// the app gives the icon column, where the system's own items have none:
+// Bring All to Front started its label under the icons of the menus' items.
+func windowMenuItems() []*mygo.MenuItem {
+	if runtime.GOOS != "darwin" {
+		return []*mygo.MenuItem{{Role: mygo.RoleMinimize}, {Role: mygo.RoleClose}}
+	}
+	return []*mygo.MenuItem{{Role: mygo.RoleMinimize}, {Role: mygo.RoleZoom}, mygo.Separator(), {Role: mygo.RoleFront}}
 }
 
 // PaneMenuItems builds the items shown under the top-level Pane menu,

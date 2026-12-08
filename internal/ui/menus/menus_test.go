@@ -1,6 +1,7 @@
 package menus
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -36,7 +37,7 @@ func TestMenuItemsShowIcons(t *testing.T) {
 	}
 	// The actions the menus go without: a quit of all, a pane or session
 	// closed, the next pane, and a size of the text.
-	for _, id := range []string{"app.quitAll", "session.rename", "pane.close", "session.close", "pane.next", "pane.previous", "text.bigger"} {
+	for _, id := range []string{"app.quitAll", "session.rename", "pane.close", "session.close", "pane.next", "pane.previous", "session.next", "session.previous", "side.toggle", "text.bigger"} {
 		if it := Item(app, id); it.Icon != nil {
 			t.Errorf("%s has an icon, where the menu goes without", id)
 		}
@@ -62,6 +63,26 @@ func TestMenuItemIconsLineUp(t *testing.T) {
 	}
 	if items[2].Icon != nil {
 		t.Error("a separator takes an icon")
+	}
+}
+
+// The Window menu is the app's, so that Bring All to Front keeps the icon
+// column the other menus' labels start in.
+func TestWindowMenuItemsKeepTheIconColumn(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("the Window menu's items are macOS's")
+	}
+	items := windowMenuItems()
+	if len(items) != 4 || items[2].Type != mygo.MenuItemSeparator || items[3].Role != mygo.RoleFront {
+		t.Fatalf("Window menu items = %+v, want minimize, zoom, a separator, and Bring All to Front", items)
+	}
+	for _, it := range alignIcons(items) {
+		if it.Type == mygo.MenuItemSeparator {
+			continue
+		}
+		if it.Icon == nil {
+			t.Errorf("the Window menu's item %q has no icon column", it.Role)
+		}
 	}
 }
 

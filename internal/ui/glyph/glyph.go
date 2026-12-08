@@ -147,9 +147,11 @@ var (
 	// on to the right.
 	Undo = Drawn(`<path d="M6 2.9 3 5.9l3 3"/><path d="M3.4 5.9h6.2a3.6 3.6 0 0 1 0 7.2H7.2"/>`)
 	Redo = Drawn(`<path d="M10 2.9 13 5.9l-3 3"/><path d="M12.6 5.9H6.4a3.6 3.6 0 0 0 0 7.2h2.4"/>`)
-	// SidePanel is the panel at the window's right edge, as Sidebar is the
-	// one at its left.
-	SidePanel = Drawn(`<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M9.5 3v10"/>`)
+	// Cut, Copy and Paste are the Edit menu's, as its undo and redo: a
+	// pair of scissors, a page behind another, and a clipboard.
+	Cut       = Drawn(`<circle cx="4.3" cy="12" r="1.9"/><circle cx="11.7" cy="12" r="1.9"/><path d="M5.8 10.7 12.4 2.6M10.2 10.7 3.6 2.6"/>`)
+	CopyPages = Drawn(`<rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 5.5v-1a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1"/>`)
+	Paste     = Drawn(`<rect x="3.2" y="3" width="9.6" height="11" rx="1.7"/><rect x="6" y="1.4" width="4" height="2.8" rx="0.9"/>`)
 	Sort      = Drawn(`<path d="M3 4.5h9M3 8h6M3 11.5h3"/><path d="M12 4.5v7M9.5 9 12 11.5 14.5 9"/>`)
 	// Subagents is an agent and the two works it gave: a tree of dots, as
 	// the side panel's Subagents view shows them.
