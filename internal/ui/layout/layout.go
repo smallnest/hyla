@@ -32,6 +32,12 @@ const (
 	// RowGap is what a row leaves between its parts: the mark, the name,
 	// the time.
 	RowGap = 10
+	// GroupGap is the room above a project's or a day's header, which
+	// tells it from the rows above. FoldedGap is that room when the group
+	// above shows its header alone, folded: headers apart need less than
+	// a header and the rows it closes.
+	GroupGap  = 18
+	FoldedGap = 8
 )
 
 // Chrome is where the sidebar's animation puts things, in whole pixels so

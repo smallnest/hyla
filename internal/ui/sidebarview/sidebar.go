@@ -218,12 +218,13 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 			sessionSidebar(x, c, pal, g, &n)
 			return
 		}
-		gi := 0 // the groups shown, the first of which sits higher
+		gi := 0       // the groups shown, the first of which sits higher
+		rows := false // the group above drew rows under its header
 		// This machine's projects first, unlabeled; then each host's,
 		// under its name.
 		if local := x.Local(); local.Loaded {
 			for _, g := range sidebar.HostGroups(app{x, x.Root()}, local) {
-				groupView(x, c, pal, g, gi, &n)
+				rows = groupView(x, c, pal, g, groupTop(gi == 0, rows), &n)
 				gi++
 			}
 			if len(x.SessionState()) == 0 && local.Conn == host.StateReady {
@@ -232,18 +233,15 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 		}
 		// Then each other machine's, under its name.
 		for _, h := range x.HostList()[1:] {
-			top := float32(18)
-			if gi == 0 {
-				top = 2
-			}
-			x.RemoteHostHeader(c, pal, h, top)
+			x.RemoteHostHeader(c, pal, h, groupTop(gi == 0, rows))
 			gi++
+			rows = true
 			if h.Conn != host.StateReady {
 				continue
 			}
 			for _, g := range sidebar.HostGroups(app{x, x.Root()}, h) {
 				g.First = false
-				groupView(x, c, pal, g, gi, &n)
+				rows = groupView(x, c, pal, g, groupTop(gi == 0, rows), &n)
 				gi++
 			}
 		}
@@ -360,7 +358,7 @@ func sessionSidebar(x App, c *ui.Context, pal *theme.Palette, group string, n *i
 			dgs := sidebar.DateGroups(app{x, x.Root()}, h)
 			empty = len(dgs) == 0
 			for _, dg := range dgs {
-				top := float32(18)
+				top := float32(layout.GroupGap)
 				if gi == 0 && *n == 0 {
 					top = 2
 				}
@@ -399,7 +397,10 @@ func dateHeader(x App, c *ui.Context, pal *theme.Palette, key, label string, cou
 	})
 }
 
-func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, gi int, n *int) {
+// groupView draws a project: its header, at top, and the rows under it,
+// and reports whether it drew any, which tells the group after how much
+// room it needs.
+func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top float32, n *int) (rows bool) {
 	p := x.PrefsNowAll()
 	id, key := g.Project.ID, g.Key()
 	// The SSH and K8s projects open terminals of their own, not shells:
@@ -422,10 +423,6 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, gi int
 	// the session's status icon does, so that a project folded away still
 	// tells that it holds one.
 	urgent := needs > 0
-	top := float32(18)
-	if gi == 0 {
-		top = 2
-	}
 	// Its name starts past its badge (sessionRow), where its sessions'
 	// names start too; the badge tells the project from its children.
 	inset := float32(layout.RowInset)
@@ -603,7 +600,7 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, gi int
 		}
 	})
 	if collapsed {
-		return
+		return false
 	}
 	for _, id := range g.Sessions {
 		s := x.SessionOf(id)
@@ -613,13 +610,29 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, gi int
 			continue
 		}
 		sessionRow(x, c, pal, s, n, float32(layout.RowInset), g.DragKey())
+		rows = true
 	}
 	if ssh {
 		x.SSHRows(c, pal)
+		rows = true
 	}
 	if k8s {
 		x.K8sRows(c, pal)
+		rows = true
 	}
+	return rows
+}
+
+// groupTop is where a group's header starts: the first of a host's sits
+// higher, and one under a group that drew rows keeps the room apart.
+func groupTop(first, rows bool) float32 {
+	switch {
+	case first:
+		return 2
+	case rows:
+		return layout.GroupGap
+	}
+	return layout.FoldedGap
 }
 
 // projectTip is a project's header tooltip: its directory, or the name of

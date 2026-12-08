@@ -1320,6 +1320,42 @@ func TestCollapseSelectedProject(t *testing.T) {
 	}
 }
 
+// A project folded shows its header alone, and the project after it sits
+// nearer than one whose sessions stand between: headers apart need less
+// room than a row.
+func TestFoldedProjectsSitCloser(t *testing.T) {
+	a := testApp(t)
+	a.St.Projects = []proto.Project{
+		{ID: "p1", Name: "one", Dir: "/tmp/one"},
+		{ID: "p2", Name: "two", Dir: "/tmp/two"},
+	}
+	a.Prefs.ProjectOrder = []string{"p1", "p2"}
+	tt := ui.NewTester(a.view, 1100, 640)
+	pitch := func() float32 {
+		tt.Frame()
+		tt.Advance(200 * time.Millisecond)
+		tt.Frame()
+		one, ok := tt.Find("one")
+		if !ok {
+			t.Fatalf("no first project; texts %q", tt.Texts())
+		}
+		two, ok := tt.Find("two")
+		if !ok {
+			t.Fatalf("no second project; texts %q", tt.Texts())
+		}
+		return two.Y - one.Y
+	}
+	open := pitch()
+	a.Prefs.Collapsed = map[string]bool{"p1": true, "p2": true}
+	folded := pitch()
+	if folded >= open {
+		t.Fatalf("folded projects sit %v apart, no nearer than %v open", folded, open)
+	}
+	if folded >= layout.RowH2 {
+		t.Errorf("folded projects sit %v apart, a row's room or more", folded)
+	}
+}
+
 // A detailed row shows, under the session's name, its status message,
 // else its branch and changes; a compact one keeps to one line.
 func TestSidebarRows(t *testing.T) {
