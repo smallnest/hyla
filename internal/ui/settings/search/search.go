@@ -96,7 +96,6 @@ func Index() []Entry {
 		{"notifications", locales.SetNotifyDone(), "chime chime-done sound finish done"},
 		{"notifications", locales.SetNotifyFailed(), "chime chime-failed sound"},
 		{"notifications", locales.SetNotifyFailed(), "notify-on-error error"},
-		{"notifications", locales.SetPlaySound(), "notify-sound audio"},
 
 		{"feishu", locales.SetFeishuYolo(), "feishu-yolo yolo permission prompts sandbox skip dangerously auto approve claude codex unsafe dangerous"},
 		{"feishu", locales.SetFeishu(), "feishu lark bot chat app secret feishu-app feishu-allow feishu-agent feishu-run feishu-dir feishu-cards feishu-markdown feishu-open-button feishu-host feishu-timeout feishu-stream"},
