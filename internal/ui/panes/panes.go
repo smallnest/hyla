@@ -75,6 +75,10 @@ type App interface {
 	PaneBrowser(c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown float32, s *proto.Session, p *proto.Pane, top, left, right, multi, focused, hovered bool) (dragging bool)
 	ChatBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
+	// ZoomControl draws the header's zoom button, whose pane fills the
+	// window's panes, or, in the quick terminal's panel, grows the panel
+	// itself.
+	ZoomControl(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	PaneContextMenu(m *ui.Menu, s *proto.Session, p *proto.Pane)
 
 	// Term is a pane's terminal, as it attaches; ImagePeek peeks at a

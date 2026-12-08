@@ -12,6 +12,8 @@ import (
 	"hyla/internal/actions"
 	"hyla/internal/app/host"
 	"hyla/internal/proto"
+	"hyla/internal/ui/glyph"
+	"hyla/internal/ui/paints"
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
@@ -49,11 +51,13 @@ const (
 
 // State is the quick terminal's state, on the main thread.
 type State struct {
-	Win      *mygo.Window // the panel, made as it first shows
-	Shown    bool         // shown, or sliding down
-	Creating bool         // its session is being made
-	Err      string       // why there is no session
-	ErrAt    time.Time    // when the error shows, the panel coming up first
+	Win      *mygo.Window   // the panel, made as it first shows
+	Shown    bool           // shown, or sliding down
+	Big      bool           // as big as the window, or sliding back
+	Back     mygo.Rectangle // where it goes back to: the frame it grew from
+	Creating bool           // its session is being made
+	Err      string         // why there is no session
+	ErrAt    time.Time      // when the error shows, the panel coming up first
 	// WantFocus asks the view to give the keyboard to the pane the session
 	// is in, once the panes are its own.
 	WantFocus bool
@@ -123,6 +127,9 @@ func Show(a App) {
 	}
 	r := quickFrame(a)
 	q.Shown, q.WantFocus = true, true
+	// It comes at the frame it keeps, as it came the first time: the
+	// window's, which it grew to, is not the frame it shows in.
+	q.Big = false
 	slideQuick(a, r, r.Y-quickSettle, r.Y, nil)
 	q.Win.Show()
 	q.Win.Focus()
@@ -149,6 +156,38 @@ func quickPlace(wa mygo.Rectangle, w, h int) mygo.Rectangle {
 	return mygo.Rectangle{X: wa.X + (wa.Width-w)/2, Y: wa.Y + (wa.Height-h)/2, Width: w, Height: h}
 }
 
+// Grow takes the panel to the window's frame, where it lies over the window
+// as big as it is, or, grown already, back to the frame it grew from: the
+// one it came with, which is the one it comes with again.
+func Grow(a App) {
+	q := a.Quick()
+	if q.Big {
+		q.Big = false
+		if q.Win == nil {
+			return
+		}
+		back := q.Back
+		if back.Width <= 0 || back.Height <= 0 {
+			back = quickFrame(a)
+		}
+		q.Win.SetBounds(back)
+		return
+	}
+	q.Big = true
+	if q.Win == nil {
+		return
+	}
+	q.Back = q.Win.Bounds()
+	to, ok := a.MainFrame()
+	if !ok {
+		// No window to lie over, as none is open: the panel takes the
+		// work area it is on, which is the most there is.
+		wa := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint()).WorkArea
+		to = quickPlace(wa, wa.Width, wa.Height)
+	}
+	q.Win.SetBounds(to)
+}
+
 // Hide slides the quick terminal up a little, which gives the keyboard back
 // to the app the user was in, and keeps the size it has.
 func Hide(a App) {
@@ -161,8 +200,15 @@ func Hide(a App) {
 		return
 	}
 	r := q.Win.Bounds()
-	if w, h := a.QuickSize(); w != r.Width || h != r.Height {
-		a.SetQuickSize(r.Width, r.Height)
+	// The size it keeps is the one it goes back to, not the window's it
+	// grew to: the next time, it comes as it came the first.
+	size := r
+	if q.Big && q.Back.Width > 0 && q.Back.Height > 0 {
+		size = q.Back
+	}
+	q.Big = false
+	if w, h := a.QuickSize(); w != size.Width || h != size.Height {
+		a.SetQuickSize(size.Width, size.Height)
 	}
 	slideQuick(a, r, r.Y, r.Y-quickSettle, q.Win.Hide)
 	a.ReportView()
@@ -288,6 +334,19 @@ func Changed(a App) {
 type refs struct{ App }
 
 func (r refs) PaneRef(id string) *ui.Handle { return r.App.PaneRef("quick:" + id) }
+
+// ZoomControl is the panel's zoom button: the panel grows to the window's
+// frame and lies over it, and pressed again, goes back to the frame it came
+// with, rather than a pane filling the panel alone, which it already does
+// while the session has one.
+func (r refs) ZoomControl(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
+	grow := func() { r.App.RunLater(func() { Grow(r.App) }) }
+	if r.App.Quick().Big {
+		paints.IconButton(c, "zoom", glyph.Unzoom, locales.QuickBack(), pal, grow)
+		return
+	}
+	paints.IconButton(c, "zoom", glyph.Zoom, locales.QuickGrow(), pal, grow)
+}
 
 // CloseSession hides the panel when the session closed is its own, whose last
 // pane was closed: the quick terminal keeps running as it hides, and its row

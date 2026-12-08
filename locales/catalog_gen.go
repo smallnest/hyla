@@ -7928,6 +7928,26 @@ func (msgs Messages) QuickHide() string {
 	return Catalog.Format(msgs.locale, "quickHide", nil)
 }
 
+// QuickGrow says "Grow to the Hyla Window"
+// in the language the app shows.
+func QuickGrow() string { return In(i18n.Locale()).QuickGrow() }
+
+// QuickGrow says "Grow to the Hyla Window"
+// in the language of msgs.
+func (msgs Messages) QuickGrow() string {
+	return Catalog.Format(msgs.locale, "quickGrow", nil)
+}
+
+// QuickBack says "Back to Its Size"
+// in the language the app shows.
+func QuickBack() string { return In(i18n.Locale()).QuickBack() }
+
+// QuickBack says "Back to Its Size"
+// in the language of msgs.
+func (msgs Messages) QuickBack() string {
+	return Catalog.Format(msgs.locale, "quickBack", nil)
+}
+
 // ActionQuickTerminal says "Quick Terminal"
 // in the language the app shows.
 func ActionQuickTerminal() string { return In(i18n.Locale()).ActionQuickTerminal() }

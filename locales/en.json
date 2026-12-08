@@ -1417,6 +1417,8 @@
   "quickShowsTitle": "Shown in the Quick Terminal",
   "quickShowsDetail": "This session’s panes are in the floating terminal.",
   "quickHide": "Hide It",
+  "quickGrow": "Grow to the Hyla Window",
+  "quickBack": "Back to Its Size",
   "actionQuickTerminal": "Quick Terminal",
   "toastGlobalShortcutFailed": "Couldn’t use {keys} for the quick terminal: {error}",
   "setShortcutGlobal": "Works in every app",

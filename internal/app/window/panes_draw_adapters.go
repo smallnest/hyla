@@ -6,9 +6,12 @@ import (
 	ui "github.com/egoist/mygo/ui"
 
 	"hyla/internal/proto"
+	"hyla/internal/ui/glyph"
 	"hyla/internal/ui/layout"
+	"hyla/internal/ui/paints"
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/theme"
+	"hyla/locales"
 )
 
 func (a *App) ChromeForPanel() panes.Chrome {
@@ -30,7 +33,20 @@ func (a *App) Term(pane string) *panes.TermEntry {
 func (a *App) FindPane() string                            { return a.Find.Pane }
 func (a *App) PaneArt() panes.Art                          { return panes.Art{Path: a.PaneArtimage.Path, BM: a.PaneArtimage.BM} }
 func (a *App) WindowCtl(c *ui.Context, pal *theme.Palette) { windowControls(c, pal, a.Win) }
-func (a *App) HoverPane() string                           { return a.HoverPaneID }
+
+// ZoomControl draws the zoom button of a pane's header: pressed, the pane
+// fills the window's panes, and pressed again, they come back.
+func (a *App) ZoomControl(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
+	sid, pid := s.ID, p.ID
+	zoom := func() { a.RunLater(func() { panes.ZoomPane(a, a.Session(sid), pid) }) }
+	if s.Zoomed == p.ID {
+		paints.IconButton(c, "zoom", glyph.Unzoom, a.Tip(locales.PaneShowAll(), "pane.zoom"), pal, zoom)
+		return
+	}
+	paints.IconButton(c, "zoom", glyph.Zoom, a.Tip(locales.ActionZoomPane(), "pane.zoom"), pal, zoom)
+}
+
+func (a *App) HoverPane() string { return a.HoverPaneID }
 
 func (a *App) SetHoverPane(id string) { a.HoverPaneID = id }
 

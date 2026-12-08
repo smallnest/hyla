@@ -808,6 +808,8 @@
   "quickShowsTitle": "クイックターミナルに表示中",
   "quickShowsDetail": "このセッションのペインはフローティングターミナルにあります。",
   "quickHide": "隠す",
+  "quickGrow": "Hyla ウィンドウまで拡大",
+  "quickBack": "元のサイズに戻す",
   "actionQuickTerminal": "クイックターミナル",
   "toastGlobalShortcutFailed": "{keys} をクイックターミナルに使えませんでした: {error}",
   "setShortcutGlobal": "どのアプリでも使えます",

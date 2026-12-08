@@ -1,6 +1,7 @@
 package quick
 
 import (
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
@@ -36,6 +37,9 @@ type App interface {
 	SavePrefs()
 	QuickSize() (w, h int)
 	SetQuickSize(w, h int)
+	// MainFrame is where the app's window is, which the panel grows to and
+	// lies over, or none while there is no window to lie over.
+	MainFrame() (mygo.Rectangle, bool)
 	AddPending(h *host.Host, s proto.Session)
 	// ReportView tells the tray what the app shows.
 	ReportView()

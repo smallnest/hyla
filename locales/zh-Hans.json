@@ -808,6 +808,8 @@
   "quickShowsTitle": "已在快速终端中显示",
   "quickShowsDetail": "这个会话的窗格在浮动终端里。",
   "quickHide": "隐藏",
+  "quickGrow": "放大到 Hyla 窗口",
+  "quickBack": "恢复原来的大小",
   "actionQuickTerminal": "快速终端",
   "toastGlobalShortcutFailed": "无法将 {keys} 用于快速终端：{error}",
   "setShortcutGlobal": "在任何应用中都可用",

@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
@@ -33,6 +34,16 @@ func (a *App) SetQuickSession(id string) { a.Prefs.QuickSession = id }
 // while none, and SetQuickSize keeps it.
 func (a *App) QuickSize() (w, h int) { return a.Prefs.QuickWidth, a.Prefs.QuickHeight }
 func (a *App) SetQuickSize(w, h int) { a.Prefs.QuickWidth, a.Prefs.QuickHeight = w, h; a.savePrefs() }
+
+// MainFrame is where the window is, which the quick terminal's panel grows
+// to and lies over, or none while there is no window to lie over.
+func (a *App) MainFrame() (mygo.Rectangle, bool) {
+	if a.Win == nil {
+		return mygo.Rectangle{}, false
+	}
+	r := a.Win.Bounds()
+	return r, r.Width > 0 && r.Height > 0
+}
 
 func (a *App) PaneMessageOfQuick(c *ui.Context, pal *theme.Palette, title, detail, action string, fn func()) {
 	a.PaneMessage(c, pal, title, detail, action, fn)

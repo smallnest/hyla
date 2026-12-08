@@ -641,12 +641,7 @@ func PaneControls(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 		}
 		if multi {
 			sid, pid := s.ID, p.ID
-			zoom := func() { x.RunLater(func() { ZoomPane(x, x.Session(sid), pid) }) }
-			if s.Zoomed == p.ID {
-				paints.IconButton(c, "zoom", glyph.Unzoom, x.Tip(locales.PaneShowAll(), "pane.zoom"), pal, zoom)
-			} else {
-				paints.IconButton(c, "zoom", glyph.Zoom, x.Tip(locales.ActionZoomPane(), "pane.zoom"), pal, zoom)
-			}
+			x.ZoomControl(c, pal, s, p)
 			paints.IconButton(c, "close", glyph.Close, x.Tip(locales.PaneClose(), "pane.close"), pal, func() {
 				x.RunLater(func() { ClosePane(x, x.Session(sid), pid, true) })
 			})

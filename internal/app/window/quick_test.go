@@ -79,6 +79,40 @@ func TestQuickPanelClosesToHide(t *testing.T) {
 	}
 }
 
+// The panel's zoom button grows the panel to the window, over it, and
+// pressed again, takes it back to the frame it came with: the quick terminal
+// fills Hyla rather than a pane filling the panel.
+func TestQuickPanelZoomButton(t *testing.T) {
+	a := testApp(t)
+	a.Prefs.QuickSession = "s1"
+	a.quick.Shown = true
+	tt := ui.NewTester(quick.Panel(a), 640, 400)
+	tt.Frame()
+	click := func(label string) {
+		t.Helper()
+		for _, it := range tt.AccessAll() {
+			if it.Role == ui.RoleButton && strings.Contains(it.Name, label) {
+				if err := tt.Click(it.Name); err != nil {
+					t.Fatalf("click %q: %v", it.Name, err)
+				}
+				for i := 0; i < 3; i++ {
+					tt.Frame()
+				}
+				return
+			}
+		}
+		t.Fatalf("no %q button; buttons %+v", label, tt.AccessAll())
+	}
+	click(locales.QuickGrow())
+	if !a.quick.Big {
+		t.Error("the panel's zoom button leaves the panel its size")
+	}
+	click(locales.QuickBack())
+	if a.quick.Big {
+		t.Error("the panel's zoom button does not take the panel back")
+	}
+}
+
 // The sidebar lists none of the quick terminal's session: it is the panel's.
 func TestQuickSessionIsNotInTheSidebar(t *testing.T) {
 	a := testApp(t)

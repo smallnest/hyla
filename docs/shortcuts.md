@@ -71,7 +71,7 @@ On Windows and Linux, <kbd>Ctrl</kbd> with a letter belongs to the shell (<kbd>C
 
 ## Quick terminal
 
-The quick terminal drops over Hyla's panes, as wide as they are and half the window tall, starting at their top left, and goes back up when you press its shortcut again or click elsewhere. With Hyla's window hidden, minimized or on another space, it drops from the top of the screen instead. Its shortcut is <kbd>Control</kbd> <kbd>`</kbd>, as Ghostty's, and works in every app; give it another, or none, in **Settings › Keyboard**, or in the [configuration file](./configuration.md#keyboard):
+The quick terminal drops over Hyla's panes, as wide as they are and half the window tall, starting at their top left, and goes back up when you press its shortcut again or click elsewhere. With Hyla's window hidden, minimized or on another space, it drops from the top of the screen instead. The zoom button in a pane's header grows the panel to the window's frame, lying over the window, and pressed again, takes it back to the size it came with. Its shortcut is <kbd>Control</kbd> <kbd>`</kbd>, as Ghostty's, and works in every app; give it another, or none, in **Settings › Keyboard**, or in the [configuration file](./configuration.md#keyboard):
 
 ```ini
 keybind = global:ctrl+`=quickTerminal.toggle
