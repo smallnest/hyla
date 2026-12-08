@@ -3,10 +3,10 @@ package draft
 import (
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"github.com/xingkaixin/mygo-native-ui/ui/qrcode"
 
 	"hyla/internal/proto"
+	"hyla/internal/ui/controls"
 )
 
 // The forms the root draws keep their drafts here, with the window's.
@@ -53,12 +53,9 @@ type BeaconTowerDraft struct {
 	Loaded       bool
 	RelayFocused bool
 	TokenFocused bool
-	// TokenShown is the token as the eye asked it: shown, rather than dots.
-	// TokenRef is its input, which TokenRefocus gives the focus back to once
-	// the eye has changed what it shows.
-	TokenShown   bool
-	TokenRefocus bool
-	TokenRef     ui.Handle
+	// Reveal is the token as the eye has it: shown, rather than dots, while
+	// its field has the focus.
+	Reveal       controls.Secret
 	SyncedRelay  string
 	SyncedToken  string
 	SyncedListen bool
@@ -95,6 +92,9 @@ type FeishuDraft struct {
 	Filled  bool              // the fields hold the settings'
 	Known   bool              // St was read
 	St      proto.FeishuState // the bot's state, as hylad tells it
+	// Reveal is the secret as the eye has it: shown, rather than dots, while
+	// its field has the focus.
+	Reveal controls.Secret
 }
 
 // TailcatField is a field of the Tailcat or P2P form that failed: which,

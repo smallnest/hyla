@@ -316,6 +316,94 @@ func TextField(c *ui.Context, key string, value *string, placeholder string, wid
 	return in
 }
 
+// Secret is a password field's state between frames: whether it shows what it
+// holds, and the input that takes the focus back as the eye changes that.
+type Secret struct {
+	Shown   bool
+	refocus bool
+	input   ui.Handle
+}
+
+// PasswordField edits *value in a field, as TextField does, that shows what
+// it holds as dots, with an eye at its end: while the field has the focus, the
+// eye shows it, and hides it again.
+func PasswordField(c *ui.Context, key string, s *Secret, value *string, placeholder string, width float32, pal *theme.Palette) ui.Element {
+	return secretInput(c, key, s, value, placeholder, width, true, pal)
+}
+
+// SecretInput edits *value as PasswordField does, without the field's frame:
+// the rows of a page that show their fields bare, as the Sync page does,
+// keep their shape.
+func SecretInput(c *ui.Context, key string, s *Secret, value *string, placeholder string, pal *theme.Palette) ui.Element {
+	return secretInput(c, key, s, value, placeholder, 0, false, pal)
+}
+
+func secretInput(c *ui.Context, key string, s *Secret, value *string, placeholder string, width float32, framed bool, pal *theme.Palette) ui.Element {
+	// The eye's ask, taken before the input is built: it is the frame after
+	// the click that has the input the eye chose.
+	refocus := s.refocus
+	s.refocus = false
+	var in ui.Element
+	overEye := false
+	frame := ui.Row(c.Key(key)).Cursor(ui.CursorText)
+	switch {
+	case !framed:
+	case width > 0:
+		frame.Width(width)
+	default:
+		frame.Grow(1)
+	}
+	frame.Children(func() {
+		// An editor that hides its text keeps hiding it, so the two ways to
+		// see the value are two inputs, a node each, over the one string.
+		k := "shown"
+		if !s.Shown {
+			k = "masked"
+		}
+		in = ui.TextInputBase(c.Key(k), value).Bind(&s.input).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).
+			FontSize(13).Placeholder(placeholder).Label(placeholder)
+		if framed {
+			in.Padding(0, 8)
+		}
+		if !s.Shown {
+			in.Password()
+		}
+		tip, icon := locales.CommonShowPassword(), glyph.Eye
+		if s.Shown {
+			tip, icon = locales.CommonHidePassword(), glyph.EyeOff
+		}
+		eye := ui.ButtonBase(c.Key("eye")).Size(20, 18).Radius(5).Center().Shrink(0).Margin(0, 4, 0, 0).
+			Label(tip).Tooltip(tip).TextColor(pal.TextFaint)
+		overEye = eye.Hovered()
+		if overEye {
+			eye.Background(pal.RowHover).TextColor(pal.TextMuted)
+		}
+		eye.Children(func() {
+			ui.Icon(c, icon).Size(13, 13)
+		})
+		if eye.Clicked() {
+			s.Shown = !s.Shown
+			s.refocus = true
+		}
+	})
+	if framed {
+		Field(c, frame, in.Focused(), pal).Padding(0)
+	}
+	if refocus {
+		// The eye changed what the field shows: the focus goes back to it,
+		// which is no blur of the user's.
+		s.input.Focus(c)
+		return in
+	}
+	// A reveal lasts while the field has the focus: leaving the field, or the
+	// page it is on, hides what it holds again. The eye is part of the field,
+	// so the press that moves the focus to it hides nothing.
+	if !in.Focused() && !s.refocus && !overEye {
+		s.Shown = false
+	}
+	return in
+}
+
 // slider sets *value between lo and hi, as macOS's slider: a thin track,
 // the accent's up to a white knob, which the pointer and the arrows move.
 // Held, the knob grows into a lens of glass that the track shows through,

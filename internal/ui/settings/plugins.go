@@ -491,10 +491,7 @@ func renderPluginSettingControl(c *ui.Context, pal *theme.Palette, ss *State, pa
 		if ph == "" && pa.HasSecret(id, sp.Key) {
 			ph = "••••••••"
 		}
-		in := controls.TextField(c, "plg-sec-"+draftKey, ptr, ph, 170, pal)
-		if in.Valid() {
-			in.Password()
-		}
+		in := controls.PasswordField(c, "plg-sec-"+draftKey, ss.Secret("plg-sec:"+draftKey), ptr, ph, 170, pal)
 		saveSecret := func() {
 			if *ptr == "" {
 				return

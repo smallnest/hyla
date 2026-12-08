@@ -646,6 +646,26 @@ func (msgs Messages) CommonShowIn(app string) string {
 	return Catalog.Format(msgs.locale, "commonShowIn", map[string]any{"app": app})
 }
 
+// CommonShowPassword says "Show the password"
+// in the language the app shows.
+func CommonShowPassword() string { return In(i18n.Locale()).CommonShowPassword() }
+
+// CommonShowPassword says "Show the password"
+// in the language of msgs.
+func (msgs Messages) CommonShowPassword() string {
+	return Catalog.Format(msgs.locale, "commonShowPassword", nil)
+}
+
+// CommonHidePassword says "Hide the password"
+// in the language the app shows.
+func CommonHidePassword() string { return In(i18n.Locale()).CommonHidePassword() }
+
+// CommonHidePassword says "Hide the password"
+// in the language of msgs.
+func (msgs Messages) CommonHidePassword() string {
+	return Catalog.Format(msgs.locale, "commonHidePassword", nil)
+}
+
 // CommonNone says "None"
 // in the language the app shows.
 func CommonNone() string { return In(i18n.Locale()).CommonNone() }
@@ -8134,26 +8154,6 @@ func SetBeaconTowerTokenPlaceholder() string {
 // in the language of msgs.
 func (msgs Messages) SetBeaconTowerTokenPlaceholder() string {
 	return Catalog.Format(msgs.locale, "setBeaconTowerTokenPlaceholder", nil)
-}
-
-// SetBeaconTowerTokenShow says "Show the token"
-// in the language the app shows.
-func SetBeaconTowerTokenShow() string { return In(i18n.Locale()).SetBeaconTowerTokenShow() }
-
-// SetBeaconTowerTokenShow says "Show the token"
-// in the language of msgs.
-func (msgs Messages) SetBeaconTowerTokenShow() string {
-	return Catalog.Format(msgs.locale, "setBeaconTowerTokenShow", nil)
-}
-
-// SetBeaconTowerTokenHide says "Hide the token"
-// in the language the app shows.
-func SetBeaconTowerTokenHide() string { return In(i18n.Locale()).SetBeaconTowerTokenHide() }
-
-// SetBeaconTowerTokenHide says "Hide the token"
-// in the language of msgs.
-func (msgs Messages) SetBeaconTowerTokenHide() string {
-	return Catalog.Format(msgs.locale, "setBeaconTowerTokenHide", nil)
 }
 
 // SetBeaconTowerHostsTitle says "BeaconTower machines"

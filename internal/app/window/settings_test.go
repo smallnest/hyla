@@ -1128,7 +1128,7 @@ func TestRelayTokenShowsOnlyWhenAsked(t *testing.T) {
 	if info := field(); !info.Password || info.Value != "" {
 		t.Errorf("the token shows as %q, a password %v", info.Value, info.Password)
 	}
-	if err := tt.Click(locales.SetBeaconTowerTokenShow()); err != nil {
+	if err := tt.Click(locales.CommonShowPassword()); err != nil {
 		t.Fatalf("no eye: %v", err)
 	}
 	tt.Frame()
@@ -1139,12 +1139,69 @@ func TestRelayTokenShowsOnlyWhenAsked(t *testing.T) {
 	if !tt.Focused(locales.SetBeaconTowerToken()) {
 		t.Error("the eye took the focus from the token")
 	}
-	if err := tt.Click(locales.SetBeaconTowerTokenHide()); err != nil {
+	if err := tt.Click(locales.CommonHidePassword()); err != nil {
 		t.Fatalf("no eye to hide it: %v", err)
 	}
 	tt.Frame()
 	tt.Frame()
 	if info := field(); !info.Password || info.Value != "" {
 		t.Errorf("hidden again, it shows %q, a password %v", info.Value, info.Password)
+	}
+	// A reveal lasts while the field has the focus: the page it leaves hides
+	// the token again.
+	if err := tt.Click(locales.CommonShowPassword()); err != nil {
+		t.Fatalf("no eye: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if info := field(); info.Password {
+		t.Fatal("the token stayed hidden")
+	}
+	for _, page := range []string{locales.PageAppearance(), locales.PageHosts()} {
+		if err := tt.Click(page); err != nil {
+			t.Fatalf("no %q page: %v", page, err)
+		}
+		tt.Frame()
+	}
+	if info := field(); !info.Password {
+		t.Error("the token stayed shown after the page was left")
+	}
+}
+
+// The Sync page's secrets are password fields, each with its own eye: showing
+// one shows nothing of the other.
+func TestSyncSecretsShowOneAtATime(t *testing.T) {
+	a := testApp(t)
+	a.State.Ensure()
+	a.State.Cfg.Backend = "webdav"
+	a.State.Cfg.WebDAV.Password = "s3cret-pass"
+	a.State.Cfg.Passphrase = "a-passphrase-of-mine"
+	a.Ss.Page = "sync"
+	tt := ui.NewTester(uisettings.View(a), 820, 720)
+	tt.Frame()
+	field := func(name string) ui.AccessInfo {
+		t.Helper()
+		info, ok := tt.AccessByRole(ui.RoleTextField, name)
+		if !ok {
+			t.Fatalf("no %q field; texts %q", name, tt.Texts())
+		}
+		return info
+	}
+	if info := field(locales.SetSyncPassword()); !info.Password || info.Value != "" {
+		t.Errorf("the server password shows as %q, a password %v", info.Value, info.Password)
+	}
+	if info := field(locales.SetSyncPassphraseLabel()); !info.Password || info.Value != "" {
+		t.Errorf("the passphrase shows as %q, a password %v", info.Value, info.Password)
+	}
+	if err := tt.Click(locales.CommonShowPassword()); err != nil {
+		t.Fatalf("no eye: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if info := field(locales.SetSyncPassword()); info.Password || info.Value != a.State.Cfg.WebDAV.Password {
+		t.Errorf("the server password shows as %q, a password %v, once the eye is pressed", info.Value, info.Password)
+	}
+	if info := field(locales.SetSyncPassphraseLabel()); !info.Password {
+		t.Error("the passphrase's eye was the server password's")
 	}
 }

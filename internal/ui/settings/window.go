@@ -74,14 +74,17 @@ type PluginFieldDraft struct {
 
 // State is what the Settings window keeps besides the settings.
 type State struct {
-	Page       string
-	Recording  string // the action whose shortcut is being typed
-	RecordRef  ui.Handle
-	Filter     string // the keyboard page's search
-	Query      string // the sidebar's search, of every page
-	SearchRef  ui.Handle
-	Revealed   string // the query and page the search last scrolled to
-	Draft      map[string]string
+	Page      string
+	Recording string // the action whose shortcut is being typed
+	RecordRef ui.Handle
+	Filter    string // the keyboard page's search
+	Query     string // the sidebar's search, of every page
+	SearchRef ui.Handle
+	Revealed  string // the query and page the search last scrolled to
+	Draft     map[string]string
+	// Secrets are the password fields' states, by their key: a page whose
+	// fields come and go keeps them here.
+	Secrets    map[string]*controls.Secret
 	EnvDraft   string
 	ShellDraft string
 	// FeaturesDraft is font-feature as the field has it, while
@@ -556,6 +559,18 @@ func settingsSearch(x App, c *ui.Context, pal *theme.Palette) {
 		}
 	})
 	controls.Field(c, frame, in.Focused(), pal)
+}
+
+// Secret is the state of the password field key: what the page's eye has
+// asked of it.
+func (s *State) Secret(key string) *controls.Secret {
+	if s.Secrets == nil {
+		s.Secrets = map[string]*controls.Secret{}
+	}
+	if s.Secrets[key] == nil {
+		s.Secrets[key] = &controls.Secret{}
+	}
+	return s.Secrets[key]
 }
 
 func settingsNav(x App, c *ui.Context, pal *theme.Palette, p settingsPage) {

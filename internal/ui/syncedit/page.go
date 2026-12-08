@@ -10,6 +10,7 @@ import (
 	ui "github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/sync"
+	"hyla/internal/ui/controls"
 	"hyla/internal/ui/paints"
 	"hyla/internal/ui/settings/kit"
 	"hyla/internal/ui/style"
@@ -71,6 +72,9 @@ type App interface {
 	SyncState() *sync.State
 	SyncSaved()
 	SyncRun(way string)
+	// Secret is the state of the password field key, which shows what it
+	// holds while it has the focus.
+	Secret(key string) *controls.Secret
 }
 
 // Page is Settings › Sync: where this machine's configuration goes, the
@@ -113,11 +117,14 @@ func Page(a App, c *ui.Context, pal *theme.Palette) {
 		for _, f := range fields {
 			f := f
 			kit.Row(c, pal, f.label(), "", func() {
-				in := ui.TextInputBase(c.Key(f.key), f.value).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(13).
-					Placeholder(f.place).OnChange(saved)
 				if f.secret {
-					in.Password()
+					// The field's name is the row's, as a screen reader reads
+					// it, where the placeholder may say nothing.
+					controls.SecretInput(c, f.key, a.Secret(f.key), f.value, f.place, pal).Label(f.label()).OnChange(saved)
+					return
 				}
+				ui.TextInputBase(c.Key(f.key), f.value).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(13).
+					Placeholder(f.place).OnChange(saved)
 			})
 		}
 	})
@@ -133,8 +140,8 @@ func Page(a App, c *ui.Context, pal *theme.Palette) {
 	}
 	kit.Group(c, pal, locales.SetSyncPassphrase(), locales.SetSyncPassphraseDetail(), func() {
 		kit.Row(c, pal, locales.SetSyncPassphraseLabel(), "", func() {
-			ui.TextInputBase(c.Key("sync-passphrase"), &cfg.Passphrase).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).
-				FontSize(13).Password().Placeholder(locales.SetSyncPassphrasePlaceholder()).OnChange(saved)
+			controls.SecretInput(c, "sync-passphrase", a.Secret("sync-passphrase"), &cfg.Passphrase,
+				locales.SetSyncPassphrasePlaceholder(), pal).Label(locales.SetSyncPassphraseLabel()).OnChange(saved)
 		})
 	})
 	kit.Group(c, pal, locales.SetSyncNowGroup(), "", func() {

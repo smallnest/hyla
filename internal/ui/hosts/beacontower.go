@@ -36,10 +36,6 @@ func BeaconTowerGroup(a App, c *ui.Context, pal *theme.Palette) {
 				listen != d.SyncedListen)) {
 			ResetBeaconTower(a)
 		}
-		// The eye's ask, taken before the token's input is built: it is the
-		// frame after the click that has the input the eye chose.
-		refocusToken := d.TokenRefocus
-		d.TokenRefocus = false
 		if kit.Rows++; kit.Rows > 1 {
 			ui.Box(c).Height(1).Shrink(0).Background(pal.Text.Alpha(0.07))
 		}
@@ -57,47 +53,9 @@ func BeaconTowerGroup(a App, c *ui.Context, pal *theme.Palette) {
 			tailcatFieldErr(c, pal, d.Err, "bt-relay")
 
 			ui.Text(c, locales.SetBeaconTowerToken()).FontSize(13.5).TextColor(pal.Text).Padding(6, 0, 0, 0)
-			var inToken ui.Element
-			frame := ui.Row(c.Key("bt-token")).Cursor(ui.CursorText).Grow(1)
-			frame.Children(func() {
-				// A token shows as dots until the eye asks for it. An editor
-				// that hides its text keeps hiding it, so the two ways to see
-				// the token are two inputs, a node each, over the one draft.
-				ph, label := locales.SetBeaconTowerTokenPlaceholder(), locales.SetBeaconTowerToken()
-				key := "in"
-				if !d.TokenShown {
-					key = "masked"
-				}
-				inToken = ui.TextInputBase(c.Key(key), &d.Token).Bind(&d.TokenRef).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).
-					Padding(0, 8).FontSize(13).Font("monospace").Placeholder(ph).Label(label)
-				if !d.TokenShown {
-					inToken.Password()
-				}
-				tip, icon := locales.SetBeaconTowerTokenShow(), glyph.Eye
-				if d.TokenShown {
-					tip, icon = locales.SetBeaconTowerTokenHide(), glyph.EyeOff
-				}
-				eye := ui.ButtonBase(c.Key("bt-token-eye")).Size(20, 18).Radius(5).Center().Shrink(0).Margin(0, 4, 0, 0).
-					Label(tip).Tooltip(tip).TextColor(pal.TextFaint)
-				if eye.Hovered() {
-					eye.Background(pal.RowHover).TextColor(pal.TextMuted)
-				}
-				eye.Children(func() {
-					ui.Icon(c, icon).Size(13, 13)
-				})
-				if eye.Clicked() {
-					d.TokenShown = !d.TokenShown
-					d.TokenRefocus = true
-				}
-			})
-			controls.Field(c, frame, inToken.Focused(), pal).Padding(0)
+			inToken := controls.PasswordField(c, "bt-token", &d.Reveal, &d.Token, locales.SetBeaconTowerTokenPlaceholder(), 0, pal).
+				Font("monospace").Label(locales.SetBeaconTowerToken())
 			tokenFocused := inToken.Focused()
-			if refocusToken {
-				// The eye changed what the field shows; the focus goes back to
-				// the token, which is no blur of the user's.
-				tokenFocused = true
-				d.TokenRef.Focus(c)
-			}
 			if inToken.Submitted() || (d.TokenFocused && !tokenFocused && strings.TrimSpace(d.Token) != a.SettingsNow().BeaconTowerToken) {
 				saveBeaconTower(a, d)
 			}

@@ -139,10 +139,7 @@ func group(x App, c *ui.Context, pal *theme.Palette) {
 	})
 	kit.Group(c, pal, "", "", func() {
 		kit.Row(c, pal, locales.SetFeishuSecret(), locales.SetFeishuSecretDetail(), func() {
-			secret := controls.TextField(c, "feishu-secret", &d.Secret, locales.SetFeishuSecretPlaceholder(), 200, pal)
-			if secret.Valid() {
-				secret.Password()
-			}
+			controls.PasswordField(c, "feishu-secret", &d.Reveal, &d.Secret, locales.SetFeishuSecretPlaceholder(), 200, pal)
 		})
 	})
 	// What a bot does, with the app set: its state and switch off, who may

@@ -13,6 +13,7 @@ import (
 	appsettings "hyla/internal/settings"
 	"hyla/internal/ui/settings/search"
 	"hyla/internal/ui/theme"
+	"hyla/locales"
 )
 
 type stubApp struct {
@@ -276,6 +277,20 @@ func TestPluginsSettingsInteractiveCommits(t *testing.T) {
 	// Secret & string TextFields: type into secret & endpoint fields, rebuild frame in between, then click Save.
 	if len(inputs) < 2 || len(saves) < 2 {
 		t.Fatalf("expected >=2 inputs and >=2 Save buttons, got inputs=%d saves=%d", len(inputs), len(saves))
+	}
+	if inputs[0].Password || !inputs[1].Password {
+		t.Errorf("the plugin's fields: endpoint a password %v, secret a password %v", inputs[0].Password, inputs[1].Password)
+	}
+	// The secret setting's eye shows it.
+	if err := tt.Click(locales.CommonShowPassword()); err != nil {
+		t.Fatalf("no eye on the secret setting: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleTextField && a.Name == inputs[1].Name && a.Password {
+			t.Error("the secret setting's eye shows nothing")
+		}
 	}
 	// Secret input (first in schema? Wait: in settings schema flag(bool), mode(select), endpoint(string), token(secret); so inputs[0]=endpoint, inputs[1]=token)
 	tt.ClickAt(inputs[0].Bounds.X+10, inputs[0].Bounds.Y+inputs[0].Bounds.H/2)
