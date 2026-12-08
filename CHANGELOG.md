@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.37.6
+
+- **Chime when an agent finishes**: Hyla rings when a session's agent finishes its turn, as Rex does, whether or not you are looking at it. Pick the sound in **Settings › Notifications › Sound**: Hyla's own, one of the system's (Ping, Glass, Tink and the others) or a file you put in `~/Library/Application Support/hyla/sounds`; **Test** plays it, and **Chime when an agent finishes** turns it off.
+- **A terminal's mark in the sidebar**: a session that runs a shell, rather than an agent, now shows the terminal's mark, or the logo of the program it runs, before its name, instead of leaving the space empty.
+- **Settings**: **Remote Connection** is no longer tagged experimental.
+
 ## 3.37.5
 
 - **Music pane (`hyla.music` v1.0.3) synced lyrics from the web**: the Music pane now finds synced LRC lyrics on LRCLIB, with NetEase as the fallback, and saves them beside local tracks. Turn it on or off with **Auto-download missing lyrics** in the plugin's settings (on by default). Your own lyrics edit always wins over a downloaded one, and you can replace a downloaded lyric or clear your edit.
