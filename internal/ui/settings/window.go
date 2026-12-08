@@ -1478,7 +1478,7 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 		if style.Button(c, "chime-test-"+key, locales.SetPlaySoundTest(), "", false, pal) {
 			sound.Play(row.Sound)
 		}
-		ui.Select(c, &row.Sound, sound.Names()).Width(130).Shrink(0).OnChange(func() {
+		ui.Select(c, &row.Sound, sound.Names()).Width(150).Shrink(0).OnChange(func() {
 			row.On = row.Sound != "" && row.Sound != "none"
 			if row.On {
 				sound.Play(row.Sound)
