@@ -39,6 +39,9 @@ type App interface {
 	AddPending(h *host.Host, s proto.Session)
 	// ReportView tells the tray what the app shows.
 	ReportView()
+	// DrainLater runs what the panes' handlers queued for after a frame, and
+	// reports whether any ran.
+	DrainLater() bool
 	// ClaimShown gives the session's panes the size the panel shows them at,
 	// which another view may have taken, as the window's do.
 	ClaimShown()

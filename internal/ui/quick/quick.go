@@ -157,6 +157,9 @@ func Hide(a App) {
 		return
 	}
 	q.Shown = false
+	if q.Win == nil {
+		return
+	}
 	r := q.Win.Bounds()
 	if w, h := a.QuickSize(); w != r.Width || h != r.Height {
 		a.SetQuickSize(r.Width, r.Height)
@@ -286,6 +289,17 @@ type refs struct{ App }
 
 func (r refs) PaneRef(id string) *ui.Handle { return r.App.PaneRef("quick:" + id) }
 
+// CloseSession hides the panel when the session closed is its own, whose last
+// pane was closed: the quick terminal keeps running as it hides, and its row
+// stays in the sidebar, where the user finds it again.
+func (r refs) CloseSession(id string, ask bool) {
+	if id == r.App.QuickSession() {
+		Hide(r.App)
+		return
+	}
+	r.App.CloseSession(id, ask)
+}
+
 // Panel is the panel's content: the session's panes, or what keeps them.
 func Panel(a App) func(c *ui.Context) { return func(c *ui.Context) { view(a, c) } }
 
@@ -323,6 +337,11 @@ func view(a App, c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
 		panes.LayoutNode(refs{a}, c, pal, ui.TitleBar{}, 1, s, l, "quick", true, false, false)
 	})
+	// The panel's actions, split and zoom and close, run with its own frame:
+	// the window's end of frame may never come.
+	if a.DrainLater() && q.Win != nil {
+		q.Win.Invalidate()
+	}
 	if q.WantFocus {
 		// The panes are the panel's own now: the keyboard goes to the one
 		// the session is in.

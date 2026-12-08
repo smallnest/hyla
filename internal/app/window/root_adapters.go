@@ -144,11 +144,7 @@ func (a *App) EndFrame(c *ui.Context) {
 	a.PreviewDrawn = false
 	// An image previewed no more closes, and lets go of its bitmap.
 	a.endPeek()
-	if later := a.Later; len(later) > 0 {
-		a.Later = nil
-		for _, fn := range later {
-			fn()
-		}
+	if a.drainLater() {
 		c.Invalidate()
 	}
 }
