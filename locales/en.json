@@ -590,6 +590,7 @@
   "setHow": "How",
   "setPlaySound": "Play a sound",
   "setPlaySoundDetail": "Hyla chimes once when an agent finishes its turn.",
+  "setChime": "Agent chime",
   "setPlaySoundTest": "Test",
   "setDockBadge": "Badge the Dock icon",
   "setDockBadgeDetail": "With the number of sessions that need you.",

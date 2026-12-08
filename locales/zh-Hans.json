@@ -435,6 +435,7 @@
   "setHow": "方式",
   "setPlaySound": "播放声音",
   "setPlaySoundDetail": "agent 完成一轮回复时 Hyla 响一声。",
+  "setChime": "agent 完成提示音",
   "setPlaySoundTest": "试听",
   "setDockBadge": "在程序坞图标上显示标记",
   "setDockBadgeDetail": "显示需要你的会话数量。",

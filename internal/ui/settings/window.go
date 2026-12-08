@@ -1483,7 +1483,7 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	})
 	kit.Group(c, pal, locales.SetHow(), "", func() {
 		kit.Row(c, pal, locales.SetPlaySound(), locales.SetPlaySoundDetail(), func() { style.Toggle(c.Key("ns"), &s.NotifySound, pal) })
-		kit.Row(c, pal, locales.SetPlaySoundDetail(), "", func() {
+		kit.Row(c, pal, locales.SetChime(), locales.SetPlaySoundDetail(), func() {
 			if style.Button(c, "chime-test", locales.SetPlaySoundTest(), "", false, pal) {
 				sound.Play()
 			}

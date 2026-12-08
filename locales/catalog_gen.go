@@ -4346,6 +4346,16 @@ func (msgs Messages) SetPlaySoundDetail() string {
 	return Catalog.Format(msgs.locale, "setPlaySoundDetail", nil)
 }
 
+// SetChime says "Agent chime"
+// in the language the app shows.
+func SetChime() string { return In(i18n.Locale()).SetChime() }
+
+// SetChime says "Agent chime"
+// in the language of msgs.
+func (msgs Messages) SetChime() string {
+	return Catalog.Format(msgs.locale, "setChime", nil)
+}
+
 // SetPlaySoundTest says "Test"
 // in the language the app shows.
 func SetPlaySoundTest() string { return In(i18n.Locale()).SetPlaySoundTest() }
