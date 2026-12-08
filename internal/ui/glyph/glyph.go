@@ -143,6 +143,10 @@ var (
 	// ChevronsUpDown is the pair of chevrons a list of choices shows, as
 	// the session switcher's.
 	ChevronsUpDown = Of("lucide-chevrons-up-down")
+	// Undo and Redo are the arrows of the Edit menu: back to the left, and
+	// on to the right.
+	Undo = Drawn(`<path d="M6 2.9 3 5.9l3 3"/><path d="M3.4 5.9h6.2a3.6 3.6 0 0 1 0 7.2H7.2"/>`)
+	Redo = Drawn(`<path d="M10 2.9 13 5.9l-3 3"/><path d="M12.6 5.9H6.4a3.6 3.6 0 0 0 0 7.2h2.4"/>`)
 	// SidePanel is the panel at the window's right edge, as Sidebar is the
 	// one at its left.
 	SidePanel = Drawn(`<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M9.5 3v10"/>`)

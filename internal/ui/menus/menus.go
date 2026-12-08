@@ -116,15 +116,15 @@ var titles = map[string]func() string{
 	QuickAction:           locales.ActionQuickTerminal,
 }
 
-// icons are the menus' icons, by action: the app's own set, drawn beside
-// the labels where a platform shows them, which macOS does on every item.
+// icons are the menus' icons, by action, or by the system's item they draw
+// for: the app's own set, drawn beside the labels where a platform shows
+// them, which macOS does on every item.
 // An action without one of the set has none, rather than another's: a
 // shortcut item of the text's size, or a recording, reads as well alone.
 var icons = map[string]*ui.SVG{
 	"settings.open":       glyph.Gear,
 	"cli.install":         glyph.Terminal,
 	"skill.install":       glyph.Sparkles,
-	"app.quitAll":         glyph.Close,
 	"project.open":        glyph.Folder,
 	"session.new":         glyph.Plus,
 	"session.newHome":     glyph.Terminal,
@@ -137,10 +137,7 @@ var icons = map[string]*ui.SVG{
 	"session.attention":   glyph.Bell,
 	"session.next":        glyph.ChevronDown,
 	"session.previous":    glyph.ChevronUp,
-	"session.rename":      glyph.Edit,
 	"pane.restart":        glyph.Reload,
-	"pane.close":          glyph.Close,
-	"session.close":       glyph.Close,
 	"find.open":           glyph.Search,
 	"find.next":           glyph.ChevronDown,
 	"find.previous":       glyph.ChevronUp,
@@ -150,8 +147,6 @@ var icons = map[string]*ui.SVG{
 	"pane.crossReview":    glyph.Diff,
 	"pane.browser":        glyph.Globe,
 	"pane.zoom":           glyph.Zoom,
-	"pane.next":           glyph.ChevronDown,
-	"pane.previous":       glyph.ChevronUp,
 	"pane.left":           glyph.ChevronLeft,
 	"pane.right":          glyph.Chevron,
 	"pane.up":             glyph.ChevronUp,
@@ -165,6 +160,10 @@ var icons = map[string]*ui.SVG{
 	"info.toggle":         glyph.Info,
 	"pet.toggle":          glyph.Sparkles,
 	QuickAction:           glyph.Terminal,
+
+	// The Edit menu's own items, the two the app shows with an arrow.
+	"edit.undo": glyph.Undo,
+	"edit.redo": glyph.Redo,
 }
 
 // menuIcons are the icons made of icons' SVGs, by action: MyGo holds one
@@ -174,6 +173,15 @@ var menuIcons = struct {
 	sync.Mutex
 	m map[string]*mygo.MenuIcon
 }{m: map[string]*mygo.MenuIcon{}}
+
+// roleItem is one of the system's items, as the Edit menu's undo and redo,
+// with an icon of the set: the menu shows the system's label, and the
+// icon, as it shows a pane's.
+func roleItem(role mygo.MenuRole, icon string) *mygo.MenuItem {
+	it := &mygo.MenuItem{Role: role}
+	it.Icon = menuIcon(icon)
+	return it
+}
 
 // menuIcon is an action's icon, or nil where the set has none.
 func menuIcon(id string) *mygo.MenuIcon {
@@ -265,7 +273,7 @@ func Menu(a App) *mygo.Menu {
 			[]string{"session.rename", "pane.restart"},
 			[]string{"pane.close", "session.close"})},
 		// The Edit menu's own items, then finding.
-		{Role: mygo.RoleEditMenu, Submenu: append([]*mygo.MenuItem{{Role: mygo.RoleUndo}, {Role: mygo.RoleRedo}, mygo.Separator(),
+		{Role: mygo.RoleEditMenu, Submenu: append([]*mygo.MenuItem{roleItem(mygo.RoleUndo, "edit.undo"), roleItem(mygo.RoleRedo, "edit.redo"), mygo.Separator(),
 			{Role: mygo.RoleCut}, {Role: mygo.RoleCopy}, {Role: mygo.RolePaste}, {Role: mygo.RoleSelectAll}, mygo.Separator()},
 			Items(a, "Edit", []string{"find.open", "find.next", "find.previous"})...)},
 		{Label: locales.MenuPane(), Submenu: PaneMenuItems(a)},

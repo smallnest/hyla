@@ -34,8 +34,17 @@ func TestMenuItemsShowIcons(t *testing.T) {
 	if a, b := Item(app, "session.new"), Item(app, "session.new"); a.Icon != b.Icon {
 		t.Error("an icon is made for each item, where one serves them all")
 	}
-	if it := Item(app, "text.bigger"); it.Icon != nil {
-		t.Error("text.bigger shows an icon another action's is")
+	// The actions the menus go without: a quit of all, a pane or session
+	// closed, the next pane, and a size of the text.
+	for _, id := range []string{"app.quitAll", "session.rename", "pane.close", "session.close", "pane.next", "pane.previous", "text.bigger"} {
+		if it := Item(app, id); it.Icon != nil {
+			t.Errorf("%s has an icon, where the menu goes without", id)
+		}
+	}
+	for role, icon := range map[mygo.MenuRole]string{mygo.RoleUndo: "edit.undo", mygo.RoleRedo: "edit.redo"} {
+		if it := roleItem(role, icon); it.Icon == nil {
+			t.Errorf("the system's item %v has no icon", role)
+		}
 	}
 }
 
