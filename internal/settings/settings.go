@@ -131,10 +131,11 @@ type Settings struct {
 	NotifyWaiting bool `json:"notifyWaiting"` // a session needs you
 	NotifyDone    bool `json:"notifyDone"`    // an agent finished
 	NotifyFailed  bool `json:"notifyFailed"`  // a program reported it failed
-	// Chime rings a sound when an agent finishes its turn, ChimeSound:
-	// Hyla's own, one of the system's, or a sound file of the user's.
-	Chime      bool   `json:"chime"`
-	ChimeSound string `json:"chimeSound"`
+	// Chimes ring a sound as an agent's session comes to each state:
+	// WhenWaiting needs the user, WhenDone finished its turn, WhenFailed
+	// failed. Each Sound is Hyla's own (Hyla), one of the system's (Ping,
+	// Glass, …), a file's name in Hyla's sounds folder, or "" for none.
+	Chimes Chimes `json:"chimes"`
 
 	// Agents
 	RemoteControl bool `json:"remoteControl"` // hyla focus and hyla do drive the app
@@ -280,8 +281,7 @@ func Default() Settings {
 		NotifyWaiting:       true,
 		NotifyDone:          true,
 		NotifyFailed:        true,
-		Chime:               true,
-		ChimeSound:          "Hyla",
+		Chimes:              DefaultChimes(),
 		RemoteControl:       true,
 		FeishuCards:         true,
 		FeishuMarkdown:      true,
@@ -309,6 +309,38 @@ var Languages = []string{"en", "ja", "zh-Hans"}
 // AppIcons are where the app's icon shows on macOS: the Dock and the menu
 // bar, the Dock alone, or the menu bar alone.
 var AppIcons = []string{"dock-and-menubar", "dock", "menubar"}
+
+// When is a state an agent's session comes to, with a sound to ring in it.
+type When struct {
+	On    bool   `json:"on"`
+	Sound string `json:"sound,omitempty"`
+}
+
+// Chimes are the sounds an agent's sessions ring, by state.
+type Chimes struct {
+	WhenWaiting When `json:"waiting"`
+	WhenDone    When `json:"done"`
+	WhenFailed  When `json:"failed"`
+}
+
+// DefaultChimes ring Hyla's own, for a session that finished its turn.
+func DefaultChimes() Chimes {
+	return Chimes{WhenDone: When{On: true, Sound: "Hyla"}}
+}
+
+// State returns the chime of a state's name: "waiting", "done" or
+// "failed".
+func (c Chimes) State(id string) *When {
+	switch id {
+	case "waiting":
+		return &c.WhenWaiting
+	case "done":
+		return &c.WhenDone
+	case "failed":
+		return &c.WhenFailed
+	}
+	return nil
+}
 
 // Backgrounds are the washes the window can show.
 var Backgrounds = []struct{ ID, Name string }{
@@ -603,6 +635,16 @@ func validFeature(f string) bool {
 
 // normalize keeps values in range, as a file edited by hand may not.
 func (s *Settings) normalize() {
+	// A setting of an earlier Hyla has no chimes: its chime, on or off,
+	// becomes the one for a session that finished its turn.
+	if (s.Chimes == Chimes{}) {
+		s.Chimes = DefaultChimes()
+	}
+	for _, c := range []*When{&s.Chimes.WhenWaiting, &s.Chimes.WhenDone, &s.Chimes.WhenFailed} {
+		if c.On && c.Sound == "" {
+			c.Sound = "Hyla"
+		}
+	}
 	d := Default()
 	oneOf := func(v *string, def string, ok ...string) {
 		for _, o := range ok {

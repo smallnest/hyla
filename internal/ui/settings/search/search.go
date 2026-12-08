@@ -92,7 +92,9 @@ func Index() []Entry {
 
 		{"notifications", locales.SetNotifyWaiting(), "notify-on-waiting attention blocked permission"},
 		{"notifications", locales.SetNotifyDone(), "notify-on-done done complete"},
-		{"notifications", locales.SetChime(), "notify-chime chime sound finish done"},
+		{"notifications", locales.SetNotifyWaiting(), "chime chime-waiting sound ping"},
+		{"notifications", locales.SetNotifyDone(), "chime chime-done sound finish done"},
+		{"notifications", locales.SetNotifyFailed(), "chime chime-failed sound"},
 		{"notifications", locales.SetNotifyFailed(), "notify-on-error error"},
 		{"notifications", locales.SetPlaySound(), "notify-sound audio"},
 

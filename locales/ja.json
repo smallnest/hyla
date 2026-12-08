@@ -392,7 +392,6 @@
   "setHow": "通知方法",
   "setPlaySound": "サウンドを再生",
   "setPlaySoundDetail": "エージェントが応答を終えると、Hyla が一度音を鳴らします。",
-  "setChime": "エージェント完了の音",
   "setPlaySoundTest": "試聴",
   "setRemoteControl": "リモート操作",
   "setRemoteHostsTitle": "P2P のマシン",

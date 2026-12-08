@@ -597,6 +597,27 @@ func (a *App) openDefaultProject() {
 	}
 }
 
+// chime rings the sound an agent's session rings as it comes to status
+// from prev: done as it stops working, waiting as it needs the user,
+// failed as it fails.
+func (a *App) chime(prev, status proto.Status) {
+	var w *settings.When
+	switch status {
+	case proto.Idle:
+		if prev == proto.Working {
+			w = &a.settingsIn.Chimes.WhenDone
+		}
+	case proto.Waiting:
+		w = &a.settingsIn.Chimes.WhenWaiting
+	case proto.Failed:
+		w = &a.settingsIn.Chimes.WhenFailed
+	}
+	if w == nil || !w.On || w.Sound == "" || w.Sound == "none" {
+		return
+	}
+	sound.Play(w.Sound)
+}
+
 // showNotification shows a notification about a session, which a click
 // on it selects.
 func (a *App) showNotification(id, title, body string) {
@@ -621,12 +642,11 @@ func (a *App) notify(first bool) {
 		s := &a.St.Sessions[i]
 		prev, seen := a.Statuses[s.ID]
 		a.Statuses[s.ID] = s.Status
-		// An agent that finished its turn rings the chime, whether or not
-		// the user watches the session, as Rex does; the notification
-		// below stays to those the user is away from.
-		if seen && !first && prev == proto.Working && s.Status == proto.Idle && a.settingsIn.Chime &&
-			(s.Agent != "" || s.Message != "") {
-			sound.Play(a.settingsIn.ChimeSound)
+		// An agent's session rings its state's chime as it comes to it,
+		// whether or not the user watches it, as Rex does; the
+		// notification below stays to those the user is away from.
+		if seen && !first && prev != s.Status && s.Agent != "" {
+			a.chime(prev, s.Status)
 		}
 		if first || !seen || prev == s.Status || a.watching(s.ID) {
 			continue

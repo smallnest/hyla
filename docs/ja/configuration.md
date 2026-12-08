@@ -108,7 +108,12 @@ hyla config check             # 不明なキーと不正な値を報告
 | `notify-on-waiting` | `true`     | セッションが対応を求めたとき                   |
 | `notify-on-done`    | `true`     | エージェントが完了したとき                     |
 | `notify-on-error`   | `true`     | プログラムが失敗を報告したとき                 |
-| `notify-sound`      | `false`    | 通知とともにサウンドを再生する                 |
+| `chime-waiting` | `false` | セッションがユーザーを待つときに音を鳴らす |
+| `chime-waiting-sound` | - | 音: `Hyla`、システムの音（`Ping`、`Glass` など）、`~/Library/Application Support/hyla/sounds` のファイル、または `none` |
+| `chime-done` | `true` | エージェントが完了したときに音を鳴らす |
+| `chime-done-sound` | `Hyla` | 音、上と同じ |
+| `chime-failed` | `false` | セッションが失敗したときに音を鳴らす |
+| `chime-failed-sound` | - | 音、上と同じ |
 
 ## エージェント
 

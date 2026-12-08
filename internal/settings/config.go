@@ -91,6 +91,18 @@ func choiceKey(name, doc string, f func(*Settings) *string, choices ...string) k
 		}}
 }
 
+// chimeSoundKey is a state's sound: none names no sound.
+func chimeSoundKey(name, doc string, f func(*Settings) *When) key {
+	return key{name: name, doc: doc,
+		get: func(s *Settings) []string { return []string{f(s).Sound} },
+		set: func(s *Settings, v []string) error {
+			w := f(s)
+			w.Sound = v[len(v)-1]
+			w.On = w.Sound != "" && w.Sound != "none"
+			return nil
+		}}
+}
+
 func stringKey(name, doc string, f func(*Settings) *string) key {
 	return key{name: name, doc: doc,
 		get: func(s *Settings) []string { return []string{*f(s)} },
@@ -339,8 +351,12 @@ var keys = append([]key{
 
 	boolKey("notify-on-waiting", "when a session needs you", func(s *Settings) *bool { return &s.NotifyWaiting }),
 	boolKey("notify-on-done", "when an agent finishes", func(s *Settings) *bool { return &s.NotifyDone }),
-	boolKey("notify-chime", "chime when an agent finishes", func(s *Settings) *bool { return &s.Chime }),
-	stringKey("notify-chime-sound", `the chime's sound: Hyla's, one of the system's (Ping, Glass, …), or a file's name in Hyla's sounds folder`, func(s *Settings) *string { return &s.ChimeSound }),
+	boolKey("chime-waiting", "ring a chime when a session needs the user", func(s *Settings) *bool { return &s.Chimes.WhenWaiting.On }),
+	chimeSoundKey("chime-waiting-sound", "the chime's sound when a session needs the user: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenWaiting }),
+	boolKey("chime-done", "ring a chime an agent finishes its turn", func(s *Settings) *bool { return &s.Chimes.WhenDone.On }),
+	chimeSoundKey("chime-done-sound", "the chime's sound an agent finishes its turn: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenDone }),
+	boolKey("chime-failed", "ring a chime a session fails", func(s *Settings) *bool { return &s.Chimes.WhenFailed.On }),
+	chimeSoundKey("chime-failed-sound", "the chime's sound a session fails: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenFailed }),
 	boolKey("notify-on-error", "when a program reports it failed", func(s *Settings) *bool { return &s.NotifyFailed }),
 
 	boolKey("remote-control", "hyla do, hyla focus and hyla browser drive the app", func(s *Settings) *bool { return &s.RemoteControl }),

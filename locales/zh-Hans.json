@@ -437,7 +437,6 @@
   "setHow": "方式",
   "setPlaySound": "播放声音",
   "setPlaySoundDetail": "agent 完成一轮回复时 Hyla 响一声。",
-  "setChime": "agent 完成提示音",
   "setPlaySoundTest": "试听",
   "setRemoteControl": "远程控制",
   "setRemoteHostsTitle": "p2p 机器",

@@ -1471,29 +1471,33 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	if !mygo.NotificationsSupported() {
 		note = locales.SetNotifyUnpackaged()
 	}
+	// A chime for each state, under its notification: the switch, which
+	// rings the state's sound as it turns on, and the sound itself.
+	chime := func(row *settings.When, key string) {
+		style.Toggle(c.Key("chime-"+key), &row.On, pal).OnChange(func() {
+			if row.On && (row.Sound == "" || row.Sound == "none") {
+				row.Sound = sound.Hyla
+			}
+			if row.On {
+				sound.Play(row.Sound)
+			}
+		})
+		ui.Select(c, &row.Sound, sound.Names()).Width(130).Shrink(0).OnChange(func() {
+			row.On = row.Sound != "" && row.Sound != "none"
+		})
+	}
 	kit.Group(c, pal, locales.SetNotifyWhen(), note, func() {
 		kit.Row(c, pal, locales.SetNotifyWaiting(), locales.SetNotifyWaitingDetail(), func() {
+			chime(&s.Chimes.WhenWaiting, "waiting")
 			style.Toggle(c.Key("nw"), &s.NotifyWaiting, pal)
 		})
 		kit.Row(c, pal, locales.SetNotifyDone(), locales.SetNotifyDoneDetail(), func() {
+			chime(&s.Chimes.WhenDone, "done")
 			style.Toggle(c.Key("nd"), &s.NotifyDone, pal)
 		})
 		kit.Row(c, pal, locales.SetNotifyFailed(), locales.SetNotifyFailedDetail(), func() {
+			chime(&s.Chimes.WhenFailed, "failed")
 			style.Toggle(c.Key("nf"), &s.NotifyFailed, pal)
-		})
-	})
-	kit.Group(c, pal, locales.SetHow(), "", func() {
-		// The agent's chime on one line, as its states' chimes go under it.
-		kit.Row(c, pal, locales.SetChime(), "", func() {
-			if style.Button(c, "chime-test", locales.SetPlaySoundTest(), "", false, pal) {
-				sound.Play(s.ChimeSound)
-			}
-			ui.Select(c, &s.ChimeSound, sound.Names()).Width(130).Shrink(0)
-			style.Toggle(c.Key("nc"), &s.Chime, pal).OnChange(func() {
-				if s.Chime {
-					sound.Play(s.ChimeSound)
-				}
-			})
 		})
 	})
 }
