@@ -4386,46 +4386,6 @@ func (msgs Messages) SetPlaySoundTest() string {
 	return Catalog.Format(msgs.locale, "setPlaySoundTest", nil)
 }
 
-// SetDockBadge says "Badge the Dock icon"
-// in the language the app shows.
-func SetDockBadge() string { return In(i18n.Locale()).SetDockBadge() }
-
-// SetDockBadge says "Badge the Dock icon"
-// in the language of msgs.
-func (msgs Messages) SetDockBadge() string {
-	return Catalog.Format(msgs.locale, "setDockBadge", nil)
-}
-
-// SetDockBadgeDetail says "With the number of sessions that need you."
-// in the language the app shows.
-func SetDockBadgeDetail() string { return In(i18n.Locale()).SetDockBadgeDetail() }
-
-// SetDockBadgeDetail says "With the number of sessions that need you."
-// in the language of msgs.
-func (msgs Messages) SetDockBadgeDetail() string {
-	return Catalog.Format(msgs.locale, "setDockBadgeDetail", nil)
-}
-
-// SetDockBounce says "Bounce the Dock icon"
-// in the language the app shows.
-func SetDockBounce() string { return In(i18n.Locale()).SetDockBounce() }
-
-// SetDockBounce says "Bounce the Dock icon"
-// in the language of msgs.
-func (msgs Messages) SetDockBounce() string {
-	return Catalog.Format(msgs.locale, "setDockBounce", nil)
-}
-
-// SetDockBounceDetail says "Once, when a session comes to need you."
-// in the language the app shows.
-func SetDockBounceDetail() string { return In(i18n.Locale()).SetDockBounceDetail() }
-
-// SetDockBounceDetail says "Once, when a session comes to need you."
-// in the language of msgs.
-func (msgs Messages) SetDockBounceDetail() string {
-	return Catalog.Format(msgs.locale, "setDockBounceDetail", nil)
-}
-
 // SetTestNotification says "Send a Test Notification"
 // in the language the app shows.
 func SetTestNotification() string { return In(i18n.Locale()).SetTestNotification() }

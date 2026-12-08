@@ -109,8 +109,6 @@ hyla config check             # 不明なキーと不正な値を報告
 | `notify-on-done`    | `true`     | エージェントが完了したとき                     |
 | `notify-on-error`   | `true`     | プログラムが失敗を報告したとき                 |
 | `notify-sound`      | `false`    | 通知とともにサウンドを再生する                 |
-| `dock-badge`        | `true`     | 対応が必要なセッションの数を Dock アイコンに表示する |
-| `dock-bounce`       | `false`    | セッションが対応を求めたときに Dock アイコンを 1 回弾ませる |
 
 ## エージェント
 

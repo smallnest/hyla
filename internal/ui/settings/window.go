@@ -1490,8 +1490,6 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 		kit.Row(c, pal, locales.SetChimeSound(), locales.SetChimeSoundDetail(), func() {
 			ui.Select(c, &s.ChimeSound, sound.Names()).Width(150).Shrink(0)
 		})
-		kit.Row(c, pal, locales.SetDockBadge(), locales.SetDockBadgeDetail(), func() { style.Toggle(c.Key("nb"), &s.DockBadge, pal) })
-		kit.Row(c, pal, locales.SetDockBounce(), locales.SetDockBounceDetail(), func() { style.Toggle(c.Key("nbo"), &s.BounceDock, pal) })
 	})
 	if style.Button(c, "test-notif", locales.SetTestNotification(), "", false, pal) {
 		n := mygo.NewNotification(mygo.NotificationOptions{Title: "Hyla", Body: locales.SetTestNotificationBody()})

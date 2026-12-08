@@ -96,8 +96,6 @@ func Index() []Entry {
 		{"notifications", locales.SetChimeSound(), "notify-chime-sound ping glass tink sound file"},
 		{"notifications", locales.SetNotifyFailed(), "notify-on-error error"},
 		{"notifications", locales.SetPlaySound(), "notify-sound audio"},
-		{"notifications", locales.SetDockBadge(), "dock-badge count"},
-		{"notifications", locales.SetDockBounce(), "dock-bounce attention"},
 
 		{"feishu", locales.SetFeishuYolo(), "feishu-yolo yolo permission prompts sandbox skip dangerously auto approve claude codex unsafe dangerous"},
 		{"feishu", locales.SetFeishu(), "feishu lark bot chat app secret feishu-app feishu-allow feishu-agent feishu-run feishu-dir feishu-cards feishu-markdown feishu-open-button feishu-host feishu-timeout feishu-stream"},
@@ -203,7 +201,7 @@ var PageWords = map[string]string{
 	"terminal":      "font cursor scrollback ghostty",
 	"shell":         "env environment variables path command",
 	"browser":       "web ad block adblock trackers privacy",
-	"notifications": "alerts sound badge dock notify",
+	"notifications": "alerts sound notify",
 	"keyboard":      "shortcuts keybindings keys hotkeys",
 	"feishu":        "lark bot chat message im app secret",
 	"plugins":       "plugin extension pack theme wash pet agent hook",

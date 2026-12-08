@@ -119,8 +119,6 @@ hyla config check             # 报告未知的配置项和无效的值
 | `notify-on-done`    | `true`  | 智能体完成时                                   |
 | `notify-on-error`   | `true`  | 程序报告失败时                                 |
 | `notify-sound`      | `false` | 通知时播放提示音                               |
-| `dock-badge`        | `true`  | 在 Dock 图标上显示有多少会话需要你             |
-| `dock-bounce`       | `false` | 有会话开始需要你时，Dock 图标跳动一次          |
 
 ## 智能体
 

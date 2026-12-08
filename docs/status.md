@@ -37,8 +37,6 @@ Hyla notifies you when you're looking elsewhere and:
 
 A program's own desktop notifications show as they would in any terminal, and leave its status alone.
 
-The Dock icon shows how many sessions need you (`dock-badge`) and can bounce once when one starts to (`dock-bounce`). See [Configuration](./configuration.md).
-
 ## Reporting status from a program
 
 Programs and agents can tell Hyla what they're doing with `hyla report`:

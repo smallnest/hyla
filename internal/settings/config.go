@@ -342,8 +342,6 @@ var keys = append([]key{
 	boolKey("notify-chime", "chime when an agent finishes", func(s *Settings) *bool { return &s.Chime }),
 	stringKey("notify-chime-sound", `the chime's sound: Hyla's, one of the system's (Ping, Glass, …), or a file's name in Hyla's sounds folder`, func(s *Settings) *string { return &s.ChimeSound }),
 	boolKey("notify-on-error", "when a program reports it failed", func(s *Settings) *bool { return &s.NotifyFailed }),
-	boolKey("dock-badge", "the number of sessions that need you", func(s *Settings) *bool { return &s.DockBadge }),
-	boolKey("dock-bounce", "once, when a session comes to need you", func(s *Settings) *bool { return &s.BounceDock }),
 
 	boolKey("remote-control", "hyla do, hyla focus and hyla browser drive the app", func(s *Settings) *bool { return &s.RemoteControl }),
 	{name: "listen", doc: "let Hyla and HylaPocket on other machines reach this one: beacontower:// through your encrypted BeaconTower relay, tailcat://:7473 through a relay with a pair code, or tcp://:7473 on this machine's network, with listen-token as the password; repeat it", list: true,
@@ -535,6 +533,14 @@ func findKey(name string) *key {
 	return nil
 }
 
+// retired are keys a configuration may still name, which no longer set
+// anything: a file that keeps them is read on, with no problem to report.
+var retired = map[string]bool{
+	"feishu-card-body": true, // patched as the card it is
+	"dock-badge":       true, // gone with the Dock badge settings
+	"dock-bounce":      true,
+}
+
 // configKeys writes an accelerator as the file does: "CmdOrCtrl+Shift+D"
 // as "cmd+shift+d".
 func configKeys(accel string) string {
@@ -626,10 +632,11 @@ func parse(data string) (Settings, []string) {
 			continue
 		}
 		if findKey(l.key) == nil {
-			// feishu-card-body is gone: a card is patched as the card it
-			// is, and never as a body alone. A file that still names the
-			// switch keeps working, with no problem to report.
-			if l.key == "feishu-card-body" {
+			// A key that is gone keeps working, with no problem to report:
+			// feishu-card-body is patched as the card it is, and never as a
+			// body alone; dock-badge and dock-bounce went with the settings
+			// they named.
+			if retired[l.key] {
 				continue
 			}
 			problems = append(problems, fmt.Sprintf("line %d: no setting %q", n+1, l.key))

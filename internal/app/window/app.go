@@ -613,16 +613,12 @@ func (a *App) showNotification(id, title, body string) {
 }
 
 // notify tells about sessions that came to need the user, or finished,
-// while the user was elsewhere: a notification, and the Dock's badge.
+// while the user was elsewhere: a notification.
 func (a *App) notify(first bool) {
-	waiting := 0
 	for i := range a.St.Sessions {
 		s := &a.St.Sessions[i]
 		prev, seen := a.Statuses[s.ID]
 		a.Statuses[s.ID] = s.Status
-		if s.Status == proto.Waiting {
-			waiting++
-		}
 		// An agent that finished its turn rings the chime, whether or not
 		// the user watches the session, as Rex does; the notification
 		// below stays to those the user is away from.
@@ -653,21 +649,12 @@ func (a *App) notify(first bool) {
 		default:
 			continue
 		}
-		if a.Win != nil && a.settingsIn.BounceDock && (s.Status == proto.Waiting || s.Status == proto.Failed) {
-			mygo.App.Dock.Bounce(false)
-		}
 		a.showNotification(s.ID, title, body)
 	}
 	for id := range a.Statuses {
 		if a.session(id) == nil {
 			delete(a.Statuses, id)
 		}
-	}
-	if !a.settingsIn.DockBadge {
-		waiting = 0
-	}
-	if a.Win != nil {
-		mygo.App.SetBadgeCount(waiting)
 	}
 }
 
@@ -1312,9 +1299,6 @@ func (a *App) apply(s settings.Settings, save bool) {
 	if !maps.Equal(old.Shortcuts, s.Shortcuts) && a.Win != nil {
 		mygo.App.SetMenu(a.menu())
 		a.applyGlobalShortcuts()
-	}
-	if old.DockBadge != s.DockBadge {
-		a.notify(true)
 	}
 	if old.Pet != s.Pet && a.Win != nil {
 		// Not from inside a view's build: the pet's window opens, or

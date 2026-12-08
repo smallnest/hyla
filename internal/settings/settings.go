@@ -135,8 +135,6 @@ type Settings struct {
 	// Hyla's own, one of the system's, or a sound file of the user's.
 	Chime      bool   `json:"chime"`
 	ChimeSound string `json:"chimeSound"`
-	DockBadge  bool   `json:"dockBadge"`
-	BounceDock bool   `json:"bounceDock"`
 
 	// Agents
 	RemoteControl bool `json:"remoteControl"` // hyla focus and hyla do drive the app
@@ -284,7 +282,6 @@ func Default() Settings {
 		NotifyFailed:        true,
 		Chime:               true,
 		ChimeSound:          "Hyla",
-		DockBadge:           true,
 		RemoteControl:       true,
 		FeishuCards:         true,
 		FeishuMarkdown:      true,

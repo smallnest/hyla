@@ -37,8 +37,6 @@ Hyla 根据编程智能体屏幕上显示的内容判断它的状态：它的加
 
 程序自己发出的桌面通知会像在任何终端中一样显示，且不影响它的状态。
 
-Dock 图标会显示有多少会话需要你（`dock-badge`），也可以在有会话开始需要你时跳动一次（`dock-bounce`）。参见[配置](./configuration.md)。
-
 <a id="reporting-status-from-a-program"></a>
 
 ## 从程序报告状态
