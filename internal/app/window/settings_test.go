@@ -33,7 +33,7 @@ func TestSettingsPages(t *testing.T) {
 	want := map[string]string{
 		"general": "Restore sessions after a restart", "appearance": "Translucent window", "terminal": "Line height",
 		"shell": "Scrollback", "notifications": "A session needs me", "keyboard": "Split Right",
-		"agents": "Let commands drive this window", "hosts": "Experimental", "advanced": "Background service",
+		"agents": "Let commands drive this window", "hosts": "Remote Connection", "advanced": "Background service",
 	}
 	for _, p := range uisettings.Pages() {
 		if p.ID == "notifications" {
@@ -44,7 +44,7 @@ func TestSettingsPages(t *testing.T) {
 		if !tt.HasText(want[p.ID]) {
 			t.Errorf("page %s: no %q; texts %q", p.ID, want[p.ID], tt.Texts())
 		}
-		if p.ID != "hosts" && tt.HasText("Experimental") {
+		if tt.HasText("Experimental") {
 			t.Errorf("page %s is tagged experimental", p.ID)
 		}
 		shot(t, tt, "settings-"+p.ID)

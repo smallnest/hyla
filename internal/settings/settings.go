@@ -131,7 +131,6 @@ type Settings struct {
 	NotifyWaiting bool `json:"notifyWaiting"` // a session needs you
 	NotifyDone    bool `json:"notifyDone"`    // an agent finished
 	NotifyFailed  bool `json:"notifyFailed"`  // a program reported it failed
-	NotifySound   bool `json:"notifySound"`
 	// Chime rings Hyla's own chime when an agent finishes its turn.
 	Chime      bool `json:"chime"`
 	DockBadge  bool `json:"dockBadge"`

@@ -47,23 +47,22 @@ type settingsPage struct {
 	id           string
 	title        func() string
 	icon         *ui.SVG
-	experimental bool // tagged so beside its title
 }
 
 var settingsPages = []settingsPage{
-	{"general", locales.PageGeneral, glyph.Of("f7-gear-alt"), false},
-	{"appearance", locales.PageAppearance, glyph.Of("f7-paintbrush"), false},
-	{"terminal", locales.PageTerminal, glyph.Terminal, false},
-	{"shell", locales.PageShell, glyph.Of("f7-chevron-left-slash-chevron-right"), false},
-	{"browser", locales.PageBrowser, glyph.Globe, false},
-	{"notifications", locales.PageNotifications, glyph.Of("f7-bell"), false},
-	{"keyboard", locales.PageKeyboard, glyph.Of("f7-keyboard"), false},
-	{"feishu", locales.PageFeishu, glyph.Of("f7-chat-bubble-2"), false},
-	{"agents", locales.PageAgents, glyph.Of("f7-sparkles"), false},
-	{"plugins", locales.PagePlugins, glyph.Plugins, false},
-	{"sync", locales.PageSync, glyph.Sync, false},
-	{"hosts", locales.PageHosts, glyph.Host, true},
-	{"advanced", locales.PageAdvanced, glyph.Of("f7-slider-horizontal-3"), false},
+	{"general", locales.PageGeneral, glyph.Of("f7-gear-alt")},
+	{"appearance", locales.PageAppearance, glyph.Of("f7-paintbrush")},
+	{"terminal", locales.PageTerminal, glyph.Terminal},
+	{"shell", locales.PageShell, glyph.Of("f7-chevron-left-slash-chevron-right")},
+	{"browser", locales.PageBrowser, glyph.Globe},
+	{"notifications", locales.PageNotifications, glyph.Of("f7-bell")},
+	{"keyboard", locales.PageKeyboard, glyph.Of("f7-keyboard")},
+	{"feishu", locales.PageFeishu, glyph.Of("f7-chat-bubble-2")},
+	{"agents", locales.PageAgents, glyph.Of("f7-sparkles")},
+	{"plugins", locales.PagePlugins, glyph.Plugins},
+	{"sync", locales.PageSync, glyph.Sync},
+	{"hosts", locales.PageHosts, glyph.Host},
+	{"advanced", locales.PageAdvanced, glyph.Of("f7-slider-horizontal-3")},
 }
 
 // PluginFieldDraft holds a single editable field's current buffer and baseline
@@ -454,12 +453,6 @@ func view(x App, c *ui.Context) {
 					edge.Opacity(edge.Animate("on", b2f(edgeOn), 160*time.Millisecond))
 					ui.Row(c).Absolute().Top(0).Left(0).Right(0).Height(headerH).AlignItems(ui.Center).Padding(0, 10, 0, 24).DragWindow().Children(func() {
 						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-						if page.experimental {
-							ui.Row(c.Key("experimental")).Height(18).Margin(0, 0, 0, 8).Padding(0, 6).Radius(5).AlignItems(ui.Center).Shrink(0).
-								Background(pal.Attention.Alpha(0.14)).Children(func() {
-								ui.Text(c, locales.PageExperimental()).FontSize(11.5).FontWeight(600).TextColor(pal.Attention).SingleLine()
-							})
-						}
 						ui.Spacer(c)
 						x.WindowControls(c, pal)
 					})
@@ -1482,7 +1475,6 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 		})
 	})
 	kit.Group(c, pal, locales.SetHow(), "", func() {
-		kit.Row(c, pal, locales.SetPlaySound(), locales.SetPlaySoundDetail(), func() { style.Toggle(c.Key("ns"), &s.NotifySound, pal) })
 		kit.Row(c, pal, locales.SetChime(), locales.SetPlaySoundDetail(), func() {
 			if style.Button(c, "chime-test", locales.SetPlaySoundTest(), "", false, pal) {
 				sound.Play()
@@ -1493,7 +1485,7 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 		kit.Row(c, pal, locales.SetDockBounce(), locales.SetDockBounceDetail(), func() { style.Toggle(c.Key("nbo"), &s.BounceDock, pal) })
 	})
 	if style.Button(c, "test-notif", locales.SetTestNotification(), "", false, pal) {
-		n := mygo.NewNotification(mygo.NotificationOptions{Title: "Hyla", Body: locales.SetTestNotificationBody(), Silent: !s.NotifySound})
+		n := mygo.NewNotification(mygo.NotificationOptions{Title: "Hyla", Body: locales.SetTestNotificationBody()})
 		go func() {
 			if err := n.Show(); err != nil {
 				x.Main(func() {

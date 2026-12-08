@@ -601,7 +601,7 @@ func (a *App) showNotification(id, title, body string) {
 	if !mygo.NotificationsSupported() {
 		return
 	}
-	n := mygo.NewNotification(mygo.NotificationOptions{ID: "session/" + id, Group: id, Title: title, Body: body, Silent: !a.settingsIn.NotifySound})
+	n := mygo.NewNotification(mygo.NotificationOptions{ID: "session/" + id, Group: id, Title: title, Body: body})
 	n.OnClick(func() {
 		a.UpdateNow(func() {
 			a.selectSession(id)
