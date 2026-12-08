@@ -4,6 +4,15 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.38.0
+
+- **The quick terminal is a floating window**: its shortcut (Ctrl + `) shows it centered on the screen with the pointer, rounded and resizable, at the size you last gave it, over every app, full-screen ones included. It shows a session's panes as the window does, their headers saying the shell, its directory, and the ways to **split**, **zoom** and **close** a pane: buttons, because a floating panel never makes the app active, and the menu's shortcuts do not reach it. It stays as you go elsewhere; the shortcut shows and hides it, and closing its last pane only hides it. Its session is the panel's alone, out of the sidebar and the palette.
+- **Settings' secrets are password fields**: the Remote Connection relay token, Feishu's App Secret, the plugins' secret settings, and the Sync page's WebDAV password, S3 keys, GitHub token and passphrase show as dots, with an eye that shows what they hold while the field has the focus, and hides it again as the focus leaves. A Feishu secret the machine keeps shows as dots, and **Check and Connect** uses it while it is the same app.
+- **A crash says what it was**: the app's standard error, a panic's trace among it, goes to `hyla-app.log`, with a line at each start.
+- **Settings › Notifications**: the Dock badge and bounce switches are gone, which showed nothing.
+- **Sidebar**: a folded project sits nearer the one above it, and the palette's session rows leave no dangling separator.
+- **Panes**: an exited pane says it once, over its screen, rather than in its header too.
+
 ## 3.37.6
 
 - **Chime when an agent finishes**: Hyla rings when a session's agent finishes its turn, as Rex does, whether or not you are looking at it. Pick the sound in **Settings › Notifications › Sound**: Hyla's own, one of the system's (Ping, Glass, Tink and the others) or a file you put in `~/Library/Application Support/hyla/sounds`; **Test** plays it, and **Chime when an agent finishes** turns it off.
