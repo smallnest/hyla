@@ -44,9 +44,9 @@ import (
 
 // settingsPage is a page of the Settings window.
 type settingsPage struct {
-	id           string
-	title        func() string
-	icon         *ui.SVG
+	id    string
+	title func() string
+	icon  *ui.SVG
 }
 
 var settingsPages = []settingsPage{
@@ -93,6 +93,8 @@ type State struct {
 	// while ResumeAllowEditing.
 	ResumeAllowDraft   string
 	ResumeAllowEditing bool
+	// Sound is the chime, as the select last showed it.
+	Sound string
 	// ProxyDraft is http-proxy as the field has it, while ProxyEditing.
 	ProxyDraft   string
 	ProxyEditing bool
@@ -1463,6 +1465,8 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	if !mygo.NotificationsSupported() {
 		note = locales.SetNotifyUnpackaged()
 	}
+	// A page reopened shows the choice, and the draft is the settings' own.
+	ss.Sound = s.ChimeSound
 	kit.Group(c, pal, locales.SetNotifyWhen(), note, func() {
 		kit.Row(c, pal, locales.SetNotifyWaiting(), locales.SetNotifyWaitingDetail(), func() {
 			style.Toggle(c.Key("nw"), &s.NotifyWaiting, pal)
@@ -1477,9 +1481,14 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	kit.Group(c, pal, locales.SetHow(), "", func() {
 		kit.Row(c, pal, locales.SetChime(), locales.SetPlaySoundDetail(), func() {
 			if style.Button(c, "chime-test", locales.SetPlaySoundTest(), "", false, pal) {
-				sound.Play()
+				sound.Play(s.ChimeSound)
 			}
 			style.Toggle(c.Key("nc"), &s.Chime, pal)
+		})
+		// The sound to ring: Hyla's own, the system's, or a file of the
+		// user's in Hyla's sounds folder, each tried as it is chosen.
+		kit.Row(c, pal, locales.SetChimeSound(), locales.SetChimeSoundDetail(), func() {
+			ui.Select(c, &s.ChimeSound, sound.Names()).Width(150).Shrink(0)
 		})
 		kit.Row(c, pal, locales.SetDockBadge(), locales.SetDockBadgeDetail(), func() { style.Toggle(c.Key("nb"), &s.DockBadge, pal) })
 		kit.Row(c, pal, locales.SetDockBounce(), locales.SetDockBounceDetail(), func() { style.Toggle(c.Key("nbo"), &s.BounceDock, pal) })

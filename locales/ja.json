@@ -391,6 +391,8 @@
   "setPlaySound": "サウンドを再生",
   "setPlaySoundDetail": "エージェントが応答を終えると、Hyla が一度音を鳴らします。",
   "setChime": "エージェント完了の音",
+  "setChimeSound": "サウンド",
+  "setChimeSoundDetail": "Hyla の音、システムの音、または ~/Library/Application Support/hyla/sounds のファイル。",
   "setPlaySoundTest": "試聴",
   "setDockBadge": "Dock アイコンにバッジを表示",
   "setDockBadgeDetail": "対応が必要なセッションの数を表示します。",

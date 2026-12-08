@@ -131,10 +131,12 @@ type Settings struct {
 	NotifyWaiting bool `json:"notifyWaiting"` // a session needs you
 	NotifyDone    bool `json:"notifyDone"`    // an agent finished
 	NotifyFailed  bool `json:"notifyFailed"`  // a program reported it failed
-	// Chime rings Hyla's own chime when an agent finishes its turn.
-	Chime      bool `json:"chime"`
-	DockBadge  bool `json:"dockBadge"`
-	BounceDock bool `json:"bounceDock"`
+	// Chime rings a sound when an agent finishes its turn, ChimeSound:
+	// Hyla's own, one of the system's, or a sound file of the user's.
+	Chime      bool   `json:"chime"`
+	ChimeSound string `json:"chimeSound"`
+	DockBadge  bool   `json:"dockBadge"`
+	BounceDock bool   `json:"bounceDock"`
 
 	// Agents
 	RemoteControl bool `json:"remoteControl"` // hyla focus and hyla do drive the app
@@ -281,6 +283,7 @@ func Default() Settings {
 		NotifyDone:          true,
 		NotifyFailed:        true,
 		Chime:               true,
+		ChimeSound:          "Hyla",
 		DockBadge:           true,
 		RemoteControl:       true,
 		FeishuCards:         true,

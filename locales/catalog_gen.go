@@ -4356,6 +4356,26 @@ func (msgs Messages) SetChime() string {
 	return Catalog.Format(msgs.locale, "setChime", nil)
 }
 
+// SetChimeSound says "Sound"
+// in the language the app shows.
+func SetChimeSound() string { return In(i18n.Locale()).SetChimeSound() }
+
+// SetChimeSound says "Sound"
+// in the language of msgs.
+func (msgs Messages) SetChimeSound() string {
+	return Catalog.Format(msgs.locale, "setChimeSound", nil)
+}
+
+// SetChimeSoundDetail says "Hyla's own, one of the system's, or a file in ~/Library/Application Support/hyla/sounds."
+// in the language the app shows.
+func SetChimeSoundDetail() string { return In(i18n.Locale()).SetChimeSoundDetail() }
+
+// SetChimeSoundDetail says "Hyla's own, one of the system's, or a file in ~/Library/Application Support/hyla/sounds."
+// in the language of msgs.
+func (msgs Messages) SetChimeSoundDetail() string {
+	return Catalog.Format(msgs.locale, "setChimeSoundDetail", nil)
+}
+
 // SetPlaySoundTest says "Test"
 // in the language the app shows.
 func SetPlaySoundTest() string { return In(i18n.Locale()).SetPlaySoundTest() }

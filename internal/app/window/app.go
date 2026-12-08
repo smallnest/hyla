@@ -628,7 +628,7 @@ func (a *App) notify(first bool) {
 		// below stays to those the user is away from.
 		if seen && !first && prev == proto.Working && s.Status == proto.Idle && a.settingsIn.Chime &&
 			(s.Agent != "" || s.Message != "") {
-			sound.Play()
+			sound.Play(a.settingsIn.ChimeSound)
 		}
 		if first || !seen || prev == s.Status || a.watching(s.ID) {
 			continue
