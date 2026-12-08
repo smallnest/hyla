@@ -1471,9 +1471,19 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	if !mygo.NotificationsSupported() {
 		note = locales.SetNotifyUnpackaged()
 	}
-	// A chime for each state, under its notification: the switch, which
-	// rings the state's sound as it turns on, and the sound itself.
+	// A chime for each state, beside its notification: the sound, which a
+	// click on the state's test button rings, and the switch that turns it
+	// on, which rings it as it turns on.
 	chime := func(row *settings.When, key string) {
+		if style.Button(c, "chime-test-"+key, locales.SetPlaySoundTest(), "", false, pal) {
+			sound.Play(row.Sound)
+		}
+		ui.Select(c, &row.Sound, sound.Names()).Width(130).Shrink(0).OnChange(func() {
+			row.On = row.Sound != "" && row.Sound != "none"
+			if row.On {
+				sound.Play(row.Sound)
+			}
+		})
 		style.Toggle(c.Key("chime-"+key), &row.On, pal).OnChange(func() {
 			if row.On && (row.Sound == "" || row.Sound == "none") {
 				row.Sound = sound.Hyla
@@ -1481,9 +1491,6 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 			if row.On {
 				sound.Play(row.Sound)
 			}
-		})
-		ui.Select(c, &row.Sound, sound.Names()).Width(130).Shrink(0).OnChange(func() {
-			row.On = row.Sound != "" && row.Sound != "none"
 		})
 	}
 	kit.Group(c, pal, locales.SetNotifyWhen(), note, func() {
@@ -1503,7 +1510,6 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 }
 
 func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
-	ss := x.SettingsState()
 	ss, s := x.SettingsState(), x.Settings()
 	kit.Group(c, pal, locales.SetRemoteControl(), "", func() {
 		kit.Row(c, pal, locales.SetRemoteControlRow(), locales.SetRemoteControlDetail(), func() {
