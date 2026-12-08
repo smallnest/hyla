@@ -96,8 +96,6 @@ type State struct {
 	// while ResumeAllowEditing.
 	ResumeAllowDraft   string
 	ResumeAllowEditing bool
-	// Sound is the chime, as the select last showed it.
-	Sound string
 	// ProxyDraft is http-proxy as the field has it, while ProxyEditing.
 	ProxyDraft   string
 	ProxyEditing bool
@@ -900,22 +898,15 @@ func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
 		})
 	})
 	ui.Column(c).Gap(8).Children(func() {
-		// The washes under their own title, and Plain, which is the
-		// window's material alone, with the material's under foot.
+		// The washes under their own title.
 		kit.GroupTitle(c, pal, locales.SetBackground())
 		ui.Row(c).Gap(12).Wrap().Children(func() {
 			for _, b := range settings.Backgrounds {
-				if b.ID == "plain" {
-					continue
-				}
 				backgroundTile(x, c, pal, b.ID, backgroundName(b.ID, b.Name))
 			}
 			for _, pw := range wash.PluginList() {
 				backgroundTile(x, c, pal, pw.ID, pw.Name)
 			}
-		})
-		ui.Row(c).Gap(12).Children(func() {
-			backgroundTile(x, c, pal, "plain", backgroundName("plain", "Plain"))
 		})
 	})
 }
@@ -985,7 +976,7 @@ func localeTag(language string) string {
 
 // backgroundName is a wash's name in the language the app shows.
 func backgroundName(id, name string) string {
-	if t, ok := map[string]func() string{"rex": locales.BgPetal, "inkstone": locales.BgInkstone, "dock": locales.BgDock, "plain": locales.BgPlain}[id]; ok {
+	if t, ok := map[string]func() string{"rex": locales.BgPetal, "inkstone": locales.BgInkstone, "dock": locales.BgDock}[id]; ok {
 		return t()
 	}
 	return name
@@ -1480,8 +1471,6 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	if !mygo.NotificationsSupported() {
 		note = locales.SetNotifyUnpackaged()
 	}
-	// A page reopened shows the choice, and the draft is the settings' own.
-	ss.Sound = s.ChimeSound
 	kit.Group(c, pal, locales.SetNotifyWhen(), note, func() {
 		kit.Row(c, pal, locales.SetNotifyWaiting(), locales.SetNotifyWaitingDetail(), func() {
 			style.Toggle(c.Key("nw"), &s.NotifyWaiting, pal)
@@ -1494,16 +1483,17 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 		})
 	})
 	kit.Group(c, pal, locales.SetHow(), "", func() {
-		kit.Row(c, pal, locales.SetChime(), locales.SetPlaySoundDetail(), func() {
+		// The agent's chime on one line, as its states' chimes go under it.
+		kit.Row(c, pal, locales.SetChime(), "", func() {
 			if style.Button(c, "chime-test", locales.SetPlaySoundTest(), "", false, pal) {
 				sound.Play(s.ChimeSound)
 			}
-			style.Toggle(c.Key("nc"), &s.Chime, pal)
-		})
-		// The sound to ring: Hyla's own, the system's, or a file of the
-		// user's in Hyla's sounds folder, each tried as it is chosen.
-		kit.Row(c, pal, locales.SetChimeSound(), locales.SetChimeSoundDetail(), func() {
-			ui.Select(c, &s.ChimeSound, sound.Names()).Width(150).Shrink(0)
+			ui.Select(c, &s.ChimeSound, sound.Names()).Width(130).Shrink(0)
+			style.Toggle(c.Key("nc"), &s.Chime, pal).OnChange(func() {
+				if s.Chime {
+					sound.Play(s.ChimeSound)
+				}
+			})
 		})
 	})
 	if style.Button(c, "test-notif", locales.SetTestNotification(), "", false, pal) {

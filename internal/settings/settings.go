@@ -315,7 +315,6 @@ var Backgrounds = []struct{ ID, Name string }{
 	{"rex", "Petal"},
 	{"inkstone", "Inkstone"},
 	{"dock", "Dock"},
-	{"plain", "Plain"},
 }
 
 var (
