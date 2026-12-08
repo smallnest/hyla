@@ -48,6 +48,9 @@ type App interface {
 	SessionOf(id string) *proto.Session
 	SessionState() []proto.Session
 	ProjectState() []proto.Project
+	// QuickSession is the session the quick terminal's panel shows, which
+	// the sidebar lists none of.
+	QuickSession() string
 	// Settings are the settings, and Prefs the preferences the sidebar
 	// keeps.
 	Settings() *settings.Settings

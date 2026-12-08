@@ -14,7 +14,8 @@ type fakeApp struct {
 	sessions []proto.Session
 	projects []proto.Project
 	prefs    Prefs
-	moved    []string // the sessions MoveSession moved, and to where they
+	moved    []string // the sessions MoveSession moved, and to where
+	quick    string   // the session the quick terminal's panel shows they
 	saved    int      // how often Save kept the preferences
 }
 
@@ -32,8 +33,9 @@ func (f *fakeApp) Session(id string) *proto.Session {
 	}
 	return nil
 }
-func (f *fakeApp) PrefsNow() Prefs    { return f.prefs }
-func (f *fakeApp) SelectedID() string { return "" }
+func (f *fakeApp) PrefsNow() Prefs      { return f.prefs }
+func (f *fakeApp) QuickSession() string { return f.quick }
+func (f *fakeApp) SelectedID() string   { return "" }
 func (f *fakeApp) MoveSession(id, project string) {
 	f.moved = append(f.moved, id+"->"+project)
 	for i := range f.sessions {
@@ -152,5 +154,31 @@ func TestJoinSessions(t *testing.T) {
 				t.Errorf("sessions = %v, want %v", ids, tc.want)
 			}
 		})
+	}
+}
+
+// The session the quick terminal's panel shows is the panel's alone: the
+// sidebar lists none of it, flat, by date or by project.
+func TestQuickSessionIsNotListed(t *testing.T) {
+	f := sideApp()
+	f.quick = "a2"
+	for _, g := range HostGroups(f, local) {
+		if g.Key() == "a" {
+			if want := []string{"a1", "a3"}; !slices.Equal(g.Sessions, want) {
+				t.Errorf("the project lists %v, want %v", g.Sessions, want)
+			}
+		}
+	}
+	if ids := FlatSessions(f, local); slices.Contains(ids, "a2") {
+		t.Errorf("the flat list has it: %v", ids)
+	}
+	f.sessions = append(f.sessions, proto.Session{ID: "a2b", Project: "a"})
+	for _, dg := range DateGroups(f, local) {
+		if slices.Contains(dg.Sessions, "a2") {
+			t.Errorf("a day has it: %v", dg.Sessions)
+		}
+	}
+	if ids := VisibleOrder(f); slices.Contains(ids, "a2") {
+		t.Errorf("the order has it: %v", ids)
 	}
 }

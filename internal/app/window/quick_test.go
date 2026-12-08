@@ -78,3 +78,19 @@ func TestQuickPanelClosesToHide(t *testing.T) {
 		t.Error("closing the panel's last pane closed its session")
 	}
 }
+
+// The sidebar lists none of the quick terminal's session: it is the panel's.
+func TestQuickSessionIsNotInTheSidebar(t *testing.T) {
+	a := testApp(t)
+	a.St.Projects[0].Name = "proj"
+	a.St.Sessions[0].Name = "快速终端"
+	a.Prefs.QuickSession = "s1"
+	tt := ui.NewTester(a.view, 1100, 700)
+	tt.Frame()
+	if tt.HasText("快速终端") {
+		t.Errorf("the sidebar lists the quick terminal's session; texts %q", tt.Texts())
+	}
+	if !tt.HasText("proj") {
+		t.Errorf("the sidebar leaves its project out; texts %q", tt.Texts())
+	}
+}

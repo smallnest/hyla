@@ -141,6 +141,9 @@ type App interface {
 	// MoveSession moves a session to a project of its host, which the
 	// daemon keeps.
 	MoveSession(id, project string)
+	// QuickSession is the session the quick terminal's panel shows, which
+	// the sidebar lists none of: it is the panel's own.
+	QuickSession() string
 }
 
 // Group is a project with its sessions, as the sidebar lists them.
@@ -179,6 +182,7 @@ func Groups(a App) []Group {
 
 // HostGroups returns a host's projects, with their sessions.
 func HostGroups(a App, h *host.Host) []Group {
+	quick := a.QuickSession()
 	var projects []proto.Project
 	for _, p := range a.ProjectsNow() {
 		if a.HostOf(p.ID) == h {
@@ -195,8 +199,8 @@ func HostGroups(a App, h *host.Host) []Group {
 		}
 		g := Group{Host: h, Project: p}
 		for i := range a.SessionsNow() {
-			if a.SessionsNow()[i].Project == p.ID {
-				g.Sessions = append(g.Sessions, a.SessionsNow()[i].ID)
+			if s := &a.SessionsNow()[i]; s.Project == p.ID && s.ID != quick {
+				g.Sessions = append(g.Sessions, s.ID)
 			}
 		}
 		SortSessions(a, g.Sessions)
@@ -205,7 +209,7 @@ func HostGroups(a App, h *host.Host) []Group {
 	}
 	other := Group{Host: h, Project: proto.Project{ID: "", Name: locales.SidebarOtherProject()}}
 	for i := range a.SessionsNow() {
-		if s := &a.SessionsNow()[i]; !known[s.Project] && a.HostOf(s.ID) == h {
+		if s := &a.SessionsNow()[i]; !known[s.Project] && s.ID != quick && a.HostOf(s.ID) == h {
 			other.Sessions = append(other.Sessions, s.ID)
 		}
 	}
@@ -459,10 +463,11 @@ func SessionUpdated(s *proto.Session) int64 {
 // FlatSessions are a host's sessions, ordered, for a sidebar that does
 // not group them by project.
 func FlatSessions(a App, h *host.Host) []string {
+	quick := a.QuickSession()
 	var out []string
 	for i := range a.SessionsNow() {
-		if a.HostOf(a.SessionsNow()[i].ID) == h {
-			out = append(out, a.SessionsNow()[i].ID)
+		if s := &a.SessionsNow()[i]; a.HostOf(s.ID) == h && s.ID != quick {
+			out = append(out, s.ID)
 		}
 	}
 	SortSessions(a, out)
@@ -479,10 +484,11 @@ type DateGroup struct {
 // DateGroups groups a host's sessions by the day they were created, the
 // newest day first, with each day's sessions in the chosen order.
 func DateGroups(a App, h *host.Host) []DateGroup {
+	quick := a.QuickSession()
 	var all []string
 	for i := range a.SessionsNow() {
-		if a.HostOf(a.SessionsNow()[i].ID) == h {
-			all = append(all, a.SessionsNow()[i].ID)
+		if s := &a.SessionsNow()[i]; a.HostOf(s.ID) == h && s.ID != quick {
+			all = append(all, s.ID)
 		}
 	}
 	created := func(id string) int64 {
