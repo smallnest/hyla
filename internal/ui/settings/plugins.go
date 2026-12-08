@@ -491,7 +491,13 @@ func renderPluginSettingControl(c *ui.Context, pal *theme.Palette, ss *State, pa
 		if ph == "" && pa.HasSecret(id, sp.Key) {
 			ph = "••••••••"
 		}
-		in := controls.PasswordField(c, "plg-sec-"+draftKey, ss.Secret("plg-sec:"+draftKey), ptr, ph, 170, pal)
+		// The field's name is the setting's, whatever its placeholder says,
+		// which is dots while a secret is kept.
+		name := sp.Title
+		if name == "" {
+			name = sp.Key
+		}
+		in := controls.PasswordField(c, "plg-sec-"+draftKey, ss.Secret("plg-sec:"+draftKey), ptr, ph, 170, pal).Label(name)
 		saveSecret := func() {
 			if *ptr == "" {
 				return

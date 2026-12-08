@@ -139,7 +139,14 @@ func group(x App, c *ui.Context, pal *theme.Palette) {
 	})
 	kit.Group(c, pal, "", "", func() {
 		kit.Row(c, pal, locales.SetFeishuSecret(), locales.SetFeishuSecretDetail(), func() {
-			controls.PasswordField(c, "feishu-secret", &d.Reveal, &d.Secret, locales.SetFeishuSecretPlaceholder(), 200, pal)
+			// The field takes a new secret alone: one the machine keeps shows
+			// as dots, which Check and Connect uses while the app is the same
+			// one.
+			place := locales.SetFeishuSecretPlaceholder()
+			if d.St.Secret {
+				place = "••••••••"
+			}
+			controls.PasswordField(c, "feishu-secret", &d.Reveal, &d.Secret, place, 200, pal).Label(locales.SetFeishuSecret())
 		})
 	})
 	// What a bot does, with the app set: its state and switch off, who may

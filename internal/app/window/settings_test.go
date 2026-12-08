@@ -16,6 +16,7 @@ import (
 
 	"hyla/internal/actions"
 	"hyla/internal/adblock"
+	"hyla/internal/proto"
 	"hyla/internal/settings"
 	"hyla/internal/ui/layout"
 	"hyla/internal/ui/settings/kit"
@@ -1203,5 +1204,32 @@ func TestSyncSecretsShowOneAtATime(t *testing.T) {
 	}
 	if info := field(locales.SetSyncPassphraseLabel()); !info.Password {
 		t.Error("the passphrase's eye was the server password's")
+	}
+}
+
+// A kept Feishu App Secret shows as dots, as the plugin settings' secrets do:
+// the page never reads the secret itself back.
+func TestFeishuSecretKeptShowsDots(t *testing.T) {
+	a := testApp(t)
+	a.Ss.Page = "feishu"
+	a.Ss.Feishu.Known = true
+	a.Ss.Feishu.St = proto.FeishuState{Configured: true, Secret: true}
+	tt := ui.NewTester(uisettings.View(a), 820, 620)
+	tt.Frame()
+	field, ok := tt.AccessByRole(ui.RoleTextField, locales.SetFeishuSecret())
+	if !ok {
+		t.Fatalf("no app secret field; texts %q", tt.Texts())
+	}
+	if !field.Password || field.Placeholder != "••••••••" {
+		t.Errorf("a kept secret shows %q, a password %v, placeholder %q", field.Value, field.Password, field.Placeholder)
+	}
+	a.Ss.Feishu.St.Secret = false
+	tt.Frame()
+	field, ok = tt.AccessByRole(ui.RoleTextField, locales.SetFeishuSecret())
+	if !ok {
+		t.Fatal("no app secret field once the secret is gone")
+	}
+	if field.Placeholder != locales.SetFeishuSecretPlaceholder() {
+		t.Errorf("no kept secret, and the field says %q", field.Placeholder)
 	}
 }
