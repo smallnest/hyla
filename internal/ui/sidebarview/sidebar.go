@@ -747,15 +747,26 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 		agentUser = nil
 	}
 	agentKnown = agentKnown || userKnown
+	// A terminal, as a shell session is: the program the row names, where
+	// the session is one's, else the terminal's mark.
+	termLogo := marks.Terminal
+	if s.Process != "" {
+		if l := glyph.ProgramIcons[s.Process]; l != nil {
+			termLogo = l
+		}
+	}
 	// The mark's slot is every row's, whether or not this session has an
 	// agent, and as wide as the badge a project's name follows: x project's
 	// names and its sessions' start at one place. gap is the row's own.
 	mark := func(gap float32) {
 		slot := markSlot(x, c, gap)
-		if !agentKnown {
-			return
-		}
 		slot.Children(func() {
+			if !agentKnown {
+				// A session with no agent runs a terminal: it wears the
+				// terminal's mark rather than none.
+				ui.Icon(c, termLogo).Size(marks.Size, marks.Size).TextColor(pal.TextMuted)
+				return
+			}
 			if agentFull != nil {
 				ui.Image(c, agentFull).Size(marks.Size, marks.Size).Shrink(0)
 				return

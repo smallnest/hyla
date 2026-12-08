@@ -89,6 +89,27 @@ func TestMarkFull(t *testing.T) {
 	}
 }
 
+// The terminal's mark is drawn, as an agent's, in the colour it is given:
+// a session with no agent wears it rather than none.
+func TestTerminalMark(t *testing.T) {
+	if Terminal == nil {
+		t.Fatal("no terminal mark")
+	}
+	red := color.RGBA{R: 255, A: 255}
+	img := Terminal.Image(28, 28, red)
+	painted := 0
+	for y := 0; y < 28; y++ {
+		for x := 0; x < 28; x++ {
+			if c := img.RGBAAt(x, y); c.A > 200 {
+				painted++
+			}
+		}
+	}
+	if painted == 0 {
+		t.Error("the terminal mark draws nothing")
+	}
+}
+
 // A mark is drawn in the colour of the row's text, whatever colour its
 // makers drew it in: the window decides how bright it is.
 func TestMarkDrawsInTheTextColour(t *testing.T) {
