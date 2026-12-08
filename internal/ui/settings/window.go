@@ -1466,7 +1466,7 @@ func shellPage(x App, c *ui.Context, pal *theme.Palette) {
 }
 
 func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
-	ss, s := x.SettingsState(), x.Settings()
+	s := x.Settings()
 	note := ""
 	if !mygo.NotificationsSupported() {
 		note = locales.SetNotifyUnpackaged()
@@ -1496,24 +1496,11 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 			})
 		})
 	})
-	if style.Button(c, "test-notif", locales.SetTestNotification(), "", false, pal) {
-		n := mygo.NewNotification(mygo.NotificationOptions{Title: "Hyla", Body: locales.SetTestNotificationBody()})
-		go func() {
-			if err := n.Show(); err != nil {
-				x.Main(func() {
-					ss.Toast = locales.SetNotifyError(err.Error())
-					if x.SettingsWindow() != nil {
-						x.SettingsWindow().Invalidate()
-					}
-				})
-			}
-		}()
-	}
 }
 
 func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
 	ss := x.SettingsState()
-	s := x.Settings()
+	ss, s := x.SettingsState(), x.Settings()
 	kit.Group(c, pal, locales.SetRemoteControl(), "", func() {
 		kit.Row(c, pal, locales.SetRemoteControlRow(), locales.SetRemoteControlDetail(), func() {
 			style.Toggle(c.Key("remote"), &s.RemoteControl, pal)

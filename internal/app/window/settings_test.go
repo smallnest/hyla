@@ -143,7 +143,7 @@ func TestFeishuRunChoiceSticks(t *testing.T) {
 	}
 }
 
-// Dark pages, and the plain background, for a look ($HYLA_SHOTS).
+// Dark pages, and the Petal background, for a look ($HYLA_SHOTS).
 func TestDarkShots(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(uisettings.View(a), 820, 640)
@@ -153,14 +153,14 @@ func TestDarkShots(t *testing.T) {
 		tt.Frame()
 		shot(t, tt, "dark-"+p)
 	}
-	a.settingsIn.Background = "plain"
+	a.settingsIn.Background = "rex"
 	a.Applied = a.settingsIn.Clone()
 	main := ui.NewTester(a.view, 1000, 560)
 	main.SetDark(true)
 	main.Frame()
 	main.Advance(time.Second) // colors ease from the light frame's
 	main.Frame()
-	shot(t, main, "dark-plain-main")
+	shot(t, main, "dark-petal-main")
 }
 
 // The segmented control, light and dark, for a look ($HYLA_SHOTS).

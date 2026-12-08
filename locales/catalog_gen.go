@@ -4386,36 +4386,6 @@ func (msgs Messages) SetPlaySoundTest() string {
 	return Catalog.Format(msgs.locale, "setPlaySoundTest", nil)
 }
 
-// SetTestNotification says "Send a Test Notification"
-// in the language the app shows.
-func SetTestNotification() string { return In(i18n.Locale()).SetTestNotification() }
-
-// SetTestNotification says "Send a Test Notification"
-// in the language of msgs.
-func (msgs Messages) SetTestNotification() string {
-	return Catalog.Format(msgs.locale, "setTestNotification", nil)
-}
-
-// SetTestNotificationBody says "Notifications work."
-// in the language the app shows.
-func SetTestNotificationBody() string { return In(i18n.Locale()).SetTestNotificationBody() }
-
-// SetTestNotificationBody says "Notifications work."
-// in the language of msgs.
-func (msgs Messages) SetTestNotificationBody() string {
-	return Catalog.Format(msgs.locale, "setTestNotificationBody", nil)
-}
-
-// SetNotifyError says "Couldn’t notify: {error}"
-// in the language the app shows.
-func SetNotifyError(error string) string { return In(i18n.Locale()).SetNotifyError(error) }
-
-// SetNotifyError says "Couldn’t notify: {error}"
-// in the language of msgs.
-func (msgs Messages) SetNotifyError(error string) string {
-	return Catalog.Format(msgs.locale, "setNotifyError", map[string]any{"error": error})
-}
-
 // SetRemoteControl says "Remote Control"
 // in the language the app shows.
 func SetRemoteControl() string { return In(i18n.Locale()).SetRemoteControl() }
