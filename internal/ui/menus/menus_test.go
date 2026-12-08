@@ -48,6 +48,23 @@ func TestMenuItemsShowIcons(t *testing.T) {
 	}
 }
 
+// A menu's items hold an icon each, so that their labels start together:
+// the items without one of the set get the clear icon, and a separator
+// takes none.
+func TestMenuItemIconsLineUp(t *testing.T) {
+	app := &stubMenusApp{}
+	items := alignIcons([]*mygo.MenuItem{Item(app, "settings.open"), Item(app, "text.bigger"), mygo.Separator()})
+	if items[1].Icon == nil {
+		t.Error("an item without an icon of the set has none: its label does not line up")
+	}
+	if items[0].Icon == items[1].Icon {
+		t.Error("the clear icon is the one of an action that has its own")
+	}
+	if items[2].Icon != nil {
+		t.Error("a separator takes an icon")
+	}
+}
+
 func TestPluginMenuItemsExcludesContextMenuOnly(t *testing.T) {
 	t.Cleanup(actions.ClearPluginActions)
 	actions.SetPluginActions("com.example", []actions.Action{

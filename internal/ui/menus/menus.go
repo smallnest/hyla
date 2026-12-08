@@ -4,6 +4,9 @@
 package menus
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"runtime"
 	"strings"
 	"sync"
@@ -42,6 +45,33 @@ const QuickAction = "quickTerminal.toggle"
 
 // KeyNames are the keys a shortcut may name, as Settings names them.
 var KeyNames = uisettings.KeyNames
+
+// blankMenuIcon is the icon of an item without one of the set, made once:
+// an image as clear as the menus' own, it holds the menus' icon column as
+// wide as the icons of the items that have one.
+var blankMenuIcon = sync.OnceValue(func() *mygo.MenuIcon {
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 64, 64))); err != nil {
+		return nil
+	}
+	ic, err := mygo.NewMenuIcon(b.Bytes(), true)
+	if err != nil {
+		return nil
+	}
+	return ic
+})
+
+// alignIcons gives a menu's items the icon column, which the labels of a
+// menu line up in: the items without an icon of the set get a clear one.
+func alignIcons(items []*mygo.MenuItem) []*mygo.MenuItem {
+	for _, it := range items {
+		if it.Type == mygo.MenuItemSeparator || it.Icon != nil {
+			continue
+		}
+		it.Icon = blankMenuIcon()
+	}
+	return items
+}
 
 // Item is the menu item of an action, which runs it on the main thread.
 func Item(a App, id string) *mygo.MenuItem {
@@ -264,7 +294,7 @@ func Menu(a App) *mygo.Menu {
 		view = append(view, &mygo.MenuItem{Role: mygo.RoleToggleDevTools})
 	}
 	pluginsSubmenu := PluginMenuItems(a)
-	return mygo.NewMenu([]*mygo.MenuItem{
+	top := []*mygo.MenuItem{
 		hyla,
 		{Label: locales.MenuSession(), Submenu: Items(a, "Session",
 			[]string{"project.open", "session.new", "session.newHome", "session.newWorktree"},
@@ -279,8 +309,13 @@ func Menu(a App) *mygo.Menu {
 		{Label: locales.MenuPane(), Submenu: PaneMenuItems(a)},
 		{Label: locales.MenuView(), Submenu: view},
 		{Label: locales.MenuPlugins(), Submenu: pluginsSubmenu},
+		// The Window menu's items are the system's, and it draws them.
 		{Role: mygo.RoleWindowMenu},
-	})
+	}
+	for _, it := range top {
+		it.Submenu = alignIcons(it.Submenu)
+	}
+	return mygo.NewMenu(top)
 }
 
 // PaneMenuItems builds the items shown under the top-level Pane menu,
