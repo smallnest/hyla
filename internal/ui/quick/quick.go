@@ -279,6 +279,13 @@ func Changed(a App) {
 	}
 }
 
+// refs is the app as the panel asks for the panes' handles: keys of its own,
+// so that a pane's handle is never bound in the window's frames and the
+// panel's at once, where a Focus without a window would not know which.
+type refs struct{ App }
+
+func (r refs) PaneRef(id string) *ui.Handle { return r.App.PaneRef("quick:" + id) }
+
 // Panel is the panel's content: the session's panes, or what keeps them.
 func Panel(a App) func(c *ui.Context) { return func(c *ui.Context) { view(a, c) } }
 
@@ -314,7 +321,7 @@ func view(a App, c *ui.Context) {
 		l = &proto.Layout{Pane: p.ID}
 	}
 	ui.Column(c).Fill().Children(func() {
-		panes.LayoutNode(a, c, pal, ui.TitleBar{}, 1, s, l, "quick", true, false, false)
+		panes.LayoutNode(refs{a}, c, pal, ui.TitleBar{}, 1, s, l, "quick", true, false, false)
 	})
 	if q.WantFocus {
 		// The panes are the panel's own now: the keyboard goes to the one

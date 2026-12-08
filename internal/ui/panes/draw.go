@@ -261,7 +261,7 @@ func PaneCard(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown f
 	// focuses the pane, rather than going on to what drags the window.
 	if card.Pressed() && !focused {
 		x.SetFocus(s, p.ID)
-		x.PaneRef(p.ID).Focus()
+		x.PaneRef(p.ID).Focus(c)
 	}
 
 	// Another pane dragged over this one: where it would go.
@@ -388,7 +388,7 @@ func followMouse(x App, c *ui.Context, s *proto.Session, p *proto.Pane, card ui.
 	x.SetHoverPane(p.ID)
 	if moved && !focused {
 		x.SetFocus(s, p.ID)
-		x.PaneRef(p.ID).Focus()
+		x.PaneRef(p.ID).Focus(c)
 	}
 }
 
