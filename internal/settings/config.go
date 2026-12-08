@@ -339,6 +339,7 @@ var keys = append([]key{
 
 	boolKey("notify-on-waiting", "when a session needs you", func(s *Settings) *bool { return &s.NotifyWaiting }),
 	boolKey("notify-on-done", "when an agent finishes", func(s *Settings) *bool { return &s.NotifyDone }),
+	boolKey("notify-chime", "chime when an agent finishes", func(s *Settings) *bool { return &s.Chime }),
 	boolKey("notify-on-error", "when a program reports it failed", func(s *Settings) *bool { return &s.NotifyFailed }),
 	boolKey("notify-sound", "", func(s *Settings) *bool { return &s.NotifySound }),
 	boolKey("dock-badge", "the number of sessions that need you", func(s *Settings) *bool { return &s.DockBadge }),

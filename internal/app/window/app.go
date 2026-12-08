@@ -16,6 +16,7 @@ import (
 	"hyla/internal/app/host"
 	"hyla/internal/app/paneinfo"
 	"hyla/internal/app/quit"
+	"hyla/internal/app/sound"
 	configsync "hyla/internal/app/sync"
 	"hyla/internal/client"
 	"hyla/internal/platform"
@@ -621,6 +622,13 @@ func (a *App) notify(first bool) {
 		a.Statuses[s.ID] = s.Status
 		if s.Status == proto.Waiting {
 			waiting++
+		}
+		// An agent that finished its turn rings the chime, whether or not
+		// the user watches the session, as Rex does; the notification
+		// below stays to those the user is away from.
+		if seen && !first && prev == proto.Working && s.Status == proto.Idle && a.settingsIn.Chime &&
+			(s.Agent != "" || s.Message != "") {
+			sound.Play()
 		}
 		if first || !seen || prev == s.Status || a.watching(s.ID) {
 			continue

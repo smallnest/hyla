@@ -92,6 +92,7 @@ func Index() []Entry {
 
 		{"notifications", locales.SetNotifyWaiting(), "notify-on-waiting attention blocked permission"},
 		{"notifications", locales.SetNotifyDone(), "notify-on-done done complete"},
+		{"notifications", locales.SetPlaySoundDetail(), "notify-chime chime sound finish done"},
 		{"notifications", locales.SetNotifyFailed(), "notify-on-error error"},
 		{"notifications", locales.SetPlaySound(), "notify-sound audio"},
 		{"notifications", locales.SetDockBadge(), "dock-badge count"},

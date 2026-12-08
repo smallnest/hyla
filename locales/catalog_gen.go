@@ -4336,6 +4336,26 @@ func (msgs Messages) SetPlaySound() string {
 	return Catalog.Format(msgs.locale, "setPlaySound", nil)
 }
 
+// SetPlaySoundDetail says "Hyla chimes once when an agent finishes its turn."
+// in the language the app shows.
+func SetPlaySoundDetail() string { return In(i18n.Locale()).SetPlaySoundDetail() }
+
+// SetPlaySoundDetail says "Hyla chimes once when an agent finishes its turn."
+// in the language of msgs.
+func (msgs Messages) SetPlaySoundDetail() string {
+	return Catalog.Format(msgs.locale, "setPlaySoundDetail", nil)
+}
+
+// SetPlaySoundTest says "Test"
+// in the language the app shows.
+func SetPlaySoundTest() string { return In(i18n.Locale()).SetPlaySoundTest() }
+
+// SetPlaySoundTest says "Test"
+// in the language of msgs.
+func (msgs Messages) SetPlaySoundTest() string {
+	return Catalog.Format(msgs.locale, "setPlaySoundTest", nil)
+}
+
 // SetDockBadge says "Badge the Dock icon"
 // in the language the app shows.
 func SetDockBadge() string { return In(i18n.Locale()).SetDockBadge() }

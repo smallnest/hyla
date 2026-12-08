@@ -589,6 +589,8 @@
   "setNotifyFailedDetail": "One that reports an error (OSC 7501).",
   "setHow": "How",
   "setPlaySound": "Play a sound",
+  "setPlaySoundDetail": "Hyla chimes once when an agent finishes its turn.",
+  "setPlaySoundTest": "Test",
   "setDockBadge": "Badge the Dock icon",
   "setDockBadgeDetail": "With the number of sessions that need you.",
   "setDockBounce": "Bounce the Dock icon",
