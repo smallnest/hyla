@@ -39,6 +39,7 @@
   "actionPaneAbove": "Pane Above",
   "actionPaneBelow": "Pane Below",
   "actionToggleSidebar": "Toggle Left Sidebar",
+  "actionCommandPalette": "Open Command Palette",
   "actionBigger": "Bigger",
   "actionSmaller": "Smaller",
   "actionActualSize": "Actual Size",

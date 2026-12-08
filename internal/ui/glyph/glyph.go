@@ -152,7 +152,13 @@ var (
 	Cut       = Drawn(`<circle cx="4.3" cy="12" r="1.9"/><circle cx="11.7" cy="12" r="1.9"/><path d="M5.8 10.7 12.4 2.6M10.2 10.7 3.6 2.6"/>`)
 	CopyPages = Drawn(`<rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 5.5v-1a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1"/>`)
 	Paste     = Drawn(`<rect x="3.2" y="3" width="9.6" height="11" rx="1.7"/><rect x="6" y="1.4" width="4" height="2.8" rx="0.9"/>`)
-	Sort      = Drawn(`<path d="M3 4.5h9M3 8h6M3 11.5h3"/><path d="M12 4.5v7M9.5 9 12 11.5 14.5 9"/>`)
+	// The text's size: a letter A alone, with a plus or a minus beside it.
+	TextActual  = Drawn(`<path d="M4.6 13 8 3.6 11.4 13"/><path d="M5.9 9.8h4.2"/>`)
+	TextBigger  = Drawn(`<path d="M2.6 13 5.6 3.8 8.6 13"/><path d="M3.8 9.9h3.6"/><path d="M11.6 4.4v4M9.6 6.4h4"/>`)
+	TextSmaller = Drawn(`<path d="M2.6 13 5.6 3.8 8.6 13"/><path d="M3.8 9.9h3.6"/><path d="M9.6 6.4h4"/>`)
+	// Minimize is the window of the item's title, kept down at its bottom.
+	Minimize = Drawn(`<rect x="2.9" y="3.1" width="10.2" height="9.8" rx="2"/><path d="M5.6 10.3h4.8"/>`)
+	Sort     = Drawn(`<path d="M3 4.5h9M3 8h6M3 11.5h3"/><path d="M12 4.5v7M9.5 9 12 11.5 14.5 9"/>`)
 	// Subagents is an agent and the two works it gave: a tree of dots, as
 	// the side panel's Subagents view shows them.
 	Subagents = Drawn(`<circle cx="8" cy="3" r="1.9"/><circle cx="3.6" cy="12.6" r="1.9"/><circle cx="12.4" cy="12.6" r="1.9"/><path d="M7.2 4.7 4.4 10.9M8.8 4.7l2.8 6.2"/>`)

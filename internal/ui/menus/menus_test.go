@@ -27,7 +27,7 @@ func (s *stubMenusApp) WindowRecording() bool                   { return false }
 // again, as they open, show the one icon made for them.
 func TestMenuItemsShowIcons(t *testing.T) {
 	app := &stubMenusApp{}
-	for _, id := range []string{"settings.open", "session.new", "pane.split.right", "sidebar.toggle", QuickAction} {
+	for _, id := range []string{"settings.open", "session.new", "pane.split.right", "sidebar.toggle", "text.bigger", "text.smaller", "text.reset", QuickAction} {
 		if it := Item(app, id); it.Icon == nil {
 			t.Errorf("%s has no icon", id)
 		}
@@ -37,7 +37,7 @@ func TestMenuItemsShowIcons(t *testing.T) {
 	}
 	// The actions the menus go without: a quit of all, a pane or session
 	// closed, the next pane, and a size of the text.
-	for _, id := range []string{"app.quitAll", "session.rename", "pane.close", "session.close", "pane.next", "pane.previous", "session.next", "session.previous", "side.toggle", "text.bigger"} {
+	for _, id := range []string{"app.quitAll", "session.rename", "pane.close", "session.close", "pane.next", "pane.previous", "session.next", "session.previous", "side.toggle"} {
 		if it := Item(app, id); it.Icon != nil {
 			t.Errorf("%s has an icon, where the menu goes without", id)
 		}
@@ -83,6 +83,35 @@ func TestWindowMenuItemsKeepTheIconColumn(t *testing.T) {
 		if it.Icon == nil {
 			t.Errorf("the Window menu's item %q has no icon column", it.Role)
 		}
+	}
+	if items[0].Icon == blankMenuIcon() || items[1].Icon == blankMenuIcon() {
+		t.Error("the Window menu's minimize and zoom take the clear icon, not their own")
+	}
+}
+
+// The View menu opens the command palette, under the name it goes by, and
+// leaves the side panel's toggle out.
+func TestViewMenuOpensThePalette(t *testing.T) {
+	var pal, side bool
+	for _, it := range viewMenuItems(&stubMenusApp{}) {
+		switch it.ID {
+		case "palette.open.view":
+			pal = true
+			if it.Label != locales.ActionCommandPalette() {
+				t.Errorf("the command palette's label = %q, want %q", it.Label, locales.ActionCommandPalette())
+			}
+			if it.Accelerator == "" {
+				t.Error("the command palette's item shows no shortcut")
+			}
+		case "side.toggle":
+			side = true
+		}
+	}
+	if !pal {
+		t.Fatal("the View menu has no command palette")
+	}
+	if side {
+		t.Error("the View menu has the side panel's toggle")
 	}
 }
 

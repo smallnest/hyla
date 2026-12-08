@@ -186,7 +186,14 @@ var icons = map[string]*ui.SVG{
 	"files.toggle":        glyph.Doc,
 	"info.toggle":         glyph.Info,
 	"pet.toggle":          glyph.Sparkles,
+	"text.bigger":         glyph.TextBigger,
+	"text.smaller":        glyph.TextSmaller,
+	"text.reset":          glyph.TextActual,
 	QuickAction:           glyph.Terminal,
+
+	// The Window menu's, which the app draws for the column too.
+	"window.minimize": glyph.Minimize,
+	"window.zoom":     glyph.Zoom,
 
 	// The Edit menu's own items, which the app draws.
 	"edit.undo":  glyph.Undo,
@@ -285,14 +292,7 @@ func Menu(a App) *mygo.Menu {
 			{Label: locales.MenuQuit(), Accelerator: QuitKeys, ToolTip: locales.MenuQuitTip(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 			Item(a, "app.quitAll")}}
 	}
-	view := append(Items(a, "View", []string{"sidebar.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle"},
-		[]string{"text.bigger", "text.smaller", "text.reset"}, []string{QuickAction}),
-		mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen})
-	// The inspector is a development build's: a production build leaves it
-	// out, and its window's DevTools off, where the item would do nothing.
-	if mygo.IsDev() {
-		view = append(view, &mygo.MenuItem{Role: mygo.RoleToggleDevTools})
-	}
+	view := viewMenuItems(a)
 	pluginsSubmenu := PluginMenuItems(a)
 	top := []*mygo.MenuItem{
 		hyla,
@@ -321,6 +321,27 @@ func Menu(a App) *mygo.Menu {
 	return mygo.NewMenu(top)
 }
 
+// viewMenuItems are the View menu's: the command palette, what the window
+// shows, the text's size, the quick terminal, and the window's whole
+// screen.
+func viewMenuItems(a App) []*mygo.MenuItem {
+	// The session switcher is the command palette: the View menu names it
+	// what it is, and it keeps the shortcut the Session menu's shows.
+	pal := Item(a, "palette.open")
+	pal.ID = "palette.open.view"
+	pal.Label = locales.ActionCommandPalette()
+	view := append([]*mygo.MenuItem{pal, mygo.Separator()},
+		Items(a, "View", []string{"sidebar.toggle", "changes.toggle", "files.toggle", "info.toggle", "pet.toggle"},
+			[]string{"text.bigger", "text.smaller", "text.reset"}, []string{QuickAction})...)
+	view = append(view, mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen})
+	// The inspector is a development build's: a production build leaves it
+	// out, and its window's DevTools off, where the item would do nothing.
+	if mygo.IsDev() {
+		view = append(view, &mygo.MenuItem{Role: mygo.RoleToggleDevTools})
+	}
+	return view
+}
+
 // windowMenuItems are the Window menu's items as the system has them, which
 // the app gives the icon column, where the system's own items have none:
 // Bring All to Front started its label under the icons of the menus' items.
@@ -328,7 +349,8 @@ func windowMenuItems() []*mygo.MenuItem {
 	if runtime.GOOS != "darwin" {
 		return []*mygo.MenuItem{{Role: mygo.RoleMinimize}, {Role: mygo.RoleClose}}
 	}
-	return []*mygo.MenuItem{{Role: mygo.RoleMinimize}, {Role: mygo.RoleZoom}, mygo.Separator(), {Role: mygo.RoleFront}}
+	return []*mygo.MenuItem{roleItem(mygo.RoleMinimize, "window.minimize"), roleItem(mygo.RoleZoom, "window.zoom"),
+		mygo.Separator(), {Role: mygo.RoleFront}}
 }
 
 // PaneMenuItems builds the items shown under the top-level Pane menu,

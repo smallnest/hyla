@@ -426,6 +426,16 @@ func (msgs Messages) ActionToggleSidebar() string {
 	return Catalog.Format(msgs.locale, "actionToggleSidebar", nil)
 }
 
+// ActionCommandPalette says "Open Command Palette"
+// in the language the app shows.
+func ActionCommandPalette() string { return In(i18n.Locale()).ActionCommandPalette() }
+
+// ActionCommandPalette says "Open Command Palette"
+// in the language of msgs.
+func (msgs Messages) ActionCommandPalette() string {
+	return Catalog.Format(msgs.locale, "actionCommandPalette", nil)
+}
+
 // ActionBigger says "Bigger"
 // in the language the app shows.
 func ActionBigger() string { return In(i18n.Locale()).ActionBigger() }
