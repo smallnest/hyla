@@ -12,7 +12,8 @@ import (
 )
 
 type stubMenusApp struct {
-	st settings.Settings
+	st  settings.Settings
+	rec bool
 }
 
 func (s *stubMenusApp) Settings() *settings.Settings            { return &s.st }
@@ -21,13 +22,13 @@ func (s *stubMenusApp) RunID(id string, args map[string]string) {}
 func (s *stubMenusApp) Update(fn func())                        { fn() }
 func (s *stubMenusApp) SettingsWindow() *mygo.Window            { return nil }
 func (s *stubMenusApp) CloseSettings()                          {}
-func (s *stubMenusApp) WindowRecording() bool                   { return false }
+func (s *stubMenusApp) WindowRecording() bool                   { return s.rec }
 
 // The menus show an icon beside the actions of the set, and the menus made
 // again, as they open, show the one icon made for them.
 func TestMenuItemsShowIcons(t *testing.T) {
 	app := &stubMenusApp{}
-	for _, id := range []string{"settings.open", "session.new", "pane.split.right", "sidebar.toggle", "text.bigger", "text.smaller", "text.reset", QuickAction} {
+	for _, id := range []string{"settings.open", "session.new", "pane.split.right", "sidebar.toggle", "text.bigger", "text.smaller", "text.reset", QuickAction, "window.record"} {
 		if it := Item(app, id); it.Icon == nil {
 			t.Errorf("%s has no icon", id)
 		}
@@ -45,6 +46,20 @@ func TestMenuItemsShowIcons(t *testing.T) {
 	for role, icon := range map[mygo.MenuRole]string{mygo.RoleUndo: "edit.undo", mygo.RoleRedo: "edit.redo"} {
 		if it := roleItem(role, icon); it.Icon == nil {
 			t.Errorf("the system's item %v has no icon", role)
+		}
+	}
+	// The window's recording stops: the item shows the square, not the dot.
+	rec := &stubMenusApp{rec: true}
+	if it := Item(rec, "window.record"); it.Icon != menuIcon("window.stop") {
+		t.Error("the recording item shows the dot while it records")
+	}
+}
+
+// The Plugins menu's own items show their icons too.
+func TestPluginMenuItemsShowIcons(t *testing.T) {
+	for _, it := range PluginMenuItems(&stubMenusApp{}) {
+		if it.ID == "settings.plugins" && it.Icon == nil {
+			t.Error("Manage Plugins has no icon")
 		}
 	}
 }

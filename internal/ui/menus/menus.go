@@ -79,7 +79,7 @@ func Item(a App, id string) *mygo.MenuItem {
 	return &mygo.MenuItem{
 		ID:          id,
 		Label:       Title(a, id),
-		Icon:        menuIcon(id),
+		Icon:        itemIcon(a, id),
 		Accelerator: accelerator(a, act),
 		Click: func(*mygo.MenuItem, *mygo.Window) {
 			// Closing is the window's in front: Settings closes itself.
@@ -153,6 +153,7 @@ var titles = map[string]func() string{
 // shortcut item of the text's size, or a recording, reads as well alone.
 var icons = map[string]*ui.SVG{
 	"settings.open":       glyph.Gear,
+	"settings.plugins":    glyph.Plugins,
 	"cli.install":         glyph.Terminal,
 	"skill.install":       glyph.Sparkles,
 	"project.open":        glyph.Folder,
@@ -195,6 +196,10 @@ var icons = map[string]*ui.SVG{
 	"window.minimize": glyph.Minimize,
 	"window.zoom":     glyph.Zoom,
 
+	// The window's recording, which shows the stop while it records.
+	"window.record": glyph.Record,
+	"window.stop":   glyph.StopSquare,
+
 	// The Edit menu's own items, which the app draws.
 	"edit.undo":  glyph.Undo,
 	"edit.redo":  glyph.Redo,
@@ -218,6 +223,15 @@ func roleItem(role mygo.MenuRole, icon string) *mygo.MenuItem {
 	it := &mygo.MenuItem{Role: role}
 	it.Icon = menuIcon(icon)
 	return it
+}
+
+// itemIcon is an action's icon, the window's recording showing the square
+// of a stop while it records.
+func itemIcon(a App, id string) *mygo.MenuIcon {
+	if id == "window.record" && a != nil && a.WindowRecording() {
+		return menuIcon("window.stop")
+	}
+	return menuIcon(id)
 }
 
 // menuIcon is an action's icon, or nil where the set has none.
@@ -400,6 +414,7 @@ func PluginMenuItems(a App) []*mygo.MenuItem {
 	out = append(out, &mygo.MenuItem{
 		ID:    "settings.plugins",
 		Label: locales.MenuManagePlugins(),
+		Icon:  menuIcon("settings.plugins"),
 		Click: func(*mygo.MenuItem, *mygo.Window) {
 			a.Update(func() { a.RunID("settings.open", map[string]string{"page": "plugins"}) })
 		},
