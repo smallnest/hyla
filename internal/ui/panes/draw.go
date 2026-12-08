@@ -697,13 +697,6 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 			}
 			ui.Text(c, msg).FontSize(12).FontWeight(500).SingleLine().Ellipsis("…").MaxWidth(320)
 		})
-	case proto.Exited:
-		chip(c, pal, pal.Danger.Alpha(0.1), pal.Danger, func() {
-			ui.Text(c, locales.PaneExited(itoa(p.ExitCode))).FontSize(12).FontWeight(500).SingleLine()
-		})
-		if style.Button(c, "restart-"+p.ID, locales.CommonRestart(), "", false, pal) {
-			x.RestartSession(p.ID)
-		}
 	case proto.Idle:
 		if p.Message != "" {
 			chip(c, pal, pal.Chip, pal.TextMuted, func() {

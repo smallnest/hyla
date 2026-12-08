@@ -204,12 +204,11 @@ func Items(st *State, app App) []item {
 	for _, g := range app.Groups() {
 		for _, s := range g {
 			id := s.ID
-			detail := names[s.Project]
-			if s.Process != "" {
-				detail += " · " + s.Process
-			}
-			h := app.HostOf(id)
-			items = append(items, item{session: s, title: s.DisplayName(app.Settings().SessionName), detail: detail + " · " + h.ShortDir(s.WorkDir()),
+			// What the row says under the name: the project, the program and
+			// the directory, each only while it has something to say.
+			parts := []string{names[s.Project], s.Process, app.HostOf(id).ShortDir(s.WorkDir())}
+			detail := strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), " · ")
+			items = append(items, item{session: s, title: s.DisplayName(app.Settings().SessionName), detail: detail,
 				run: func() { delete(app.Collapsed(), s.Project); app.SelectSession(id) }})
 		}
 	}

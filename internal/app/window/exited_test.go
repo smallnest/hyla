@@ -34,9 +34,20 @@ func TestExitedPaneBar(t *testing.T) {
 	}
 	tt.Frame()
 	shot(t, tt, "pane-exited")
-	for _, want := range []string{locales.PaneExited("130"), locales.PaneExitedDetail(), locales.CommonRestart(), locales.PaneClose()} {
+	for _, want := range []string{locales.PaneExitedDetail(), locales.CommonRestart(), locales.PaneClose()} {
 		if _, ok := tt.Find(want); !ok {
 			t.Errorf("no %q on the exited pane", want)
 		}
+	}
+	// Said once, over the screen: the header's chip said it again, and could
+	// not fit the code.
+	said := 0
+	for _, text := range tt.Texts() {
+		if text == locales.PaneExited("130") {
+			said++
+		}
+	}
+	if said != 1 {
+		t.Errorf("the pane says its exit %d times, want once", said)
 	}
 }

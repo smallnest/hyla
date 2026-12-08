@@ -11,13 +11,15 @@ import (
 )
 
 type stubPaletteApp struct {
-	st      settings.Settings
-	session *proto.Session
+	st       settings.Settings
+	session  *proto.Session
+	projects []proto.Project
+	groups   [][]*proto.Session
 }
 
 func (a *stubPaletteApp) Settings() *settings.Settings                      { return &a.st }
-func (a *stubPaletteApp) Projects() []proto.Project                         { return nil }
-func (a *stubPaletteApp) Groups() [][]*proto.Session                        { return nil }
+func (a *stubPaletteApp) Projects() []proto.Project                         { return a.projects }
+func (a *stubPaletteApp) Groups() [][]*proto.Session                        { return a.groups }
 func (a *stubPaletteApp) HostOf(string) *host.Host                          { return &host.Host{} }
 func (a *stubPaletteApp) Local() *host.Host                                 { return &host.Host{} }
 func (a *stubPaletteApp) Shown() string                                     { return a.session.ID }
@@ -59,5 +61,24 @@ func TestPaletteHonorsNoPaletteAndWhen(t *testing.T) {
 	}
 	if !slices.Contains(titles, "Claude Action") || slices.Contains(titles, "Codex Action") {
 		t.Fatalf("When clause mismatch in palette titles: %v", titles)
+	}
+}
+
+// A session's row says what it is under its name: the project, the program,
+// the directory, each only while it has something to say.
+func TestSessionDetailLeavesNoSeparator(t *testing.T) {
+	app := &stubPaletteApp{
+		session:  &proto.Session{ID: "s1", Project: "p1"},
+		projects: []proto.Project{{ID: "p1", Name: "demo"}},
+		groups:   [][]*proto.Session{{{ID: "s1", Project: "p1"}}},
+	}
+	var detail string
+	for _, it := range Items(&State{Open: true}, app) {
+		if it.session != nil && it.session.ID == "s1" {
+			detail = it.detail
+		}
+	}
+	if detail != "demo" {
+		t.Errorf("a session without a program or a directory says %q, want %q", detail, "demo")
 	}
 }
