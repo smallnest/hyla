@@ -7898,6 +7898,36 @@ func (msgs Messages) EndedSetUpSkill() string {
 	return Catalog.Format(msgs.locale, "endedSetUpSkill", nil)
 }
 
+// QuickShowsTitle says "Shown in the Quick Terminal"
+// in the language the app shows.
+func QuickShowsTitle() string { return In(i18n.Locale()).QuickShowsTitle() }
+
+// QuickShowsTitle says "Shown in the Quick Terminal"
+// in the language of msgs.
+func (msgs Messages) QuickShowsTitle() string {
+	return Catalog.Format(msgs.locale, "quickShowsTitle", nil)
+}
+
+// QuickShowsDetail says "This session’s panes are in the floating terminal."
+// in the language the app shows.
+func QuickShowsDetail() string { return In(i18n.Locale()).QuickShowsDetail() }
+
+// QuickShowsDetail says "This session’s panes are in the floating terminal."
+// in the language of msgs.
+func (msgs Messages) QuickShowsDetail() string {
+	return Catalog.Format(msgs.locale, "quickShowsDetail", nil)
+}
+
+// QuickHide says "Hide It"
+// in the language the app shows.
+func QuickHide() string { return In(i18n.Locale()).QuickHide() }
+
+// QuickHide says "Hide It"
+// in the language of msgs.
+func (msgs Messages) QuickHide() string {
+	return Catalog.Format(msgs.locale, "quickHide", nil)
+}
+
 // ActionQuickTerminal says "Quick Terminal"
 // in the language the app shows.
 func ActionQuickTerminal() string { return In(i18n.Locale()).ActionQuickTerminal() }

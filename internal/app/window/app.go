@@ -38,7 +38,6 @@ import (
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/petme"
 	"hyla/internal/ui/picker"
-	"hyla/internal/ui/quick"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/internal/ui/side"
 	"hyla/internal/ui/sidebar"
@@ -99,8 +98,11 @@ type prefs struct {
 	// agents' ended conversations unfolded (session-history).
 	EndedOpen    bool `json:"endedOpen,omitempty"`
 	ArchivedOpen bool `json:"archivedOpen,omitempty"`
-	// QuickSession is the session the quick terminal shows (quick.go).
+	// QuickSession is the session the quick terminal shows (quick.go), and
+	// QuickWidth, QuickHeight the size the user last gave its panel.
 	QuickSession string `json:"quickSession,omitempty"`
+	QuickWidth   int    `json:"quickWidth,omitempty"`
+	QuickHeight  int    `json:"quickHeight,omitempty"`
 	// RemoteHosts are the other machines Hyla shows the sessions of, each
 	// by the address and the password of its tcp:// listener.
 	RemoteHosts []hosts.Remote `json:"remoteHosts,omitempty"`
@@ -801,7 +803,7 @@ func (a *App) EnsureTerm(id string) {
 			return
 		}
 		appLog("pane %s: attached", id)
-		g := &quick.Gated{Stream: stream, Ready: make(chan struct{})}
+		g := &gated{Stream: stream, Ready: make(chan struct{})}
 		o := a.TermOptions(id, g)
 		// The terminal shows hylad's frames: hylad's terminal is the
 		// session's, ours shows what it shows, cell for cell, and lays out
@@ -829,8 +831,11 @@ func (a *App) EnsureTerm(id string) {
 				return
 			}
 			e.term, e.stream = term, stream
-			// Shown, it takes the window's size (claimShown).
-			if s := a.session(a.Selected); s != nil && a.here() && slices.Contains(shownPanes(s), id) {
+			// Shown, it takes the size of the view that shows it: the
+			// window's (claimShown), or the quick terminal's panel.
+			if a.quickShowsPane(id) {
+				go stream.Claim()
+			} else if s := a.session(a.Selected); s != nil && a.here() && slices.Contains(shownPanes(s), id) {
 				go stream.Claim()
 			}
 			if a.Selected == id {
@@ -939,6 +944,15 @@ func (a *App) here() bool {
 // another machine's app may have taken (client.Stream.Claim), while the
 // user is here.
 func (a *App) claimShown() {
+	// The quick terminal's panel shows its own session, whose panes take the
+	// panel's size as the window's do.
+	if q := a.session(a.Prefs.QuickSession); a.quick.Shown && q != nil {
+		for _, id := range shownPanes(q) {
+			if e := a.Terms[id]; e != nil && e.stream != nil {
+				go e.stream.Claim()
+			}
+		}
+	}
 	s := a.session(a.Selected)
 	if s == nil || !a.here() {
 		return
@@ -1033,7 +1047,7 @@ var commandKeys = map[ui.Key]byte{
 	ui.KeyRight:     0x05, // Control+E, end-of-line
 }
 
-func (a *App) TermOptions(id string, conn *quick.Gated) terminal.Options {
+func (a *App) TermOptions(id string, conn *gated) terminal.Options {
 	light, dark := a.termThemes()
 	o := terminal.Options{
 		Conn:          conn,
@@ -1264,16 +1278,6 @@ func (a *App) apply(s settings.Settings, save bool) {
 			continue
 		}
 		retune(e.term)
-	}
-	if t := a.quickTermFor(a.quick.Pane); t != nil {
-		if anew {
-			a.dropQuick()
-			if a.quick.Shown {
-				a.attachQuick()
-			}
-		} else {
-			retune(t)
-		}
 	}
 	if old.Appearance != s.Appearance && a.Win != nil {
 		// Only in the running app: before it runs, the call waits for it.

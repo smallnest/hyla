@@ -64,6 +64,10 @@ type Carder interface {
 	// SwitchMode is how a session comes in place of another, as the
 	// settings say.
 	SwitchMode() panes.SessionSwitch
+	// QuickShows tells that the quick terminal's panel shows the session,
+	// whose card leaves its panes to it, and HideQuick hides the panel.
+	QuickShows(id string) bool
+	HideQuick()
 }
 
 // SideGap is the visual space between the panes and the side panel: the
@@ -129,6 +133,15 @@ func Card(x Carder, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown fl
 		h = x.HostOf(s.ID)
 	}
 	if s != nil && h.Conn != host.StateVersion && x.CacheShown() {
+		if x.QuickShows(s.ID) {
+			// The panel shows this session's panes: one view of a pane's
+			// terminal at a time.
+			card := style.Raised(ui.Column(c).Grow(1).MinHeight(0).Radius(14).Background(x.Glass(pal.Card, pal)), pal).Clip()
+			card.Children(func() {
+				Message(c, pal, locales.QuickShowsTitle(), locales.QuickShowsDetail(), locales.QuickHide(), x.HideQuick)
+			})
+			return
+		}
 		// Files dropped on the content go to the session's panes, on them,
 		// between them or on the panel beside them (drop_files.go).
 		box := ui.Column(c.Key("card")).Grow(1).Basis(0).MinWidth(0).MinHeight(0)

@@ -5,10 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
-	"hyla/internal/ui/layout"
-	"hyla/internal/ui/panes"
 	"hyla/internal/ui/quick"
-	"hyla/internal/ui/side"
 	"hyla/internal/ui/theme"
 )
 
@@ -32,19 +29,18 @@ func (a *App) LocalHost() *host.Host { return a.Local() }
 func (a *App) QuickSession() string      { return a.Prefs.QuickSession }
 func (a *App) SetQuickSession(id string) { a.Prefs.QuickSession = id }
 
+// QuickSize is the size the user last gave the quick terminal's panel, 0 by 0
+// while none, and SetQuickSize keeps it.
+func (a *App) QuickSize() (w, h int) { return a.Prefs.QuickWidth, a.Prefs.QuickHeight }
+func (a *App) SetQuickSize(w, h int) { a.Prefs.QuickWidth, a.Prefs.QuickHeight = w, h; a.savePrefs() }
+
 func (a *App) PaneMessageOfQuick(c *ui.Context, pal *theme.Palette, title, detail, action string, fn func()) {
 	a.PaneMessage(c, pal, title, detail, action, fn)
-}
-
-func (a *App) Chrome() panes.Chrome {
-	return panes.Chrome{SideW: a.ChromeState.SideW, MainPad: a.ChromeState.MainPad, HeaderPad: a.ChromeState.HeaderPad, Lead: layout.Lead(a.Bar)}
 }
 
 func (a *App) RightShown() bool { return a.rightShown() }
 
 func (a *App) SideWidth(rowW float32) float32 { return a.sideWidth(rowW) }
-
-func (a *App) SideState() *side.State { return &a.Side }
 
 func (a *App) ReportView() { a.ReportViewNow() }
 
@@ -57,17 +53,29 @@ func (a *App) showQuick() { quick.Show(a) }
 
 func (a *App) quickChanged() { quick.Changed(a) }
 
-func (a *App) attachQuick() { quick.Attach(a) }
-
-func (a *App) quickTermFor(id string) *terminal.Terminal { return quick.TermFor(a, id) }
-
-// TermFor returns the terminal of a pane, the window's or the quick
-// terminal's, else nil.
-func (a *App) TermFor(id string) *terminal.Terminal {
-	if e := a.Terms[id]; e != nil && e.term != nil {
-		return e.term
+// quickShowsPane tells that the quick terminal's panel shows the pane, whose
+// view then takes its size.
+func (a *App) quickShowsPane(id string) bool {
+	if !a.quick.Shown {
+		return false
 	}
-	return a.quickTermFor(id)
+	s := a.sessionOfPane(id)
+	return s != nil && s.ID == a.Prefs.QuickSession
 }
 
-func (a *App) dropQuick() { quick.Drop(a) }
+// ClaimShown gives the panes the views show the size they show them at.
+func (a *App) ClaimShown() { a.claimShown() }
+
+// QuickShows tells that the quick terminal's panel shows the session, whose
+// card leaves its panes to it, and HideQuick hides the panel.
+func (a *App) QuickShows(id string) bool { return a.quick.Shown && a.Prefs.QuickSession == id }
+
+func (a *App) HideQuick() { quick.Hide(a) }
+
+// TermFor returns the terminal of a pane, else nil.
+func (a *App) TermFor(id string) *terminal.Terminal {
+	if e := a.Terms[id]; e != nil {
+		return e.term
+	}
+	return nil
+}

@@ -7,56 +7,56 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/actions"
 	"hyla/internal/app/host"
-	"hyla/internal/client"
 	"hyla/internal/proto"
+	"hyla/internal/ui/panes"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
 
-// The quick terminal drops down from the top of the screen as its global
-// shortcut is pressed, over every app, full-screen ones included, and goes
-// back up as it is pressed again or as the user goes elsewhere, as
-// Ghostty's quick terminal and Quake's console do. It shows a session of
-// this machine's hylad, as the window does, so that it keeps running as it
-// hides, as Hyla quits and as it updates; the sidebar lists it with the
-// others.
+// The quick terminal is a floating window, as Rex's terminal is: a share of
+// the screen with the pointer, centered on it, over every app, full-screen
+// ones included. It shows a session's panes as the window does, their headers
+// telling the shell, its directory, and the ways to split, zoom and close
+// them, so that it works without the app's menu, which a panel never makes
+// active. Its global shortcut shows it, and pressed again hides it. The
+// session runs in this machine's hylad, as the window's do, so it keeps
+// running as it hides, as Hyla quits and as it updates; the sidebar lists it
+// with the others, and the window leaves the session's card to the panel
+// while it shows.
 
 const (
 	// Action is the action that toggles the quick terminal.
-	Action      = "quickTerminal.toggle"
-	quickHeight = 0.4 // of the work area of the display with the pointer
+	Action = "quickTerminal.toggle"
+	// The panel takes a share of the work area of the display with the
+	// pointer, centered on it, and never less than this.
+	quickW, quickH = 0.72, 0.68
+	quickMinW      = 480
+	quickMinH      = 320
+	// quickRadius rounds the panel as it rounds a pane's card, which fills
+	// it. quickSettle is how far it drops in as it shows.
+	quickRadius = 14
+	quickSettle = 10
 	quickSlide  = 180 * time.Millisecond
 
-	// quickErrDelay is how long the panel shows a spinner before an
-	// error, so that its window comes up first.
+	// quickErrDelay is how long the panel shows a spinner before an error,
+	// so that its window comes up first.
 	quickErrDelay = 150 * time.Millisecond
 )
-
-// Entry is a terminal the panel attached: the terminal, or why it did
-// not.
-type Entry struct {
-	Term   *terminal.Terminal
-	Stream *client.Stream
-	Err    string
-}
 
 // State is the quick terminal's state, on the main thread.
 type State struct {
 	Win      *mygo.Window // the panel, made as it first shows
 	Shown    bool         // shown, or sliding down
-	Pane     string       // the pane its terminal shows
-	E        *Entry       // that terminal, attached
-	Ref      ui.Handle
-	Creating bool // its session is being made
-	Err      string
-	// ErrAt is when the error shows: a moment after the view that first
-	// has it, whose frame the panel's window does not show at once.
-	ErrAt time.Time
+	Creating bool         // its session is being made
+	Err      string       // why there is no session
+	ErrAt    time.Time    // when the error shows, the panel coming up first
+	// WantFocus asks the view to give the keyboard to the pane the session
+	// is in, once the panes are its own.
+	WantFocus bool
 	// Keys is the global shortcut registered, and Asked what the settings
 	// asked for last, which failed when it is not Keys.
 	Keys, Asked string
@@ -101,10 +101,8 @@ func Toggle(a App) {
 	}
 }
 
-// quickSession returns the session the quick terminal shows, nil while it
-// has none: hylad lost it, or the user closed it.
-// session returns the session the quick terminal shows, nil while it
-// has none: hylad lost it, or the user closed it.
+// session returns the session the quick terminal shows, nil while it has
+// none: hylad lost it, or the user closed it.
 func session(a App) *proto.Session {
 	s := a.SessionOf(a.QuickSession())
 	if s == nil || a.HostOf(s.ID) != a.LocalHost() {
@@ -113,58 +111,46 @@ func session(a App) *proto.Session {
 	return s
 }
 
-// Show drops the quick terminal down on the display with the pointer,
-// starting its session first if it has none.
+// Show shows the panel, starting its session first when it has none.
 func Show(a App) {
 	q := a.Quick()
 	if q.Win == nil {
 		makeQuick(a)
 	}
 	q.Err, q.ErrAt = "", time.Time{}
-	attachQuick(a)
+	if session(a) == nil {
+		makeSession(a)
+	}
 	r := quickFrame(a)
-	q.Shown = true
-	q.Ref.Focus()
-	slideQuick(a, r, r.Y-r.Height, r.Y, nil)
+	q.Shown, q.WantFocus = true, true
+	slideQuick(a, r, r.Y-quickSettle, r.Y, nil)
 	q.Win.Show()
 	q.Win.Focus()
 	a.ReportView()
 }
 
-// PanesGap is the gap between a window's cards, SideGap the side panel's
-// from them, which the panel takes as the panes' own. MinPanes is the
-// narrowest the panes' column shows, a window narrower than that giving
-// the panel a place of its own.
-const (
-	PanesGap = 8
-	SideGap  = 8
-	MinPanes = 360
-)
-
-// quickFrame is where the quick terminal shows: over the panes of the
-// main window, as wide as they are and half its height, at their top
-// left, so that it reads as the panes' own. With no window in sight, it
-// drops from the top of the display with the pointer, as Ghostty's does.
+// quickFrame is where the quick terminal shows: a share of the work area of
+// the display with the pointer, centered on it, or the size the user last
+// gave the panel.
 func quickFrame(a App) mygo.Rectangle {
-	main := a.MainWindow()
-	if main != nil && !main.IsDestroyed() && main.IsVisible() && !main.IsMinimized() && !main.IsFullScreen() {
-		b := main.Bounds()
-		sideW, pad := int(a.Chrome().SideW), int(a.Chrome().MainPad)
-		w := b.Width - sideW - pad - PanesGap
-		if a.RightShown() {
-			w -= int(a.SideWidth(a.SideState().RowW)) + SideGap
-		}
-		if w >= MinPanes {
-			return mygo.Rectangle{X: b.X + sideW + pad, Y: b.Y + PanesGap, Width: w, Height: b.Height / 2}
-		}
+	wa := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint()).WorkArea
+	w, h := a.QuickSize()
+	if w <= 0 || h <= 0 {
+		w, h = int(float64(wa.Width)*quickW), int(float64(wa.Height)*quickH)
 	}
-	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
-	wa := d.WorkArea
-	return mygo.Rectangle{X: wa.X, Y: wa.Y, Width: wa.Width, Height: int(float64(wa.Height) * quickHeight)}
+	return quickPlace(wa, w, h)
 }
 
-// Hide slides the quick terminal back up, which gives the keyboard back
-// to the app the user was in.
+// quickPlace centers a panel as big as w by h on the work area, which it
+// never leaves, and never narrower or shorter than its least.
+func quickPlace(wa mygo.Rectangle, w, h int) mygo.Rectangle {
+	w = min(max(w, quickMinW), wa.Width)
+	h = min(max(h, quickMinH), wa.Height)
+	return mygo.Rectangle{X: wa.X + (wa.Width-w)/2, Y: wa.Y + (wa.Height-h)/2, Width: w, Height: h}
+}
+
+// Hide slides the quick terminal up a little, which gives the keyboard back
+// to the app the user was in, and keeps the size it has.
 func Hide(a App) {
 	q := a.Quick()
 	if !q.Shown {
@@ -172,7 +158,10 @@ func Hide(a App) {
 	}
 	q.Shown = false
 	r := q.Win.Bounds()
-	slideQuick(a, r, r.Y, r.Y-r.Height, q.Win.Hide)
+	if w, h := a.QuickSize(); w != r.Width || h != r.Height {
+		a.SetQuickSize(r.Width, r.Height)
+	}
+	slideQuick(a, r, r.Y, r.Y-quickSettle, q.Win.Hide)
 	a.ReportView()
 }
 
@@ -220,15 +209,20 @@ func slideQuick(a App, r mygo.Rectangle, from, to int, done func()) {
 func makeQuick(a App) {
 	q := a.Quick()
 	q.Win = mygo.NewWindow(mygo.WindowOptions{
-		Title:         locales.ActionQuickTerminal(),
-		Panel:         true,
-		Hidden:        true,
-		Frameless:     true,
-		DisableResize: true,
-		Width:         960,
-		Height:        400,
-		Content:       ui.View(func(c *ui.Context) { view(a, c) }),
+		Title:        locales.ActionQuickTerminal(),
+		Panel:        true,
+		Hidden:       true,
+		Frameless:    true,
+		CornerRadius: quickRadius,
+		MinWidth:     quickMinW,
+		MinHeight:    quickMinH,
+		Width:        960,
+		Height:       400,
+		Content:      ui.View(Panel(a)),
 	})
+	// Its panes take the size it shows them at, as the window's do, once the
+	// frame that laid them out is done.
+	q.Win.OnFocus(func() { a.Update(func() { a.ClaimShown() }) })
 	// Closing it, as with ⌘W, hides it; a quit closes it with the app.
 	q.Win.OnClose(func(e *mygo.CloseEvent) {
 		if a.Quitting() {
@@ -237,200 +231,97 @@ func makeQuick(a App) {
 		e.PreventDefault()
 		Hide(a)
 	})
-	// It goes as the user goes elsewhere, as Ghostty's does.
-	q.Win.OnBlur(func() { Hide(a) })
 }
 
-// attachQuick attaches the quick terminal to its session's pane, the one
-// the user was in, making the session first if there is none.
-func attachQuick(a App) {
+// makeSession starts the session the quick terminal shows, at home: the one
+// of the last run may be among hylad's, which the panel shows as they come.
+func makeSession(a App) {
 	q := a.Quick()
+	if q.Creating {
+		return
+	}
 	h := a.LocalHost()
-	s := session(a)
-	if s == nil {
-		dropQuick(a)
-		// Until hylad tells its sessions, the one of the last run may be
-		// among them: the panel waits, and attaches as they come.
-		if q.Creating {
-			return
+	if h.Client == nil || h.Conn == host.StateFailed || h.Conn == host.StateVersion {
+		// The panel shows that, with Try Again, instead of a spinner that
+		// never ends.
+		q.Err = h.Err
+		if h.Conn != host.StateFailed {
+			q.Err = locales.HostNotConnected(h.Label())
 		}
-		if h.Client == nil || h.Conn == host.StateFailed || h.Conn == host.StateVersion {
-			// It shows that, with Try Again, instead of a spinner that
-			// never ends. Connecting goes on to a terminal, or this.
-			q.Err = h.Err
-			if h.Conn != host.StateFailed {
-				q.Err = locales.HostNotConnected(h.Label())
-			}
-			return
-		}
-		q.Creating = true
-		cl := h.Client
-		go func() {
-			var s proto.Session
-			err := cl.Call("create", proto.CreateParams{Dir: proto.Home(), Name: locales.ActionQuickTerminal()}, &s)
-			q.Win.Update(func() {
-				q.Creating = false
-				if err != nil {
-					q.Err = err.Error()
-					return
-				}
-				a.AddPending(h, s)
-				a.SetQuickSession(s.ID)
-				a.SavePrefs()
-				attachQuick(a)
-				a.Update(func() {}) // the sidebar shows it
-			})
-		}()
+		q.ErrAt = time.Now().Add(quickErrDelay)
 		return
 	}
-	p := s.FocusPane()
-	if p == nil || p.Browser() {
-		return
-	}
-	if q.E != nil && q.Pane == p.ID && q.E.Err == "" {
-		return
-	}
-	dropQuick(a)
-	e := &Entry{}
-	q.E, q.Pane = e, p.ID
-	id := p.ID
-	dialer := h.Dialer()
+	q.Creating = true
+	cl := h.Client
 	go func() {
-		stream, err := client.AttachVia(dialer, id)
-		if err != nil {
-			q.Win.Update(func() {
-				if q.E == e {
-					e.Err = err.Error()
-				}
-			})
-			return
-		}
-		g := &Gated{Stream: stream, Ready: make(chan struct{})}
-		o := a.TermOptions(id, g)
-		o.ResizeByConn = true
-		// No card under it: the terminal paints its background.
-		o.Transparent = false
-		o.Padding = terminal.Padding{X: 16, Y: 10}
-		o.OnCopy = nil // the window's toast is not in sight
-		term, err := terminal.New(o)
-		if err != nil {
-			stream.Close()
-			q.Win.Update(func() {
-				if q.E == e {
-					e.Err = err.Error()
-				}
-			})
-			return
-		}
-		term.Resize(stream.Welcome.Cols, stream.Welcome.Rows)
-		stream.OnResized = term.Resize
-		close(g.Ready)
+		var s proto.Session
+		err := cl.Call("create", proto.CreateParams{Dir: proto.Home(), Name: locales.ActionQuickTerminal()}, &s)
 		q.Win.Update(func() {
-			if q.E != e {
-				term.Close()
-				stream.Close()
+			q.Creating = false
+			if err != nil {
+				q.Err, q.ErrAt = err.Error(), time.Now().Add(quickErrDelay)
 				return
 			}
-			e.Term, e.Stream = term, stream
-			// It takes the panel's size, which another window may have
-			// given another.
-			go stream.Claim()
-			q.Ref.Focus()
-		})
-		// The pane ended, as its shell exited: the next show starts
-		// another, or shows the session's next pane.
-		<-term.Done()
-		q.Win.Update(func() {
-			if q.E == e {
-				dropQuick(a)
-				Hide(a)
-			}
+			a.AddPending(h, s)
+			a.SetQuickSession(s.ID)
+			a.SavePrefs()
+			a.Update(func() {}) // the sidebar shows it
 		})
 	}()
 }
 
-// Attach attaches the quick terminal to its session's pane.
-func Attach(a App) { attachQuick(a) }
-
-// Drop lets go of the quick terminal's terminal.
-func Drop(a App) { dropQuick(a) }
-
-func dropQuick(a App) {
-	q := a.Quick()
-	if q.E == nil {
-		return
-	}
-	if q.E.Term != nil {
-		q.E.Term.Close()
-	}
-	if q.E.Stream != nil {
-		q.E.Stream.Close()
-	}
-	q.E, q.Pane = nil, ""
-}
-
-// Changed follows a state of hylad: the quick terminal attaches again
-// when its pane is gone, as to the session's next one.
+// Changed follows a state of hylad: a panel whose session was closed, or
+// whose pane was, goes with it.
 func Changed(a App) {
 	q := a.Quick()
-	if q.E == nil {
-		if q.Shown && q.Err == "" {
-			attachQuick(a)
-		}
-		return
-	}
-	s := session(a)
-	if s == nil || s.PaneByID(q.Pane) == nil {
-		dropQuick(a)
-		if q.Shown {
-			attachQuick(a)
-		}
+	if q.Shown && q.Err == "" && !q.Creating && session(a) == nil {
+		Hide(a)
 	}
 }
 
-// view is the panel's content: the terminal, or what keeps it.
+// Panel is the panel's content: the session's panes, or what keeps them.
+func Panel(a App) func(c *ui.Context) { return func(c *ui.Context) { view(a, c) } }
+
+// view is the panel's content: the session's panes, in their layout, or what
+// says why there are none.
 func view(a App, c *ui.Context) {
 	q := a.Quick()
 	pal := theme.For(c)
-	light, dark := a.TermThemes()
-	bg := light.Background
-	if c.Theme().Dark {
-		bg = dark.Background
+	c.Root().Background(pal.Card)
+	s := session(a)
+	if s == nil {
+		ui.Column(c).Fill().Center().Children(func() {
+			if q.Err == "" || time.Now().Before(q.ErrAt) {
+				c.After(quickErrDelay)
+				ui.Spinner(c)
+				return
+			}
+			a.PaneMessageOfQuick(c, pal, locales.PaneCantShow(), q.Err, locales.CommonTryAgain(), func() {
+				q.Err, q.ErrAt = "", time.Time{}
+				makeSession(a)
+			})
+		})
+		return
 	}
-	c.Root().Background(bg)
-	switch {
-	case q.E != nil && q.E.Term != nil:
-		terminal.View(c.Key("term"), q.E.Term).Fill().Bind(&q.Ref)
-	case q.Err != "" || q.E != nil && q.E.Err != "":
-		if q.ErrAt.IsZero() {
-			// The view came up with it: the error waits, so that the
-			// panel comes up before it.
-			q.ErrAt = time.Now().Add(quickErrDelay)
-			c.After(quickErrDelay)
-		}
-		if time.Now().Before(q.ErrAt) {
+	// A session restored without its layout shows the pane it is in.
+	l := s.Layout
+	if l == nil {
+		p := s.FocusPane()
+		if p == nil {
 			ui.Column(c).Fill().Center().Children(func() { ui.Spinner(c) })
 			return
 		}
-		detail := q.Err
-		if q.E != nil {
-			detail = q.E.Err
+		l = &proto.Layout{Pane: p.ID}
+	}
+	ui.Column(c).Fill().Children(func() {
+		panes.LayoutNode(a, c, pal, ui.TitleBar{}, 1, s, l, "quick", true, false, false)
+	})
+	if q.WantFocus {
+		// The panes are the panel's own now: the keyboard goes to the one
+		// the session is in.
+		q.WantFocus = false
+		if p := s.FocusPane(); p != nil {
+			a.PaneRef(p.ID).Focus(c)
 		}
-		a.PaneMessageOfQuick(c, pal, locales.PaneCantShow(), detail, locales.CommonTryAgain(), func() {
-			q.Err, q.ErrAt = "", time.Time{}
-			dropQuick(a)
-			attachQuick(a)
-		})
-	default:
-		ui.Column(c).Fill().Center().Children(func() { ui.Spinner(c) })
 	}
-}
-
-// TermFor returns the quick terminal's terminal when it shows a pane,
-// else nil.
-func TermFor(a App, id string) *terminal.Terminal {
-	if q := a.Quick(); q.Pane == id && q.E != nil {
-		return q.E.Term
-	}
-	return nil
 }

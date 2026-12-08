@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"hyla/internal/client"
 	"hyla/internal/proto"
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/theme"
@@ -209,4 +210,16 @@ func (a *App) closeFocused() {
 	if s := a.session(a.Selected); s != nil {
 		a.closePane(s, a.focusOf(s), true)
 	}
+}
+
+// gated holds back a stream's frames until its terminal takes the size of the
+// first, which then shows the session as it is.
+type gated struct {
+	*client.Stream
+	Ready chan struct{}
+}
+
+func (g *gated) Read(p []byte) (int, error) {
+	<-g.Ready
+	return g.Stream.Read(p)
 }
