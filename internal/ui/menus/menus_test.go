@@ -22,6 +22,23 @@ func (s *stubMenusApp) SettingsWindow() *mygo.Window            { return nil }
 func (s *stubMenusApp) CloseSettings()                          {}
 func (s *stubMenusApp) WindowRecording() bool                   { return false }
 
+// The menus show an icon beside the actions of the set, and the menus made
+// again, as they open, show the one icon made for them.
+func TestMenuItemsShowIcons(t *testing.T) {
+	app := &stubMenusApp{}
+	for _, id := range []string{"settings.open", "session.new", "pane.split.right", "sidebar.toggle", QuickAction} {
+		if it := Item(app, id); it.Icon == nil {
+			t.Errorf("%s has no icon", id)
+		}
+	}
+	if a, b := Item(app, "session.new"), Item(app, "session.new"); a.Icon != b.Icon {
+		t.Error("an icon is made for each item, where one serves them all")
+	}
+	if it := Item(app, "text.bigger"); it.Icon != nil {
+		t.Error("text.bigger shows an icon another action's is")
+	}
+}
+
 func TestPluginMenuItemsExcludesContextMenuOnly(t *testing.T) {
 	t.Cleanup(actions.ClearPluginActions)
 	actions.SetPluginActions("com.example", []actions.Action{

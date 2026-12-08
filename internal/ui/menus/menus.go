@@ -6,6 +6,7 @@ package menus
 import (
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -13,6 +14,7 @@ import (
 
 	"hyla/internal/actions"
 	"hyla/internal/settings"
+	"hyla/internal/ui/glyph"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/locales"
 )
@@ -47,6 +49,7 @@ func Item(a App, id string) *mygo.MenuItem {
 	return &mygo.MenuItem{
 		ID:          id,
 		Label:       Title(a, id),
+		Icon:        menuIcon(id),
 		Accelerator: accelerator(a, act),
 		Click: func(*mygo.MenuItem, *mygo.Window) {
 			// Closing is the window's in front: Settings closes itself.
@@ -111,6 +114,84 @@ var titles = map[string]func() string{
 	"pet.toggle":          locales.ActionTogglePet,
 	"window.record":       locales.ActionRecordWindow,
 	QuickAction:           locales.ActionQuickTerminal,
+}
+
+// icons are the menus' icons, by action: the app's own set, drawn beside
+// the labels where a platform shows them, which macOS does on every item.
+// An action without one of the set has none, rather than another's: a
+// shortcut item of the text's size, or a recording, reads as well alone.
+var icons = map[string]*ui.SVG{
+	"settings.open":       glyph.Gear,
+	"cli.install":         glyph.Terminal,
+	"skill.install":       glyph.Sparkles,
+	"app.quitAll":         glyph.Close,
+	"project.open":        glyph.Folder,
+	"session.new":         glyph.Plus,
+	"session.newHome":     glyph.Terminal,
+	"session.newWorktree": glyph.Branch,
+	"arena.open":          glyph.Swap,
+	"mq.open":             glyph.ChevronsUpDown,
+	"checkpoint.open":     glyph.Archive,
+	"pane.handoff":        glyph.Link,
+	"palette.open":        glyph.Search,
+	"session.attention":   glyph.Bell,
+	"session.next":        glyph.ChevronDown,
+	"session.previous":    glyph.ChevronUp,
+	"session.rename":      glyph.Edit,
+	"pane.restart":        glyph.Reload,
+	"pane.close":          glyph.Close,
+	"session.close":       glyph.Close,
+	"find.open":           glyph.Search,
+	"find.next":           glyph.ChevronDown,
+	"find.previous":       glyph.ChevronUp,
+	"pane.split.right":    glyph.SplitRight,
+	"pane.split.down":     glyph.SplitDown,
+	"pane.fork":           glyph.Branch,
+	"pane.crossReview":    glyph.Diff,
+	"pane.browser":        glyph.Globe,
+	"pane.zoom":           glyph.Zoom,
+	"pane.next":           glyph.ChevronDown,
+	"pane.previous":       glyph.ChevronUp,
+	"pane.left":           glyph.ChevronLeft,
+	"pane.right":          glyph.Chevron,
+	"pane.up":             glyph.ChevronUp,
+	"pane.down":           glyph.ChevronDown,
+	"subagents.open":      glyph.Chat,
+	"pane.chat":           glyph.Chat,
+	"sidebar.toggle":      glyph.Sidebar,
+	"side.toggle":         glyph.SidePanel,
+	"changes.toggle":      glyph.Diff,
+	"files.toggle":        glyph.Doc,
+	"info.toggle":         glyph.Info,
+	"pet.toggle":          glyph.Sparkles,
+	QuickAction:           glyph.Terminal,
+}
+
+// menuIcons are the icons made of icons' SVGs, by action: MyGo holds one
+// icon for every item that shows it, and the menus are made again as they
+// open, so each is drawn once.
+var menuIcons = struct {
+	sync.Mutex
+	m map[string]*mygo.MenuIcon
+}{m: map[string]*mygo.MenuIcon{}}
+
+// menuIcon is an action's icon, or nil where the set has none.
+func menuIcon(id string) *mygo.MenuIcon {
+	svg, ok := icons[id]
+	if !ok {
+		return nil
+	}
+	menuIcons.Lock()
+	defer menuIcons.Unlock()
+	if ic := menuIcons.m[id]; ic != nil {
+		return ic
+	}
+	ic, err := mygo.NewMenuIconSVG(svg, true)
+	if err != nil {
+		return nil
+	}
+	menuIcons.m[id] = ic
+	return ic
 }
 
 // Title is an action's title as the menus, the palette and Settings show
