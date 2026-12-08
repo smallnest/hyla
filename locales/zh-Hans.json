@@ -829,6 +829,8 @@
   "setBeaconTowerRelayPlaceholder": "relay.example.com:7474 或 wss://…",
   "setBeaconTowerToken": "中继访问令牌",
   "setBeaconTowerTokenPlaceholder": "可选",
+  "setBeaconTowerTokenShow": "显示令牌",
+  "setBeaconTowerTokenHide": "隐藏令牌",
   "setBeaconTowerHostsTitle": "BeaconTower 远程机器",
   "setBeaconTowerHostCode": "bt1_… 或 beacontower://bt1_…",
   "setBeaconTowerListen": "提供 BeaconTower 服务",

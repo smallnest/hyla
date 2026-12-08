@@ -8136,6 +8136,26 @@ func (msgs Messages) SetBeaconTowerTokenPlaceholder() string {
 	return Catalog.Format(msgs.locale, "setBeaconTowerTokenPlaceholder", nil)
 }
 
+// SetBeaconTowerTokenShow says "Show the token"
+// in the language the app shows.
+func SetBeaconTowerTokenShow() string { return In(i18n.Locale()).SetBeaconTowerTokenShow() }
+
+// SetBeaconTowerTokenShow says "Show the token"
+// in the language of msgs.
+func (msgs Messages) SetBeaconTowerTokenShow() string {
+	return Catalog.Format(msgs.locale, "setBeaconTowerTokenShow", nil)
+}
+
+// SetBeaconTowerTokenHide says "Hide the token"
+// in the language the app shows.
+func SetBeaconTowerTokenHide() string { return In(i18n.Locale()).SetBeaconTowerTokenHide() }
+
+// SetBeaconTowerTokenHide says "Hide the token"
+// in the language of msgs.
+func (msgs Messages) SetBeaconTowerTokenHide() string {
+	return Catalog.Format(msgs.locale, "setBeaconTowerTokenHide", nil)
+}
+
 // SetBeaconTowerHostsTitle says "BeaconTower machines"
 // in the language the app shows.
 func SetBeaconTowerHostsTitle() string { return In(i18n.Locale()).SetBeaconTowerHostsTitle() }

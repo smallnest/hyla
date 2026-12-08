@@ -161,7 +161,10 @@ var (
 	Deny        = Drawn(`<circle cx="8" cy="8" r="5.5"/><path d="M4.2 4.2l7.6 7.6"/>`)
 	Episodes    = Drawn(`<rect x="2.2" y="2.5" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.5" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/>`)
 	Record      = Drawn(`<circle cx="8" cy="8" r="4.8" fill="currentColor" stroke="none"/>`)
-	StopSquare  = Drawn(`<rect x="4" y="4" width="8" height="8" rx="1.6" fill="currentColor" stroke="none"/>`)
+	// Eye and EyeOff are a token's reveal: what a password field shows.
+	Eye        = Drawn(`<path d="M1.7 8c1.7-2.8 3.9-4.2 6.3-4.2S12.6 5.2 14.3 8c-1.7 2.8-3.9 4.2-6.3 4.2S3.4 10.8 1.7 8Z"/><circle cx="8" cy="8" r="2"/>`)
+	EyeOff     = Drawn(`<path d="M3.4 4.6C2.3 5.7 1.7 8 1.7 8c1.7 2.8 3.9 4.2 6.3 4.2 1.3 0 2.5-.4 3.5-1.1"/><path d="M6.4 4.1c.5-.1 1-.2 1.6-.2 2.4 0 4.6 1.4 6.3 4.1-.6 1-1.3 1.9-2.1 2.5"/><path d="M2.6 2.6l10.8 10.8"/>`)
+	StopSquare = Drawn(`<rect x="4" y="4" width="8" height="8" rx="1.6" fill="currentColor" stroke="none"/>`)
 )
 
 // MenuIcon is an icon as a menu item's image, made once: the items that

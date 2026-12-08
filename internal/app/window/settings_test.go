@@ -1107,3 +1107,44 @@ func TestAppFontSettingsAndTheme(t *testing.T) {
 		t.Fatalf("after RemoveAppFallback(0), got %q, want %q", a.settingsIn.AppFontFallback, want)
 	}
 }
+
+// The relay token is a password field until the eye asks for it: it shows
+// nothing of what it holds, then the token itself, and keeps the focus.
+func TestRelayTokenShowsOnlyWhenAsked(t *testing.T) {
+	a := testApp(t)
+	a.settingsIn.BeaconTowerRelay = "relay.example.com:7474"
+	a.settingsIn.BeaconTowerToken = "relay-e2e-token"
+	a.Ss.Page = "hosts"
+	tt := ui.NewTester(uisettings.View(a), 820, 700)
+	tt.Frame()
+	field := func() ui.AccessInfo {
+		t.Helper()
+		info, ok := tt.AccessByRole(ui.RoleTextField, locales.SetBeaconTowerToken())
+		if !ok {
+			t.Fatalf("no token field; texts %q", tt.Texts())
+		}
+		return info
+	}
+	if info := field(); !info.Password || info.Value != "" {
+		t.Errorf("the token shows as %q, a password %v", info.Value, info.Password)
+	}
+	if err := tt.Click(locales.SetBeaconTowerTokenShow()); err != nil {
+		t.Fatalf("no eye: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if info := field(); info.Password || info.Value != a.Ss.BeaconTower.Token {
+		t.Errorf("shown as %q, a password %v, want the token", info.Value, info.Password)
+	}
+	if !tt.Focused(locales.SetBeaconTowerToken()) {
+		t.Error("the eye took the focus from the token")
+	}
+	if err := tt.Click(locales.SetBeaconTowerTokenHide()); err != nil {
+		t.Fatalf("no eye to hide it: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if info := field(); !info.Password || info.Value != "" {
+		t.Errorf("hidden again, it shows %q, a password %v", info.Value, info.Password)
+	}
+}

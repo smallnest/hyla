@@ -829,6 +829,8 @@
   "setBeaconTowerRelayPlaceholder": "relay.example.com:7474 または wss://…",
   "setBeaconTowerToken": "リレーアクセストークン",
   "setBeaconTowerTokenPlaceholder": "任意",
+  "setBeaconTowerTokenShow": "トークンを表示",
+  "setBeaconTowerTokenHide": "トークンを隠す",
   "setBeaconTowerHostsTitle": "BeaconTower のマシン",
   "setBeaconTowerHostCode": "bt1_… または beacontower://bt1_…",
   "setBeaconTowerListen": "BeaconTower サービスを提供",

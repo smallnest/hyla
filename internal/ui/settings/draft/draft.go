@@ -3,6 +3,7 @@ package draft
 import (
 	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/xingkaixin/mygo-native-ui/ui/qrcode"
 
 	"hyla/internal/proto"
@@ -52,6 +53,12 @@ type BeaconTowerDraft struct {
 	Loaded       bool
 	RelayFocused bool
 	TokenFocused bool
+	// TokenShown is the token as the eye asked it: shown, rather than dots.
+	// TokenRef is its input, which TokenRefocus gives the focus back to once
+	// the eye has changed what it shows.
+	TokenShown   bool
+	TokenRefocus bool
+	TokenRef     ui.Handle
 	SyncedRelay  string
 	SyncedToken  string
 	SyncedListen bool
