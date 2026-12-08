@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.39.0
+
+- **The menu bar's actions carry icons**: Hyla, Session, Edit, Pane, View and Plugins show the app's own glyphs beside their actions — settings, a new session, an open project, the arena, the panes' splits and zoom, the views' toggles, the text's size (a letter A with a plus or a minus), undo, redo, cut, copy, paste, manage plugins, and record, which turns into the square of a stop while it records. An action without one keeps the icon's column, so the labels of a menu line up, and the Window menu's Minimize, Zoom and Bring All to Front hold it too.
+- **The quick terminal's zoom button grows it to Hyla's window**: pressed, the panel lies over the window, as big as it is and in the same place; pressed again, it comes back to the frame it came with, which is the one it comes with the next time.
+- **View › Open Command Palette**: the palette the Session menu's Go to Session opens, under the name the docs give it, with its shortcut. **View › Toggle Sidebar** is **Toggle Left Sidebar** now, and the side panel's toggle left the menu: its shortcut and the palette keep it.
+
 ## 3.38.0
 
 - **The quick terminal is a floating window**: its shortcut (Ctrl + `) shows it centered on the screen with the pointer, rounded and resizable, at the size you last gave it, over every app, full-screen ones included. It shows a session's panes as the window does, their headers saying the shell, its directory, and the ways to **split**, **zoom** and **close** a pane: buttons, because a floating panel never makes the app active, and the menu's shortcuts do not reach it. It stays as you go elsewhere; the shortcut shows and hides it, and closing its last pane only hides it. Its session is the panel's alone, out of the sidebar and the palette.
