@@ -2722,6 +2722,26 @@ func (msgs Messages) SetAskBeforeClosingDetail() string {
 	return Catalog.Format(msgs.locale, "setAskBeforeClosingDetail", nil)
 }
 
+// SetAgentExitRestart says "Close the pane when an agent exits"
+// in the language the app shows.
+func SetAgentExitRestart() string { return In(i18n.Locale()).SetAgentExitRestart() }
+
+// SetAgentExitRestart says "Close the pane when an agent exits"
+// in the language of msgs.
+func (msgs Messages) SetAgentExitRestart() string {
+	return Catalog.Format(msgs.locale, "setAgentExitRestart", nil)
+}
+
+// SetAgentExitRestartDetail says "The agent ends, and its pane ends as it does when the shell exits: it says so, and a shell starts again there, with t…"
+// in the language the app shows.
+func SetAgentExitRestartDetail() string { return In(i18n.Locale()).SetAgentExitRestartDetail() }
+
+// SetAgentExitRestartDetail says "The agent ends, and its pane ends as it does when the shell exits: it says so, and a shell starts again there, with t…"
+// in the language of msgs.
+func (msgs Messages) SetAgentExitRestartDetail() string {
+	return Catalog.Format(msgs.locale, "setAgentExitRestartDetail", nil)
+}
+
 // SetQuitEndsSessionsDetail says "Quitting, as with the close button, ⌘Q or the menu, ends this machine’s sessions and their programs, and stops th…"
 // in the language the app shows.
 func SetQuitEndsSessionsDetail() string { return In(i18n.Locale()).SetQuitEndsSessionsDetail() }

@@ -246,9 +246,20 @@ func (s *pane) handleOSC(body []byte) {
 		code, _, _ := strings.Cut(strings.TrimPrefix(string(body[5:]), ";"), ";")
 		n, _ := strconv.Atoi(code)
 		s.info.CommandExit = &n
+		s.cmdExit, s.cmdExitAt = n, time.Now()
 		s.wake()
 		s.d.changed()
 	}
+}
+
+// commandExit is the status a command that ended told (OSC 133;D), while
+// it is fresh: it is the agent's own when the pane started it. A pane that
+// started a shell is told none, as the agent ran from its prompt.
+func (s *pane) commandExit(now time.Time) (code int, told bool) {
+	if s.cmdExitAt.IsZero() || now.Sub(s.cmdExitAt) > 2*time.Second {
+		return 0, false
+	}
+	return s.cmdExit, true
 }
 
 // fullReset forgets every record and the progress, as a full reset (RIS)

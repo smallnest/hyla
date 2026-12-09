@@ -421,6 +421,8 @@
   "setFocusFollowsMouseDetail": "A pane takes the focus when the pointer moves into it, without a click.",
   "setAskBeforeClosing": "Ask before closing a running program",
   "setAskBeforeClosingDetail": "When a pane or session you close has a program other than the shell running.",
+  "setAgentExitRestart": "Close the pane when an agent exits",
+  "setAgentExitRestartDetail": "The agent ends, and its pane ends as it does when the shell exits: it says so, and a shell starts again there, with the screen kept. The programs the shell started, as a dev server, end with it, as they do when a terminal closes.",
   "setQuitEndsSessionsDetail": "Quitting, as with the close button, ⌘Q or the menu, ends this machine’s sessions and their programs, and stops the background service, as Quit and End All Sessions does. With Ask before closing a running program, it asks first. Other machines’ sessions keep running.",
   "setQuitEndsSessions": "End sessions when Hyla quits",
   "setRestoreSessions": "Restore sessions after a restart",

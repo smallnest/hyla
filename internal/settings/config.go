@@ -147,6 +147,7 @@ var keys = append([]key{
 		func(s *Settings) *string { return &s.SidebarRows }, "detailed", "compact"),
 	boolKey("focus-follows-mouse", "focus the pane the pointer moves into", func(s *Settings) *bool { return &s.FocusFollowsMouse }),
 	boolKey("confirm-close", "ask before closing a pane a program runs in", func(s *Settings) *bool { return &s.ConfirmClose }),
+	boolKey("agent-exit-restart", "an agent that ends ends its pane, as a shell that ends does: the pane says so, and a shell starts again there, with the screen kept", func(s *Settings) *bool { return &s.AgentExitRestart }),
 	boolKey("restore-sessions", "start sessions again after hylad restarts, as after a reboot", func(s *Settings) *bool { return &s.RestoreSessions }),
 	boolKey("resume-agents", "as sessions start again, resume the conversation of the coding agent each pane ran", func(s *Settings) *bool { return &s.ResumeAgents }),
 	boolKey("resume-programs", "as sessions start again, run the resume command a program reported itself (OSC 7577) instead of starting its shell alone", func(s *Settings) *bool { return &s.ResumePrograms }),

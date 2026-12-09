@@ -27,6 +27,7 @@ type Settings struct {
 	SidebarRows       string `json:"sidebarRows"`       // "detailed", two lines a session, or "compact", one
 	FocusFollowsMouse bool   `json:"focusFollowsMouse"` // a pane the pointer enters takes the focus
 	ConfirmClose      bool   `json:"confirmClose"`      // before closing a pane a program runs in
+	AgentExitRestart  bool   `json:"agentExitRestart"`  // an agent that ends ends its pane, and a shell starts again there
 	RestoreSessions   bool   `json:"restoreSessions"`   // after hylad restarts, as after a reboot
 	ResumeAgents      bool   `json:"resumeAgents"`      // as it restores sessions: the agents' own
 	ResumePrograms    bool   `json:"resumePrograms"`    // as it restores sessions: a program's own command (OSC 7577)

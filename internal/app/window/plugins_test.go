@@ -1031,7 +1031,7 @@ mode = "declarative"
 	if !tt.HasText("General Addon") || !tt.HasText("Sync Mode") {
 		t.Fatalf("expected settings.general section on General page, texts=%v", tt.Texts())
 	}
-	tt.Scroll(500, 400, 0, 700)
+	tt.Scroll(500, 400, 0, 1200)
 	tt.Frame()
 	if err := tt.Click("Sync Now"); err != nil {
 		t.Fatalf("click Sync Now on General page: %v", err)

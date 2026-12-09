@@ -624,6 +624,9 @@ func generalPage(x App, c *ui.Context, pal *theme.Palette) {
 		kit.Row(c, pal, locales.SetAskBeforeClosing(), locales.SetAskBeforeClosingDetail(), func() {
 			style.Toggle(c.Key("confirm"), &s.ConfirmClose, pal)
 		})
+		kit.Row(c, pal, locales.SetAgentExitRestart(), locales.SetAgentExitRestartDetail(), func() {
+			style.Toggle(c.Key("agent-exit"), &s.AgentExitRestart, pal)
+		})
 		kit.Row(c, pal, locales.SetQuitEndsSessions(), locales.SetQuitEndsSessionsDetail(), func() {
 			style.Toggle(c.Key("quit-ends"), &s.QuitEndsSessions, pal)
 		})

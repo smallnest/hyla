@@ -273,6 +273,8 @@
   "setFocusFollowsMouseDetail": "指针移入窗格时，该窗格无需点击即获得焦点。",
   "setAskBeforeClosing": "关闭正在运行的程序前询问",
   "setAskBeforeClosingDetail": "当你关闭的窗格或会话中正运行着 Shell 以外的程序时。",
+  "setAgentExitRestart": "智能体退出时结束窗格",
+  "setAgentExitRestartDetail": "智能体结束后，窗格像 Shell 退出那样结束：提示一行状态，并在原处重新启动一个 Shell，屏幕内容保留。Shell 里启动的程序（例如 dev server）会像关闭终端那样一起结束。",
   "setQuitEndsSessionsDetail": "退出 Hyla（包括点关闭按钮、按 ⌘Q 或使用菜单）时，结束本机的全部会话及其中的程序，并停止后台服务，与“退出并结束所有会话”相同。打开“关闭仍在运行的程序前先确认”时，会先询问。其他机器上的会话继续运行。",
   "setQuitEndsSessions": "退出 Hyla 时结束会话",
   "setRestoreSessions": "重启后恢复会话",

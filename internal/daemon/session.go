@@ -82,10 +82,18 @@ type pane struct {
 	resume      *resumeRecord
 	resumeTimes map[int]int64
 	// awaiting tells that the command the pane started with runs, whose
-	// end its shell will tell (OSC 133;D, see shellArgs).
-	awaiting bool
-	closed   bool
-	changed  chan struct{} // closed and replaced on every status change
+	// end its shell will tell (OSC 133;D, see shellArgs). cmdExit and
+	// cmdExitAt are that command's status and when it told it, which an
+	// agent's end reads as its own while it is fresh.
+	awaiting  bool
+	cmdExit   int
+	cmdExitAt time.Time
+	// restartOnExit tells that the shell restarts when it goes: the agent
+	// that ran ended, with agent-exit-restart on, and its pane ends as a
+	// shell's does.
+	restartOnExit bool
+	closed        bool
+	changed       chan struct{} // closed and replaced on every status change
 	// framing tells that frames for the clients are due, after output.
 	framing bool
 	// pocket is the stream HylaPocket reads this pane through, the one
@@ -363,10 +371,20 @@ func (s *pane) wake() {
 func (s *pane) tick(now time.Time) (changed bool) {
 	s.mu.Lock()
 	var dir string
+	// hangUp is the shell of a pane an agent's end ends: it goes after the
+	// lock, and its pump's exit starts the shell that takes its place.
+	var hangUp *ptyProc
 	defer func() {
 		// Nothing under the lock sends: a subscriber that is busy, or a
 		// git follow that waits for its mutex, would hold every pane's.
 		s.mu.Unlock()
+		if hangUp != nil {
+			// The shell goes, and what it started with it, as a terminal
+			// that closes hangs up: the pump's exit then starts the shell
+			// that takes its place.
+			hangUp.Kill()
+			hangUp.Close()
+		}
 		if changed {
 			s.wake()
 			s.d.git.poke(dir)
@@ -423,6 +441,15 @@ func (s *pane) tick(now time.Time) (changed bool) {
 			}
 			if s.info.AgentSession != nil {
 				s.info.AgentSession = nil
+			}
+			// An agent that went ends its pane, when the configuration says
+			// so, as a shell that went does: the shell goes with it, and
+			// the pump's exit starts the one that takes its place.
+			if s.info.Agent != "" && settings.Load().AgentExitRestart {
+				code, told := s.commandExit(now)
+				s.processExited(code, told)
+				s.restartOnExit = true
+				hangUp = s.proc
 			}
 		}
 		agentChanged := agent != s.info.Agent
@@ -891,7 +918,8 @@ func (s *pane) frame() {
 
 // exited ends the session as its shell exits: a shell the user exited
 // closes it, as a terminal's tab closes; one that failed stays, with its
-// output, until the user closes or restarts it.
+// output, until the user closes or restarts it. A shell that goes because
+// its agent ended (restartOnExit) starts the next one at once.
 func (s *pane) exited(proc *ptyProc) {
 	s.mu.Lock()
 	if s.closed || s.proc != proc {
@@ -906,22 +934,42 @@ func (s *pane) exited(proc *ptyProc) {
 	s.resume = nil
 	s.info.ExitCode = code
 	s.info.Process, s.info.Agent, s.info.Runtime, s.info.PID = "", "", "", 0
-	if code == 0 {
+	again := s.restartOnExit
+	s.restartOnExit = false
+	if code == 0 && !again {
 		s.mu.Unlock()
 		s.d.removePane(s.info.ID)
 		return
 	}
-	msg := fmt.Sprintf("\r\n\x1b[0;2m[Process exited with code %d]\x1b[0m", code)
-	if s.term != nil {
-		s.term.Feed([]byte(msg))
-		s.frame()
-	}
-	s.setStatus(proto.Exited)
-	if !s.viewed() {
-		s.info.Unread = true
+	if !again {
+		s.processExited(code, true)
+		s.setStatus(proto.Exited)
+		if !s.viewed() {
+			s.info.Unread = true
+		}
 	}
 	s.mu.Unlock()
 	s.d.changed()
+	if again {
+		// The agent's end said so already: a shell starts where its own
+		// went, as a restarted pane's does.
+		if err := s.restart(); err != nil {
+			s.d.log.Printf("restarting the pane %s after its agent: %v", s.info.ID, err)
+		}
+	}
+}
+
+// processExited tells the screen that a program ended, with its status
+// when one told it.
+func (s *pane) processExited(code int, told bool) {
+	line := "[Process exited]"
+	if told {
+		line = fmt.Sprintf("[Process exited with code %d]", code)
+	}
+	if s.term != nil {
+		s.term.Feed([]byte("\r\n\x1b[0;2m" + line + "\x1b[0m"))
+		s.frame()
+	}
 }
 
 // restart starts a shell again in a session that exited.
