@@ -24,6 +24,9 @@ type fakeLuna struct {
 	host     string   // a host.info's hostname
 	order    []string // the methods that act on a session
 	sessions []proto.Session
+	projects []proto.Project       // as hylad's state gives them
+	made     []proto.ProjectParams // the projects the bot made, in order
+	moved    []proto.MoveParams    // the sessions the bot moved, in order
 	sent     []proto.SendParams
 	sentMu   sync.Mutex // held while a test reads sent, which a turn writes as it runs
 	created  []proto.CreateParams
@@ -58,7 +61,7 @@ type fakeLuna struct {
 
 func (f *fakeLuna) State() (proto.State, error) {
 
-	out := proto.State{}
+	out := proto.State{Projects: f.projects}
 	for _, s := range f.sessions {
 		// As hylad does: the session's fields are its lead pane's,
 		// which the state gives anew.
@@ -79,6 +82,9 @@ func (f *fakeLuna) Call(method string, params, out any) error {
 		ID         string         `json:"id"`
 		Data       string         `json:"data"`
 		Project    string         `json:"project"`
+		Name       string         `json:"name"`
+		Feishu     bool           `json:"feishu"`
+		Index      int            `json:"index"`
 		Dir        string         `json:"dir"`
 		Text       string         `json:"text"`
 		Parent     string         `json:"parent"`
@@ -202,6 +208,21 @@ func (f *fakeLuna) Call(method string, params, out any) error {
 		f.sessions = append(f.sessions, s)
 		if r, ok := out.(*proto.Session); ok {
 			*r = s // a value beside the pointer: hylad's client fills both
+		}
+	case "project.create":
+		f.made = append(f.made, proto.ProjectParams{Name: p.Name, Dir: p.Dir, Feishu: p.Feishu})
+		pr := proto.Project{ID: fmt.Sprintf("pj%d", len(f.projects)+1), Name: p.Name, Dir: p.Dir, Feishu: p.Feishu}
+		f.projects = append(f.projects, pr)
+		decode(pr)
+	case "move":
+		f.moved = append(f.moved, proto.MoveParams{ID: p.ID, Project: p.Project, Index: p.Index})
+		for i := range f.sessions {
+			if f.sessions[i].ID == p.ID {
+				f.sessions[i].Project = p.Project
+			}
+		}
+		if out != nil {
+			decode(true)
 		}
 	case "rename":
 		if out != nil {

@@ -250,6 +250,9 @@ type chatsFile struct {
 	// Bindings is each chat's binding, by chat key: the one copy of what
 	// its turns go on with, which save writes whole and load reads whole.
 	Bindings map[string]binding `json:"bindings,omitempty"`
+	// ProjectAdopted tells that the sessions the chats were bound to were
+	// moved into the Feishu project, once.
+	ProjectAdopted bool `json:"projectAdopted,omitempty"`
 }
 
 // ChatsList lists the app's chats, with the sessions the bot's turns of

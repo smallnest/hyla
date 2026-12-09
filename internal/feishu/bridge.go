@@ -9,9 +9,11 @@ import (
 	"hyla/internal/detect"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
+	"hyla/locales"
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -416,6 +418,18 @@ const helpText = `Hyla
 
 Other text goes to the bound session as a prompt.`
 
+// feishuProjectNames are the names the chats' project goes by: its own, and
+// the ones the sidebar shows it by, in the languages Hyla says them.
+func feishuProjectNames() []string {
+	names := []string{proto.FeishuProjectName}
+	for _, lang := range locales.Catalog.Languages() {
+		if name := locales.In(lang).FeishuProject(); !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 // newSession starts a session running the configured agent, and binds
 // the chat to it.
 func (b *Bot) newSession(chatID, rest string) {
@@ -430,6 +444,10 @@ func (b *Bot) newSession(chatID, rest string) {
 		}
 		agent = w
 	}
+	// The chats' project, by a name the sidebar shows it by.
+	if slices.Contains(feishuProjectNames(), project) {
+		project = ""
+	}
 	explicit := agent != ""
 	if agent == "" {
 		agent = b.cfg.Agent
@@ -442,6 +460,11 @@ func (b *Bot) newSession(chatID, rest string) {
 	cmd := []string{}
 	if agent != "default" {
 		cmd, _ = b.sessionCommand(agent)
+	}
+	if project == "" {
+		// No project named: the chats' own, which the sidebar shows them
+		// all under.
+		project = b.feishuProject()
 	}
 	if err := b.api.Call("create", proto.CreateParams{Project: project, Dir: b.cfg.DirPath(), Command: cmd}, &s); err != nil {
 		b.reply(chatID, "Hyla could not start a session: "+err.Error())
@@ -938,7 +961,7 @@ func (b *Bot) save() {
 	b.saveMu.Lock()
 	defer b.saveMu.Unlock()
 	b.mu.Lock()
-	w := chatsFile{Turns: maps.Clone(b.times), Pins: maps.Clone(b.pins), Bindings: maps.Clone(b.bindings)}
+	w := chatsFile{Turns: maps.Clone(b.times), Pins: maps.Clone(b.pins), Bindings: maps.Clone(b.bindings), ProjectAdopted: b.adopted}
 	allowed := map[string][]string{}
 	for key, c := range b.chats {
 		for tool := range c.allowed {
@@ -995,6 +1018,7 @@ func (b *Bot) load() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.bindings = bindings
+	b.adopted = w.ProjectAdopted
 	b.times = map[string]turnTimes{}
 	for c, t := range w.Turns {
 		b.times[c] = t

@@ -226,6 +226,83 @@ func lostSession(raw string) bool {
 	return false
 }
 
+// feishuProject is the project a chat's new sessions go in: the one marked
+// for Feishu, which this makes if there is none. "" is a daemon that would
+// not say or make it, whose sessions fall back to the first project.
+func (b *Bot) feishuProject() string {
+	st, err := b.api.State()
+	if err != nil {
+		return ""
+	}
+	for _, p := range st.Projects {
+		if p.Feishu {
+			return p.ID
+		}
+	}
+	var p proto.Project
+	if err := b.api.Call("project.create", proto.ProjectParams{Name: proto.FeishuProjectName, Feishu: true}, &p); err != nil {
+		b.logf("feishu: the %s project: %v", proto.FeishuProjectName, err)
+		return ""
+	}
+	return p.ID
+}
+
+// adoptProject moves the sessions the chats were bound to before this
+// version into the Feishu project, once: the sidebar shows the chats'
+// sessions together, where their new ones go. The bindings' file keeps
+// that it was done, so that a session the user moves elsewhere later
+// stays there.
+func (b *Bot) adoptProject() {
+	b.mu.Lock()
+	done := b.adopted
+	var ids []string
+	for _, bnd := range b.bindings {
+		if bnd.Session != "" && !slices.Contains(ids, bnd.Session) {
+			ids = append(ids, bnd.Session)
+		}
+	}
+	b.mu.Unlock()
+	if done || len(ids) == 0 {
+		return
+	}
+	slices.Sort(ids)
+	project := b.feishuProject()
+	if project == "" {
+		return // the next start asks again
+	}
+	st, err := b.api.State()
+	if err != nil {
+		return
+	}
+	moved, all := 0, true
+	at := map[string]string{}
+	for i := range st.Sessions {
+		at[st.Sessions[i].ID] = st.Sessions[i].Project
+	}
+	for _, id := range ids {
+		cur, has := at[id]
+		if !has || cur == project {
+			continue // closed since, or there already
+		}
+		if err := b.api.Call("move", proto.MoveParams{ID: id, Project: project, Index: -1}, nil); err != nil {
+			b.logf("feishu: session %s to the %s project: %v", id, proto.FeishuProjectName, err)
+			all = false
+			continue
+		}
+		moved++
+	}
+	if !all {
+		return // the next start takes the ones that did not move
+	}
+	b.mu.Lock()
+	b.adopted = true
+	b.mu.Unlock()
+	b.save()
+	if moved > 0 {
+		b.logf("feishu: %d sessions moved to the %s project", moved, proto.FeishuProjectName)
+	}
+}
+
 // backgroundSession makes the chat's session a background one, with the
 // agent's name, or returns it if it is one already, and whether it makes
 // one.
@@ -249,9 +326,7 @@ func (b *Bot) backgroundSession(chatID, id, agent, dir string) (string, bool, er
 		name = agent
 	}
 	if project == "" {
-		if st, err := b.api.State(); err == nil && len(st.Projects) > 0 {
-			project = st.Projects[0].ID
-		}
+		project = b.feishuProject()
 	}
 	var s proto.Session
 	if err := b.api.Call("create", proto.CreateParams{Project: project, Dir: dir, Name: name}, &s); err != nil {

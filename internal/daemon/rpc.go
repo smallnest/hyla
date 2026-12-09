@@ -983,7 +983,7 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 				d.mu.Unlock()
 				return existing, nil
 			}
-			pr := proto.Project{ID: newID(), Name: name, Dir: dir}
+			pr := proto.Project{ID: newID(), Name: name, Dir: dir, Feishu: p.Feishu}
 			d.projects = append(d.projects, pr)
 			d.mu.Unlock()
 			d.changed()

@@ -172,6 +172,10 @@ type State struct {
 	Ended []EndedSession `json:"ended,omitempty"`
 }
 
+// FeishuProjectName names the project a Feishu chat's sessions go in, while
+// no one has renamed it: the sidebar says it in the reader's language.
+const FeishuProjectName = "Feishu"
+
 // Project groups sessions, usually those of one repository.
 type Project struct {
 	ID   string `json:"id"`
@@ -180,6 +184,9 @@ type Project struct {
 	// Default marks the project Hyla opens on: the home folder's, always
 	// first in the sidebar.
 	Default bool `json:"default,omitempty"`
+	// Feishu marks the project a Feishu chat's sessions go in, which the
+	// sidebar names in the reader's language, as it names the default one.
+	Feishu bool `json:"feishu,omitempty"`
 }
 
 // Pane is a terminal the daemon keeps running: a shell in a
@@ -1432,6 +1439,9 @@ type (
 		ID   string `json:"id,omitempty"`
 		Name string `json:"name,omitempty"`
 		Dir  string `json:"dir,omitempty"`
+		// Feishu makes the project the one a Feishu chat's sessions go in,
+		// which the sidebar names in the reader's language.
+		Feishu bool `json:"feishu,omitempty"`
 	}
 	MoveProjectParams struct {
 		ID    string `json:"id"`

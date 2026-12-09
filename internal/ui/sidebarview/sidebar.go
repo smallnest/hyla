@@ -639,10 +639,13 @@ func groupTop(first, rows bool) float32 {
 }
 
 // projectTip is a project's header tooltip: its directory, or the name of
-// the sidebar's SSH and K8s projects, which have no directory of their
-// own.
+// the sidebar's SSH and K8s projects, and of a Feishu chat's, which have no
+// directory of their own.
 func projectTip(x App, g sidebar.Group) string {
 	if p := x.PrefsNowAll(); g.Project.ID != "" && (g.Project.ID == p.SSHProject || g.Project.ID == p.K8sProject) {
+		return g.Project.Name
+	}
+	if g.Project.Feishu {
 		return g.Project.Name
 	}
 	return g.Host.ShortDir(g.Project.Dir)

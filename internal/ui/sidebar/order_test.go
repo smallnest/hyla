@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/egoist/mygo/i18n"
+
 	"hyla/internal/app/host"
 	"hyla/internal/proto"
 )
@@ -180,5 +182,37 @@ func TestQuickSessionIsNotListed(t *testing.T) {
 	}
 	if ids := VisibleOrder(f); slices.Contains(ids, "a2") {
 		t.Errorf("the order has it: %v", ids)
+	}
+}
+
+// The project a Feishu chat's sessions go in is named in the reader's
+// language, as the default project is, while its name is the one it was
+// made with: a name the user gave it is its own.
+func TestFeishuProjectName(t *testing.T) {
+	defer i18n.SetLocaleFunc(nil)
+	for _, tc := range []struct {
+		locale, want, renamed string
+	}{
+		{"zh-Hans", "飞书会话", "机器人"},
+		{"en", "Feishu", "Bots"},
+	} {
+		i18n.SetLocaleFunc(func() string { return tc.locale })
+		f := sideApp()
+		f.projects = append(f.projects,
+			proto.Project{ID: "feishu", Name: proto.FeishuProjectName, Feishu: true},
+			proto.Project{ID: "renamed", Name: tc.renamed, Feishu: true})
+		names := map[string]string{}
+		for _, g := range HostGroups(f, local) {
+			names[g.Project.ID] = g.Project.Name
+		}
+		if names["feishu"] != tc.want {
+			t.Errorf("%s names it %q, want %q", tc.locale, names["feishu"], tc.want)
+		}
+		if names["renamed"] != tc.renamed {
+			t.Errorf("%s names a renamed one %q, want %q", tc.locale, names["renamed"], tc.renamed)
+		}
+		if got := ProjectName(f, "feishu"); got != tc.want {
+			t.Errorf("%s names it %q on a session row, want %q", tc.locale, got, tc.want)
+		}
 	}
 }

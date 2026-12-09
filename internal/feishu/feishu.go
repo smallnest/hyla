@@ -161,8 +161,12 @@ type Bot struct {
 	// feishu-chats.json keeps a copy, which load replaces the first with,
 	// once, as the bot starts.
 	bindings map[string]binding
-	seen     map[string]bool // event IDs, for a while
-	order    []string        // seen's, oldest first
+	// adopted tells whether the sessions the chats were bound to before
+	// the Feishu project were moved into it, which the bindings' file
+	// keeps, so that it happens once.
+	adopted bool
+	seen    map[string]bool // event IDs, for a while
+	order   []string        // seen's, oldest first
 	// notes tell what the bot's cards are about, by message ID, for the
 	// button's click: hylad's directory keeps them across its restarts.
 	notes map[string]record
@@ -329,6 +333,7 @@ func New(c Config) *Bot {
 func (b *Bot) Run(ctx context.Context) error {
 	hylad = b.api
 	b.load()
+	b.adoptProject()
 	b.fetchBot()
 	defer b.stopOpenCode()
 	return b.ws.Start(ctx)

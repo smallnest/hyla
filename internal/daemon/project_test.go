@@ -319,3 +319,26 @@ func TestDefaultProject(t *testing.T) {
 		t.Errorf("projects = %+v, want the home one marked", d2.projects)
 	}
 }
+
+// The project a Feishu chat's sessions go in is made with the mark that
+// the sidebar names it by, which it keeps as the daemon saves it.
+func TestFeishuProject(t *testing.T) {
+	d := projectDaemon(t)
+	p, err := createProject(t, d, proto.ProjectParams{Name: "Feishu", Feishu: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Feishu || p.Dir != "" {
+		t.Fatalf("project = %+v, want a Feishu project of no folder", p)
+	}
+	if got := d.state().Projects; len(got) != 1 || !got[0].Feishu {
+		t.Errorf("projects = %+v, want the Feishu one", got)
+	}
+	d.saveState()
+	restored := &Daemon{dir: d.dir}
+	restored.viewed.Store(new(string))
+	restored.restore()
+	if got := restored.state().Projects; len(got) != 1 || !got[0].Feishu {
+		t.Errorf("restored projects = %+v, want the Feishu one", got)
+	}
+}

@@ -1368,6 +1368,16 @@ func (msgs Messages) DefaultProject() string {
 	return Catalog.Format(msgs.locale, "defaultProject", nil)
 }
 
+// FeishuProject says "Feishu"
+// in the language the app shows.
+func FeishuProject() string { return In(i18n.Locale()).FeishuProject() }
+
+// FeishuProject says "Feishu"
+// in the language of msgs.
+func (msgs Messages) FeishuProject() string {
+	return Catalog.Format(msgs.locale, "feishuProject", nil)
+}
+
 // SidebarHide says "Hide Sidebar"
 // in the language the app shows.
 func SidebarHide() string { return In(i18n.Locale()).SidebarHide() }

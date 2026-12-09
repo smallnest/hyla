@@ -180,6 +180,19 @@ func Groups(a App) []Group {
 	return gs
 }
 
+// ProjectTitle is a project's name as the sidebar shows it: the default
+// project's, and a Feishu chat's, in the reader's language, while the chat's
+// is the name it was made with.
+func ProjectTitle(p proto.Project) string {
+	switch {
+	case p.Default:
+		return locales.DefaultProject()
+	case p.Feishu && p.Name == proto.FeishuProjectName:
+		return locales.FeishuProject()
+	}
+	return p.Name
+}
+
 // HostGroups returns a host's projects, with their sessions.
 func HostGroups(a App, h *host.Host) []Group {
 	quick := a.QuickSession()
@@ -194,9 +207,7 @@ func HostGroups(a App, h *host.Host) []Group {
 	known := map[string]bool{}
 	for _, p := range projects {
 		known[p.ID] = true
-		if p.Default {
-			p.Name = locales.DefaultProject()
-		}
+		p.Name = ProjectTitle(p)
 		g := Group{Host: h, Project: p}
 		for i := range a.SessionsNow() {
 			if s := &a.SessionsNow()[i]; s.Project == p.ID && s.ID != quick {
@@ -527,11 +538,11 @@ func DateLabel(day, now time.Time) string {
 	return day.Format("2006-01-02")
 }
 
-// ProjectName returns a project's name, or "".
+// ProjectName returns a project's name as the sidebar shows it, or "".
 func ProjectName(a App, id string) string {
 	for _, p := range a.ProjectsNow() {
 		if p.ID == id {
-			return p.Name
+			return ProjectTitle(p)
 		}
 	}
 	return ""

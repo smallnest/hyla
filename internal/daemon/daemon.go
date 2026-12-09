@@ -245,13 +245,15 @@ func Run(opts Options) error {
 	// the account's places in: an agent's installer is one of them.
 	os.Setenv("PATH", withHomePaths(os.Getenv("PATH")))
 	d.initPlugins()
-	d.startFeishu()
 	d.loadConversations()
 	d.loadArenas()
 	d.loadMergeQueue()
 	d.loadContextBoards()
 	d.restore()
 	d.ensureDefaultProject()
+	// The bot connects last, on the sessions it finds restored: the first
+	// time, it moves the chats' sessions into its own project.
+	d.startFeishu()
 
 	ignore := ignoreSignals()
 	for _, sig := range ignore {

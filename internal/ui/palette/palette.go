@@ -20,6 +20,7 @@ import (
 	"hyla/internal/ui/glyph"
 	"hyla/internal/ui/paints"
 	"hyla/internal/ui/settings/search"
+	"hyla/internal/ui/sidebar"
 	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
@@ -247,7 +248,7 @@ func Items(st *State, app App) []item {
 	for _, p := range app.Projects() {
 		id := p.ID
 		detail := app.Local().ShortDir(p.Dir)
-		cmds = append(cmds, item{title: locales.NewSessionIn(p.Name), detail: detail, words: en.NewSessionIn(p.Name), run: func() { app.NewSession(id) }})
+		cmds = append(cmds, item{title: locales.NewSessionIn(sidebar.ProjectTitle(p)), detail: detail, words: en.NewSessionIn(p.Name) + " " + sidebar.ProjectTitle(p), run: func() { app.NewSession(id) }})
 	}
 	convs := conversationItems(st, app)
 	if st.Query == "" && len(convs) > recentConversations {
