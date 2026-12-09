@@ -203,7 +203,7 @@ func pluginsPage(x App, c *ui.Context, pal *theme.Palette) {
 					errMsg = st.LastError
 				}
 				if errMsg != "" {
-					ui.Text(c.Key("plg-err-"+id), errMsg).FontSize(12).TextColor(pal.Danger).LineHeight(1.35).Wrap().Padding(0, 0, 8, 0)
+					ui.Text(c.Key("plg-err-"+id), errMsg).FontSize(style.T(12)).TextColor(pal.Danger).LineHeight(1.35).Wrap().Padding(0, 0, 8, 0)
 				}
 
 				if ss.PluginDetail == id && plg.Manifest != nil {
@@ -216,7 +216,7 @@ func pluginsPage(x App, c *ui.Context, pal *theme.Palette) {
 					}
 					ui.Column(c.Key("plg-logs-"+id)).Height(140).Radius(8).Padding(8, 10).Margin(0, 0, 10, 0).Background(pal.Card).Children(func() {
 						ui.Scroll(c.Key("plg-log-scroll-" + id)).Grow(1).MinHeight(0).Children(func() {
-							ui.Text(c, txt).Font("monospace").FontSize(11).TextColor(pal.TextMuted).Wrap()
+							ui.Text(c, txt).Font("monospace").FontSize(style.T(11)).TextColor(pal.TextMuted).Wrap()
 						})
 					})
 				}
@@ -353,13 +353,13 @@ func pluginDetailDrawer(c *ui.Context, pal *theme.Palette, ss *State, pa Plugins
 	hasSlot := pluginHasSettingsDrawerSlot(m)
 	ui.Column(c.Key("plg-drawer-"+id)).Padding(8, 12, 10, 12).Margin(0, 0, 8, 0).Radius(8).Background(pal.Card).Gap(6).Children(func() {
 		if len(m.Permissions.Scopes) > 0 {
-			ui.Text(c, locales.SetPluginsPermissions()).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
+			ui.Text(c, locales.SetPluginsPermissions()).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 			for _, scope := range m.Permissions.Scopes {
 				sc := scope
 				row := ui.Row(c.Key("plg-perm-"+id+"-"+sc)).Padding(3, 0).Gap(10).AlignItems(ui.Center)
 				row.Children(func() {
 					kit.Highlight(c, row, sc, pal, 6, 0)
-					ui.Text(c, sc).Font("monospace").FontSize(12).TextColor(pal.Text).Grow(1)
+					ui.Text(c, sc).Font("monospace").FontSize(style.T(12)).TextColor(pal.Text).Grow(1)
 					granted := slices.Contains(plg.Entry.GrantedPermissions, sc)
 					style.Toggle(c.Key("plg-ptog-"+id+"-"+sc), &granted, pal).OnChange(func() {
 						pa.SetPermission(id, sc, granted)
@@ -368,7 +368,7 @@ func pluginDetailDrawer(c *ui.Context, pal *theme.Palette, ss *State, pa Plugins
 			}
 		}
 		if len(m.Settings) > 0 {
-			ui.Text(c, locales.SetPluginsSettings()).FontSize(12).FontWeight(600).TextColor(pal.TextMuted).Padding(4, 0, 0, 0)
+			ui.Text(c, locales.SetPluginsSettings()).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted).Padding(4, 0, 0, 0)
 			cfg := pa.LoadConfig(id)
 			for _, spec := range m.Settings {
 				sp := spec
@@ -381,9 +381,9 @@ func pluginDetailDrawer(c *ui.Context, pal *theme.Palette, ss *State, pa Plugins
 				row.Children(func() {
 					kit.Highlight(c, row, lbl, pal, 6, 0)
 					ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-						ui.Text(c, lbl).FontSize(12.5).TextColor(pal.Text)
+						ui.Text(c, lbl).FontSize(style.T(12.5)).TextColor(pal.Text)
 						if sp.Description != "" {
-							ui.Text(c, sp.Description).FontSize(11.5).TextColor(pal.TextMuted).Wrap()
+							ui.Text(c, sp.Description).FontSize(style.T(11.5)).TextColor(pal.TextMuted).Wrap()
 						}
 					})
 					renderPluginSettingControl(c, pal, ss, pa, id, cfg, sp)
@@ -394,7 +394,7 @@ func pluginDetailDrawer(c *ui.Context, pal *theme.Palette, ss *State, pa Plugins
 			if plg.Entry.Enabled && !plg.Entry.PendingInstall && plg.Entry.HasPermission(manifest.PermUISlot) {
 				pa.RenderSettingsMount(c, pal, manifest.MountSettingsPlugins, id)
 			} else if len(m.Permissions.Scopes) == 0 && len(m.Settings) == 0 {
-				ui.Text(c.Key("plg-slot-unavail-"+id), locales.PluginUnavailableDetail(id)).FontSize(12).TextColor(pal.TextMuted).Wrap()
+				ui.Text(c.Key("plg-slot-unavail-"+id), locales.PluginUnavailableDetail(id)).FontSize(style.T(12)).TextColor(pal.TextMuted).Wrap()
 			}
 		}
 	})

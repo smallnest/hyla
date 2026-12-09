@@ -108,8 +108,8 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 
 		ui.Row(c.Key("arena-hdr")).AlignItems(ui.Center).Gap(8).Children(func() {
 			ui.Column(c.Key("arena-titles")).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, locales.ArenaTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-				ui.Text(c, locales.ArenaSubtitle()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, locales.ArenaTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+				ui.Text(c, locales.ArenaSubtitle()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 			})
 			if style.QuietButton(c, "arena-refresh", locales.ArenaRefresh(), "", pal) {
 				refresh(a, d)
@@ -156,7 +156,7 @@ func drawNewTab(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 		})
 
 		ui.Column(c.Key("agents-col")).Gap(6).Children(func() {
-			ui.Text(c, locales.ArenaAgentsLabel()).FontSize(12).FontWeight(550).TextColor(pal.TextMuted)
+			ui.Text(c, locales.ArenaAgentsLabel()).FontSize(style.T(12)).FontWeight(550).TextColor(pal.TextMuted)
 			ui.Row(c.Key("agents-row")).Gap(6).Wrap().Children(func() {
 				for _, ag := range agentChoices {
 					selected := d.Agents[ag]
@@ -171,7 +171,7 @@ func drawNewTab(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 						}
 					}
 					pill.Children(func() {
-						ui.Text(c, ag).FontSize(12.5).FontWeight(500).SingleLine()
+						ui.Text(c, ag).FontSize(style.T(12.5)).FontWeight(500).SingleLine()
 					})
 					if pill.Clicked() {
 						d.Agents[ag] = !selected
@@ -186,7 +186,7 @@ func drawNewTab(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 		})
 
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 
 		canStart := !d.Busy && strings.TrimSpace(d.Prompt) != "" && len(selectedAgents(d)) > 0
@@ -255,11 +255,11 @@ func startArena(a App, d *Ask) {
 func drawListTab(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 	ui.Column(c.Key("arena-list-col")).Gap(8).Children(func() {
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 		if len(d.Arenas) == 0 {
 			ui.Box(c.Key("arena-empty")).Padding(22, 12).Radius(10).Background(pal.Chip).Center().Children(func() {
-				ui.Text(c, locales.ArenaEmpty()).FontSize(12.5).TextColor(pal.TextMuted)
+				ui.Text(c, locales.ArenaEmpty()).FontSize(style.T(12.5)).TextColor(pal.TextMuted)
 			})
 		} else {
 			ui.Scroll(c.Key("arena-scroll")).MaxHeight(380).Children(func() {
@@ -290,12 +290,12 @@ func drawArenaCard(a App, c *ui.Context, pal *theme.Palette, d *Ask, ar *proto.A
 				if title == "" {
 					title = ar.ID
 				}
-				ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…")
+				ui.Text(c, title).FontSize(style.T(13)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…")
 				sub := fmt.Sprintf("%s · %s", ar.ID, ar.Base)
 				if ar.Winner != "" {
 					sub += " · winner: " + ar.Winner
 				}
-				ui.Text(c, sub).FontSize(11.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+				ui.Text(c, sub).FontSize(style.T(11.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			})
 			statusBadge(c, pal, "st-"+ar.ID, ar.Status)
 			if ar.Status == "running" {
@@ -320,9 +320,9 @@ func drawContestantRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, ar *pro
 	ui.Row(c.Key("ct-"+ar.ID+"-"+ct.Agent)).Padding(6, 8).Gap(8).Radius(7).Background(pal.Popover).AlignItems(ui.Center).Children(func() {
 		ui.Column(c.Key("info")).Grow(1).MinWidth(0).Gap(1).Children(func() {
 			ui.Row(c.Key("top")).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, ct.Agent).FontSize(12.5).FontWeight(600).TextColor(pal.Text)
+				ui.Text(c, ct.Agent).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.Text)
 				if ct.Status != "" {
-					ui.Text(c, string(ct.Status)).FontSize(11).TextColor(pal.TextMuted)
+					ui.Text(c, string(ct.Status)).FontSize(style.T(11)).TextColor(pal.TextMuted)
 				}
 				if ct.CheckStatus != "" {
 					statusBadge(c, pal, "chk-"+ct.Agent, ct.CheckStatus)
@@ -330,7 +330,7 @@ func drawContestantRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, ar *pro
 			})
 			stats := fmt.Sprintf("+%d -%d · %s files · %s commits",
 				ct.Added, ct.Removed, strconv.Itoa(ct.Files), strconv.Itoa(ct.Commits))
-			ui.Text(c, stats).FontSize(11).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine()
+			ui.Text(c, stats).FontSize(style.T(11)).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine()
 		})
 
 		if ct.SessionID != "" {
@@ -361,7 +361,7 @@ func statusBadge(c *ui.Context, pal *theme.Palette, key, label string) {
 		bg, fg = pal.Attention.Alpha(0.18), pal.Attention
 	}
 	ui.Box(c.Key(key)).Padding(2, 7).Radius(5).Background(bg).Children(func() {
-		ui.Text(c, label).FontSize(11).FontWeight(550).TextColor(fg).SingleLine()
+		ui.Text(c, label).FontSize(style.T(11)).FontWeight(550).TextColor(fg).SingleLine()
 	})
 }
 

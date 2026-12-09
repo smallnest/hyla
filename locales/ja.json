@@ -320,6 +320,7 @@
   "setAppFontDetail": "Hyla のインターフェースに使うフォント。「システム」で既定のフォントを使います。カンマ区切りの名前は順に試されます。",
   "setAppFontFallback": "追加フォント（代替）",
   "setAppFontFallbackDetail": "アプリフォントにない文字（漢字や絵文字など）を表示するため、順に試す追加フォントを指定します。",
+  "setAppFontSizeDetail": "インターフェースの文字サイズ。Hyla のウィンドウ、ダイアログ、プラグイン向けに描くページに効きます。ターミナルは「ターミナル」ページの独自のサイズを使います。",
   "setFontFallback": "代替フォント",
   "setFontFallbackDetail": "フォントにない字形（漢字や絵文字など）を表示するフォントを、順に指定します。",
   "setFallbackAdd": "フォントを追加…",

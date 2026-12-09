@@ -9,6 +9,7 @@ import (
 	"hyla/internal/app/petspot"
 	"hyla/internal/pets"
 	"hyla/internal/proto"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 
 	"hyla/locales"
@@ -69,7 +70,7 @@ func view(a App, c *ui.Context) {
 					if mood == Working && showing {
 						ui.Spinner(c).Size(11, 11).TextColor(fg)
 					}
-					ui.Text(c, label).FontSize(12).FontWeight(600).TextColor(fg).SingleLine().Ellipsis("…")
+					ui.Text(c, label).FontSize(style.T(12)).FontWeight(600).TextColor(fg).SingleLine().Ellipsis("…")
 				})
 				ui.Box(c.Key("tail")).Width(12).Height(5).Draw(func(p *ui.Painter, r ui.Rect) {
 					tail := (&ui.Path{}).MoveTo(r.X, r.Y).LineTo(r.X+r.W, r.Y).LineTo(r.X+r.W/2, r.Y+r.H).Close()

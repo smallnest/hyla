@@ -12,6 +12,7 @@ import (
 	"hyla/internal/proto"
 	"hyla/internal/ui/glyph"
 	"hyla/internal/ui/paints"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
@@ -133,8 +134,8 @@ func section(c *ui.Context, x App, pal *theme.Palette, key, title string, list [
 	}
 	hdr.ContextMenu(func(m *ui.Menu) { sectionMenu(x, m, key, list) })
 	hdr.Children(func() {
-		ui.Text(c, title).FontSize(12.5).FontWeight(600).TextColor(pal.TextMuted).SingleLine()
-		ui.Textf(c, "%d", len(list)).FontSize(12.5).TextColor(pal.TextFaint).FontFeatures("tnum")
+		ui.Text(c, title).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.TextMuted).SingleLine()
+		ui.Textf(c, "%d", len(list)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
 		chev := ui.Icon(c, glyph.Chevron).Size(11, 11).TextColor(pal.TextFaint)
 		chev.Rotate(chev.AnimateTo("turn", 90*b2f(*open), ui.Snappy))
 	})
@@ -158,7 +159,7 @@ func section(c *ui.Context, x App, pal *theme.Palette, key, title string, list [
 			*x.ShowAll() = true
 		}
 		more.Children(func() {
-			ui.Text(c, locales.EndedShowAll(len(list))).FontSize(12.5).TextColor(pal.TextFaint).SingleLine()
+			ui.Text(c, locales.EndedShowAll(len(list))).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine()
 		})
 	}
 }
@@ -183,16 +184,16 @@ func row(c *ui.Context, x App, pal *theme.Palette, h *host.Host, cv proto.Conver
 		ui.Icon(c, i).Size(16, 16).TextColor(pal.TextMuted).Shrink(0)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, cv.Label()).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+				ui.Text(c, cv.Label()).FontSize(style.T(13)).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 			})
-			ui.Text(c, proto.DirName(cv.Dir)).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+			ui.Text(c, proto.DirName(cv.Dir)).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 		})
 		if hovered && !cv.Archived {
 			paints.IconButton(c, "archive", glyph.Archive, locales.EndedArchive(), pal, func() {
 				conversationCall(x, h, "conversation.archive", cv, nil)
 			})
 		} else {
-			ui.Text(c, paints.Ago(cv.Updated, now)).FontSize(12).TextColor(pal.TextFaint).SingleLine().Shrink(0)
+			ui.Text(c, paints.Ago(cv.Updated, now)).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Shrink(0)
 		}
 	})
 }

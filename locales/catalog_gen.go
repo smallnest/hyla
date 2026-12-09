@@ -3644,6 +3644,16 @@ func (msgs Messages) SetAppFontFallbackDetail() string {
 	return Catalog.Format(msgs.locale, "setAppFontFallbackDetail", nil)
 }
 
+// SetAppFontSizeDetail says "The interface’s text size: Hyla’s window, its dialogs, and the pages Hyla draws for plugins. The terminals keep t…"
+// in the language the app shows.
+func SetAppFontSizeDetail() string { return In(i18n.Locale()).SetAppFontSizeDetail() }
+
+// SetAppFontSizeDetail says "The interface’s text size: Hyla’s window, its dialogs, and the pages Hyla draws for plugins. The terminals keep t…"
+// in the language of msgs.
+func (msgs Messages) SetAppFontSizeDetail() string {
+	return Catalog.Format(msgs.locale, "setAppFontSizeDetail", nil)
+}
+
 // SetFontFallback says "Fallback font"
 // in the language the app shows.
 func SetFontFallback() string { return In(i18n.Locale()).SetFontFallback() }

@@ -498,13 +498,13 @@ func row(a App, c *ui.Context, pal *theme.Palette, index int) {
 			})
 		}
 		top := func() {
-			ui.Text(c, pod.Name).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+			ui.Text(c, pod.Name).FontSize(style.T(13)).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		}
 		if !detailed {
 			mark(Gap)
 			top()
 			ui.Spacer(c)
-			ui.Text(c, pod.Command).Font("monospace").FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MaxWidth(220)
+			ui.Text(c, pod.Command).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MaxWidth(220)
 		} else {
 			// The name and the command over the row's width, as a detailed
 			// session's row has its name and detail.
@@ -513,7 +513,7 @@ func row(a App, c *ui.Context, pal *theme.Palette, index int) {
 					mark(Gap)
 					top()
 				})
-				cmd := ui.Text(c, pod.Command).Font("monospace").FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0)
+				cmd := ui.Text(c, pod.Command).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0)
 				cmd.Padding(0, 0, 0, Badge+BadgeGap)
 			})
 		}
@@ -546,7 +546,7 @@ func empty(a App, c *ui.Context, pal *theme.Palette) {
 		markSlot(c, Gap).Children(func() {
 			ui.Icon(c, glyph.Plus).Size(13, 13).TextColor(pal.TextMuted)
 		})
-		ui.Text(c, locales.ActionAddK8sPod()).FontSize(13).TextColor(pal.TextMuted).SingleLine()
+		ui.Text(c, locales.ActionAddK8sPod()).FontSize(style.T(13)).TextColor(pal.TextMuted).SingleLine()
 	})
 }
 

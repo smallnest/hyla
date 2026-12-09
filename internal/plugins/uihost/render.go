@@ -304,7 +304,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 		col.Children(func() {
 			if len(n.Children) == 0 {
 				if emptyText := propString(n.Props, "emptyText", ""); emptyText != "" {
-					ui.Text(c.Key(key+"-empty"), emptyText).FontSize(12.5).TextColor(pal.TextFaint)
+					ui.Text(c.Key(key+"-empty"), emptyText).FontSize(style.T(12.5)).TextColor(pal.TextFaint)
 				}
 				return
 			}
@@ -347,7 +347,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 					if rc.SettingsSearch {
 						kit.Highlight(c, trow, title, pal, 2, 3)
 					}
-					ui.Text(c.Key(key+"-title"), title).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
+					ui.Text(c.Key(key+"-title"), title).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 				})
 			}
 			box := ui.Column(c.Key(key+"-box")).Radius(12).Background(pal.Chip).Padding(4, 16)
@@ -360,7 +360,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 				}
 			})
 			if note != "" {
-				ui.Text(c.Key(key+"-note"), note).FontSize(12).TextColor(pal.TextFaint).LineHeight(1.4).Padding(0, 4)
+				ui.Text(c.Key(key+"-note"), note).FontSize(style.T(12)).TextColor(pal.TextFaint).LineHeight(1.4).Padding(0, 4)
 			}
 		})
 
@@ -374,9 +374,9 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 				kit.Highlight(c, row, label, pal, 10, -2)
 			}
 			ui.Column(c.Key(key + "-lbl")).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c.Key(key+"-l"), label).FontSize(13.5).TextColor(pal.Text)
+				ui.Text(c.Key(key+"-l"), label).FontSize(style.T(13.5)).TextColor(pal.Text)
 				if detail != "" {
-					ui.Text(c.Key(key+"-d"), detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+					ui.Text(c.Key(key+"-d"), detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 				}
 			})
 			ui.Row(c.Key(key + "-ctrl")).Shrink(0).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -410,9 +410,9 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 						el.Font("monospace")
 					}
 					if fs := propFloat32(m, "fontSize", 0); fs > 0 {
-						el.FontSize(fs)
+						el.FontSize(style.T(fs))
 					} else {
-						el.FontSize(12.5)
+						el.FontSize(style.T(12.5))
 					}
 					if colStr := propString(m, "color", ""); colStr != "" {
 						if parsed, ok := ResolveColor(colStr, pal); ok {
@@ -433,7 +433,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 		fg, bg := badgeColors(tone, pal)
 		b := ui.Row(c.Key(key)).Padding(2, 7).Radius(999).Background(bg).AlignItems(ui.Center).Shrink(0)
 		b.Children(func() {
-			ui.Text(c.Key(key+"-t"), txt).FontSize(11).FontWeight(600).TextColor(fg).SingleLine()
+			ui.Text(c.Key(key+"-t"), txt).FontSize(style.T(11)).FontWeight(600).TextColor(fg).SingleLine()
 		})
 
 	case "icon":
@@ -495,7 +495,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 		if lbl != "" {
 			ui.Row(c.Key(key)).Gap(6).AlignItems(ui.Center).Children(func() {
 				drawSpin(key + "-dot")
-				ui.Text(c.Key(key+"-lbl"), lbl).FontSize(12).TextColor(pal.TextMuted).SingleLine()
+				ui.Text(c.Key(key+"-lbl"), lbl).FontSize(style.T(12)).TextColor(pal.TextMuted).SingleLine()
 			})
 		} else {
 			drawSpin(key)
@@ -557,7 +557,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 				btn.Background(pal.Control).TextColor(pal.TextMuted)
 			}
 			btn.Children(func() {
-				ui.Text(c.Key(key+"-lbl"), label).FontSize(12.5).FontWeight(500).SingleLine()
+				ui.Text(c.Key(key+"-lbl"), label).FontSize(style.T(12.5)).FontWeight(500).SingleLine()
 			})
 			return
 		}
@@ -569,7 +569,7 @@ func renderNode(c *ui.Context, rc RenderContext, n *rpc.UINode, scope string, id
 			clicked = style.QuietButton(c, key, label, propString(n.Props, "tooltip", ""), pal)
 		case "danger":
 			btn := ui.ButtonBase(c.Key(key)).Height(28).Padding(0, 12).Radius(7).AlignItems(ui.Center).Background(pal.Danger).TextColor(ui.Hex("#ffffff")).Label(label)
-			btn.Children(func() { ui.Text(c.Key(key+"-lbl"), label).FontSize(12.5).FontWeight(500).SingleLine() })
+			btn.Children(func() { ui.Text(c.Key(key+"-lbl"), label).FontSize(style.T(12.5)).FontWeight(500).SingleLine() })
 			clicked = btn.Clicked()
 		default:
 			clicked = style.SizedButton(c, key, label, keys, false, 28, 7, pal)
@@ -723,10 +723,10 @@ func renderCardHeader(c *ui.Context, rc RenderContext, pal *theme.Palette, key, 
 		head.Cursor(ui.CursorPointer)
 	}
 	head.Children(func() {
-		ui.Text(c.Key(key+"-ht"), title).FontSize(13).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		ui.Text(c.Key(key+"-ht"), title).FontSize(style.T(13)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		ui.Spacer(c)
 		if aside != "" {
-			ui.Text(c.Key(key+"-ha"), aside).FontSize(11.5).TextColor(pal.TextFaint).SingleLine().Shrink(0)
+			ui.Text(c.Key(key+"-ha"), aside).FontSize(style.T(11.5)).TextColor(pal.TextFaint).SingleLine().Shrink(0)
 		}
 		if collapsible {
 			turn := float32(90)
@@ -841,7 +841,7 @@ func applyTextStyle(el ui.Element, props map[string]any, st *rpc.UIStyle, pal *t
 	if st != nil && st.FontSize > 0 {
 		fontSize = st.FontSize
 	}
-	el.FontSize(fontSize)
+	el.FontSize(style.T(fontSize))
 	if st != nil {
 		if st.FontWeight > 0 {
 			el.FontWeight(st.FontWeight)

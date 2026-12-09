@@ -95,8 +95,8 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 
 		ui.Row(c.Key("cp-hdr")).AlignItems(ui.Center).Gap(8).Children(func() {
 			ui.Column(c.Key("cp-titles")).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, locales.CpTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-				ui.Text(c, locales.CpSubtitle()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, locales.CpTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+				ui.Text(c, locales.CpSubtitle()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 			})
 			if style.QuietButton(c, "cp-refresh", locales.MqRefresh(), "", pal) {
 				refresh(a, d)
@@ -115,12 +115,12 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 		})
 
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 
 		if len(d.Checkpoints) == 0 {
 			ui.Box(c.Key("cp-empty")).Padding(22, 12).Radius(10).Background(pal.Chip).Center().Children(func() {
-				ui.Text(c, locales.CpEmpty()).FontSize(12.5).TextColor(pal.TextMuted)
+				ui.Text(c, locales.CpEmpty()).FontSize(style.T(12.5)).TextColor(pal.TextMuted)
 			})
 		} else {
 			ui.Scroll(c.Key("cp-scroll")).MaxHeight(340).Children(func() {
@@ -151,12 +151,12 @@ func drawCheckpointRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, cp *pro
 					}
 					title = fmt.Sprintf("%s @ %s", filepath.Base(cp.Root), short)
 				}
-				ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…")
+				ui.Text(c, title).FontSize(style.T(13)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…")
 				sub := fmt.Sprintf("%s · %s", time.UnixMilli(cp.At).Format("15:04:05"), cp.ID)
 				if cp.Agent != "" {
 					sub += " · " + cp.Agent
 				}
-				ui.Text(c, sub).FontSize(11).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+				ui.Text(c, sub).FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			})
 
 			badgeText, bg, fg := locales.CpManualBadge(), pal.Accent.Alpha(0.16), pal.Accent
@@ -164,7 +164,7 @@ func drawCheckpointRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, cp *pro
 				badgeText, bg, fg = locales.CpAutoBadge(), pal.Chip, pal.TextMuted
 			}
 			ui.Box(c.Key("badge-"+cp.ID)).Padding(2, 7).Radius(5).Background(bg).Children(func() {
-				ui.Text(c, badgeText).FontSize(11).FontWeight(550).TextColor(fg).SingleLine()
+				ui.Text(c, badgeText).FontSize(style.T(11)).FontWeight(550).TextColor(fg).SingleLine()
 			})
 
 			if style.SizedButton(c, "restore-"+cp.ID, locales.CpRestore(), "", false, 24, 6, pal) && !d.Busy {

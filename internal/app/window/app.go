@@ -43,6 +43,7 @@ import (
 	"hyla/internal/ui/sidebar"
 	"hyla/internal/ui/sidebarview"
 	"hyla/internal/ui/sshdialog"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/subagentsview"
 	"hyla/internal/ui/theme"
 	"hyla/internal/ui/webpane"
@@ -331,6 +332,7 @@ func newApp() *App {
 	applied.Lock()
 	applied.s = a.settingsIn
 	applied.Unlock()
+	style.SetTextScale(appTextScale(a.settingsIn))
 	a.Ss.Problems = settings.Problems()
 	a.Applied = a.settingsIn.Clone()
 	a.Selected = a.Prefs.Selected
@@ -1241,6 +1243,7 @@ func (a *App) apply(s settings.Settings, save bool) {
 	applied.Lock()
 	applied.s = a.settingsIn
 	applied.Unlock()
+	style.SetTextScale(appTextScale(a.settingsIn))
 	font := old.FontFamily != s.FontFamily || old.FontFallback != s.FontFallback || old.FontSize != s.FontSize || old.FontWeight != s.FontWeight ||
 		old.CellWidth != s.CellWidth || old.LineHeight != s.LineHeight || old.Ligatures != s.Ligatures || old.Thicken != s.Thicken ||
 		!slices.Equal(old.FontFeatures, s.FontFeatures)

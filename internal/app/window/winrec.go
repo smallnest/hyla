@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/internal/winrec"
 	"hyla/locales"
@@ -329,7 +330,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 			}
 			startBtn.Children(func() {
 				ui.Box(c).Size(7, 7).Radius(4).Background(ui.Hex("#ffffff"))
-				ui.Text(c, locales.WinRecStart()).FontSize(12).FontWeight(600).TextColor(ui.Hex("#ffffff"))
+				ui.Text(c, locales.WinRecStart()).FontSize(style.T(12)).FontWeight(600).TextColor(ui.Hex("#ffffff"))
 			})
 			if !a.winRecStarting && startBtn.Clicked() {
 				a.main(a.startWindowRecord)
@@ -346,7 +347,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 				closeBtn.Opacity(0.4)
 			}
 			closeBtn.Children(func() {
-				ui.Text(c, "×").FontSize(14).TextColor(pal.Text.Alpha(0.75))
+				ui.Text(c, "×").FontSize(style.T(14)).TextColor(pal.Text.Alpha(0.75))
 			})
 			if !a.winRecStarting && closeBtn.Clicked() {
 				a.main(a.dismissWinRecBar)
@@ -357,7 +358,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(8, 8).Radius(4).Background(red)
 			ui.Text(c, winrec.FormatElapsed(a.winRec.Elapsed())).
-				Font("monospace").FontSize(12).FontWeight(600).TextColor(pal.Text)
+				Font("monospace").FontSize(style.T(12)).FontWeight(600).TextColor(pal.Text)
 		})
 		btnBg := red.Alpha(0.14)
 		stopBtn := ui.Box(c.Key("winrec-stop")).Radius(999).Padding(3, 10).Background(btnBg)
@@ -370,7 +371,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 			stopBtn.Opacity(0.6)
 		}
 		stopBtn.Children(func() {
-			ui.Text(c, locales.WinRecStop()).FontSize(12).FontWeight(600).TextColor(red)
+			ui.Text(c, locales.WinRecStop()).FontSize(style.T(12)).FontWeight(600).TextColor(red)
 		})
 		if !a.winRecStopping && stopBtn.Clicked() {
 			a.main(a.stopWindowRecord)

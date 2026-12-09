@@ -348,7 +348,7 @@ func view(x App, c *ui.Context) {
 						}
 					}
 					if found != nil && len(found) == 0 {
-						ui.Text(c, locales.CommonNoResults()).FontSize(13).TextColor(pal.TextFaint).Padding(8, 10)
+						ui.Text(c, locales.CommonNoResults()).FontSize(style.T(13)).TextColor(pal.TextFaint).Padding(8, 10)
 					}
 				})
 			})
@@ -363,7 +363,7 @@ func view(x App, c *ui.Context) {
 			}
 			link.TextColor(fg).Tooltip(proto.ShortDir(settings.Path())).Children(func() {
 				ui.Icon(c, glyph.Of("f7-chevron-left-slash-chevron-right")).Size(13, 13)
-				ui.Text(c, locales.SettingsOpenConfig()).FontSize(12.5).SingleLine()
+				ui.Text(c, locales.SettingsOpenConfig()).FontSize(style.T(12.5)).SingleLine()
 			})
 			if link.Clicked() {
 				x.OpenConfig()
@@ -457,7 +457,7 @@ func view(x App, c *ui.Context) {
 						Material(glass.ScrollEdge{Hard: true, Background: pal.Card})
 					edge.Opacity(edge.Animate("on", b2f(edgeOn), 160*time.Millisecond))
 					ui.Row(c).Absolute().Top(0).Left(0).Right(0).Height(headerH).AlignItems(ui.Center).Padding(0, 10, 0, 24).DragWindow().Children(func() {
-						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.Text)
+						ui.Text(c, page.title()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
 						ui.Spacer(c)
 						x.WindowControls(c, pal)
 					})
@@ -542,7 +542,7 @@ func settingsSearch(x App, c *ui.Context, pal *theme.Palette) {
 	frame := ui.Row(c.Key("search")).Cursor(ui.CursorText).Margin(0, 0, 10, 0)
 	frame.Children(func() {
 		ui.Icon(c, glyph.Search).Size(13, 13).TextColor(pal.TextFaint).Shrink(0)
-		in = ui.TextInputBase(c.Key("in"), &ss.Query).Bind(&ss.SearchRef).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(13).
+		in = ui.TextInputBase(c.Key("in"), &ss.Query).Bind(&ss.SearchRef).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(style.T(13)).
 			Placeholder(locales.CommonSearch()).Label(locales.SettingsSearchLabel())
 		in.OnShortcut(0, ui.KeyEscape, func() { ss.Query = "" })
 		if ss.Query != "" {
@@ -603,7 +603,7 @@ func settingsNav(x App, c *ui.Context, pal *theme.Palette, p settingsPage) {
 		if sel {
 			ic.TextColor(pal.Accent)
 		}
-		ui.Text(c, p.title()).FontSize(13.5).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+		ui.Text(c, p.title()).FontSize(style.T(13.5)).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 	})
 }
 
@@ -830,7 +830,7 @@ func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
 			controls.Slider(c, "window-opacity", &v, 0, 1, 160, pal).OnChange(func() {
 				s.WindowOpacity = float32(int(v*100+0.5)) / 100
 			})
-			ui.Textf(c, "%.0f%%", s.WindowOpacity*100).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+			ui.Textf(c, "%.0f%%", s.WindowOpacity*100).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 		})
 		kit.Row(c, pal, locales.SetWindowBlur(), locales.SetWindowBlurDetail(), func() {
 			style.Toggle(c.Key("window-blur"), &s.WindowBlur, pal)
@@ -856,7 +856,7 @@ func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
 				controls.Slider(c, "sidebar-image-opacity", &v, 0, 1, 160, pal).OnChange(func() {
 					s.SidebarImageOpacity = float32(int(v*100+0.5)) / 100
 				})
-				ui.Textf(c, "%.0f%%", s.SidebarImageOpacity*100).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+				ui.Textf(c, "%.0f%%", s.SidebarImageOpacity*100).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 			})
 		}
 	})
@@ -877,6 +877,18 @@ func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
 				s.AppFontFamily = v
 			})
 		})
+		kit.Row(c, pal, locales.SetSize(), locales.SetAppFontSizeDetail(), func() {
+			// The interface's own: its sizes up to 20, and the 13 it is
+			// designed at among them.
+			sizes := []float32{10, 11, 12, 13, 14, 15, 16, 18, 20}
+			if !slices.Contains(sizes, s.AppFontSize) {
+				sizes = append(sizes, s.AppFontSize)
+				slices.Sort(sizes)
+			}
+			controls.Popup(c, "app-size", &s.AppFontSize, sizes, func(v float32) string {
+				return strconv.FormatFloat(float64(v), 'f', -1, 32) + " pt"
+			}, 90, pal)
+		})
 		kit.Group(c, pal, "", locales.SetAppFontFallbackDetail(), func() {
 			appFontFallbackField(x, c, pal)
 		})
@@ -896,7 +908,7 @@ func appearancePage(x App, c *ui.Context, pal *theme.Palette) {
 				s.PetSize = float32(int(v*10+0.5)) / 10
 				x.PetGrow()
 			})
-			ui.Textf(c, "%.1f×", s.PetSize).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+			ui.Textf(c, "%.1f×", s.PetSize).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 		})
 	})
 	ui.Column(c).Gap(8).Children(func() {
@@ -1031,7 +1043,7 @@ func backgroundTile(x App, c *ui.Context, pal *theme.Palette, id, name string) {
 				})
 			}
 		})
-		lbl := ui.Text(c, name).FontSize(12.5).TextColor(pal.TextMuted).TextAlign(ui.Center)
+		lbl := ui.Text(c, name).FontSize(style.T(12.5)).TextColor(pal.TextMuted).TextAlign(ui.Center)
 		if sel {
 			lbl.TextColor(pal.Text).FontWeight(600)
 		}
@@ -1117,7 +1129,7 @@ func terminalPage(x App, c *ui.Context, pal *theme.Palette) {
 		kit.Row(c, pal, locales.SetLineHeight(), "", func() {
 			v := float64(s.LineHeight)
 			controls.Slider(c, "lh", &v, 1, 2, 160, pal).OnChange(func() { s.LineHeight = float32(int(v*100+0.5)) / 100 })
-			ui.Textf(c, "%.2f×", s.LineHeight).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+			ui.Textf(c, "%.2f×", s.LineHeight).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 		})
 		kit.Row(c, pal, locales.SetWeight(), "", func() {
 			controls.Popup(c, "weight", &s.FontWeight, []int{100, 200, 300, 400, 500, 600}, func(w int) string {
@@ -1157,7 +1169,7 @@ func terminalPage(x App, c *ui.Context, pal *theme.Palette) {
 			controls.Slider(c, "pane-opacity", &v, 0, 1, 160, pal).OnChange(func() {
 				s.PaneOpacity = float32(int(v*100+0.5)) / 100
 			})
-			ui.Textf(c, "%.0f%%", s.PaneOpacity*100).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+			ui.Textf(c, "%.0f%%", s.PaneOpacity*100).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 		})
 		kit.Row(c, pal, locales.SetPaneBlur(), locales.SetPaneBlurDetail(), func() {
 			style.Toggle(c.Key("pane-blur"), &s.PaneBlur, pal)
@@ -1183,7 +1195,7 @@ func terminalPage(x App, c *ui.Context, pal *theme.Palette) {
 				controls.Slider(c, "pane-image-opacity", &v, 0, 1, 160, pal).OnChange(func() {
 					s.PaneImageOpacity = float32(int(v*100+0.5)) / 100
 				})
-				ui.Textf(c, "%.0f%%", s.PaneImageOpacity*100).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+				ui.Textf(c, "%.0f%%", s.PaneImageOpacity*100).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 			})
 			kit.Row(c, pal, locales.SetPaneImageFit(), locales.SetPaneImageFitDetail(), func() {
 				controls.Popup(c, "pane-image-fit", &s.PaneImageFit, settings.PaneImageFits, paneFitName, 200, pal)
@@ -1230,7 +1242,7 @@ func terminalPage(x App, c *ui.Context, pal *theme.Palette) {
 		kit.Row(c, pal, locales.SetTrackpadScroll(), locales.SetTrackpadScrollDetail(), func() {
 			v := float64(s.ScrollPrecision)
 			controls.Slider(c, "trackpad", &v, 0.25, 3, 160, pal).OnChange(func() { s.ScrollPrecision = float32(int(v*20+0.5)) / 20 })
-			ui.Textf(c, "%.2f×", s.ScrollPrecision).FontSize(12.5).TextColor(pal.TextMuted).Width(40).FontFeatures("tnum")
+			ui.Textf(c, "%.2f×", s.ScrollPrecision).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Width(style.T(40)).FontFeatures("tnum")
 		})
 	})
 }
@@ -1286,8 +1298,8 @@ func fallbackListField(x App, c *ui.Context, pal *theme.Palette, rowPrefix, menu
 	for i, f := range cur {
 		family, at := f, i
 		ui.Row(c.Key(rowPrefix+"-"+family)).Padding(8, 0).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Textf(c, "%d", at+1).FontSize(12).TextColor(pal.TextFaint).Width(14).FontFeatures("tnum").Shrink(0)
-			ui.Text(c, family).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1)
+			ui.Textf(c, "%d", at+1).FontSize(style.T(12)).TextColor(pal.TextFaint).Width(style.T(14)).FontFeatures("tnum").Shrink(0)
+			ui.Text(c, family).FontSize(style.T(13)).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1)
 			paints.IconButton(c, rowPrefix+"-x-"+family, glyph.Close, locales.CommonRemove(), pal, func() {
 				removeFn(at)
 			})
@@ -1451,8 +1463,8 @@ func shellPage(x App, c *ui.Context, pal *theme.Palette) {
 		for i, kv := range s.Env {
 			k, v, _ := strings.Cut(kv, "=")
 			ui.Row(c.Key("env"+strconv.Itoa(i))).Padding(8, 0).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, k).Font("monospace").FontSize(12.5).FontWeight(600).TextColor(pal.Text)
-				ui.Text(c, v).Font("monospace").FontSize(12.5).TextColor(pal.TextMuted).Grow(1).SingleLine().Ellipsis("…").MinWidth(0)
+				ui.Text(c, k).Font("monospace").FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.Text)
+				ui.Text(c, v).Font("monospace").FontSize(style.T(12.5)).TextColor(pal.TextMuted).Grow(1).SingleLine().Ellipsis("…").MinWidth(0)
 				idx := i
 				paints.IconButton(c, "rm", glyph.Close, locales.CommonRemove(), pal, func() {
 					s.Env = slices.Delete(slices.Clone(s.Env), idx, idx+1)
@@ -1603,7 +1615,7 @@ func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
 }
 
 func codeBlock(c *ui.Context, pal *theme.Palette, code string) {
-	ui.Text(c, code).Font("monospace").FontSize(12).LineHeight(1.55).TextColor(pal.Text).
+	ui.Text(c, code).Font("monospace").FontSize(style.T(12)).LineHeight(1.55).TextColor(pal.Text).
 		Padding(12, 16).Radius(10).Background(pal.Chip).Selectable()
 }
 
@@ -1622,7 +1634,7 @@ func advancedPage(x App, c *ui.Context, pal *theme.Palette) {
 		for i, p := range ss.Problems {
 			ui.Row(c.Key("problem"+strconv.Itoa(i))).Padding(0, 0, 8, 0).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Size(6, 6).Radius(3).Background(pal.Attention).Shrink(0)
-				ui.Text(c, p).FontSize(12.5).TextColor(pal.Attention).Grow(1).MinWidth(0)
+				ui.Text(c, p).FontSize(style.T(12.5)).TextColor(pal.Attention).Grow(1).MinWidth(0)
 			})
 		}
 	})
@@ -1700,7 +1712,7 @@ func keyboardPage(x App, c *ui.Context, pal *theme.Palette) {
 		}
 	})
 	if ss.Notice != "" {
-		ui.Text(c, ss.Notice).FontSize(12).TextColor(pal.Attention).Padding(0, 4)
+		ui.Text(c, ss.Notice).FontSize(style.T(12)).TextColor(pal.Attention).Padding(0, 4)
 	}
 	q := strings.ToLower(strings.TrimSpace(ss.Filter))
 	allActs := actions.List()
@@ -1735,7 +1747,7 @@ func keyboardPage(x App, c *ui.Context, pal *theme.Palette) {
 			})
 		})
 	}
-	ui.Text(c, locales.SetKeyboardHelp()).FontSize(12).TextColor(pal.TextFaint).Padding(0, 4)
+	ui.Text(c, locales.SetKeyboardHelp()).FontSize(style.T(12)).TextColor(pal.TextFaint).Padding(0, 4)
 }
 
 func shortcutRow(x App, c *ui.Context, pal *theme.Palette, act actions.Action) {
@@ -1744,9 +1756,9 @@ func shortcutRow(x App, c *ui.Context, pal *theme.Palette, act actions.Action) {
 	_, custom := s.Shortcuts[act.ID]
 	ui.Row(c.Key(act.ID)).Padding(7, 0).Gap(10).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Grow(1).Gap(2).Children(func() {
-			ui.Text(c, strings.TrimSuffix(x.ActionTitle(act.ID), "…")).FontSize(13.5).TextColor(pal.Text).SingleLine()
+			ui.Text(c, strings.TrimSuffix(x.ActionTitle(act.ID), "…")).FontSize(style.T(13.5)).TextColor(pal.Text).SingleLine()
 			if act.Global {
-				ui.Text(c, locales.SetShortcutGlobal()).FontSize(11.5).TextColor(pal.TextFaint).SingleLine()
+				ui.Text(c, locales.SetShortcutGlobal()).FontSize(style.T(11.5)).TextColor(pal.TextFaint).SingleLine()
 			}
 		})
 		if custom && keys != act.Keys {
@@ -1791,11 +1803,11 @@ func shortcutRow(x App, c *ui.Context, pal *theme.Palette, act actions.Action) {
 		chip.Children(func() {
 			switch {
 			case recording:
-				ui.Text(c, locales.SetTypeShortcut()).FontSize(12.5).TextColor(pal.Accent).SingleLine()
+				ui.Text(c, locales.SetTypeShortcut()).FontSize(style.T(12.5)).TextColor(pal.Accent).SingleLine()
 			case keys == "":
-				ui.Text(c, locales.CommonNone()).FontSize(12.5).TextColor(pal.TextFaint).SingleLine()
+				ui.Text(c, locales.CommonNone()).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine()
 			default:
-				ui.Text(c, actions.Glyphs(keys)).FontSize(13).TextColor(pal.Text).SingleLine().FontFeatures("tnum")
+				ui.Text(c, actions.Glyphs(keys)).FontSize(style.T(13)).TextColor(pal.Text).SingleLine().FontFeatures("tnum")
 			}
 		})
 	})

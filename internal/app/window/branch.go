@@ -5,6 +5,7 @@ import (
 
 	"hyla/internal/app/gitinfo"
 	"hyla/internal/proto"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 
 	"hyla/locales"
@@ -36,9 +37,9 @@ func (a *App) GitChip(c *ui.Context, pal *theme.Palette, s *proto.Session, p *pr
 			a.lineCounts(c, pal, g.Added, g.Removed, 12)
 			return
 		}
-		ui.Text(c, gitinfo.BranchName(g)).FontSize(12.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").MinWidth(0).MaxWidth(180)
+		ui.Text(c, gitinfo.BranchName(g)).FontSize(style.T(12.5)).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").MinWidth(0).MaxWidth(180)
 		if st := gitinfo.State(g.State); st != "" {
-			ui.Text(c, st).FontSize(12).TextColor(pal.Attention).SingleLine().Shrink(0)
+			ui.Text(c, st).FontSize(style.T(12)).TextColor(pal.Attention).SingleLine().Shrink(0)
 		}
 		a.lineCounts(c, pal, g.Added, g.Removed, 12)
 	})

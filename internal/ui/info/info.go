@@ -18,6 +18,7 @@ import (
 	"hyla/internal/platform"
 	"hyla/internal/proto"
 	"hyla/internal/ui/glyph"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
@@ -117,13 +118,13 @@ func Card(c *ui.Context, x App, pal *theme.Palette, fold string, svg *ui.SVG, ti
 	ui.Column(c).Radius(12).Background(pal.Chip).Clip().Children(func() {
 		infoHead(c, x, pal, fold, collapsed, title, func() {
 			Tile(c, pal, svg)
-			ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+			ui.Text(c, title).FontSize(style.T(13)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 			ui.Spacer(c)
 			if aside != "" {
 				if strings.ContainsRune(aside, '/') {
 					Value(c, pal, aside)
 				} else {
-					ui.Text(c, aside).FontSize(11.5).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0).TextAlign(ui.End)
+					ui.Text(c, aside).FontSize(style.T(11.5)).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0).TextAlign(ui.End)
 				}
 			}
 		})
@@ -206,7 +207,7 @@ func Tile(c *ui.Context, pal *theme.Palette, svg *ui.SVG) {
 // infoValue is a card's aside, on the right of its title: what the card
 // holds, in short words, cut short if need be.
 func Value(c *ui.Context, pal *theme.Palette, value string) {
-	ui.Text(c, value).FontSize(11.5).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Ellipsis("…").Shrink(1).MinWidth(0).Grow(1).TextAlign(ui.End)
+	ui.Text(c, value).FontSize(style.T(11.5)).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Ellipsis("…").Shrink(1).MinWidth(0).Grow(1).TextAlign(ui.End)
 }
 
 // infoDir is the Info view's working directory, with what opens it: its
@@ -258,7 +259,7 @@ func infoAction(c *ui.Context, x App, pal *theme.Palette, key, label string, svg
 	b.Background(bg).TextColor(pal.Text)
 	b.Children(func() {
 		ui.Icon(c, svg).Size(11, 11).Opacity(0.65)
-		ui.Text(c, label).FontSize(12).FontWeight(500).SingleLine()
+		ui.Text(c, label).FontSize(style.T(12)).FontWeight(500).SingleLine()
 	})
 	b.Tooltip(label)
 	if b.Clicked() {
@@ -313,7 +314,7 @@ func infoProcs(c *ui.Context, x App, pal *theme.Palette, p *proto.Pane, st *pane
 	Card(c, x, pal, FoldProcs, glyph.CPU, locales.InfoProcess(), aside, func() {
 		switch {
 		case st.ListErr != "":
-			ui.Text(c, st.ListErr).FontSize(12).TextColor(pal.Danger).LineHeight(1.35).Padding(0, 12, 8, 12).Wrap()
+			ui.Text(c, st.ListErr).FontSize(style.T(12)).TextColor(pal.Danger).LineHeight(1.35).Padding(0, 12, 8, 12).Wrap()
 		case p.PID <= 0:
 			Empty(c, pal, locales.InfoNoShell())
 		case !st.ProcsAt:
@@ -333,7 +334,7 @@ func infoProcs(c *ui.Context, x App, pal *theme.Palette, p *proto.Pane, st *pane
 
 // infoEmpty is a card's word that it has nothing to list.
 func Empty(c *ui.Context, pal *theme.Palette, text string) {
-	ui.Text(c, text).FontSize(12).TextColor(pal.TextFaint).Padding(0, 12, 10, 12)
+	ui.Text(c, text).FontSize(style.T(12)).TextColor(pal.TextFaint).Padding(0, 12, 10, 12)
 }
 
 // processRow is a process of the list: its name over its PID and how long
@@ -345,15 +346,15 @@ func processRow(c *ui.Context, pal *theme.Palette, pr proto.Process) {
 	}
 	row.Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, pr.Name).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…")
+			ui.Text(c, pr.Name).FontSize(style.T(13)).TextColor(pal.Text).SingleLine().Ellipsis("…")
 			sub := "PID " + strconv.Itoa(pr.PID)
 			if age := duration(pr.Age); age != "" {
 				sub += " · " + age
 			}
-			ui.Text(c, sub).FontSize(11).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Ellipsis("…")
+			ui.Text(c, sub).FontSize(style.T(11)).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Ellipsis("…")
 		})
 		if pr.CPU >= 0.5 {
-			ui.Text(c, fmt.Sprintf("%.0f%%", pr.CPU)).FontSize(11.5).TextColor(pal.TextMuted).FontFeatures("tnum").Shrink(0)
+			ui.Text(c, fmt.Sprintf("%.0f%%", pr.CPU)).FontSize(style.T(11.5)).TextColor(pal.TextMuted).FontFeatures("tnum").Shrink(0)
 		}
 		if g := glyph.ProgramIcons[pr.Name]; g != nil {
 			ui.Icon(c, g).Size(12, 12).TextColor(pal.TextFaint).Opacity(0.8)
@@ -407,8 +408,8 @@ func portRow(c *ui.Context, pal *theme.Palette, name string, port int) {
 		platform.OpenPath("http://localhost:" + strconv.Itoa(port))
 	}
 	row.Children(func() {
-		ui.Text(c, "localhost:"+strconv.Itoa(port)).FontSize(12.5).FontWeight(600).TextColor(pal.Accent).FontFeatures("tnum").SingleLine().Shrink(0)
-		ui.Text(c, name).FontSize(11.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		ui.Text(c, "localhost:"+strconv.Itoa(port)).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.Accent).FontFeatures("tnum").SingleLine().Shrink(0)
+		ui.Text(c, name).FontSize(style.T(11.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		ui.Icon(c, glyph.Link).Size(11, 11).TextColor(pal.TextFaint).Opacity(0.8)
 	})
 }

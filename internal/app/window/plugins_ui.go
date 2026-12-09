@@ -285,7 +285,7 @@ func (a *App) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Session
 		if entry.View == nil {
 			// Headless tester environment without native MainWindow.
 			ui.Column(c.Key("plg-web-headless-" + p.ID)).Fill().Center().Padding(20).Children(func() {
-				ui.Text(c, p.PaneName()).FontSize(13).TextColor(pal.TextMuted)
+				ui.Text(c, p.PaneName()).FontSize(style.T(13)).TextColor(pal.TextMuted)
 			})
 			return
 		}
@@ -314,12 +314,12 @@ func (a *App) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Session
 func (a *App) renderPluginSlot(c *ui.Context, pal *theme.Palette, hostKey string, sl uihost.SlotEntry, sessID, paneID string, cr uihost.CachedRender, settingsSearch bool) {
 	if cr.Loading {
 		ui.Row(c.Key("loading")).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.PluginLoading()).FontSize(12).TextColor(pal.TextMuted)
+			ui.Text(c, locales.PluginLoading()).FontSize(style.T(12)).TextColor(pal.TextMuted)
 		})
 		return
 	}
 	if cr.Error != "" {
-		ui.Text(c.Key("err"), cr.Error).FontSize(12).TextColor(pal.Danger).Wrap()
+		ui.Text(c.Key("err"), cr.Error).FontSize(style.T(12)).TextColor(pal.Danger).Wrap()
 		return
 	}
 	if cr.Result == nil || cr.Result.Root == nil {
@@ -1275,7 +1275,7 @@ func (p *appPluginsSettings) RenderSettingsMount(c *ui.Context, pal *theme.Palet
 					hdrRow := ui.Row(c.Key(slotKey+"-hdr-row")).Padding(0, 2)
 					hdrRow.Children(func() {
 						kit.Highlight(c, hdrRow, title, pal, 4, 2)
-						ui.Text(c.Key(slotKey+"-hdr"), title).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
+						ui.Text(c.Key(slotKey+"-hdr"), title).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 					})
 				}
 				p.a.renderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)

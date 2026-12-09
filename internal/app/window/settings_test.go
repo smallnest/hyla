@@ -20,6 +20,7 @@ import (
 	"hyla/internal/settings"
 	"hyla/internal/ui/layout"
 	"hyla/internal/ui/settings/kit"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 
 	"hyla/internal/ui/controls"
@@ -330,7 +331,7 @@ func TestSettingsSearch(t *testing.T) {
 	if a.Ss.Query != "font-size" {
 		t.Fatalf("⌘F then typing: query %q", a.Ss.Query)
 	}
-	if a.Ss.Page != "terminal" || !kit.Hits["Size"] || kit.Hits["Font"] {
+	if a.Ss.Page != "appearance" || !kit.Hits["Size"] || kit.Hits["Font"] {
 		t.Errorf("font-size: page %s, hits %v", a.Ss.Page, kit.Hits)
 	}
 	if tt.HasText("General") || !tt.HasText("Terminal") {
@@ -1074,7 +1075,7 @@ func TestAppFontSettingsAndTheme(t *testing.T) {
 	}
 
 	// Appearance page lets the user add another fallback font, deduplicates, and removes entries.
-	tt := ui.NewTester(uisettings.View(a), 820, 980)
+	tt := ui.NewTester(uisettings.View(a), 820, 1060)
 	tt.Frame()
 	if err := tt.Click(locales.SetFallbackAddMore()); err != nil {
 		t.Fatalf("no app fallback picker: %v; texts %q", err, tt.Texts())
@@ -1106,6 +1107,68 @@ func TestAppFontSettingsAndTheme(t *testing.T) {
 	a.RemoveAppFallback(0)
 	if want := "Apple Color Emoji, Hiragino Sans"; a.settingsIn.AppFontFallback != want {
 		t.Fatalf("after RemoveAppFallback(0), got %q, want %q", a.settingsIn.AppFontFallback, want)
+	}
+}
+
+// The interface's text size is its own: the Appearance page's Size sets
+// it, and the theme and every size the views draw text at follow it, while
+// the terminals keep their font's size.
+func TestAppFontSizeScalesInterface(t *testing.T) {
+	a := testApp(t)
+	a.Ss.Page = "appearance"
+	a.settingsIn.FontSize = 16
+	a.apply(a.settingsIn, false)
+	if got := style.TextScale(); got != 1 {
+		t.Fatalf("interface scale %v, as designed it is 1", got)
+	}
+	tt := ui.NewTester(uisettings.View(a), 900, 1000)
+	tt.Frame()
+	before, ok := tt.Find("Remote Connection")
+	if !ok {
+		t.Fatalf("no pages in the sidebar; texts %q", tt.Texts())
+	}
+	btn, ok := tt.Find("13 pt")
+	if !ok {
+		t.Fatalf("no size button; texts %q", tt.Texts())
+	}
+	tt.ClickAt(btn.X+btn.W/2, btn.Y+btn.H/2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	if err := tt.Click("20 pt"); err != nil {
+		t.Fatalf("no 20 pt in the size menu: %v; texts %q", err, tt.Texts())
+	}
+	tt.Frame()
+	if a.settingsIn.AppFontSize != 20 {
+		t.Fatalf("after choosing 20 pt, app-font-size = %v", a.settingsIn.AppFontSize)
+	}
+	if want := float32(20) / settings.DefaultAppFontSize; style.TextScale() != want {
+		t.Fatalf("interface scale %v, want %v", style.TextScale(), want)
+	}
+	var themeSize float32
+	themed := ui.NewTester(func(c *ui.Context) { themeSize = borderless(c, &theme.Light).FontSize }, 200, 100)
+	themed.Frame()
+	if themeSize != 20 {
+		t.Errorf("the theme's text %v, want the interface's 20", themeSize)
+	}
+	tt.Frame()
+	after, ok := tt.Find("Remote Connection")
+	if !ok || after.H <= before.H {
+		t.Errorf("the interface's text %v high, was %v: it did not grow", after.H, before.H)
+	}
+	if a.settingsIn.FontSize != 16 {
+		t.Errorf("the terminals' size %v, want their own 16", a.settingsIn.FontSize)
+	}
+	shot(t, tt, "app-font-size-20")
+
+	// A size out of range is the one designed, as the file's may say.
+	s := a.settingsIn.Clone()
+	s.AppFontSize = 80
+	if err := settings.Save(s); err != nil {
+		t.Fatal(err)
+	}
+	if got := settings.Load().AppFontSize; got != settings.DefaultAppFontSize {
+		t.Errorf("a file of 80 points reads as %v, want the designed %v", got, settings.DefaultAppFontSize)
 	}
 }
 

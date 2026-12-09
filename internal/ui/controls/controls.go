@@ -37,7 +37,7 @@ const (
 // a disc, which the button's own tint takes the place of as the pointer
 // comes, deepening while its menu is open.
 func PopupFace(c *ui.Context, trig ui.Element, text string, open bool, pal *theme.Palette) {
-	trig.Height(PopupH).Padding(0, 3, 0, 10).Gap(6).Radius(PopupH / 2).AlignItems(ui.Center).Cursor(ui.CursorDefault)
+	trig.Height(style.T(PopupH)).Padding(0, style.T(3), 0, style.T(10)).Gap(style.T(6)).Radius(style.T(PopupH) / 2).AlignItems(ui.Center).Cursor(ui.CursorDefault)
 	tint := pal.Text.Alpha(0.065)
 	if pal.Dark {
 		tint = ui.RGBA(255, 255, 255, 0.09)
@@ -53,10 +53,10 @@ func PopupFace(c *ui.Context, trig ui.Element, text string, open bool, pal *them
 	anim := ui.Animation{Duration: 120 * time.Millisecond}
 	trig.Background(trig.AnimateColor("bg", bg, anim))
 	trig.Children(func() {
-		ui.Text(c, text).FontSize(13).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
-		d := ui.Box(c.Key("disc")).Size(22, 22).Radius(11).Center().Shrink(0)
+		ui.Text(c, text).FontSize(style.T(13)).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+		d := ui.Box(c.Key("disc")).Size(style.T(22), style.T(22)).Radius(style.T(11)).Center().Shrink(0)
 		d.Background(d.AnimateColor("bg", disc, anim)).Children(func() {
-			ui.Icon(c, updownIcon).Size(16, 16).TextColor(pal.Text.Alpha(0.85))
+			ui.Icon(c, updownIcon).Size(style.T(16), style.T(16)).TextColor(pal.Text.Alpha(0.85))
 		})
 	})
 }
@@ -66,7 +66,7 @@ func PopupFace(c *ui.Context, trig ui.Element, text string, open bool, pal *them
 // in it.
 func Popup[T comparable](c *ui.Context, key string, value *T, options []T, label func(T) string, width float32, pal *theme.Palette) ui.Element {
 	sel := ui.SelectBase(c.Key(key), value)
-	trig := sel.Trigger.MaxWidth(width)
+	trig := sel.Trigger.MaxWidth(style.T(width))
 	open := sel.Open()
 	PopupFace(c, trig, label(*value), open, pal)
 	var spot ui.Element
@@ -78,7 +78,7 @@ func Popup[T comparable](c *ui.Context, key string, value *T, options []T, label
 		MenuPanel(panel, pal).AttachTo(spot, ui.AnchorTopLeft, ui.AnchorTopLeft)
 		menuWidths[key] = panel.Bounds().W
 		over := panel.Hovered()
-		ui.Scroll(c.Key("items")).MaxHeight(maxH - 2*MenuPad).Children(func() {
+		ui.Scroll(c.Key("items")).MaxHeight(maxH - 2*style.T(MenuPad)).Children(func() {
 			for _, o := range options {
 				item := sel.Item(o)
 				// As macOS's: the item under the pointer, or the one the
@@ -108,13 +108,13 @@ var menuWidths = map[string]float32{}
 // before Top and Left move it, which threw a menu under the bottom of
 // the window above the button, and further up.
 func MenuSpot(c *ui.Context, key string, b ui.Rect, at, n int) (ui.Element, float32) {
-	const edge = 8 // kept from the window's edges
+	edge, pad, itemH := float32(8), style.T(MenuPad), style.T(MenuItemH)
 	w, h := c.Size()
 	maxH := h - 2*edge
-	menuH := min(2*MenuPad+float32(n)*MenuItemH, maxH)
-	y := b.Y - (MenuPad + float32(at)*MenuItemH + (MenuItemH-PopupH)/2)
+	menuH := min(2*pad+float32(n)*itemH, maxH)
+	y := b.Y - (pad + float32(at)*itemH + (itemH-style.T(PopupH))/2)
 	y = max(edge, min(y, h-edge-menuH))
-	x := b.X - (MenuPad + MenuTextX - 10)
+	x := b.X - (pad + style.T(MenuTextX) - style.T(10))
 	if mw := max(menuWidths[key], b.W); x+mw > w-edge {
 		x = w - edge - mw
 	}
@@ -128,7 +128,7 @@ func MenuSpot(c *ui.Context, key string, b ui.Rect, at, n int) (ui.Element, floa
 
 // menuPanel styles a menu: rounded, lifted off the window.
 func MenuPanel(panel ui.Element, pal *theme.Palette) ui.Element {
-	return style.Menu(panel.Padding(MenuPad).Radius(13), pal)
+	return style.Menu(panel.Padding(style.T(MenuPad)).Radius(style.T(13)), pal)
 }
 
 // menuItem styles an item of a menu: a check by the current one, and the
@@ -138,7 +138,7 @@ func MenuItem(c *ui.Context, item ui.Element, label string, current bool, pal *t
 }
 
 func MenuRow(c *ui.Context, item ui.Element, label string, current, highlighted bool, pal *theme.Palette) {
-	item.Height(MenuItemH).Padding(0, 12, 0, 6).Gap(5).Radius(7).AlignItems(ui.Center)
+	item.Height(style.T(MenuItemH)).Padding(0, style.T(12), 0, style.T(6)).Gap(style.T(5)).Radius(style.T(7)).AlignItems(ui.Center)
 	fg := pal.Text
 	if highlighted {
 		item.Background(pal.Accent)
@@ -149,7 +149,7 @@ func MenuRow(c *ui.Context, item ui.Element, label string, current, highlighted 
 		if !current {
 			mark.Opacity(0)
 		}
-		ui.Text(c, label).FontSize(13).SingleLine().Ellipsis("…").MinWidth(0)
+		ui.Text(c, label).FontSize(style.T(13)).SingleLine().Ellipsis("…").MinWidth(0)
 	})
 }
 
@@ -178,7 +178,7 @@ func SearchPopup(c *ui.Context, menus *map[string]*SearchMenu, key, value string
 		m = &SearchMenu{}
 		(*menus)[key] = m
 	}
-	trig := ui.ButtonBase(c.Key(key)).MaxWidth(width).Label(value)
+	trig := ui.ButtonBase(c.Key(key)).MaxWidth(style.T(width)).Label(value)
 	if trig.Clicked() {
 		m.Open = !m.Open
 		m.Query, m.Hovered, m.Reveal = "", "", true
@@ -209,9 +209,9 @@ func SearchPopup(c *ui.Context, menus *map[string]*SearchMenu, key, value string
 	b := trig.Bounds()
 	_, h := c.Size()
 	room := max(h-(b.Y+b.H)-gap-edge, b.Y-gap-edge)
-	listH := min(300, room-(2*MenuPad+2*inset+style.ControlH+2+MenuPad))
+	listH := min(style.T(300), room-(2*style.T(MenuPad)+2*style.T(inset)+style.T(style.ControlH+2)+style.T(MenuPad)))
 	ui.PopoverBase(c.Key(key+"-menu"), trig, &m.Open, func(panel ui.Element) {
-		MenuPanel(panel, pal).Margin(gap, 0, 0, 0).Width(max(width, 260))
+		MenuPanel(panel, pal).Margin(gap, 0, 0, 0).Width(max(style.T(width), style.T(260)))
 		q := strings.ToLower(strings.TrimSpace(m.Query))
 		var shown []string
 		exact := false
@@ -238,10 +238,10 @@ func SearchPopup(c *ui.Context, menus *map[string]*SearchMenu, key, value string
 		var in ui.Element
 		// Inset past the items, so that its focus glow keeps clear of
 		// the menu's edge.
-		frame := ui.Row(c.Key("search")).Margin(inset, inset, MenuPad+inset, inset).Cursor(ui.CursorText)
+		frame := ui.Row(c.Key("search")).Margin(style.T(inset), style.T(inset), style.T(MenuPad)+style.T(inset), style.T(inset)).Cursor(ui.CursorText)
 		frame.Children(func() {
 			ui.Icon(c, glyph.Of("f7-search")).Size(12, 12).TextColor(pal.TextFaint).Shrink(0)
-			in = ui.TextInputBase(c.Key("q"), &m.Query).AutoFocus().Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(13).
+			in = ui.TextInputBase(c.Key("q"), &m.Query).AutoFocus().Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(style.T(13)).
 				Placeholder(locales.CommonSearch()).Label(locales.CommonSearch())
 		})
 		Field(c, frame, in.Focused(), pal)
@@ -250,7 +250,7 @@ func SearchPopup(c *ui.Context, menus *map[string]*SearchMenu, key, value string
 		in.OnShortcut(0, ui.KeyUp, func() { m.Hi, m.Reveal = max(m.Hi-1, 0), true })
 		in.OnSubmit(func() { pick(m.Hi) })
 		if len(shown) == 0 {
-			ui.Text(c, locales.CommonNoResults()).FontSize(13).TextColor(pal.TextFaint).Padding(6, 12)
+			ui.Text(c, locales.CommonNoResults()).FontSize(style.T(13)).TextColor(pal.TextFaint).Padding(6, 12)
 			return
 		}
 		reveal := m.Reveal
@@ -259,7 +259,7 @@ func SearchPopup(c *ui.Context, menus *map[string]*SearchMenu, key, value string
 		// are built, and the menu builds again: moved as a row learns it,
 		// the rows built before it would keep the old one lit too.
 		moved := -1
-		ui.Scroll(c.Key("items")).MaxHeight(max(listH, MenuItemH)).Children(func() {
+		ui.Scroll(c.Key("items")).MaxHeight(max(listH, style.T(MenuItemH))).Children(func() {
 			for i, o := range shown {
 				row := ui.Row(c.Key(o)).Label(labels[i])
 				if row.Hovered() && m.Hovered != o {
@@ -283,7 +283,7 @@ func SearchPopup(c *ui.Context, menus *map[string]*SearchMenu, key, value string
 
 // field styles a text field's frame, around its input.
 func Field(c *ui.Context, frame ui.Element, focused bool, pal *theme.Palette) ui.Element {
-	frame.Height(style.ControlH+2).Padding(0, 8).Gap(6).Radius(7).AlignItems(ui.Center)
+	frame.Height(style.T(style.ControlH+2)).Padding(0, style.T(8)).Gap(style.T(6)).Radius(style.T(7)).AlignItems(ui.Center)
 	stroke := ui.RGBA(0, 0, 0, 0.13)
 	bg := ui.Hex("#ffffff")
 	if pal.Dark {
@@ -303,14 +303,14 @@ func TextField(c *ui.Context, key string, value *string, placeholder string, wid
 	var in ui.Element
 	frame := ui.Row(c.Key(key)).Cursor(ui.CursorText)
 	if width > 0 {
-		frame.Width(width)
+		frame.Width(style.T(width))
 	} else {
 		frame.Grow(1)
 	}
 	frame.Children(func() {
 		// The input fills the field, its padding its own, so that a click
 		// anywhere in the field lands in it.
-		in = ui.TextInputBase(c.Key("in"), value).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Padding(0, 8).FontSize(13).Placeholder(placeholder).Label(placeholder)
+		in = ui.TextInputBase(c.Key("in"), value).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Padding(0, 8).FontSize(style.T(13)).Placeholder(placeholder).Label(placeholder)
 	})
 	Field(c, frame, in.Focused(), pal).Padding(0)
 	return in
@@ -349,7 +349,7 @@ func secretInput(c *ui.Context, key string, s *Secret, value *string, placeholde
 	switch {
 	case !framed:
 	case width > 0:
-		frame.Width(width)
+		frame.Width(style.T(width))
 	default:
 		frame.Grow(1)
 	}
@@ -411,7 +411,7 @@ func secretInput(c *ui.Context, key string, s *Secret, value *string, placeholde
 // width pads the track, so that the value spans the knob's travel.
 func Slider(c *ui.Context, key string, value *float64, lo, hi float64, width float32, pal *theme.Palette) ui.Element {
 	const knobW, knobH, trackH = 20, 16, 4
-	s := ui.SliderBase(c.Key(key), value, lo, hi).Width(width).Height(style.ControlH).Padding(0, knobW/2).FocusRing(false)
+	s := ui.SliderBase(c.Key(key), value, lo, hi).Width(width).Height(style.T(style.ControlH)).Padding(0, style.T(knobW)/2).FocusRing(false)
 	track := pal.Text.Alpha(0.14)
 	if pal.Dark {
 		track = ui.RGBA(255, 255, 255, 0.18)

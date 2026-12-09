@@ -8,6 +8,7 @@ import (
 
 	"hyla/internal/app/host"
 	"hyla/internal/proto"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
@@ -108,7 +109,7 @@ func State(a App, c *ui.Context, pal *theme.Palette, h *host.Host) {
 		}
 		b.Children(func() {
 			ui.Box(c).Size(6, 6).Radius(3).Background(pal.Attention)
-			ui.Text(c, locales.CommonRestart()).FontSize(12).FontWeight(500).TextColor(pal.Attention).SingleLine()
+			ui.Text(c, locales.CommonRestart()).FontSize(style.T(12)).FontWeight(500).TextColor(pal.Attention).SingleLine()
 		})
 		if b.Clicked() {
 			a.ConfirmRestart(h)

@@ -493,7 +493,7 @@ func dropPreview(x App, c *ui.Context, pal *theme.Palette, target string, zone Z
 				Background(pal.Accent).TextColor(ui.Hex("#ffffff"))
 			style.Floating(pill, pal).Children(func() {
 				ui.Icon(c, dropIcon).Size(14, 14)
-				ui.Text(c, label).FontSize(12.5).FontWeight(600).SingleLine()
+				ui.Text(c, label).FontSize(style.T(12.5)).FontWeight(600).SingleLine()
 			})
 			pill.AnimatePose(ui.Pose{Scale: 0.9 + 0.1*fadeIn}, ui.Snappy)
 		})
@@ -576,7 +576,7 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 			if !multi && !p.PluginPane() && !p.TimelinePane() && !p.HongguoPane() {
 				title, size = s.DisplayName(x.Settings().SessionName), 14
 			}
-			name := ui.Text(c, title).FontSize(size).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(30)
+			name := ui.Text(c, title).FontSize(style.T(size)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(30)
 			if multi && !focused && !dragging {
 				name.TextColor(pal.TextMuted)
 			}
@@ -588,7 +588,7 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 			// shows sits beside it with the directory and the branch.
 			if !bare {
 				if dir := x.HostOf(p.ID).ShortDir(p.WorkDir()); dir != title {
-					ui.Text(c, dir).FontSize(13).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0)
+					ui.Text(c, dir).FontSize(style.T(13)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0)
 				}
 			}
 		})
@@ -665,7 +665,7 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 			if icon {
 				paints.Status(c, pal, p.Status, p.Unread, 11)
 			}
-			ui.Text(c, msg).FontSize(12).FontWeight(500).SingleLine().Ellipsis("…").MaxWidth(320)
+			ui.Text(c, msg).FontSize(style.T(12)).FontWeight(500).SingleLine().Ellipsis("…").MaxWidth(320)
 		})
 	case proto.Working:
 		chip(c, pal, pal.Chip, pal.TextMuted, func() {
@@ -679,7 +679,7 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 			if p.Message != "" {
 				label = p.Message + " · " + label
 			}
-			ui.Text(c, label).FontSize(12).FontFeatures("tnum").SingleLine().Ellipsis("…").MaxWidth(320)
+			ui.Text(c, label).FontSize(style.T(12)).FontFeatures("tnum").SingleLine().Ellipsis("…").MaxWidth(320)
 		})
 	case proto.Failed:
 		chip(c, pal, pal.Danger.Alpha(0.1), pal.Danger, func() {
@@ -690,7 +690,7 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 			if msg == "" {
 				msg = locales.StatusFailed()
 			}
-			ui.Text(c, msg).FontSize(12).FontWeight(500).SingleLine().Ellipsis("…").MaxWidth(320)
+			ui.Text(c, msg).FontSize(style.T(12)).FontWeight(500).SingleLine().Ellipsis("…").MaxWidth(320)
 		})
 	case proto.Idle:
 		if p.Message != "" {
@@ -698,13 +698,13 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 				if icon {
 					paints.Status(c, pal, p.Status, p.Unread, 11)
 				}
-				ui.Text(c, p.Message).FontSize(12).SingleLine().Ellipsis("…").MaxWidth(320)
+				ui.Text(c, p.Message).FontSize(style.T(12)).SingleLine().Ellipsis("…").MaxWidth(320)
 			})
 		}
 	}
 	if p.Process != "" && p.Status != proto.Exited {
 		chip(c, pal, pal.Chip, pal.TextMuted, func() {
-			ui.Text(c, p.Process).FontSize(12).SingleLine()
+			ui.Text(c, p.Process).FontSize(style.T(12)).SingleLine()
 		}).Tooltip(locales.PaneForegroundTip())
 	}
 }
@@ -762,8 +762,8 @@ func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 func exitedBar(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
 	ui.Row(c).Absolute().Left(8).Right(8).Bottom(8).MinHeight(34).Radius(10).Padding(0, 10, 0, 12).Gap(8).
 		AlignItems(ui.Center).Background(pal.Popover).Children(func() {
-		ui.Text(c, locales.PaneExited(itoa(p.ExitCode))).FontSize(12).FontWeight(500).TextColor(pal.Text).SingleLine().Shrink(0)
-		ui.Text(c, locales.PaneExitedDetail()).FontSize(11.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		ui.Text(c, locales.PaneExited(itoa(p.ExitCode))).FontSize(style.T(12)).FontWeight(500).TextColor(pal.Text).SingleLine().Shrink(0)
+		ui.Text(c, locales.PaneExitedDetail()).FontSize(style.T(11.5)).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		ui.Spacer(c)
 		if style.Button(c, "restart-"+p.ID, locales.CommonRestart(), "", true, pal) {
 			x.RunLater(func() { x.RestartSession(p.ID) })

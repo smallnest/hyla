@@ -29,8 +29,8 @@ func (a *App) ResizeHandle(c *ui.Context, pal *theme.Palette) {
 
 func (a *App) PaneMessage(c *ui.Context, pal *theme.Palette, title, detail, action string, fn func()) {
 	ui.Column(c).Fill().Center().Gap(10).Padding(24).Children(func() {
-		ui.Text(c, title).FontSize(17).FontWeight(600).TextColor(pal.Text)
-		ui.Text(c, detail).FontSize(13).TextColor(pal.TextMuted).MaxWidth(420).TextAlign(ui.Center).LineHeight(1.4)
+		ui.Text(c, title).FontSize(style.T(17)).FontWeight(600).TextColor(pal.Text)
+		ui.Text(c, detail).FontSize(style.T(13)).TextColor(pal.TextMuted).MaxWidth(420).TextAlign(ui.Center).LineHeight(1.4)
 		if action != "" {
 			ui.Box(c).Height(8)
 			if style.Button(c, "msg-action", action, "", true, pal) {

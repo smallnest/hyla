@@ -27,11 +27,11 @@ func appliedSettings() settings.Settings {
 // buttons on soft panels.
 func borderless(c *ui.Context, pal *theme.Palette) *ui.Theme {
 	t := *c.Theme()
-	// Text is the setting's: the font, its size and weight, which the
-	// terminal shows too.
+	// Text is the setting's: the interface's font, and the size the
+	// Appearance page sets, which the terminals' size is not.
 	s := appliedSettings()
-	if s.FontSize >= 8 && s.FontSize <= 30 {
-		t.FontSize = s.FontSize
+	if size := s.AppFontSize; size >= settings.MinAppFontSize && size <= settings.MaxAppFontSize {
+		t.FontSize = size
 	}
 	if appFont := s.AppFontFamilies(); appFont != "" {
 		t.Font = appFont
@@ -43,4 +43,15 @@ func borderless(c *ui.Context, pal *theme.Palette) *ui.Theme {
 	t.SurfaceHover = pal.ControlHover
 	t.SurfacePressed = pal.ControlHover.Mix(pal.Text, 0.06)
 	return &t
+}
+
+// appTextScale is how much larger the interface's text is than the sizes
+// its views draw it at, which style.T scales by: the Appearance page's
+// size over the one the interface is designed at, 1 for a size out of
+// range.
+func appTextScale(s settings.Settings) float32 {
+	if s.AppFontSize < settings.MinAppFontSize || s.AppFontSize > settings.MaxAppFontSize {
+		return 1
+	}
+	return s.AppFontSize / settings.DefaultAppFontSize
 }

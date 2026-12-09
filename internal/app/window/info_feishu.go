@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"hyla/internal/proto"
 	"hyla/internal/ui/info"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 
 	"hyla/locales"
@@ -56,15 +57,15 @@ func (a *App) infoFeishu(c *ui.Context, pal *theme.Palette, p *proto.Pane) {
 	info.Card(c, a, pal, info.FoldFeishu, glyph.Link, locales.SetFeishu(), aside, func() {
 		info.Rows(c, func() {
 			ui.Column(c).Padding(4, 12, 10, 12).Gap(4).Children(func() {
-				ui.Text(c, who).FontSize(12).TextColor(pal.TextMuted).Wrap()
+				ui.Text(c, who).FontSize(style.T(12)).TextColor(pal.TextMuted).Wrap()
 				if st.Feishu != nil && !st.Feishu.Connected {
 					why := st.Feishu.Error
 					if why == "" {
 						why = "not connected"
 					}
-					ui.Text(c, why).FontSize(11.5).TextColor(pal.TextFaint).Wrap()
+					ui.Text(c, why).FontSize(style.T(11.5)).TextColor(pal.TextFaint).Wrap()
 				}
-				ui.Text(c, fmt.Sprintf("%s, %s", locales.SetFeishuSetup(), set.Agent)).FontSize(11.5).TextColor(pal.TextFaint).Wrap().FontFeatures("tnum")
+				ui.Text(c, fmt.Sprintf("%s, %s", locales.SetFeishuSetup(), set.Agent)).FontSize(style.T(11.5)).TextColor(pal.TextFaint).Wrap().FontFeatures("tnum")
 			})
 		})
 	})

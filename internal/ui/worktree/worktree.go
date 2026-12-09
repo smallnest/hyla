@@ -42,12 +42,12 @@ func View(x App, c *ui.Context, pal *theme.Palette, w *Ask) (branch string, made
 	ui.DialogBase(c.Key("worktree"), &w.Open, func(backdrop, panel ui.Element) {
 		backdrop.Background(pal.Overlay)
 		style.Floating(panel.Width(420).Padding(22).Gap(8).Radius(14).Background(pal.Popover), pal).Label(locales.WorktreeTitle())
-		ui.Text(c, locales.WorktreeTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
+		ui.Text(c, locales.WorktreeTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
 		detail := locales.WorktreeDetailDefault()
 		if w.P.Base == "HEAD" {
 			detail = locales.WorktreeDetailCurrent()
 		}
-		ui.Text(c, detail).FontSize(13).TextColor(pal.TextMuted).LineHeight(1.4)
+		ui.Text(c, detail).FontSize(style.T(13)).TextColor(pal.TextMuted).LineHeight(1.4)
 		ui.Row(c).Margin(8, 0, 0, 0).Children(func() {
 			in := controls.TextField(c, "branch", &w.Branch, locales.WorktreeBranch(), 0, pal)
 			in.AutoFocus()

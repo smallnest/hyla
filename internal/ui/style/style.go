@@ -1,6 +1,8 @@
 package style
 
 import (
+	"math"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -10,6 +12,40 @@ import (
 
 // ControlH is the height of macOS's regular controls.
 const ControlH = 24
+
+// textScale is how much larger the interface's text is than the sizes the
+// views draw it at, in math.Float32bits: 0, before SetTextScale, is 1.
+var textScale atomic.Uint32
+
+// SetTextScale sets how much larger the interface's text is than the
+// sizes the views draw it at: Settings › Appearance's font size over the
+// size the interface is designed at. It applies to what draws next, so
+// that a change reaches both windows without their rebuilding.
+func SetTextScale(f float32) {
+	if !(f > 0) || math.IsInf(float64(f), 0) {
+		f = 1
+	}
+	textScale.Store(math.Float32bits(f))
+}
+
+// TextScale is how much larger the interface's text is than the sizes the
+// views draw it at: 1 as designed.
+func TextScale() float32 {
+	if b := textScale.Load(); b != 0 {
+		return math.Float32frombits(b)
+	}
+	return 1
+}
+
+// T scales a text size, as FontSize takes it, by TextScale, and a room
+// that holds text, as a row's height does: the interface grows with the
+// size the user chose, and keeps its proportions.
+func T(size float32) float32 {
+	if s := TextScale(); s != 1 {
+		return size * s
+	}
+	return size
+}
 
 // B2F is a bool as the float a frame animates by.
 func B2F(b bool) float32 {
@@ -118,7 +154,7 @@ func QuietButton(c *ui.Context, key, label, tip string, pal *theme.Palette) bool
 	if b.Hovered() {
 		b.TextColor(pal.Accent)
 	}
-	b.Children(func() { ui.Text(c, label).FontSize(12.5).FontWeight(500) })
+	b.Children(func() { ui.Text(c, label).FontSize(T(12.5)).FontWeight(500) })
 	return b.Clicked()
 }
 
@@ -143,7 +179,7 @@ func SizedButtonAt(c *ui.Context, key, label, keys string, primary bool, height,
 }
 
 func sizedButton(c *ui.Context, key, label, keys string, primary bool, height, radius float32, pal *theme.Palette, focus, disabled bool) bool {
-	b := ui.ButtonBase(c.Key(key)).Height(height).Padding(0, 14).Gap(8).Radius(radius).AlignItems(ui.Center).Label(label).Disabled(disabled)
+	b := ui.ButtonBase(c.Key(key)).Height(T(height)).Padding(0, T(14)).Gap(T(8)).Radius(radius).AlignItems(ui.Center).Label(label).Disabled(disabled)
 	if focus && !disabled {
 		b.AutoFocus()
 	}
@@ -166,9 +202,9 @@ func sizedButton(c *ui.Context, key, label, keys string, primary bool, height, r
 	}
 	Face(b, pal, b.AnimateColor("bg", bg, ui.Animation{Duration: 90e6})).TextColor(fg)
 	b.Children(func() {
-		ui.Text(c, label).FontSize(13).FontWeight(500).SingleLine()
+		ui.Text(c, label).FontSize(T(13)).FontWeight(500).SingleLine()
 		if keys != "" {
-			ui.Text(c, keys).FontSize(12).TextColor(fg.Alpha(0.55)).SingleLine()
+			ui.Text(c, keys).FontSize(T(12)).TextColor(fg.Alpha(0.55)).SingleLine()
 		}
 	})
 	return !disabled && b.Clicked()
@@ -178,7 +214,7 @@ func sizedButton(c *ui.Context, key, label, keys string, primary bool, height, r
 // accent's when on, with a knob that springs across. It returns the
 // switch, for OnChange.
 func Toggle(c *ui.Context, on *bool, pal *theme.Palette) ui.Element {
-	sw := ui.SwitchBase(c, on).Size(38, 22).Radius(11).Padding(2).Shrink(0)
+	sw := ui.SwitchBase(c, on).Size(T(38), T(22)).Radius(T(11)).Padding(T(2)).Shrink(0)
 	track := pal.Text.Alpha(0.14)
 	if pal.Dark {
 		track = ui.RGBA(255, 255, 255, 0.2)
@@ -187,9 +223,9 @@ func Toggle(c *ui.Context, on *bool, pal *theme.Palette) ui.Element {
 		track = pal.Accent
 	}
 	sw.Background(sw.AnimateColor("track", track, ui.Animation{Duration: 150 * time.Millisecond}))
-	x := sw.AnimateTo("knob", B2F(*on)*16, ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond, Bounce: 0.15}})
+	x := sw.AnimateTo("knob", B2F(*on)*T(16), ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond, Bounce: 0.15}})
 	sw.Children(func() {
-		ui.Box(c).Size(18, 18).Radius(9).Background(ui.Hex("#ffffff")).Translate(x, 0).
+		ui.Box(c).Size(T(18), T(18)).Radius(T(9)).Background(ui.Hex("#ffffff")).Translate(x, 0).
 			Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.22)).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06))
 	})
 	return sw

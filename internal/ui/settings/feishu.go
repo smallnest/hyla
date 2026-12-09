@@ -128,13 +128,13 @@ func group(x App, c *ui.Context, pal *theme.Palette) {
 		kit.Row(c, pal, locales.SetFeishuAppId(), statusLine(x, d), func() {
 			controls.TextField(c, "feishu-app", &d.App, "cli_…", 200, pal)
 			if d.Busy {
-				ui.Text(c, locales.SetFeishuConnecting()).FontSize(12.5).TextColor(pal.TextMuted).SingleLine()
+				ui.Text(c, locales.SetFeishuConnecting()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).SingleLine()
 			} else if style.Button(c, "feishu-connect", locales.SetFeishuCheck(), "", true, pal) {
 				connect(x, d)
 			}
 		})
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Attention).LineHeight(1.35).Wrap().Padding(0, 0, 10, 0)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Attention).LineHeight(1.35).Wrap().Padding(0, 0, 10, 0)
 		}
 	})
 	kit.Group(c, pal, "", "", func() {

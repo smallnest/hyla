@@ -155,9 +155,9 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 			Label(locales.PickerTitle(h.Label()))
 		ui.Row(c).Height(42).Shrink(0).Padding(0, 16).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, glyph.Host).Size(14, 14).TextColor(pal.TextMuted)
-			ui.Text(c, locales.PickerTitle(h.Label())).FontSize(13).FontWeight(600).TextColor(pal.Text).SingleLine().Shrink(0)
+			ui.Text(c, locales.PickerTitle(h.Label())).FontSize(style.T(13)).FontWeight(600).TextColor(pal.Text).SingleLine().Shrink(0)
 			if p.List != nil {
-				ui.Text(c, h.ShortDir(p.List.Dir)).FontSize(12.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+				ui.Text(c, h.ShortDir(p.List.Dir)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 			}
 			ui.Spacer(c)
 			label := locales.PickerShowHidden()
@@ -168,7 +168,7 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 			if b.Hovered() {
 				b.Background(pal.RowHover)
 			}
-			b.Children(func() { ui.Text(c, label).FontSize(12).TextColor(pal.TextMuted).SingleLine() })
+			b.Children(func() { ui.Text(c, label).FontSize(style.T(12)).TextColor(pal.TextMuted).SingleLine() })
 			if b.Clicked() && p.List != nil {
 				p.Hidden = !p.Hidden
 				goTo = p.List.Dir
@@ -176,7 +176,7 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 		})
 		ui.Row(c).Height(44).Shrink(0).Padding(0, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, glyph.Folder).Size(16, 16).TextColor(pal.TextMuted)
-			in := ui.TextInputBase(c.Key("q"), &p.Query).Grow(1).FontSize(15).Placeholder(locales.PickerPlaceholder()).AutoFocus()
+			in := ui.TextInputBase(c.Key("q"), &p.Query).Grow(1).FontSize(style.T(15)).Placeholder(locales.PickerPlaceholder()).AutoFocus()
 			if in.Changed() {
 				p.Index, p.Reveal = 0, true
 			}
@@ -206,11 +206,11 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 		list.Children(func() {
 			switch {
 			case p.Err != "":
-				ui.Text(c, p.Err).FontSize(13).TextColor(pal.Danger).Padding(12, 12).Selectable()
+				ui.Text(c, p.Err).FontSize(style.T(13)).TextColor(pal.Danger).Padding(12, 12).Selectable()
 			case p.List == nil:
 				ui.Row(c).Padding(12).Children(func() { ui.Spinner(c) })
 			case len(items) == 0:
-				ui.Text(c, locales.PickerNoFolders()).FontSize(13).TextColor(pal.TextFaint).Padding(12, 12)
+				ui.Text(c, locales.PickerNoFolders()).FontSize(style.T(13)).TextColor(pal.TextFaint).Padding(12, 12)
 			}
 			for i, it := range items {
 				row := ui.Row(c.Key(it.path)).Height(34).Padding(0, 10).Gap(10).AlignItems(ui.Center).Radius(8)
@@ -234,12 +234,12 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 						ic = glyph.Branch
 					}
 					ui.Icon(c, ic).Size(14, 14).TextColor(pal.TextFaint)
-					ui.Text(c, it.name).FontSize(13.5).TextColor(pal.Text).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+					ui.Text(c, it.name).FontSize(style.T(13.5)).TextColor(pal.Text).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 				})
 			}
 		})
 		ui.Row(c).Height(52).Shrink(0).Padding(0, 16).Gap(10).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.PickerHint(actions.Glyphs("CmdOrCtrl+Enter"))).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+			ui.Text(c, locales.PickerHint(actions.Glyphs("CmdOrCtrl+Enter"))).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 			if style.Button(c, "cancel", locales.CommonCancel(), "esc", false, pal) {
 				p.Open = false
 			}
@@ -293,7 +293,7 @@ func Hosts(c *ui.Context, st *State, app App, hosts []*host.Host, pal *theme.Pal
 				b.Background(pal.RowHover)
 			}
 			b.Children(func() {
-				ui.Text(c, label).FontSize(12.5).FontWeight(600).TextColor(fg).SingleLine()
+				ui.Text(c, label).FontSize(style.T(12.5)).FontWeight(600).TextColor(fg).SingleLine()
 			})
 			if b.Clicked() && h != shown {
 				Open(st, app, h)

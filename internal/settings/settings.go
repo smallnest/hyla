@@ -74,6 +74,11 @@ type Settings struct {
 	PetSize       float32 `json:"petSize"`   // how tall a Codex pet shows, against the Codex app's frame
 	// AppFontFamily is the interface's font, or "" for the system's UI font.
 	AppFontFamily string `json:"appFontFamily,omitempty"`
+	// AppFontSize is the interface's text, in points: Hyla's window, its
+	// dialogs and the pages it draws for plugins, and not the terminals,
+	// which keep FontSize. DefaultAppFontSize is the size it is designed
+	// at.
+	AppFontSize float32 `json:"appFontSize,omitempty"`
 	// AppFontFallback is the ordered fallback families tried after AppFontFamily.
 	AppFontFallback string `json:"appFontFallback,omitempty"`
 
@@ -189,6 +194,18 @@ type Settings struct {
 // covers while translucent.
 const DefaultWindowOpacity = 0.82
 
+// DefaultAppFontSize is the size, in points, the interface's text is
+// designed at: app-font-size's default, and what style.T scales from.
+const DefaultAppFontSize = 13
+
+// MinAppFontSize and MaxAppFontSize bound the interface's text size, in
+// points: below 10 the interface's rows are cramped, and above 20 its
+// rows no longer hold their text.
+const (
+	MinAppFontSize = 10
+	MaxAppFontSize = 20
+)
+
 // DefaultSidebarImageOpacity is how much of the sidebar's picture shows:
 // faintly, as a veil under the sessions.
 const DefaultSidebarImageOpacity = 0.35
@@ -260,6 +277,7 @@ func Default() Settings {
 		PetOffset:           0.5,
 		PetSet:              PetSetHyla,
 		PetSize:             DefaultPetSize,
+		AppFontSize:         DefaultAppFontSize,
 		DimUnfocused:        true,
 		FontSize:            13,
 		LineHeight:          1.22,
@@ -655,6 +673,9 @@ func (s *Settings) normalize() {
 	}
 	if s.FontSize < 8 || s.FontSize > 36 {
 		s.FontSize = d.FontSize
+	}
+	if s.AppFontSize < MinAppFontSize || s.AppFontSize > MaxAppFontSize {
+		s.AppFontSize = d.AppFontSize
 	}
 	if s.LineHeight < 0.8 || s.LineHeight > 2.5 {
 		s.LineHeight = d.LineHeight

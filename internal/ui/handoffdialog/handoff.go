@@ -121,8 +121,8 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 			Label(locales.HandoffTitle())
 
 		ui.Column(c.Key("ho-hdr")).Gap(2).Children(func() {
-			ui.Text(c, locales.HandoffTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-			ui.Text(c, locales.HandoffSubtitle()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+			ui.Text(c, locales.HandoffTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+			ui.Text(c, locales.HandoffSubtitle()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 		})
 
 		ui.Row(c.Key("ho-mode")).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -136,10 +136,10 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 
 		if d.Mode == "pane" {
 			ui.Column(c.Key("ho-panes")).Gap(6).Children(func() {
-				ui.Text(c, locales.HandoffTargetPane()).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
+				ui.Text(c, locales.HandoffTargetPane()).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 				if len(d.Siblings) == 0 {
 					ui.Box(c.Key("no-sibs")).Padding(10, 12).Radius(8).Background(pal.Chip).Children(func() {
-						ui.Text(c, locales.HandoffNoSiblingPanes()).FontSize(12).TextColor(pal.TextMuted)
+						ui.Text(c, locales.HandoffNoSiblingPanes()).FontSize(style.T(12)).TextColor(pal.TextMuted)
 					})
 				} else {
 					ui.Row(c.Key("sib-list")).Gap(6).Wrap().Children(func() {
@@ -153,7 +153,7 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 			})
 		} else {
 			ui.Column(c.Key("ho-agents")).Gap(6).Children(func() {
-				ui.Text(c, locales.HandoffTargetAgent()).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
+				ui.Text(c, locales.HandoffTargetAgent()).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 				ui.Row(c.Key("agent-chips")).Gap(6).Wrap().Children(func() {
 					for _, ag := range targetAgents {
 						if style.SizedButton(c, "ag-"+ag, ag, "", d.TargetAgent == ag, 26, 7, pal) {
@@ -168,7 +168,7 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 		submit := pIn.Submitted()
 
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 
 		canSubmit := !d.Busy && (d.Mode == "split" || (d.Mode == "pane" && d.TargetPane != ""))

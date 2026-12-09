@@ -513,6 +513,7 @@
   "setAppFontDetail": "The font for Hyla’s interface. Leave as System for the default; names separated by commas are tried in order.",
   "setAppFontFallback": "Additional fonts",
   "setAppFontFallbackDetail": "Additional fonts tried in order for characters the app font lacks, such as Chinese, Japanese, or emoji.",
+  "setAppFontSizeDetail": "The interface’s text size: Hyla’s window, its dialogs, and the pages Hyla draws for plugins. The terminals keep their own size, under Terminal.",
   "setFontFallback": "Fallback font",
   "setFontFallbackDetail": "Fonts for what the font lacks, such as Chinese or emoji, in the order they are tried.",
   "setFallbackAdd": "Add a font…",

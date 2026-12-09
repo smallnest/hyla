@@ -231,7 +231,7 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 				gi++
 			}
 			if len(x.SessionState()) == 0 && local.Conn == host.StateReady {
-				ui.Text(c, locales.SidebarNoSessions()).FontSize(12.5).TextColor(pal.TextFaint).Padding(8, 10)
+				ui.Text(c, locales.SidebarNoSessions()).FontSize(style.T(12.5)).TextColor(pal.TextFaint).Padding(8, 10)
 			}
 		}
 		// Then each other machine's, under its name.
@@ -383,7 +383,7 @@ func sessionSidebar(x App, c *ui.Context, pal *theme.Palette, group string, n *i
 			}
 		}
 		if h == local && empty && h.Conn == host.StateReady && len(x.HostList()) == 1 {
-			ui.Text(c, locales.SidebarNoSessions()).FontSize(12.5).TextColor(pal.TextFaint).Padding(8, 10)
+			ui.Text(c, locales.SidebarNoSessions()).FontSize(style.T(12.5)).TextColor(pal.TextFaint).Padding(8, 10)
 		}
 	}
 }
@@ -395,8 +395,8 @@ func dateHeader(x App, c *ui.Context, pal *theme.Palette, key, label string, cou
 		inset++
 	}
 	ui.Row(c.Key(key)).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(12.5).FontWeight(600).TextColor(pal.Group).SingleLine().Shrink(1)
-		ui.Textf(c, "%d", count).FontSize(12.5).TextColor(pal.TextFaint).FontFeatures("tnum")
+		ui.Text(c, label).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.Group).SingleLine().Shrink(1)
+		ui.Textf(c, "%d", count).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
 	})
 }
 
@@ -548,7 +548,7 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 			})
 		} else {
 			badge.Radius(5).Center().Background(badgeColor).Children(func() {
-				ui.Text(c, sidebar.ProjectInitial(g.Project.Name)).FontSize(10.5).FontWeight(700).TextColor(ui.Hex("#ffffff"))
+				ui.Text(c, sidebar.ProjectInitial(g.Project.Name)).FontSize(style.T(10.5)).FontWeight(700).TextColor(ui.Hex("#ffffff"))
 			})
 		}
 		if collapsed && current {
@@ -568,7 +568,7 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 			})
 		}
 		if renaming {
-			in := ui.TextInputBase(c.Key("rename"), &*x.RenameState().Buf).Grow(1).MinWidth(0).FontSize(13).FontWeight(500).AutoFocus()
+			in := ui.TextInputBase(c.Key("rename"), &*x.RenameState().Buf).Grow(1).MinWidth(0).FontSize(style.T(13)).FontWeight(500).AutoFocus()
 			if in.Shortcut(0, ui.KeyEscape) {
 				x.RenameState().Project = ""
 				x.FocusTerminal()
@@ -577,8 +577,8 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 			}
 			return
 		}
-		ui.Text(c, g.Project.Name).FontSize(13).FontWeight(500).TextColor(pal.Group).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
-		ui.Textf(c, "%d", len(g.Sessions)).FontSize(12.5).TextColor(pal.TextFaint).FontFeatures("tnum")
+		ui.Text(c, g.Project.Name).FontSize(style.T(13)).FontWeight(500).TextColor(pal.Group).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+		ui.Textf(c, "%d", len(g.Sessions)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
 		chev := ui.Icon(c, glyph.Chevron).Size(11, 11).TextColor(pal.TextFaint)
 		turn := chev.AnimateTo("turn", 90*(1-layout.B2F(collapsed)), ui.Snappy)
 		chev.Rotate(turn).Opacity(chev.Animate("shown", layout.B2F(hovered || collapsed), 120*time.Millisecond))
@@ -589,7 +589,7 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 			x.HostState(c, pal, g.Host)
 		}
 		if needs > 0 {
-			ui.Text(c, locales.SidebarNeedsYou(needs)).FontSize(12.5).FontWeight(500).TextColor(pal.Attention).SingleLine()
+			ui.Text(c, locales.SidebarNeedsYou(needs)).FontSize(style.T(12.5)).FontWeight(500).TextColor(pal.Attention).SingleLine()
 		}
 		if hovered {
 			b := ui.ButtonBase(c.Key("add")).Size(20, 20).Radius(5).Center().TextColor(pal.TextMuted).Label(locales.NewSessionIn(g.Project.Name)).Tooltip(locales.ActionNewSession())
@@ -797,7 +797,7 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 	row.ContextMenu(func(m *ui.Menu) { sessionMenu(x, m, s) })
 	row.Children(func() {
 		if x.RenameState().Session == s.ID {
-			in := ui.TextInputBase(c.Key("rename"), &*x.RenameState().Buf).Grow(1).MinWidth(0).FontSize(13.5).FontWeight(600).AutoFocus()
+			in := ui.TextInputBase(c.Key("rename"), &*x.RenameState().Buf).Grow(1).MinWidth(0).FontSize(style.T(13.5)).FontWeight(600).AutoFocus()
 			if in.Submitted() || in.Shortcut(0, ui.KeyEscape) {
 				if in.Shortcut(0, ui.KeyEscape) {
 					x.RenameState().Session = ""
@@ -811,7 +811,7 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 			return
 		}
 		name := func() {
-			name := ui.Text(c, s.DisplayName(x.Settings().SessionName)).FontSize(13.5).FontWeight(400).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0).TextColor(pal.Text)
+			name := ui.Text(c, s.DisplayName(x.Settings().SessionName)).FontSize(style.T(13.5)).FontWeight(400).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0).TextColor(pal.Text)
 			if s.Unread {
 				name.FontWeight(650)
 			}
@@ -822,11 +822,11 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 		when := func() {
 			cmd := c.Modifiers() == ui.Cmd
 			if cmd && index <= 9 {
-				ui.Text(c, actions.Glyphs(fmt.Sprintf("CmdOrCtrl+%d", index))).FontSize(12).TextColor(pal.TextMuted).FontFeatures("tnum").SingleLine().Shrink(0)
+				ui.Text(c, actions.Glyphs(fmt.Sprintf("CmdOrCtrl+%d", index))).FontSize(style.T(12)).TextColor(pal.TextMuted).FontFeatures("tnum").SingleLine().Shrink(0)
 				return
 			}
 			// The name gives way to these, never they to the name.
-			ui.Text(c, paints.Ago(s.Since, c.Now())).FontSize(12.5).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0)
+			ui.Text(c, paints.Ago(s.Since, c.Now())).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0)
 		}
 		// A session goes at once, as Close Pane goes (^D), without the
 		// menu's asking; after the frame, which its end reshapes.
@@ -869,7 +869,7 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 				}
 				// Under the name, past the mark's slot: the second line
 				// stays its session's, not the mark's.
-				ui.Text(c, line).FontSize(12).TextColor(fg).SingleLine().Ellipsis("…").MinWidth(0).
+				ui.Text(c, line).FontSize(style.T(12)).TextColor(fg).SingleLine().Ellipsis("…").MinWidth(0).
 					Padding(0, 0, 0, layout.ProjectBadge+layout.ProjectBadgeGap)
 			})
 			return
@@ -878,18 +878,18 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 		name()
 		// An SSH or K8s terminal names what it reaches, by its name.
 		if detail := sshAddr; detail != "" {
-			ui.Text(c, detail).Font("monospace").FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(3).MinWidth(24).MaxWidth(160)
+			ui.Text(c, detail).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(3).MinWidth(24).MaxWidth(160)
 		} else if k8sCmd != "" {
-			ui.Text(c, k8sCmd).Font("monospace").FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(3).MinWidth(24).MaxWidth(220)
+			ui.Text(c, k8sCmd).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(3).MinWidth(24).MaxWidth(220)
 		}
 		// A branch of its own, as an agent's in a worktree, by the name.
 		if b := gitinfo.OffBranch(g); b != "" {
-			ui.Text(c, b).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(3).MinWidth(24).MaxWidth(120)
+			ui.Text(c, b).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(3).MinWidth(24).MaxWidth(120)
 		}
 		// Without project headers, the project says which list it is.
 		if p.SidebarGroup == "none" || p.SidebarGroup == "date" {
 			if p := sidebar.ProjectName(app{x, x.Root()}, s.Project); p != "" {
-				ui.Text(c, p).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0).MaxWidth(90)
+				ui.Text(c, p).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0).MaxWidth(90)
 			}
 		}
 		ui.Spacer(c)
@@ -1048,7 +1048,7 @@ func footerChip(x App, c *ui.Context, pal *theme.Palette, st proto.Status, unrea
 	}
 	b.Children(func() {
 		paints.Status(c, pal, st, unread, 12)
-		ui.Textf(c, "%d", n).FontSize(12).FontWeight(500).TextColor(fg).FontFeatures("tnum")
+		ui.Textf(c, "%d", n).FontSize(style.T(12)).FontWeight(500).TextColor(fg).FontFeatures("tnum")
 	})
 	if b.Clicked() {
 		if jump == nil {
@@ -1068,7 +1068,7 @@ func restartChip(x App, c *ui.Context, pal *theme.Palette) {
 	}
 	b.Children(func() {
 		ui.Box(c).Size(6, 6).Radius(3).Background(pal.Attention)
-		ui.Text(c, locales.CommonRestartService()).FontSize(12).FontWeight(500).TextColor(pal.Attention).SingleLine()
+		ui.Text(c, locales.CommonRestartService()).FontSize(style.T(12)).FontWeight(500).TextColor(pal.Attention).SingleLine()
 	})
 	if b.Clicked() {
 		x.OfferRestart()
@@ -1080,7 +1080,7 @@ func footerNote(x App, c *ui.Context, pal *theme.Palette, dot ui.Color, label st
 	ui.Row(c).Gap(7).Padding(0, 6).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Size(6, 6).Radius(3).Background(dot)
 		// It has the room the icons leave: never a label cut with no sign.
-		ui.Text(c, label).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0).
+		ui.Text(c, label).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0).
 			Tooltip(locales.FooterServiceTip())
 	})
 }

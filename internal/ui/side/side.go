@@ -353,7 +353,7 @@ func tabButton(x App, c *ui.Context, pal *theme.Palette, id, label string, svg *
 		// The view shown is named where the others are not: the header
 		// says where the user is, as the panel is narrow.
 		if labels || on {
-			ui.Text(c, label).FontSize(14).FontWeight(600).TextColor(fg).SingleLine().Shrink(0)
+			ui.Text(c, label).FontSize(style.T(14)).FontWeight(600).TextColor(fg).SingleLine().Shrink(0)
 		}
 	})
 }

@@ -214,6 +214,7 @@ var keys = append([]key{
 	boolKey("window-translucent", "let the desktop show through the window", func(s *Settings) *bool { return &s.Vibrancy }),
 	stringKey("app-font-family", "the app interface's font: empty for the system's UI font; names separated by commas are tried in order", func(s *Settings) *string { return &s.AppFontFamily }),
 	stringKey("app-font-fallback", `the fonts of what app-font-family lacks, in the order they are tried, as "PingFang SC"; empty for the system's choice`, func(s *Settings) *string { return &s.AppFontFallback }),
+	numberKey("app-font-size", "the interface's text size in points, 10 to 20, 13 as designed: Hyla's window, its dialogs and the pages it draws for plugins, while the terminals keep font-size", func(s *Settings) float64 { return float64(s.AppFontSize) }, func(s *Settings, n float64) { s.AppFontSize = float32(n) }),
 
 	stringKey("font-family", "the terminals' font: empty for JetBrains Mono Nerd Font, which Hyla carries; monospace for the system's", func(s *Settings) *string { return &s.FontFamily }),
 	stringKey("font-fallback", `the fonts of what font-family lacks, in the order they are tried, as "PingFang SC"; empty for the system's choice`, func(s *Settings) *string { return &s.FontFallback }),

@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	ui "github.com/egoist/mygo/ui"
 
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 )
 
@@ -214,8 +215,8 @@ func View(c *ui.Context, p *Peek) {
 	ui.Column(c).Fill().Padding(peekPad, peekPad, 0, peekPad).AlignItems(ui.Center).Radius(10).Background(pal.Popover).Children(func() {
 		ui.Image(c, bm).Size(w, h).Fit(ui.Contain).Radius(5)
 		ui.Row(c).Height(peekCaption).AlignSelf(ui.Stretch).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, p.Name).FontSize(11.5).TextColor(pal.TextMuted).SingleLine().Grow(1).MinWidth(0)
-			ui.Text(c, Itoa(pw)+" × "+Itoa(ph)).FontSize(11.5).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine().Shrink(0)
+			ui.Text(c, p.Name).FontSize(style.T(11.5)).TextColor(pal.TextMuted).SingleLine().Grow(1).MinWidth(0)
+			ui.Text(c, Itoa(pw)+" × "+Itoa(ph)).FontSize(style.T(11.5)).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine().Shrink(0)
 		})
 	})
 }

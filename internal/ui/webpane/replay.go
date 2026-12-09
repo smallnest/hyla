@@ -106,8 +106,8 @@ func ReplayView(a ReplayApp, c *ui.Context, pal *theme.Palette, d *ReplayAsk) {
 		style.Floating(panel.Width(520).MaxHeight(520).Padding(22).Gap(10).Radius(14).Background(pal.Popover), pal).
 			Label(locales.BrowserReplayTitle())
 
-		ui.Text(c, locales.BrowserReplayTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-		ui.Text(c, locales.BrowserReplaySubtitle()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+		ui.Text(c, locales.BrowserReplayTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+		ui.Text(c, locales.BrowserReplaySubtitle()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 
 		if len(d.Flows) > 0 {
 			ui.Row(c.Key("flow-chips")).Gap(6).Wrap().Children(func() {
@@ -125,7 +125,7 @@ func ReplayView(a ReplayApp, c *ui.Context, pal *theme.Palette, d *ReplayAsk) {
 						}
 					}
 					chip.Children(func() {
-						ui.Text(c, name).FontSize(12).SingleLine()
+						ui.Text(c, name).FontSize(style.T(12)).SingleLine()
 					})
 					if chip.Clicked() {
 						d.FlowPath = fp
@@ -133,7 +133,7 @@ func ReplayView(a ReplayApp, c *ui.Context, pal *theme.Palette, d *ReplayAsk) {
 				}
 			})
 		} else {
-			ui.Text(c, locales.BrowserReplayNoFlows()).FontSize(12).TextColor(pal.TextFaint)
+			ui.Text(c, locales.BrowserReplayNoFlows()).FontSize(style.T(12)).TextColor(pal.TextFaint)
 		}
 
 		submit := false
@@ -149,11 +149,11 @@ func ReplayView(a ReplayApp, c *ui.Context, pal *theme.Palette, d *ReplayAsk) {
 		})
 		ui.Row(c.Key("baseline-row")).Gap(8).AlignItems(ui.Center).Children(func() {
 			style.Toggle(c.Key("replay-baseline"), &d.UpdateBaseline, pal)
-			ui.Text(c, locales.BrowserReplayUpdateBaseline()).FontSize(12.5).TextColor(pal.Text)
+			ui.Text(c, locales.BrowserReplayUpdateBaseline()).FontSize(style.T(12.5)).TextColor(pal.Text)
 		})
 
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 
 		canRun := !d.Busy && strings.TrimSpace(d.FlowPath) != ""

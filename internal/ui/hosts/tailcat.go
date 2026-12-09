@@ -44,7 +44,7 @@ func TailcatGroup(a App, c *ui.Context, pal *theme.Palette) {
 		// The relay both ways: the machines added are found through it, and
 		// so is this machine's listener.
 		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, locales.SetTailcatRelay()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetTailcatRelay()).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if in := controls.TextField(c, "tailcat-relay", &d.Relay, remote.DefaultDERPMapURL, 0, pal); in.Submitted() {
 				saveTailcat(a, d, "tailcat-relay")
 			}
@@ -91,9 +91,9 @@ func TailcatListen(a App, c *ui.Context, pal *theme.Palette, d *draft.TailcatDra
 	ui.Column(c).Padding(11, 0).Gap(8).Children(func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, locales.SetTailcatListen()).FontSize(13.5).TextColor(pal.Text)
+				ui.Text(c, locales.SetTailcatListen()).FontSize(style.T(13.5)).TextColor(pal.Text)
 				if detail != "" {
-					ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+					ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 				}
 			})
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
@@ -118,9 +118,9 @@ func TailcatListen(a App, c *ui.Context, pal *theme.Palette, d *draft.TailcatDra
 		}
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, locales.SetTailcatListenPort()).FontSize(13.5).TextColor(pal.Text)
+				ui.Text(c, locales.SetTailcatListenPort()).FontSize(style.T(13.5)).TextColor(pal.Text)
 				if d := locales.SetTailcatListenPortDetail(); d != "" {
-					ui.Text(c, d).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+					ui.Text(c, d).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 				}
 			})
 			if in := controls.TextField(c, "tailcat-listen-port", &d.ListenPort, settings.TailcatListenPortDefault(), 70, pal); in.Submitted() {
@@ -129,9 +129,9 @@ func TailcatListen(a App, c *ui.Context, pal *theme.Palette, d *draft.TailcatDra
 		})
 		tailcatFieldErr(c, pal, d.Err, "tailcat-listen-port")
 		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, locales.SetTailcatCode()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetTailcatCode()).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if d := locales.SetTailcatCodeDetail(); d != "" {
-				ui.Text(c, d).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, d).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 		})
 		// What other machines add with the code, as a phone scans it:
@@ -147,7 +147,7 @@ func TailcatListen(a App, c *ui.Context, pal *theme.Palette, d *draft.TailcatDra
 			case code == "":
 				code, col = locales.SetTailcatStarting(), pal.TextMuted
 			}
-			ui.Text(c, code).Font("monospace").FontSize(12.5).TextColor(col).LineHeight(1.35).Selectable().MinWidth(0)
+			ui.Text(c, code).Font("monospace").FontSize(style.T(12.5)).TextColor(col).LineHeight(1.35).Selectable().MinWidth(0)
 			ui.Row(c).Grow(1)
 			if code == "" || d.CodeErr != "" {
 				return
@@ -180,7 +180,7 @@ func TailcatListen(a App, c *ui.Context, pal *theme.Palette, d *draft.TailcatDra
 // tailcatFieldErr is the reason a field of a form failed, under it.
 func tailcatFieldErr(c *ui.Context, pal *theme.Palette, f draft.TailcatField, key string) {
 	if f.Key == key {
-		ui.Text(c, f.Err).FontSize(12).TextColor(pal.Danger)
+		ui.Text(c, f.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 	}
 }
 
@@ -261,9 +261,9 @@ func TCPListen(a App, c *ui.Context, pal *theme.Palette, d *draft.P2PDraft) {
 	ui.Column(c).Padding(11, 0).Gap(8).Children(func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, locales.SetTCP()).FontSize(13.5).TextColor(pal.Text)
+				ui.Text(c, locales.SetTCP()).FontSize(style.T(13.5)).TextColor(pal.Text)
 				if detail != "" {
-					ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+					ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 				}
 			})
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
@@ -295,9 +295,9 @@ func TCPListen(a App, c *ui.Context, pal *theme.Palette, d *draft.P2PDraft) {
 		}
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, locales.SetTCPAddress()).FontSize(13.5).TextColor(pal.Text)
+				ui.Text(c, locales.SetTCPAddress()).FontSize(style.T(13.5)).TextColor(pal.Text)
 				if d := locales.SetTCPAddressDetail(); d != "" {
-					ui.Text(c, d).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+					ui.Text(c, d).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 				}
 			})
 			if in := controls.TextField(c, "tcp-addr", &d.Addr, ":"+settings.TailcatListenPortDefault(), 140, pal).Font("monospace"); in.Submitted() {
@@ -306,13 +306,13 @@ func TCPListen(a App, c *ui.Context, pal *theme.Palette, d *draft.P2PDraft) {
 		})
 		tailcatFieldErr(c, pal, d.Err, "tcp-addr")
 		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, locales.SetTCPPassword()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetTCPPassword()).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if d := locales.SetTCPPasswordDetail(); d != "" {
-				ui.Text(c, d).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, d).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 		})
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, d.Token).Font("monospace").FontSize(12.5).TextColor(pal.Text).Selectable().MinWidth(0)
+			ui.Text(c, d.Token).Font("monospace").FontSize(style.T(12.5)).TextColor(pal.Text).Selectable().MinWidth(0)
 			ui.Row(c).Grow(1)
 			icon, label := glyph.Copy, locales.HostCopyAddress()
 			if time.Since(d.Copied) < 1500*time.Millisecond {
@@ -346,7 +346,7 @@ func TCPListen(a App, c *ui.Context, pal *theme.Palette, d *draft.P2PDraft) {
 			return
 		}
 		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, locales.SetTCPQR()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetTCPQR()).FontSize(style.T(13.5)).TextColor(pal.Text)
 		})
 		// The code carries the address and the password together, as a
 		// client of the listener takes them: tcp://host:port?token=….
@@ -356,9 +356,9 @@ func TCPListen(a App, c *ui.Context, pal *theme.Palette, d *draft.P2PDraft) {
 				qrcode.View(c, q).Size(140, 140).Shrink(0)
 			}
 			ui.Column(c).Gap(4).Grow(1).MinWidth(0).Children(func() {
-				ui.Text(c, code).Font("monospace").FontSize(12.5).TextColor(pal.Text).Selectable().SingleLine().Ellipsis("…")
+				ui.Text(c, code).Font("monospace").FontSize(style.T(12.5)).TextColor(pal.Text).Selectable().SingleLine().Ellipsis("…")
 				for _, addr := range addrs {
-					ui.Text(c, addr).Font("monospace").FontSize(12).TextColor(pal.TextFaint).Selectable().SingleLine().Ellipsis("…")
+					ui.Text(c, addr).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).Selectable().SingleLine().Ellipsis("…")
 				}
 			})
 		})

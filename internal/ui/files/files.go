@@ -282,7 +282,7 @@ func Side(c *ui.Context, x App, pal *theme.Palette, s *proto.Session) {
 	walk(root, "", 0)
 
 	ui.Row(c.Key("root")).Height(28).Shrink(0).Padding(0, 10, 6, 16).Gap(0).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, h.ShortDir(root)).FontSize(12.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0).Grow(1).Tooltip(root)
+		ui.Text(c, h.ShortDir(root)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0).Grow(1).Tooltip(root)
 		paints.IconButton(c, "new-file", glyph.Doc, locales.FilesNewFile(), pal, func() { x.StartCreate(s, p.ID, root, "", false) })
 		paints.IconButton(c, "new-folder", glyph.Folder, locales.FilesNewFolder(), pal, func() { x.StartCreate(s, p.ID, root, "", true) })
 		paints.IconButton(c, "fold-folders", glyph.Collapse, locales.FilesCollapseFolders(), pal, func() {
@@ -327,7 +327,7 @@ func Side(c *ui.Context, x App, pal *theme.Palette, s *proto.Session) {
 		case it.Edit:
 			nameRow(c, x, pal, it)
 		case it.Err != "":
-			ui.Text(c, it.Err).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Padding(4, 8, 4, 6+12*float32(it.Depth)+28).Tooltip(it.Err)
+			ui.Text(c, it.Err).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Padding(4, 8, 4, 6+12*float32(it.Depth)+28).Tooltip(it.Err)
 		case it.Dir:
 			key := Key(h, it.Path)
 			row := treeFolder(c, pal, it.Name, it.Rel, it.Depth, it.Open, false, func() {
@@ -399,7 +399,7 @@ func treeFolder(c *ui.Context, pal *theme.Palette, name, tip string, depth int, 
 		chev := ui.Icon(c, glyph.Chevron).Size(9, 9).TextColor(pal.TextFaint).Shrink(0)
 		chev.Rotate(chev.AnimateTo("turn", 90*b2f(open), ui.Snappy))
 		fileicons.Image(c, name, true, open, pal.Dark)
-		ui.Text(c, name).FontSize(12.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").MinWidth(0)
+		ui.Text(c, name).FontSize(style.T(12.5)).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").MinWidth(0)
 	})
 	return row
 }
@@ -414,7 +414,7 @@ func treeEntry(c *ui.Context, pal *theme.Palette, it Item, current bool, open fu
 	row.Children(func() {
 		ui.Box(c).Size(9, 9).Shrink(0)
 		fileicons.Image(c, it.Name, false, false, pal.Dark)
-		ui.Text(c, it.Name).FontSize(12.5).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0)
+		ui.Text(c, it.Name).FontSize(style.T(12.5)).TextColor(pal.Text).SingleLine().Ellipsis("…").MinWidth(0)
 	})
 	return row
 }
@@ -458,9 +458,9 @@ func Viewer(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, fv *View
 	dir, name := path.Split(fv.Rel)
 	ui.Row(c.Key("hdr")).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, 10, 0, 10).Gap(8).Children(func() {
 		fileicons.Image(c, name, false, false, pal.Dark)
-		ui.Text(c, name).FontSize(14).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		ui.Text(c, name).FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		if dir = strings.TrimSuffix(dir, "/"); dir != "" {
-			ui.Text(c, dir).FontSize(13).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0).Tooltip(fv.Path)
+			ui.Text(c, dir).FontSize(style.T(13)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0).Tooltip(fv.Path)
 		}
 		ui.Box(c.Key("drag")).Grow(1).AlignSelf(ui.Stretch).DragWindow()
 		if !fv.Gone {
@@ -675,7 +675,7 @@ func nameRow(c *ui.Context, x App, pal *theme.Palette, it Item) {
 		ui.Box(c).Size(9, 9).Shrink(0)
 		// The icon of the name as typed.
 		fileicons.Image(c, strings.TrimSpace(e.Name), e.Op == EditNewFolder || e.Op == EditRename && e.DirEnt, false, pal.Dark)
-		in := ui.TextInputBase(c.Key("name"), &e.Name).Grow(1).MinWidth(0).FontSize(12.5).Label(it.Name)
+		in := ui.TextInputBase(c.Key("name"), &e.Name).Grow(1).MinWidth(0).FontSize(style.T(12.5)).Label(it.Name)
 		// The field takes the focus in its first frame, which a click
 		// left on a button made before this one; it then leaves it only
 		// when the user does.

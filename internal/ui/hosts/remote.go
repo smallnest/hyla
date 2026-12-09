@@ -297,7 +297,7 @@ func P2PGroup(a App, c *ui.Context, pal *theme.Palette) {
 func PairCodeHosts(a App, c *ui.Context, pal *theme.Palette) {
 	d := a.PairCodeDraft()
 	ui.Column(c).Padding(11, 0).Gap(8).Children(func() {
-		ui.Text(c, locales.SetTailcatHostsTitle()).FontSize(13.5).TextColor(pal.Text)
+		ui.Text(c, locales.SetTailcatHostsTitle()).FontSize(style.T(13.5)).TextColor(pal.Text)
 		for _, r := range a.RemoteHosts() {
 			if !r.Tailcat() {
 				continue
@@ -316,7 +316,7 @@ func PairCodeHosts(a App, c *ui.Context, pal *theme.Palette) {
 			}
 			*d = draft.TCHostDraft{}
 		}
-		ui.Row(c).Padding(2, 0, 10, 0).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Wrap().Padding(2, 0, 10, 0).Gap(8).AlignItems(ui.Center).Children(func() {
 			if in := controls.TextField(c, "tc-code", &d.Code, locales.SetTailcatHostCode(), 190, pal).Font("monospace"); in.Submitted() {
 				add()
 			}
@@ -331,7 +331,7 @@ func PairCodeHosts(a App, c *ui.Context, pal *theme.Palette) {
 			}
 		})
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 	})
 }
@@ -350,13 +350,13 @@ func shortPairCode(addr string) string {
 func Remotes(a App, c *ui.Context, pal *theme.Palette) {
 	ui.Column(c).Padding(11, 0).Gap(8).Children(func() {
 		ui.Column(c).Gap(2).Children(func() {
-			ui.Text(c, locales.SetRemoteHostsTitle()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetRemoteHostsTitle()).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if d := locales.SetRemoteHostsDetail(); d != "" {
-				ui.Text(c, d).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, d).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 		})
 		if !slices.ContainsFunc(a.RemoteHosts(), func(r Remote) bool { return !r.Tailcat() && !r.BeaconTower() }) {
-			ui.Text(c, locales.SetRemoteHostsNone()).FontSize(12.5).TextColor(pal.TextFaint).Padding(2, 4)
+			ui.Text(c, locales.SetRemoteHostsNone()).FontSize(style.T(12.5)).TextColor(pal.TextFaint).Padding(2, 4)
 		}
 		for _, r := range a.RemoteHosts() {
 			if r.Tailcat() || r.BeaconTower() {
@@ -372,7 +372,7 @@ func Remotes(a App, c *ui.Context, pal *theme.Palette) {
 			}
 			*d = draft.HostDraft{}
 		}
-		ui.Row(c).Padding(2, 0, 10, 0).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Wrap().Padding(2, 0, 10, 0).Gap(8).AlignItems(ui.Center).Children(func() {
 			controls.TextField(c, "remote-addr", &d.Addr, locales.SetRemoteHostAddress(), 170, pal).Font("monospace").OnSubmit(add)
 			if in := controls.TextField(c, "remote-name", &d.Name, locales.SetHostNamePlaceholder(""), 110, pal); in.Submitted() {
 				add()
@@ -385,7 +385,7 @@ func Remotes(a App, c *ui.Context, pal *theme.Palette) {
 			}
 		})
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 	})
 }
@@ -422,13 +422,13 @@ func remoteHostRow(a App, c *ui.Context, pal *theme.Palette, prefix string, r Re
 			ui.Icon(c, glyph.Host).Size(14, 14).TextColor(pal.TextMuted).Shrink(0)
 			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).MinWidth(0).Children(func() {
-					ui.Text(c, r.Name).FontSize(13).TextColor(nameCol).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+					ui.Text(c, r.Name).FontSize(style.T(13)).TextColor(nameCol).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 					ui.Row(c.Key("status")).Height(19).Padding(0, 7).Gap(5).Radius(9.5).AlignItems(ui.Center).Shrink(0).Background(bgCol).Children(func() {
 						ui.Box(c).Size(6, 6).Radius(3).Background(dotCol).Shrink(0)
-						ui.Text(c, statusLabel).FontSize(11.5).FontWeight(500).TextColor(textCol).SingleLine()
+						ui.Text(c, statusLabel).FontSize(style.T(11.5)).FontWeight(500).TextColor(textCol).SingleLine()
 					})
 				})
-				ui.Text(c, subtitle).Font("monospace").FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+				ui.Text(c, subtitle).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			})
 			ui.Row(c).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
 				if st == host.StateReady || st == host.StateConnecting {
@@ -447,9 +447,9 @@ func remoteHostRow(a App, c *ui.Context, pal *theme.Palette, prefix string, r Re
 		})
 		switch {
 		case st == host.StateFailed && errMsg != "":
-			ui.Text(c, errMsg).FontSize(12).TextColor(pal.Danger).LineHeight(1.35).Wrap().Padding(0, 0, 0, 24)
+			ui.Text(c, errMsg).FontSize(style.T(12)).TextColor(pal.Danger).LineHeight(1.35).Wrap().Padding(0, 0, 0, 24)
 		case st == host.StateVersion:
-			ui.Text(c, locales.HostVersionMismatchDetail()).FontSize(12).TextColor(pal.Attention).LineHeight(1.35).Wrap().Padding(0, 0, 0, 24)
+			ui.Text(c, locales.HostVersionMismatchDetail()).FontSize(style.T(12)).TextColor(pal.Attention).LineHeight(1.35).Wrap().Padding(0, 0, 0, 24)
 		}
 	})
 }
@@ -534,12 +534,12 @@ func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top floa
 		if h.Conn == host.StateDisconnected {
 			nameCol = pal.TextMuted
 		}
-		ui.Text(c, h.Name).FontSize(13).FontWeight(600).TextColor(nameCol).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+		ui.Text(c, h.Name).FontSize(style.T(13)).FontWeight(600).TextColor(nameCol).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 		ui.Spacer(c)
 		a.HostState(c, pal, h)
 		switch h.Conn {
 		case host.StateReady:
-			ui.Textf(c, "%d", len(a.SessionsOf(h))).FontSize(12.5).TextColor(pal.TextFaint).FontFeatures("tnum")
+			ui.Textf(c, "%d", len(a.SessionsOf(h))).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
 			if hovered {
 				b := ui.ButtonBase(c.Key("add")).Size(20, 20).Radius(5).Center().TextColor(pal.TextMuted).
 					Label(locales.NewSessionIn(h.Name)).Tooltip(locales.ActionNewSession())
@@ -562,7 +562,7 @@ func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top floa
 			}
 		case host.StateConnecting:
 			if !hovered {
-				ui.Text(c, statusText).FontSize(11.5).TextColor(pal.TextMuted).SingleLine().Shrink(0)
+				ui.Text(c, statusText).FontSize(style.T(11.5)).TextColor(pal.TextMuted).SingleLine().Shrink(0)
 			} else {
 				db := ui.ButtonBase(c.Key("disconnect")).Size(20, 20).Radius(5).Center().TextColor(pal.TextMuted).
 					Label(locales.HostDisconnect()).Tooltip(locales.HostDisconnect())
@@ -576,7 +576,7 @@ func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top floa
 			}
 		default:
 			if !hovered {
-				ui.Text(c, statusText).FontSize(11.5).TextColor(statusCol).SingleLine().Shrink(0)
+				ui.Text(c, statusText).FontSize(style.T(11.5)).TextColor(statusCol).SingleLine().Shrink(0)
 			} else {
 				cb := ui.ButtonBase(c.Key("connect")).Size(20, 20).Radius(5).Center().TextColor(pal.TextMuted).
 					Label(locales.CommonConnect()).Tooltip(locales.CommonConnect())
@@ -591,7 +591,7 @@ func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top floa
 		}
 	})
 	if h.Conn != host.StateReady && h.Conn != host.StateDisconnected && h.Err != "" {
-		ui.Text(c, h.Err).FontSize(12).TextColor(pal.TextMuted).Padding(2, 10).LineHeight(1.35)
+		ui.Text(c, h.Err).FontSize(style.T(12)).TextColor(pal.TextMuted).Padding(2, 10).LineHeight(1.35)
 	}
 }
 

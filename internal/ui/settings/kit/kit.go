@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 )
 
@@ -17,7 +18,7 @@ func GroupTitle(c *ui.Context, pal *theme.Palette, title string) {
 	row := ui.Row(c.Key("title-"+title)).Padding(0, 4)
 	row.Children(func() {
 		Highlight(c, row, title, pal, 2, 3)
-		ui.Text(c, title).FontSize(12).FontWeight(600).TextColor(pal.TextMuted)
+		ui.Text(c, title).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 	})
 }
 
@@ -32,7 +33,7 @@ func Group(c *ui.Context, pal *theme.Palette, title, note string, fn func()) {
 			ui.Column(c).Radius(12).Background(pal.Chip).Padding(4, 16).Children(fn)
 		}
 		if note != "" {
-			ui.Text(c, note).FontSize(12).TextColor(pal.TextFaint).LineHeight(1.4).Padding(0, 4)
+			ui.Text(c, note).FontSize(style.T(12)).TextColor(pal.TextFaint).LineHeight(1.4).Padding(0, 4)
 		}
 	})
 }
@@ -56,9 +57,9 @@ func Row(c *ui.Context, pal *theme.Palette, label, detail string, control func()
 	row.Children(func() {
 		Highlight(c, row, label, pal, 10, -2)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-			ui.Text(c, label).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, label).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if detail != "" {
-				ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 		})
 		ui.Row(c).Shrink(0).Gap(8).AlignItems(ui.Center).Children(control)
@@ -76,16 +77,16 @@ func Segmented(c *ui.Context, key string, value *string, ids, labels []string, o
 		track, thumb = ui.RGBA(255, 255, 255, 0.07), ui.RGBA(255, 255, 255, 0.2)
 	}
 	seg := ui.SegmentedBase(c.Key(key), &i, len(labels))
-	seg.Track.Height(24).Padding(2).Radius(7).Background(track).AlignItems(ui.Center).Children(func() {
+	seg.Track.Height(style.T(24)).Padding(style.T(2)).Radius(style.T(7)).Background(track).AlignItems(ui.Center).Children(func() {
 		for n, label := range labels {
 			if n > 0 {
 				// A separator, where neither segment beside it is chosen.
-				sep := ui.Box(c).Width(1).Height(12).Shrink(0)
+				sep := ui.Box(c).Width(1).Height(style.T(12)).Shrink(0)
 				if n != i && n-1 != i {
 					sep.Background(pal.Text.Alpha(0.14))
 				}
 			}
-			s := seg.Segment(n).FillHeight().Padding(0, 12).Radius(5).Center()
+			s := seg.Segment(n).FillHeight().Padding(0, 12).Radius(style.T(5)).Center()
 			if n == i {
 				s.Background(thumb)
 				if pal.Dark {
@@ -95,7 +96,7 @@ func Segmented(c *ui.Context, key string, value *string, ids, labels []string, o
 				}
 			}
 			s.Children(func() {
-				ui.Text(c, label).FontSize(12.5).SingleLine().TextColor(pal.Text)
+				ui.Text(c, label).FontSize(style.T(12.5)).SingleLine().TextColor(pal.Text)
 			})
 		}
 	})

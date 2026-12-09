@@ -246,13 +246,13 @@ func View(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, width floa
 				for _, f := range res.Files {
 					added, removed = added+f.Added, removed+f.Removed
 				}
-				ui.Text(c, locales.ChangesFiles(len(res.Files))).FontSize(12.5).TextColor(pal.TextMuted).SingleLine().Shrink(0)
+				ui.Text(c, locales.ChangesFiles(len(res.Files))).FontSize(style.T(12.5)).TextColor(pal.TextMuted).SingleLine().Shrink(0)
 				LineCounts(x, c, pal, added, removed, 12.5)
 				if ch.Base == git.BaseBranch && res.BaseName != "" {
-					ui.Text(c, locales.ChangesSince(res.BaseName)).FontSize(12.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0)
+					ui.Text(c, locales.ChangesSince(res.BaseName)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0)
 				}
 			} else {
-				ui.Text(c, tips[i]).FontSize(12.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0)
+				ui.Text(c, tips[i]).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").MinWidth(0)
 			}
 			ui.Spacer(c)
 			split := DiffSplit(x, width)
@@ -484,10 +484,10 @@ func fileHeader(x App, c *ui.Context, pal *theme.Palette, scope, root string, f 
 		if f.Status == "deleted" {
 			fg = pal.TextMuted
 		}
-		ui.Text(c, name).FontSize(13).FontWeight(600).TextColor(fg).SingleLine().Ellipsis("…").Shrink(0).MaxWidth(260)
-		ui.Text(c, strings.TrimSuffix(dir, "/")).FontSize(12).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+		ui.Text(c, name).FontSize(style.T(13)).FontWeight(600).TextColor(fg).SingleLine().Ellipsis("…").Shrink(0).MaxWidth(260)
+		ui.Text(c, strings.TrimSuffix(dir, "/")).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 		if f.Binary {
-			ui.Text(c, locales.ChangesBinary()).FontSize(11.5).TextColor(pal.TextFaint).SingleLine()
+			ui.Text(c, locales.ChangesBinary()).FontSize(style.T(11.5)).TextColor(pal.TextFaint).SingleLine()
 		} else {
 			LineCounts(x, c, pal, f.Added, f.Removed, 12)
 		}
@@ -500,7 +500,7 @@ func fileHeader(x App, c *ui.Context, pal *theme.Palette, scope, root string, f 
 
 // sectionNote says why a file shows no diff.
 func sectionNote(c *ui.Context, pal *theme.Palette, text string) {
-	ui.Text(c, text).FontSize(12.5).TextColor(pal.TextMuted).Padding(10, 12).LineHeight(1.4)
+	ui.Text(c, text).FontSize(style.T(12.5)).TextColor(pal.TextMuted).Padding(10, 12).LineHeight(1.4)
 }
 
 // fetchChanges asks hylad for the list of a pane's changes since a base.
@@ -551,7 +551,7 @@ func StatusBadge(x App, c *ui.Context, pal *theme.Palette, status string) {
 		letter = "T"
 	}
 	ui.Box(c).Size(18, 18).Radius(5).Shrink(0).Center().Background(col.Alpha(0.14)).Children(func() {
-		ui.Text(c, letter).FontSize(11).FontWeight(650).TextColor(col).SingleLine()
+		ui.Text(c, letter).FontSize(style.T(11)).FontWeight(650).TextColor(col).SingleLine()
 	})
 }
 
@@ -564,10 +564,10 @@ func LineCounts(x App, c *ui.Context, pal *theme.Palette, added, removed int, si
 	plus, minus, _ := DiffColors(x, pal)
 	ui.Row(c).Gap(5).Shrink(0).Children(func() {
 		if added > 0 {
-			ui.Text(c, "+"+strconv.Itoa(added)).FontSize(size).FontFeatures("tnum").TextColor(plus).SingleLine()
+			ui.Text(c, "+"+strconv.Itoa(added)).FontSize(style.T(size)).FontFeatures("tnum").TextColor(plus).SingleLine()
 		}
 		if removed > 0 {
-			ui.Text(c, "−"+strconv.Itoa(removed)).FontSize(size).FontFeatures("tnum").TextColor(minus).SingleLine()
+			ui.Text(c, "−"+strconv.Itoa(removed)).FontSize(style.T(size)).FontFeatures("tnum").TextColor(minus).SingleLine()
 		}
 	})
 }
@@ -601,9 +601,9 @@ func CodeTheme(x App, c *ui.Context, pal *theme.Palette) *editor.Theme {
 // Message says why the view shows nothing.
 func Message(c *ui.Context, pal *theme.Palette, title, detail string) {
 	ui.Column(c).Grow(1).Center().Gap(6).Padding(24).Children(func() {
-		ui.Text(c, title).FontSize(14).FontWeight(600).TextColor(pal.Text).TextAlign(ui.Center)
+		ui.Text(c, title).FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text).TextAlign(ui.Center)
 		if detail != "" {
-			ui.Text(c, detail).FontSize(12.5).TextColor(pal.TextMuted).MaxWidth(300).TextAlign(ui.Center).LineHeight(1.4)
+			ui.Text(c, detail).FontSize(style.T(12.5)).TextColor(pal.TextMuted).MaxWidth(300).TextAlign(ui.Center).LineHeight(1.4)
 		}
 	})
 }
@@ -730,10 +730,10 @@ func DenyView(x App, c *ui.Context, pal *theme.Palette) {
 			Label(locales.ChangesDenyTitle())
 
 		ui.Column(c.Key("dt-hdr")).Gap(3).Children(func() {
-			ui.Text(c, locales.ChangesDenyTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-			ui.Text(c, locales.ChangesDenySubtitle()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+			ui.Text(c, locales.ChangesDenyTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+			ui.Text(c, locales.ChangesDenySubtitle()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 			if d.File != "" {
-				ui.Text(c, d.File).FontSize(11.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+				ui.Text(c, d.File).FontSize(style.T(11.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			}
 		})
 
@@ -752,7 +752,7 @@ func DenyView(x App, c *ui.Context, pal *theme.Palette) {
 		})
 
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 
 		ui.Row(c.Key("dt-actions")).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -863,7 +863,7 @@ func separator(c *ui.Context, pal *theme.Palette, sep ui.Element, s *editor.Diff
 				if b.Hovered() {
 					fg = pal.TextMuted
 				}
-				ui.Text(c, label).FontSize(12).TextColor(fg).SingleLine()
+				ui.Text(c, label).FontSize(style.T(12)).TextColor(fg).SingleLine()
 			})
 			if b.Clicked() {
 				s.ExpandAll()
@@ -882,7 +882,7 @@ func hunkButton(c *ui.Context, key string, svg *ui.SVG, label, tip string, pal *
 	}
 	b.Children(func() {
 		ui.Icon(c, svg).Size(13, 13)
-		ui.Text(c, label).FontSize(12).FontWeight(500).SingleLine()
+		ui.Text(c, label).FontSize(style.T(12)).FontWeight(500).SingleLine()
 	})
 	return b.Clicked()
 }

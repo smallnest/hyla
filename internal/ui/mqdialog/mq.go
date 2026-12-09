@@ -99,8 +99,8 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 
 		ui.Row(c.Key("mq-hdr")).AlignItems(ui.Center).Gap(8).Children(func() {
 			ui.Column(c.Key("mq-titles")).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, locales.MqTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-				ui.Text(c, locales.MqSubtitle()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, locales.MqTitle()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+				ui.Text(c, locales.MqSubtitle()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 			})
 			if style.QuietButton(c, "mq-refresh", locales.MqRefresh(), "", pal) {
 				refresh(a, d)
@@ -144,12 +144,12 @@ func View(a App, c *ui.Context, pal *theme.Palette, d *Ask) {
 		})
 
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 
 		if len(d.Lanes) == 0 {
 			ui.Box(c.Key("mq-empty")).Padding(22, 12).Radius(10).Background(pal.Chip).Center().Children(func() {
-				ui.Text(c, locales.MqEmpty()).FontSize(12.5).TextColor(pal.TextMuted)
+				ui.Text(c, locales.MqEmpty()).FontSize(style.T(12.5)).TextColor(pal.TextMuted)
 			})
 		} else {
 			ui.Scroll(c.Key("mq-scroll")).MaxHeight(320).Children(func() {
@@ -176,7 +176,7 @@ func drawLaneRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, lane *proto.M
 				if lane.Branch == "" {
 					title = lane.ID
 				}
-				ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…")
+				ui.Text(c, title).FontSize(style.T(13)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…")
 				sub := lane.ID
 				if lane.CheckCmd != "" {
 					sub += " · " + lane.CheckCmd
@@ -184,7 +184,7 @@ func drawLaneRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, lane *proto.M
 				if lane.Bounces > 0 {
 					sub += " · bounces: " + strconv.Itoa(lane.Bounces)
 				}
-				ui.Text(c, sub).FontSize(11).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+				ui.Text(c, sub).FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			})
 
 			laneBadge(c, pal, "st-"+lane.ID, lane.Status)
@@ -213,10 +213,10 @@ func drawLaneRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, lane *proto.M
 
 		if len(lane.Findings) > 0 {
 			ui.Column(c.Key("findings")).Padding(6, 8).Gap(2).Radius(6).Background(pal.AttnSoft).Children(func() {
-				ui.Text(c, locales.MqGuardWarning()).FontSize(11.5).FontWeight(600).TextColor(pal.Attention)
+				ui.Text(c, locales.MqGuardWarning()).FontSize(style.T(11.5)).FontWeight(600).TextColor(pal.Attention)
 				for idx, f := range lane.Findings {
 					msg := fmt.Sprintf("[%s] %s — %s", f.Kind, f.File, f.Reason)
-					ui.Text(c, msg).FontSize(11).TextColor(pal.Text).SingleLine().Ellipsis("…")
+					ui.Text(c, msg).FontSize(style.T(11)).TextColor(pal.Text).SingleLine().Ellipsis("…")
 					if idx >= 2 && len(lane.Findings) > 3 {
 						break
 					}
@@ -225,7 +225,7 @@ func drawLaneRow(a App, c *ui.Context, pal *theme.Palette, d *Ask, lane *proto.M
 		}
 
 		if lane.LastError != "" {
-			ui.Text(c, lane.LastError).FontSize(11.5).TextColor(pal.Danger).SingleLine().Ellipsis("…")
+			ui.Text(c, lane.LastError).FontSize(style.T(11.5)).TextColor(pal.Danger).SingleLine().Ellipsis("…")
 		}
 	})
 }
@@ -243,7 +243,7 @@ func laneBadge(c *ui.Context, pal *theme.Palette, key, status string) {
 		bg, fg = pal.Attention.Alpha(0.18), pal.Attention
 	}
 	ui.Box(c.Key(key)).Padding(2, 7).Radius(5).Background(bg).Children(func() {
-		ui.Text(c, status).FontSize(11).FontWeight(550).TextColor(fg).SingleLine()
+		ui.Text(c, status).FontSize(style.T(11)).FontWeight(550).TextColor(fg).SingleLine()
 	})
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"hyla/internal/proto"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
@@ -37,7 +38,7 @@ func Ago(ms int64, now time.Time) string {
 }
 
 func Kbd(c *ui.Context, pal *theme.Palette, keys string) {
-	ui.Text(c, keys).FontSize(11).TextColor(pal.TextMuted).Padding(1, 5).Radius(4).
+	ui.Text(c, keys).FontSize(style.T(11)).TextColor(pal.TextMuted).Padding(1, 5).Radius(4).
 		Background(pal.Kbd).SingleLine()
 }
 

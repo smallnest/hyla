@@ -323,7 +323,7 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 			Label(label)
 		ui.Row(c).Height(50).Shrink(0).Padding(0, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, glyph.Search).Size(16, 16).TextColor(pal.TextMuted)
-			in := ui.TextInputBase(c.Key("q"), &st.Query).Grow(1).FontSize(15).Placeholder(placeholder).AutoFocus()
+			in := ui.TextInputBase(c.Key("q"), &st.Query).Grow(1).FontSize(style.T(15)).Placeholder(placeholder).AutoFocus()
 			if in.Changed() {
 				st.Index, st.Reveal = 0, true
 			}
@@ -342,7 +342,7 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 		st.Reveal = false
 		list.Children(func() {
 			if len(items) == 0 {
-				ui.Text(c, none).FontSize(13).TextColor(pal.TextFaint).Padding(12, 12).LineHeight(1.4)
+				ui.Text(c, none).FontSize(style.T(13)).TextColor(pal.TextFaint).Padding(12, 12).LineHeight(1.4)
 			}
 			lastKind := kindSession
 			for i, it := range items {
@@ -354,7 +354,7 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 					if kind == kindConversation {
 						title = locales.PaletteConversations()
 					}
-					ui.Text(c, title).FontSize(11.5).FontWeight(600).TextColor(pal.TextFaint).Padding(10, 10, 4, 10)
+					ui.Text(c, title).FontSize(style.T(11.5)).FontWeight(600).TextColor(pal.TextFaint).Padding(10, 10, 4, 10)
 				}
 				lastKind = kind
 				row := ui.Row(c.Key(i)).Height(38).Padding(0, 10).Gap(10).AlignItems(ui.Center).Radius(8)
@@ -378,8 +378,8 @@ func View(c *ui.Context, st *State, app App, pal *theme.Palette) {
 					default:
 						ui.Icon(c, glyph.Return).Size(14, 14).TextColor(pal.TextFaint)
 					}
-					ui.Text(c, it.title).FontSize(13.5).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(0).MaxWidth(300)
-					ui.Text(c, it.detail).FontSize(12.5).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+					ui.Text(c, it.title).FontSize(style.T(13.5)).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(0).MaxWidth(300)
+					ui.Text(c, it.detail).FontSize(style.T(12.5)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 					if it.keys != "" {
 						paints.Kbd(c, pal, it.keys)
 					}

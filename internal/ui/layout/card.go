@@ -77,8 +77,8 @@ const SideGap = 4
 // Message is a card's message: a title, a detail and an action.
 func Message(c *ui.Context, pal *theme.Palette, title, detail, action string, fn func()) {
 	ui.Column(c).Fill().Center().Gap(10).Padding(24).Children(func() {
-		ui.Text(c, title).FontSize(17).FontWeight(600).TextColor(pal.Text)
-		ui.Text(c, detail).FontSize(13).TextColor(pal.TextMuted).MaxWidth(420).TextAlign(ui.Center).LineHeight(1.4)
+		ui.Text(c, title).FontSize(style.T(17)).FontWeight(600).TextColor(pal.Text)
+		ui.Text(c, detail).FontSize(style.T(13)).TextColor(pal.TextMuted).MaxWidth(420).TextAlign(ui.Center).LineHeight(1.4)
 		if action != "" {
 			ui.Box(c).Height(8)
 			if style.Button(c, "msg-action", action, "", true, pal) {
@@ -95,7 +95,7 @@ func Empty(x Carder, c *ui.Context, pal *theme.Palette) {
 		ui.Box(c).Size(52, 52).Radius(14).Center().Background(pal.Chip).TextColor(pal.TextMuted).Margin(0, 0, 18, 0).Children(func() {
 			ui.Icon(c, glyph.Terminal).Size(26, 26)
 		})
-		ui.Text(c, locales.EmptyTitle()).FontSize(19).FontWeight(650).TextColor(pal.Text)
+		ui.Text(c, locales.EmptyTitle()).FontSize(style.T(19)).FontWeight(650).TextColor(pal.Text)
 		ui.Text(c, locales.EmptyDetail()).
 			FontSize(13.5).TextColor(pal.TextMuted).MaxWidth(380).TextAlign(ui.Center).LineHeight(1.45).Margin(8, 0, 22, 0)
 		ui.Column(c).Gap(12).Children(func() {
@@ -115,9 +115,9 @@ func Empty(x Carder, c *ui.Context, pal *theme.Palette) {
 			}
 		})
 		ui.Column(c).Margin(40, 0, 0, 0).Padding(14, 16).Gap(6).Radius(10).Background(pal.Chip).MaxWidth(420).Children(func() {
-			ui.Text(c, locales.EmptyForAgents()).FontSize(11.5).FontWeight(600).TextColor(pal.TextMuted)
+			ui.Text(c, locales.EmptyForAgents()).FontSize(style.T(11.5)).FontWeight(600).TextColor(pal.TextMuted)
 			ui.Text(c, "hyla new -n review -- claude\nhyla prompt review \"run the tests and fix them\"\nhyla wait review && hyla read review").
-				Font("monospace").FontSize(12).TextColor(pal.Text).LineHeight(1.5).Selectable()
+				Font("monospace").FontSize(style.T(12)).TextColor(pal.Text).LineHeight(1.5).Selectable()
 		})
 	})
 }
@@ -186,7 +186,7 @@ func Card(x Carder, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown fl
 					paints.IconButton(c, "new-session-2", glyph.Plus, x.ShortcutTip(locales.ActionNewSession(), "session.new"), pal, func() { x.NewSession("") })
 				})
 			}
-			ui.Text(c, "Hyla").FontSize(14).FontWeight(600).TextColor(pal.Text)
+			ui.Text(c, "Hyla").FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text)
 			ui.Spacer(c)
 			x.WindowControls(c, pal)
 		})

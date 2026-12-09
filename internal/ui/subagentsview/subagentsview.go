@@ -14,6 +14,7 @@ import (
 	"hyla/internal/proto"
 	"hyla/internal/ui/glyph"
 	"hyla/internal/ui/info"
+	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
@@ -196,10 +197,10 @@ func paneHead(c *ui.Context, pal *theme.Palette, s *proto.Session, ps proto.Pane
 	}
 	ui.Row(c).Padding(6, 4, 4, 4).Gap(6).AlignItems(ui.Center).Children(func() {
 		ui.Icon(c, glyph.Terminal).Size(12, 12).TextColor(pal.TextFaint).Shrink(0)
-		ui.Text(c, name).FontSize(11.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		ui.Text(c, name).FontSize(style.T(11.5)).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		// The agent, where it is not what the pane is called already.
 		if ps.Agent != "" && ps.Agent != name {
-			ui.Text(c, ps.Agent).FontSize(11).TextColor(pal.TextFaint).SingleLine().Shrink(0)
+			ui.Text(c, ps.Agent).FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Shrink(0)
 		}
 	})
 }
@@ -224,15 +225,15 @@ func subagentRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, ps 
 				if kind == "" {
 					kind = locales.SubagentsAgent()
 				}
-				ui.Text(c, kind).FontSize(12.5).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+				ui.Text(c, kind).FontSize(style.T(12.5)).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 				ui.Spacer(c)
-				ui.Text(c, length(sb, read)).FontSize(11).TextColor(stateColor(pal, sb.State)).FontFeatures("tnum").Shrink(0)
+				ui.Text(c, length(sb, read)).FontSize(style.T(11)).TextColor(stateColor(pal, sb.State)).FontFeatures("tnum").Shrink(0)
 			})
 			if sb.Task != "" {
-				ui.Text(c, sb.Task).FontSize(11.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…")
+				ui.Text(c, sb.Task).FontSize(style.T(11.5)).TextColor(pal.TextMuted).SingleLine().Ellipsis("…")
 			}
 			if meta := metaOf(pal, sb); meta != "" {
-				ui.Text(c, meta).FontSize(11).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
+				ui.Text(c, meta).FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			}
 		})
 	})

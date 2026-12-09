@@ -40,9 +40,9 @@ func BeaconTowerGroup(a App, c *ui.Context, pal *theme.Palette) {
 			ui.Box(c).Height(1).Shrink(0).Background(pal.Text.Alpha(0.07))
 		}
 		ui.Column(c).Padding(11, 0).Gap(6).Children(func() {
-			ui.Text(c, locales.SetBeaconTowerRelay()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetBeaconTowerRelay()).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if detail := locales.SetBeaconTowerRelayDetail(); detail != "" {
-				ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 			inRelay := controls.TextField(c, "bt-relay", &d.Relay, locales.SetBeaconTowerRelayPlaceholder(), 0, pal).Font("monospace")
 			relayFocused := inRelay.Focused()
@@ -52,7 +52,7 @@ func BeaconTowerGroup(a App, c *ui.Context, pal *theme.Palette) {
 			d.RelayFocused = relayFocused
 			tailcatFieldErr(c, pal, d.Err, "bt-relay")
 
-			ui.Text(c, locales.SetBeaconTowerToken()).FontSize(13.5).TextColor(pal.Text).Padding(6, 0, 0, 0)
+			ui.Text(c, locales.SetBeaconTowerToken()).FontSize(style.T(13.5)).TextColor(pal.Text).Padding(6, 0, 0, 0)
 			inToken := controls.PasswordField(c, "bt-token", &d.Reveal, &d.Token, locales.SetBeaconTowerTokenPlaceholder(), 0, pal).
 				Font("monospace").Label(locales.SetBeaconTowerToken())
 			tokenFocused := inToken.Focused()
@@ -77,7 +77,7 @@ func BeaconTowerGroup(a App, c *ui.Context, pal *theme.Palette) {
 func BeaconTowerHosts(a App, c *ui.Context, pal *theme.Palette) {
 	d := a.BTHostDraft()
 	ui.Column(c).Padding(11, 0).Gap(8).Children(func() {
-		ui.Text(c, locales.SetBeaconTowerHostsTitle()).FontSize(13.5).TextColor(pal.Text)
+		ui.Text(c, locales.SetBeaconTowerHostsTitle()).FontSize(style.T(13.5)).TextColor(pal.Text)
 		for _, r := range a.RemoteHosts() {
 			if !r.BeaconTower() {
 				continue
@@ -95,7 +95,7 @@ func BeaconTowerHosts(a App, c *ui.Context, pal *theme.Palette) {
 			}
 			*d = draft.BTHostDraft{}
 		}
-		ui.Row(c).Padding(2, 0, 10, 0).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Wrap().Padding(2, 0, 10, 0).Gap(8).AlignItems(ui.Center).Children(func() {
 			if in := controls.TextField(c, "bt-code", &d.Code, locales.SetBeaconTowerHostCode(), 240, pal).Font("monospace"); in.Submitted() {
 				add()
 			}
@@ -107,7 +107,7 @@ func BeaconTowerHosts(a App, c *ui.Context, pal *theme.Palette) {
 			}
 		})
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 	})
 }
@@ -118,9 +118,9 @@ func BeaconTowerListen(a App, c *ui.Context, pal *theme.Palette, d *draft.Beacon
 	ui.Column(c).Padding(11, 0).Gap(8).Children(func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, locales.SetBeaconTowerListen()).FontSize(13.5).TextColor(pal.Text)
+				ui.Text(c, locales.SetBeaconTowerListen()).FontSize(style.T(13.5)).TextColor(pal.Text)
 				if detail := locales.SetBeaconTowerListenDetail(); detail != "" {
-					ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+					ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 				}
 			})
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
@@ -141,13 +141,13 @@ func BeaconTowerListen(a App, c *ui.Context, pal *theme.Palette, d *draft.Beacon
 			return
 		}
 		if strings.TrimSpace(a.SettingsNow().BeaconTowerRelay) == "" {
-			ui.Text(c, locales.SetBeaconTowerNeedsRelay()).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
+			ui.Text(c, locales.SetBeaconTowerNeedsRelay()).FontSize(style.T(12.5)).TextColor(pal.TextMuted).LineHeight(1.35)
 			return
 		}
 		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, locales.SetBeaconTowerCode()).FontSize(13.5).TextColor(pal.Text)
+			ui.Text(c, locales.SetBeaconTowerCode()).FontSize(style.T(13.5)).TextColor(pal.Text)
 			if detail := locales.SetBeaconTowerCodeDetail(); detail != "" {
-				ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
+				ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 		})
 		if d.QR != nil {
@@ -160,7 +160,7 @@ func BeaconTowerListen(a App, c *ui.Context, pal *theme.Palette, d *draft.Beacon
 			} else if code == "" {
 				code, col = locales.SetTailcatStarting(), pal.TextMuted
 			}
-			ui.Text(c, code).Font("monospace").FontSize(12.5).TextColor(col).LineHeight(1.35).Selectable().MinWidth(0)
+			ui.Text(c, code).Font("monospace").FontSize(style.T(12.5)).TextColor(col).LineHeight(1.35).Selectable().MinWidth(0)
 			ui.Row(c).Grow(1)
 			if d.Code == "" || d.CodeErr != "" {
 				return

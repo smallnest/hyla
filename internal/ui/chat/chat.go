@@ -112,7 +112,7 @@ func Body(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, pane strin
 	default:
 		// A pane that takes no prompt, as one whose chat has not run a
 		// turn yet, says so.
-		ui.Text(c, locales.ChatNoInput()).FontSize(11.5).TextColor(pal.TextFaint).
+		ui.Text(c, locales.ChatNoInput()).FontSize(style.T(11.5)).TextColor(pal.TextFaint).
 			TextAlign(ui.Center).Padding(0, 16, 14, 16)
 	}
 }
@@ -130,19 +130,19 @@ func composer(x App, c *ui.Context, pal *theme.Palette, f *Feed, pane string) {
 	}
 	ui.Column(c).Padding(0, 16, 12, 16).Gap(6).Children(func() {
 		if f.SendErr != "" {
-			ui.Text(c, locales.ChatSendFailed(f.SendErr)).FontSize(11.5).TextColor(pal.Danger).
+			ui.Text(c, locales.ChatSendFailed(f.SendErr)).FontSize(style.T(11.5)).TextColor(pal.Danger).
 				TextAlign(ui.Center).MaxWidth(Width).Wrap()
 		}
 		box := ui.Row(c.Key("composer")).AlignSelf(ui.Center).WidthPercent(100).MaxWidth(Width).MinHeight(44).Radius(14).
 			Background(pal.Text.Alpha(0.05)).Padding(0, 6, 0, 12).Gap(6).AlignItems(ui.Center)
 		box.Children(func() {
-			field := ui.TextInputBase(c, &f.Draft).Grow(1).MinWidth(0).FontSize(13).
+			field := ui.TextInputBase(c, &f.Draft).Grow(1).MinWidth(0).FontSize(style.T(13)).
 				Placeholder(locales.ChatPlaceholder()).Label(locales.ChatSend())
 			if field.Submitted() {
 				send()
 			}
 			if m := model(f.Chat.Model); m != "" {
-				ui.Text(c, m).FontSize(11).TextColor(pal.TextFaint).SingleLine().Shrink(0)
+				ui.Text(c, m).FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Shrink(0)
 			}
 			if running(f) {
 				paints.IconButton(c, "chat-stop", glyph.Close, locales.ChatStop(), pal, func() { x.StopPane(pane) })
@@ -220,8 +220,8 @@ func Read(x App, s *proto.Session, pane string, f *Feed) {
 // empty says that the chat has nothing to show.
 func empty(c *ui.Context, pal *theme.Palette, title, detail string) {
 	ui.Column(c).Grow(1).Center().Gap(6).Padding(24).Children(func() {
-		ui.Text(c, title).FontSize(14).FontWeight(600).TextColor(pal.Text).TextAlign(ui.Center)
-		ui.Text(c, detail).FontSize(12.5).TextColor(pal.TextMuted).MaxWidth(300).TextAlign(ui.Center).LineHeight(1.4)
+		ui.Text(c, title).FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text).TextAlign(ui.Center)
+		ui.Text(c, detail).FontSize(style.T(12.5)).TextColor(pal.TextMuted).MaxWidth(300).TextAlign(ui.Center).LineHeight(1.4)
 	})
 }
 
@@ -428,9 +428,9 @@ func turnPreview(c *ui.Context, pal *theme.Palette, anchor ui.Element, t turnMar
 		style.Raised(card, pal)
 		card.Children(func() {
 			if t.start > 0 {
-				ui.Text(c, time.UnixMilli(t.start).Format("15:04")).FontSize(11).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0)
+				ui.Text(c, time.UnixMilli(t.start).Format("15:04")).FontSize(style.T(11)).TextColor(pal.TextFaint).FontFeatures("tnum").SingleLine().Shrink(0)
 			}
-			ui.Text(c, t.line).FontSize(12).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+			ui.Text(c, t.line).FontSize(style.T(12)).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		})
 	})
 }
@@ -453,7 +453,7 @@ func line(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, f *Feed, p
 			return
 		case proto.ChatThink:
 			ui.Column(c).MaxWidth(Width*0.9).Padding(6, 2).Gap(2).Children(func() {
-				ui.Text(c, locales.ChatThought()).FontSize(11).FontWeight(600).TextColor(pal.TextFaint)
+				ui.Text(c, locales.ChatThought()).FontSize(style.T(11)).FontWeight(600).TextColor(pal.TextFaint)
 				markdownView(c, text, pal.TextMuted, pal.TextMuted.Alpha(0.08), pal)
 			})
 			return
@@ -512,21 +512,21 @@ func runHead(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, f *Feed
 			// turn the user can stop.
 			c.After(800 * time.Millisecond)
 			ui.Box(c).Size(6, 6).Radius(3).Background(pal.Attention).Shrink(0)
-			ui.Text(c, locales.ChatRunning()+" · "+ls[running].Title).FontSize(12).FontWeight(500).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+			ui.Text(c, locales.ChatRunning()+" · "+ls[running].Title).FontSize(style.T(12)).FontWeight(500).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 			if arg := oneLine(ls[running].Detail); arg != "" {
-				ui.Text(c, arg).Font("monospace").FontSize(11).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+				ui.Text(c, arg).Font("monospace").FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 			}
 			ui.Spacer(c)
-			ui.Text(c, length(ls[running], f.Chat.Read)).FontSize(11).TextColor(pal.TextMuted).FontFeatures("tnum").Shrink(0)
+			ui.Text(c, length(ls[running], f.Chat.Read)).FontSize(style.T(11)).TextColor(pal.TextMuted).FontFeatures("tnum").Shrink(0)
 			if pane != "" {
 				paints.IconButton(c, "stop-"+key, glyph.Close, locales.ChatStop(), pal, func() { x.StopPane(pane) })
 			}
 			return
 		}
 		ui.Icon(c, glyph.Terminal).Size(12, 12).TextColor(pal.TextFaint).Shrink(0)
-		ui.Text(c, locales.ChatRanTools(strconv.Itoa(len(at)))).FontSize(12).FontWeight(500).TextColor(pal.TextMuted).SingleLine().Shrink(0)
+		ui.Text(c, locales.ChatRanTools(strconv.Itoa(len(at)))).FontSize(style.T(12)).FontWeight(500).TextColor(pal.TextMuted).SingleLine().Shrink(0)
 		ui.Spacer(c)
-		ui.Text(c, length(ls[at[len(at)-1]], f.Chat.Read)).FontSize(11).TextColor(pal.TextFaint).FontFeatures("tnum").Shrink(0)
+		ui.Text(c, length(ls[at[len(at)-1]], f.Chat.Read)).FontSize(style.T(11)).TextColor(pal.TextFaint).FontFeatures("tnum").Shrink(0)
 		ui.Icon(c, glyph.Chevron).Size(10, 10).TextColor(pal.TextFaint).Shrink(0).Rotate(turn(expanded))
 	})
 	if !expanded {
@@ -599,14 +599,14 @@ func tool(x App, c *ui.Context, pal *theme.Palette, session, pane string, at int
 		} else {
 			ui.Icon(c, glyph.Gear).Size(12, 12).TextColor(pal.TextFaint).Shrink(0)
 		}
-		ui.Text(c, l.Title).FontSize(12).FontWeight(500).TextColor(pal.Text).SingleLine().Shrink(0)
+		ui.Text(c, l.Title).FontSize(style.T(12)).FontWeight(500).TextColor(pal.Text).SingleLine().Shrink(0)
 		if args != "" {
-			ui.Text(c, args).Font("monospace").FontSize(11).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+			ui.Text(c, args).Font("monospace").FontSize(style.T(11)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		} else {
 			ui.Spacer(c)
 		}
 		if d := length(l, read); d != "" {
-			ui.Text(c, d).FontSize(11).TextColor(pal.TextFaint).FontFeatures("tnum").Shrink(0)
+			ui.Text(c, d).FontSize(style.T(11)).TextColor(pal.TextFaint).FontFeatures("tnum").Shrink(0)
 		}
 		if running {
 			paints.IconButton(c, "stop-"+key, glyph.Close, locales.ChatStop(), pal, func() { x.StopPane(pane) })
@@ -618,7 +618,7 @@ func tool(x App, c *ui.Context, pal *theme.Palette, session, pane string, at int
 		return
 	}
 	ui.Scroll(c.Key("detail-"+key)).MaxHeight(240).Padding(8, 10).Margin(2, 20, 2, 8).Radius(8).Background(pal.Text.Alpha(0.03)).Children(func() {
-		ui.Text(c, short(l.Detail, 4000)).Font("monospace").FontSize(11.5).TextColor(pal.TextMuted).LineHeight(1.35).Wrap().Selectable()
+		ui.Text(c, short(l.Detail, 4000)).Font("monospace").FontSize(style.T(11.5)).TextColor(pal.TextMuted).LineHeight(1.35).Wrap().Selectable()
 	})
 }
 

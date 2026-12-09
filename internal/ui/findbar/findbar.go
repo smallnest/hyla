@@ -109,7 +109,7 @@ func Bar(a App, c *ui.Context, pal *theme.Palette, p *proto.Pane, t *terminal.Te
 		AlignItems(ui.Center).Radius(10).Background(pal.Popover).Label(locales.FindLabel())
 	style.Floating(bar, pal).Children(func() {
 		ui.Icon(c, glyph.Search).Size(13, 13).TextColor(pal.TextMuted).Shrink(0)
-		in := ui.TextInputBase(c.Key("q"), &f.Query).Width(180).FontSize(13).Placeholder(locales.FindPlaceholder()).Bind(&f.Input)
+		in := ui.TextInputBase(c.Key("q"), &f.Query).Width(180).FontSize(style.T(13)).Placeholder(locales.FindPlaceholder()).Bind(&f.Input)
 		if f.Focus {
 			f.Focus = false
 			in.Focus().SetTextSelection(0, utf8.RuneCountInString(f.Query))
@@ -132,7 +132,7 @@ func Bar(a App, c *ui.Context, pal *theme.Palette, p *proto.Pane, t *terminal.Te
 		case st.Total > 0:
 			count = locales.FindCount(panes.Itoa(st.Selected), panes.Itoa(st.Total))
 		}
-		ui.Text(c, count).FontSize(12).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine().MinWidth(56).TextAlign(ui.End).Margin(0, 4, 0, 0)
+		ui.Text(c, count).FontSize(style.T(12)).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine().MinWidth(56).TextAlign(ui.End).Margin(0, 4, 0, 0)
 		// Up goes back through the output, as Enter does, as in Ghostty.
 		paints.IconButton(c, "next", glyph.ChevronUp, a.Tip(locales.ActionFindNext(), "find.next"), pal, t.SearchNext)
 		paints.IconButton(c, "previous", glyph.ChevronDown, a.Tip(locales.ActionFindPrevious(), "find.previous"), pal, t.SearchPrevious)

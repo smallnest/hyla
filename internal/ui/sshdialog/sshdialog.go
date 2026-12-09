@@ -33,8 +33,8 @@ func View(c *ui.Context, pal *theme.Palette, d *Ask) (connect bool) {
 	ui.DialogBase(c.Key("ssh"), &d.Open, func(backdrop, panel ui.Element) {
 		backdrop.Background(pal.Overlay)
 		style.Floating(panel.Width(420).Padding(22).Gap(8).Radius(14).Background(pal.Popover), pal).Label(locales.ActionAddSSHHost())
-		ui.Text(c, locales.ActionAddSSHHost()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-		ui.Text(c, locales.SshHostDetail()).FontSize(13).TextColor(pal.TextMuted).LineHeight(1.4)
+		ui.Text(c, locales.ActionAddSSHHost()).FontSize(style.T(15)).FontWeight(650).TextColor(pal.Text)
+		ui.Text(c, locales.SshHostDetail()).FontSize(style.T(13)).TextColor(pal.TextMuted).LineHeight(1.4)
 		ui.Row(c).Margin(8, 0, 1, 0).Children(func() {
 			in := controls.TextField(c, "ssh-addr", &d.Addr, locales.SshHostAddressPlaceholder(), 0, pal).Font("monospace")
 			in.AutoFocus()
@@ -49,7 +49,7 @@ func View(c *ui.Context, pal *theme.Palette, d *Ask) (connect bool) {
 			}
 		})
 		if d.Err != "" {
-			ui.Text(c, d.Err).FontSize(12).TextColor(pal.Danger)
+			ui.Text(c, d.Err).FontSize(style.T(12)).TextColor(pal.Danger)
 		}
 		ui.Row(c).Gap(8).Justify(ui.End).Margin(14, 0, 0, 0).Children(func() {
 			if style.Button(c, "cancel", locales.CommonCancel(), "esc", false, pal) {

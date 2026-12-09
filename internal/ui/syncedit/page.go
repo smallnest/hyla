@@ -123,7 +123,7 @@ func Page(a App, c *ui.Context, pal *theme.Palette) {
 					controls.SecretInput(c, f.key, a.Secret(f.key), f.value, f.place, pal).Label(f.label()).OnChange(saved)
 					return
 				}
-				ui.TextInputBase(c.Key(f.key), f.value).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(13).
+				ui.TextInputBase(c.Key(f.key), f.value).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).FontSize(style.T(13)).
 					Placeholder(f.place).OnChange(saved)
 			})
 		}
@@ -149,7 +149,7 @@ func Page(a App, c *ui.Context, pal *theme.Palette) {
 			style.Toggle(c.Key("sync-auto"), &cfg.Auto, pal).OnChange(saved)
 		})
 		kit.Row(c, pal, locales.SetSyncNow(), Line(st), func() {
-			b := ui.Button(c.Key("sync-now"), locales.SetSyncNow()).Padding(5, 12).Radius(7).FontSize(12.5)
+			b := ui.Button(c.Key("sync-now"), locales.SetSyncNow()).Padding(5, 12).Radius(7).FontSize(style.T(12.5))
 			b.Background(pal.Card).TextColor(pal.Text)
 			if b.Clicked() && !st.Busy {
 				a.SyncRun("")

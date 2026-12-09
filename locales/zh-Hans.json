@@ -365,6 +365,7 @@
   "setAppFontDetail": "Hyla 界面使用的字体。选择「系统」使用默认字体；用逗号分隔的多个名称会依次尝试。",
   "setAppFontFallback": "更多字体（回退）",
   "setAppFontFallbackDetail": "依次添加多个回退字体，用于补充主字体缺少的字符（如中文、日文或 emoji）。",
+  "setAppFontSizeDetail": "界面文字的大小：Hyla 的窗口、对话框，以及 Hyla 为插件绘制的页面。终端有自己的字号，在「终端」页设置。",
   "setFontFallback": "回退字体",
   "setFontFallbackDetail": "字体缺少字形时（如中文、emoji）依次使用的字体。",
   "setFallbackAdd": "添加字体…",

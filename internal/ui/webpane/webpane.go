@@ -241,7 +241,7 @@ func Pane(a App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown float
 			// Nothing to show yet: the address bar asks.
 			ui.Column(c).Fill().Center().Gap(10).Children(func() {
 				ui.Icon(c, glyph.Globe).Size(36, 36).TextColor(pal.TextFaint)
-				ui.Text(c, locales.BrowserBlank()).FontSize(13).TextColor(pal.TextMuted)
+				ui.Text(c, locales.BrowserBlank()).FontSize(style.T(13)).TextColor(pal.TextMuted)
 			})
 		case e.View == nil:
 			a.PaneMessage(c, pal, locales.BrowserCantShow(), e.Err, "", nil)
@@ -417,7 +417,7 @@ func addressBar(a App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 				ui.Icon(c, glyph.Globe).Size(13, 13)
 			}
 		})
-		in = ui.TextInputBase(c.Key("in"), &e.Address).Grow(1).MinWidth(0).FontSize(12.5).
+		in = ui.TextInputBase(c.Key("in"), &e.Address).Grow(1).MinWidth(0).FontSize(style.T(12.5)).
 			Placeholder(locales.BrowserAddress()).Label(locales.BrowserAddress())
 		if blank {
 			// With no page, the pane's keyboard is the address bar's.
@@ -472,7 +472,7 @@ func browserError(a App, c *ui.Context, pal *theme.Palette, e *Entry) {
 	bar := ui.Row(c.Key("error")).Absolute().Top(8).Left(12).Right(12).Padding(8, 8, 8, 12).Gap(8).
 		AlignItems(ui.Center).Radius(10).Background(pal.Popover)
 	style.Floating(bar, pal).Children(func() {
-		ui.Text(c, e.Err).FontSize(12.5).TextColor(pal.Danger).Grow(1).MinWidth(0).Ellipsis("…").SingleLine()
+		ui.Text(c, e.Err).FontSize(style.T(12.5)).TextColor(pal.Danger).Grow(1).MinWidth(0).Ellipsis("…").SingleLine()
 		if style.Button(c, "retry", locales.CommonTryAgain(), "", false, pal) {
 			e.Load(e.URL)
 		}
@@ -496,7 +496,7 @@ func Find(a App, c *ui.Context, pal *theme.Palette, e *Entry) {
 		AlignItems(ui.Center).Radius(10).Background(pal.Popover).Label(locales.FindLabel())
 	style.Floating(bar, pal).Children(func() {
 		ui.Icon(c, glyph.Search).Size(13, 13).TextColor(pal.TextMuted).Shrink(0)
-		in := ui.TextInputBase(c.Key("q"), &f.q).Width(180).FontSize(13).Placeholder(locales.FindPlaceholder()).Bind(f.input)
+		in := ui.TextInputBase(c.Key("q"), &f.q).Width(180).FontSize(style.T(13)).Placeholder(locales.FindPlaceholder()).Bind(f.input)
 		// The bar opens with its query selected, which the field takes at
 		// its place, out of the build.
 		a.RunLater(func() { in.Focus().SetTextSelection(0, utf8.RuneCountInString(f.q)) })
@@ -511,7 +511,7 @@ func Find(a App, c *ui.Context, pal *theme.Palette, e *Entry) {
 		default:
 			count = locales.FindCount(panes.Itoa(e.Found.Active), panes.Itoa(e.Found.Matches))
 		}
-		ui.Text(c, count).FontSize(12).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine().MinWidth(56).TextAlign(ui.End).Margin(0, 4, 0, 0)
+		ui.Text(c, count).FontSize(style.T(12)).FontFeatures("tnum").TextColor(pal.TextFaint).SingleLine().MinWidth(56).TextAlign(ui.End).Margin(0, 4, 0, 0)
 		paints.IconButton(c, "previous", glyph.ChevronUp, a.Tip(locales.ActionFindPrevious(), "find.previous"), pal, func() { FindInPage(a, e, true, true) })
 		paints.IconButton(c, "next", glyph.ChevronDown, a.Tip(locales.ActionFindNext(), "find.next"), pal, func() { FindInPage(a, e, true, false) })
 		paints.IconButton(c, "close", glyph.Close, locales.FindClose(), pal, func() { a.RunLater(a.CloseFindBar) })
