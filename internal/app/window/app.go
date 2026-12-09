@@ -181,6 +181,7 @@ type App struct {
 	Active     bool
 	focused    bool                    // whether the app is in front, as Focused answers
 	Statuses   map[string]proto.Status // as last seen, for notifications
+	Agents     map[string]string       // the agent each session ran, as last seen
 	Pet        petme.State             // Hyla the frog, on the window's top edge
 	PetSetView *petme.View             // the Codex pet it shows where it is no frog
 	PetList    petme.List              // the pets the settings may show, as last read
@@ -318,7 +319,7 @@ type App struct {
 // confirmation is a question the app asks before something it cannot undo.
 
 func newApp() *App {
-	a := &App{Terms: map[string]*termEntry{}, Webs: map[string]*webpane.Entry{}, Statuses: map[string]proto.Status{}, Active: true, focused: true,
+	a := &App{Terms: map[string]*termEntry{}, Webs: map[string]*webpane.Entry{}, Statuses: map[string]proto.Status{}, Agents: map[string]string{}, Active: true, focused: true,
 		Refs: map[string]*ui.Handle{}, Focus: map[string]string{}, ArrivedPanes: map[string]bool{}, quitCh: make(chan struct{})}
 	a.loadPrefs()
 	// The logos the user gave the agents Hyla has none for, as the
@@ -599,6 +600,39 @@ func (a *App) openDefaultProject() {
 	}
 }
 
+// chimeSound is the sound an agent's session rings as it comes to status
+// from prev: done as it stops working, waiting as it needs the user,
+// failed as it fails, exited as its session ends, whatever it did before.
+// agent is the session's agent, lastAgent the one it ran as last seen:
+// a session that ended has none, and its end rings for the agent it ran.
+// "" is none: the session runs no agent, the state has no chime, or its
+// chime is off or silent.
+func chimeSound(prev, status proto.Status, agent, lastAgent string, c settings.Chimes) string {
+	if agent == "" && status == proto.Exited {
+		agent = lastAgent
+	}
+	if agent == "" {
+		return ""
+	}
+	var w *settings.When
+	switch status {
+	case proto.Idle:
+		if prev == proto.Working {
+			w = &c.WhenDone
+		}
+	case proto.Waiting:
+		w = &c.WhenWaiting
+	case proto.Failed:
+		w = &c.WhenFailed
+	case proto.Exited:
+		w = &c.WhenExited
+	}
+	if w == nil || !w.On || w.Sound == "" || w.Sound == "none" {
+		return ""
+	}
+	return w.Sound
+}
+
 // showNotification shows a notification about a session, which a click
 // on it selects.
 func (a *App) showNotification(id, title, body string) {
@@ -623,13 +657,15 @@ func (a *App) notify(first bool) {
 		s := &a.St.Sessions[i]
 		prev, seen := a.Statuses[s.ID]
 		a.Statuses[s.ID] = s.Status
-		// An agent that finished its turn rings the chime, whether or not
-		// the user watches the session, as Rex does; the notification
-		// below stays to those the user is away from.
-		if seen && !first && prev == proto.Working && s.Status == proto.Idle && a.settingsIn.Chime &&
-			(s.Agent != "" || s.Message != "") {
-			sound.Play(a.settingsIn.ChimeSound)
+		// An agent's session rings its state's chime as it comes to it,
+		// whether or not the user watches it, as Rex does; the
+		// notification below stays to those the user is away from.
+		if seen && !first && prev != s.Status {
+			if name := chimeSound(prev, s.Status, s.Agent, a.Agents[s.ID], a.settingsIn.Chimes); name != "" {
+				sound.Play(name)
+			}
 		}
+		a.Agents[s.ID] = s.Agent
 		if first || !seen || prev == s.Status || a.watching(s.ID) {
 			continue
 		}
@@ -658,6 +694,7 @@ func (a *App) notify(first bool) {
 	for id := range a.Statuses {
 		if a.session(id) == nil {
 			delete(a.Statuses, id)
+			delete(a.Agents, id)
 		}
 	}
 }

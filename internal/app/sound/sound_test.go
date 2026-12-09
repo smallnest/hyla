@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-// Settings offers Hyla's own, the system's, and none, and each system
-// sound is one Settings offers.
+// Settings offers none first, then Hyla's own and the system's, and
+// each system sound is one Settings offers.
 func TestNames(t *testing.T) {
 	names := Names()
-	if names[0] != Hyla || names[len(names)-1] != "none" {
-		t.Fatalf("names %q: want Hyla first and none last", names)
+	if names[0] != "none" || names[1] != Hyla {
+		t.Fatalf("names %q: want none first and Hyla next", names)
 	}
 	for _, n := range SystemSounds() {
 		if !IsSystem(n) {
@@ -22,6 +22,9 @@ func TestNames(t *testing.T) {
 	}
 	if c := Resolve("Ping"); c == nil || c.System != "Ping" {
 		t.Errorf("Ping resolves to %+v", c)
+	}
+	if c := Resolve("mission-complete"); c == nil || c.Builtin != "mission-complete" {
+		t.Errorf("mission-complete resolves to %+v", c)
 	}
 	if c := Resolve("mine"); c == nil || c.User != "mine" {
 		t.Errorf("mine resolves to %+v", c)
@@ -39,5 +42,15 @@ func TestSystemSoundPlays(t *testing.T) {
 	}
 	if s.Duration() <= 0 {
 		t.Error("Ping has no length")
+	}
+}
+
+// Each built-in sound decodes, as Settings offers it.
+func TestBuiltinSoundsPlay(t *testing.T) {
+	for _, n := range BuiltinSounds() {
+		s := Choice{Builtin: n}.sound()
+		if s == nil || s.Duration() <= 0 {
+			t.Errorf("%s plays nothing", n)
+		}
 	}
 }

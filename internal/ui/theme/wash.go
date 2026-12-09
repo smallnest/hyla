@@ -25,21 +25,9 @@ func WashOpacity(s settings.Settings) float32 {
 // backdrop paints the window's wash of color, under the sidebar and
 // between the cards: the base on the root, a glow from the top right on
 // row, which holds everything else, and a scene's shapes over both. It lies over the window's material
-// where there is one, and over the desktop when the window is blurless;
-// the plain one is the material or the desktop alone.
+// where there is one, and over the desktop when the window is blurless.
 func Backdrop(c *ui.Context, pal *Palette, row ui.Element, s settings.Settings) {
 	base, glow := wash.Washes(s.Background, pal.Dark)
-	if s.Background == "plain" {
-		// The material alone is as light or as dark as the wallpaper
-		// under it: a base of the sidebar's color keeps the text legible,
-		// letting the desktop show a little.
-		bg := pal.Sidebar
-		if s.Vibrancy {
-			bg = bg.Alpha(WashOpacity(s))
-		}
-		c.Root().Background(bg)
-		return
-	}
 	alpha := float32(1)
 	if s.Vibrancy {
 		// The wash is translucent over the material, or over the desktop

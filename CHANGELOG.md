@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.40.0
+
+- **A chime for each state an agent reaches**: **Settings › Notifications** gives a chime to a session that waits for you, one that finishes its turn, and one that fails, each with its own sound and its own switch, on one line with a **Test** button that plays it. Hyla's chime rings when an agent finishes, as before; the other two are off until you turn them on. The old **Play a sound** switch and the **Send test notification** button are gone, and so is the sound setting they left behind.
+- **Red Alert 2's sounds are built in**: the sound list now offers **mission-complete** ("mission accomplished", for a finished turn), **kirov-reporting** ("Kirov reporting", for a session that waits for you) and **nuclear-warning** (EVA's warning, for one that failed), beside Hyla's own chime, the system's sounds and your own files. They come from the Red Alert 2 Claude Sounds project, MIT licensed.
+- **Settings › Appearance**: the Plain background is gone; Petal, Inkstone and Dock remain.
+
 ## 3.39.0
 
 - **The menu bar's actions carry icons**: Hyla, Session, Edit, Pane, View and Plugins show the app's own glyphs beside their actions — settings, a new session, an open project, the arena, the panes' splits and zoom, the views' toggles, the text's size (a letter A with a plus or a minus), undo, redo, cut, copy, paste, manage plugins, and record, which turns into the square of a stop while it records. An action without one keeps the icon's column, so the labels of a menu line up, and the Window menu's Minimize, Zoom and Bring All to Front hold it too.

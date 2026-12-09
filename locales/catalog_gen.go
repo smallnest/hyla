@@ -3544,16 +3544,6 @@ func (msgs Messages) BgDock() string {
 	return Catalog.Format(msgs.locale, "bgDock", nil)
 }
 
-// BgPlain says "Plain"
-// in the language the app shows.
-func BgPlain() string { return In(i18n.Locale()).BgPlain() }
-
-// BgPlain says "Plain"
-// in the language of msgs.
-func (msgs Messages) BgPlain() string {
-	return Catalog.Format(msgs.locale, "bgPlain", nil)
-}
-
 // SetText says "Text"
 // in the language the app shows.
 func SetText() string { return In(i18n.Locale()).SetText() }
@@ -4356,6 +4346,26 @@ func (msgs Messages) SetNotifyFailedDetail() string {
 	return Catalog.Format(msgs.locale, "setNotifyFailedDetail", nil)
 }
 
+// SetChimeExited says "A session ends"
+// in the language the app shows.
+func SetChimeExited() string { return In(i18n.Locale()).SetChimeExited() }
+
+// SetChimeExited says "A session ends"
+// in the language of msgs.
+func (msgs Messages) SetChimeExited() string {
+	return Catalog.Format(msgs.locale, "setChimeExited", nil)
+}
+
+// SetChimeExitedDetail says "An agent's session exits or crashes."
+// in the language the app shows.
+func SetChimeExitedDetail() string { return In(i18n.Locale()).SetChimeExitedDetail() }
+
+// SetChimeExitedDetail says "An agent's session exits or crashes."
+// in the language of msgs.
+func (msgs Messages) SetChimeExitedDetail() string {
+	return Catalog.Format(msgs.locale, "setChimeExitedDetail", nil)
+}
+
 // SetHow says "How"
 // in the language the app shows.
 func SetHow() string { return In(i18n.Locale()).SetHow() }
@@ -4384,76 +4394,6 @@ func SetPlaySoundDetail() string { return In(i18n.Locale()).SetPlaySoundDetail()
 // in the language of msgs.
 func (msgs Messages) SetPlaySoundDetail() string {
 	return Catalog.Format(msgs.locale, "setPlaySoundDetail", nil)
-}
-
-// SetChime says "Agent chime"
-// in the language the app shows.
-func SetChime() string { return In(i18n.Locale()).SetChime() }
-
-// SetChime says "Agent chime"
-// in the language of msgs.
-func (msgs Messages) SetChime() string {
-	return Catalog.Format(msgs.locale, "setChime", nil)
-}
-
-// SetChimeSound says "Sound"
-// in the language the app shows.
-func SetChimeSound() string { return In(i18n.Locale()).SetChimeSound() }
-
-// SetChimeSound says "Sound"
-// in the language of msgs.
-func (msgs Messages) SetChimeSound() string {
-	return Catalog.Format(msgs.locale, "setChimeSound", nil)
-}
-
-// SetChimeSoundDetail says "Hyla's own, one of the system's, or a file in ~/Library/Application Support/hyla/sounds."
-// in the language the app shows.
-func SetChimeSoundDetail() string { return In(i18n.Locale()).SetChimeSoundDetail() }
-
-// SetChimeSoundDetail says "Hyla's own, one of the system's, or a file in ~/Library/Application Support/hyla/sounds."
-// in the language of msgs.
-func (msgs Messages) SetChimeSoundDetail() string {
-	return Catalog.Format(msgs.locale, "setChimeSoundDetail", nil)
-}
-
-// SetPlaySoundTest says "Test"
-// in the language the app shows.
-func SetPlaySoundTest() string { return In(i18n.Locale()).SetPlaySoundTest() }
-
-// SetPlaySoundTest says "Test"
-// in the language of msgs.
-func (msgs Messages) SetPlaySoundTest() string {
-	return Catalog.Format(msgs.locale, "setPlaySoundTest", nil)
-}
-
-// SetTestNotification says "Send a Test Notification"
-// in the language the app shows.
-func SetTestNotification() string { return In(i18n.Locale()).SetTestNotification() }
-
-// SetTestNotification says "Send a Test Notification"
-// in the language of msgs.
-func (msgs Messages) SetTestNotification() string {
-	return Catalog.Format(msgs.locale, "setTestNotification", nil)
-}
-
-// SetTestNotificationBody says "Notifications work."
-// in the language the app shows.
-func SetTestNotificationBody() string { return In(i18n.Locale()).SetTestNotificationBody() }
-
-// SetTestNotificationBody says "Notifications work."
-// in the language of msgs.
-func (msgs Messages) SetTestNotificationBody() string {
-	return Catalog.Format(msgs.locale, "setTestNotificationBody", nil)
-}
-
-// SetNotifyError says "Couldn’t notify: {error}"
-// in the language the app shows.
-func SetNotifyError(error string) string { return In(i18n.Locale()).SetNotifyError(error) }
-
-// SetNotifyError says "Couldn’t notify: {error}"
-// in the language of msgs.
-func (msgs Messages) SetNotifyError(error string) string {
-	return Catalog.Format(msgs.locale, "setNotifyError", map[string]any{"error": error})
 }
 
 // SetRemoteControl says "Remote Control"

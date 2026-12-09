@@ -93,10 +93,11 @@ func Index() []Entry {
 
 		{"notifications", locales.SetNotifyWaiting(), "notify-on-waiting attention blocked permission"},
 		{"notifications", locales.SetNotifyDone(), "notify-on-done done complete"},
-		{"notifications", locales.SetChime(), "notify-chime chime sound finish done"},
-		{"notifications", locales.SetChimeSound(), "notify-chime-sound ping glass tink sound file"},
+		{"notifications", locales.SetNotifyWaiting(), "chime chime-waiting sound ping"},
+		{"notifications", locales.SetNotifyDone(), "chime chime-done sound finish done"},
+		{"notifications", locales.SetNotifyFailed(), "chime chime-failed sound"},
+		{"notifications", locales.SetChimeExited(), "chime chime-exited sound exit"},
 		{"notifications", locales.SetNotifyFailed(), "notify-on-error error"},
-		{"notifications", locales.SetPlaySound(), "notify-sound audio"},
 
 		{"feishu", locales.SetFeishuYolo(), "feishu-yolo yolo permission prompts sandbox skip dangerously auto approve claude codex unsafe dangerous"},
 		{"feishu", locales.SetFeishu(), "feishu lark bot chat app secret feishu-app feishu-allow feishu-agent feishu-run feishu-dir feishu-cards feishu-markdown feishu-open-button feishu-host feishu-timeout feishu-stream"},

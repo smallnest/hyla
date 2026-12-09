@@ -24,7 +24,7 @@ func TestEveryBackgroundHasAWash(t *testing.T) {
 			if len(base.Stops) < 2 || base.Stops[0].At != 0 || base.Stops[len(base.Stops)-1].At != 1 {
 				t.Errorf("%s (dark=%v): stops %+v", b.ID, dark, base.Stops)
 			}
-			if len(glow.Stops) == 0 || glow.Stops[0].Color.A == 0 && b.ID != "plain" && b.ID != "dock" {
+			if len(glow.Stops) == 0 || glow.Stops[0].Color.A == 0 && b.ID != "dock" {
 				t.Errorf("%s (dark=%v) has no glow", b.ID, dark)
 			}
 		}
@@ -76,7 +76,7 @@ func TestBackgroundTiles(t *testing.T) {
 
 // Each background, light and dark, for a look ($HYLA_SHOTS).
 func TestWashShots(t *testing.T) {
-	for _, id := range []string{"rex", "inkstone", "dock", "plain"} {
+	for _, id := range []string{"rex", "inkstone", "dock"} {
 		for _, dark := range []bool{false, true} {
 			a := testApp(t)
 			a.settingsIn.Background = id

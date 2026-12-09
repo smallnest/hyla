@@ -91,6 +91,18 @@ func choiceKey(name, doc string, f func(*Settings) *string, choices ...string) k
 		}}
 }
 
+// chimeSoundKey is a state's sound: none names no sound.
+func chimeSoundKey(name, doc string, f func(*Settings) *When) key {
+	return key{name: name, doc: doc,
+		get: func(s *Settings) []string { return []string{f(s).Sound} },
+		set: func(s *Settings, v []string) error {
+			w := f(s)
+			w.Sound = v[len(v)-1]
+			w.On = w.Sound != "" && w.Sound != "none"
+			return nil
+		}}
+}
+
 func stringKey(name, doc string, f func(*Settings) *string) key {
 	return key{name: name, doc: doc,
 		get: func(s *Settings) []string { return []string{*f(s)} },
@@ -185,10 +197,10 @@ var keys = append([]key{
 	stringKey("pet-set", `the pet on the window's edge: hyla, codex (the Codex app's active pet), or a Codex pet's directory name in ~/.codex/pets, or in hyla's own`, func(s *Settings) *string { return &s.PetSet }),
 	choiceKey("window-theme", "the app's appearance", func(s *Settings) *string { return &s.Appearance }, "system", "light", "dark"),
 	choiceKey("language", "the app's language; system follows the system's", func(s *Settings) *string { return &s.Language }, append([]string{"system"}, Languages...)...),
-	{name: "background", doc: "the window's wash (petal, inkstone, dock, plain)",
+	{name: "background", doc: "the window's wash (petal, inkstone, dock)",
 		get: func(s *Settings) []string {
-			file := []string{"petal", "inkstone", "dock", "plain"}
-			ours := []string{"rex", "inkstone", "dock", "plain"}
+			file := []string{"petal", "inkstone", "dock"}
+			ours := []string{"rex", "inkstone", "dock"}
 			if i := slices.Index(ours, s.Background); i >= 0 {
 				return []string{file[i]}
 			}
@@ -198,8 +210,8 @@ var keys = append([]key{
 			return []string{"petal"}
 		},
 		set: func(s *Settings, v []string) error {
-			file := []string{"petal", "inkstone", "dock", "plain"}
-			ours := []string{"rex", "inkstone", "dock", "plain"}
+			file := []string{"petal", "inkstone", "dock"}
+			ours := []string{"rex", "inkstone", "dock"}
 			val := v[len(v)-1]
 			if i := slices.Index(file, val); i >= 0 {
 				s.Background = ours[i]
@@ -340,8 +352,11 @@ var keys = append([]key{
 
 	boolKey("notify-on-waiting", "when a session needs you", func(s *Settings) *bool { return &s.NotifyWaiting }),
 	boolKey("notify-on-done", "when an agent finishes", func(s *Settings) *bool { return &s.NotifyDone }),
-	boolKey("notify-chime", "chime when an agent finishes", func(s *Settings) *bool { return &s.Chime }),
-	stringKey("notify-chime-sound", `the chime's sound: Hyla's, one of the system's (Ping, Glass, …), or a file's name in Hyla's sounds folder`, func(s *Settings) *string { return &s.ChimeSound }),
+	chimeSoundKey("chime-waiting-sound", "the sound of the chime that rings when a session needs the user: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenWaiting }),
+	chimeSoundKey("chime-done-sound", "the sound of the chime that rings an agent finishes its turn: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenDone }),
+	chimeSoundKey("chime-failed-sound", "the sound of the chime that rings a session fails: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenFailed }),
+	boolKey("chime-exited", "ring a chime when a session ends", func(s *Settings) *bool { return &s.Chimes.WhenExited.On }),
+	chimeSoundKey("chime-exited-sound", "the chime's sound when a session ends: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenExited }),
 	boolKey("notify-on-error", "when a program reports it failed", func(s *Settings) *bool { return &s.NotifyFailed }),
 
 	boolKey("remote-control", "hyla do, hyla focus and hyla browser drive the app", func(s *Settings) *bool { return &s.RemoteControl }),
@@ -537,9 +552,15 @@ func findKey(name string) *key {
 // retired are keys a configuration may still name, which no longer set
 // anything: a file that keeps them is read on, with no problem to report.
 var retired = map[string]bool{
-	"feishu-card-body": true, // patched as the card it is
-	"dock-badge":       true, // gone with the Dock badge settings
-	"dock-bounce":      true,
+	"feishu-card-body":   true, // patched as the card it is
+	"dock-badge":         true, // gone with the Dock badge settings
+	"dock-bounce":        true,
+	"notify-sound":       true, // the chime is one setting a state now
+	"notify-chime":       true,
+	"notify-chime-sound": true,
+	"chime-waiting":      true, // a chime rings with its notification
+	"chime-done":         true,
+	"chime-failed":       true,
 }
 
 // configKeys writes an accelerator as the file does: "CmdOrCtrl+Shift+D"

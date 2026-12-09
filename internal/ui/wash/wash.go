@@ -483,8 +483,4 @@ var Table = map[string]Wash{
 		Light: []string{"#f3f4f6", "#eeeff2", "#f6f6f7"}, LightGlow: ui.RGBA(0, 0, 0, 0),
 		Dark: []string{"#131315", "#161618", "#19191b"}, DarkGlow: ui.RGBA(0, 0, 0, 0),
 	},
-	"plain": {
-		Light: []string{"#eceef4", "#eceef4"}, LightGlow: ui.RGBA(0, 0, 0, 0),
-		Dark: []string{"#141418", "#141418"}, DarkGlow: ui.RGBA(0, 0, 0, 0),
-	},
 }

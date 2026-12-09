@@ -5,6 +5,7 @@
 package sound
 
 import (
+	"embed"
 	"math"
 	"os"
 	"os/exec"
@@ -20,13 +21,31 @@ import (
 )
 
 // Choice is the sound Hyla rings: the name of a sound to pick in Settings.
-// System sounds are the ones macOS ships (/System/Library/Sounds), Hyla is
-// Hyla's own, and user is the file of a sound the user put in Hyla's
-// sounds folder, which Settings lists by its name.
+// A built-in is one Hyla carries (redalert), system sounds are the ones
+// macOS ships (/System/Library/Sounds), Hyla is Hyla's own, and user is the
+// file of a sound the user put in Hyla's sounds folder, which Settings
+// lists by its name.
 type Choice struct {
-	System string // a system sound's name, without .aiff
-	User   string // a file in Hyla's sounds folder
+	Builtin string // a built-in sound's file, without .wav
+	System  string // a system sound's name, without .aiff
+	User    string // a file in Hyla's sounds folder
 }
+
+// The built-in sounds, from Red Alert 2 (redalert/LICENSE), each for the
+// state it names: the mission's end for a turn that ended, Kirov
+// Reporting for a session that needs the user, EVA's nuclear warning for
+// one that failed.
+//
+//go:embed redalert/*.wav
+var builtinFS embed.FS
+
+var builtinSounds = []string{"mission-complete", "kirov-reporting", "nuclear-warning"}
+
+// IsBuiltin tells a built-in sound's name, as Settings offers them.
+func IsBuiltin(name string) bool { return slices.Contains(builtinSounds, name) }
+
+// BuiltinSounds are the built-in sounds Settings offers.
+func BuiltinSounds() []string { return slices.Clone(builtinSounds) }
 
 // Hyla is the name Settings gives Hyla's own chime.
 const Hyla = "Hyla"
@@ -92,6 +111,8 @@ func Resolve(name string) *Choice {
 		return nil
 	case name == Hyla:
 		return &Choice{}
+	case IsBuiltin(name):
+		return &Choice{Builtin: name}
 	case IsSystem(name):
 		return &Choice{System: name}
 	default:
@@ -106,10 +127,13 @@ var (
 	sounds = map[string]*audio.Sound{}
 )
 
-// Names are the sounds Settings offers, Hyla's own first and none last.
+// Names are the sounds Settings offers: none first, which the list shows
+// without scrolling, then Hyla's own, the built-in ones and the
+// system's.
 func Names() []string {
-	names := append([]string{Hyla}, SystemSounds()...)
-	return append(names, "none")
+	names := []string{"none", Hyla}
+	names = append(names, BuiltinSounds()...)
+	return append(names, SystemSounds()...)
 }
 
 // Play rings the sound named, as Settings names it. A sound that cannot be
@@ -128,7 +152,9 @@ func Play(name string) {
 // sound returns the sound to play, decoded once.
 func (c Choice) sound() *audio.Sound {
 	key := Hyla
-	if c.System != "" {
+	if c.Builtin != "" {
+		key = "builtin:" + c.Builtin
+	} else if c.System != "" {
 		key = "system:" + c.System
 	} else if c.User != "" {
 		key = "user:" + c.User
@@ -140,6 +166,10 @@ func (c Choice) sound() *audio.Sound {
 	}
 	var s *audio.Sound
 	switch {
+	case c.Builtin != "":
+		if data, err := builtinFS.ReadFile("redalert/" + c.Builtin + ".wav"); err == nil {
+			s, _ = audio.DecodeSound(data)
+		}
 	case c.System != "":
 		s = decodeSystem(c.System)
 	case c.User != "":
