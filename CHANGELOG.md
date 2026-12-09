@@ -4,6 +4,13 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.42.0
+
+- **A session's start and close, and an agent's turns, each tell you**: **Settings › Notifications** has four new rows, **A session starts**, **A session closes**, **A turn starts** and **A turn ends**, each with its own sound and its own switch, off until you turn them on. The session-end chime's row is gone, as a session's close has its own row now; `chime-exited` and its sound still work. `hyla events` tells of `turn.started` and `turn.ended` too.
+- **A pane ends when its agent exits**: **Settings › General** has **Close the pane when an agent exits**, off until you turn it on. With it on, the pane an agent ran in ends as a shell's does when the agent goes: it prints `[Process exited …]`, hangs up the shell, and a fresh one starts with `[Restarted]`, with the screen kept in the scrollback. The programs the shell started, as a dev server, end with it (hosts get this with their next update).
+- **Feishu chats have their own project**: the sessions a chat starts with `/new` go into a project of their own, which the sidebar names in your language (Feishu, 飞书会话, Feishu セッション); a `/new` that names another project still goes there. The first time Hyla starts after this update, the sessions the chats were already bound to move into it; a session you move elsewhere afterwards stays where you put it (hosts get this with their next update).
+- **Four more Red Alert 2 sounds are built in**: the sound list now offers **battle-control-online**, **battle-control-terminated**, **unit-lost** and **unit-ready**, beside the three it had.
+
 ## 3.41.0
 
 - **A session rings when it ends**: a session that runs an agent chimes as it ends, so that a long run's finish reaches you as its turn's does. **Settings › Notifications** keeps one switch to a state, and a state's chime rings with its notification; a session's end has no notification, so it has its own switch. **Test** is gone: choosing a sound rings it, and **None** is first in the list. A configuration that keeps `chime-waiting`, `chime-done`, `chime-failed`, `notify-sound` or `notify-chime` is read on.
