@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.41.0
+
+- **A session rings when it ends**: a session that runs an agent chimes as it ends, so that a long run's finish reaches you as its turn's does. **Settings › Notifications** keeps one switch to a state, and a state's chime rings with its notification; a session's end has no notification, so it has its own switch. **Test** is gone: choosing a sound rings it, and **None** is first in the list. A configuration that keeps `chime-waiting`, `chime-done`, `chime-failed`, `notify-sound` or `notify-chime` is read on.
+- **Settings › Appearance: the interface has its own text size**: `app-font-size`, 10 to 20 points and 13 as designed, sets the size of Hyla's window, its dialogs and the pages it draws for plugins, with the buttons, fields and menus around them growing to hold it. The terminals keep `font-size` under **Settings › Terminal**, so a bigger terminal's text is no longer a bigger window, and **View › Bigger** grows them alone. `app-font-family` and `app-font-fallback` name the interface's font beside it.
+
 ## 3.40.0
 
 - **A chime for each state an agent reaches**: **Settings › Notifications** gives a chime to a session that waits for you, one that finishes its turn, and one that fails, each with its own sound and its own switch, on one line with a **Test** button that plays it. Hyla's chime rings when an agent finishes, as before; the other two are off until you turn them on. The old **Play a sound** switch and the **Send test notification** button are gone, and so is the sound setting they left behind.
