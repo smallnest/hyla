@@ -182,6 +182,7 @@ type App struct {
 	focused    bool                    // whether the app is in front, as Focused answers
 	Statuses   map[string]proto.Status // as last seen, for notifications
 	Agents     map[string]string       // the agent each session ran, as last seen
+	Names      map[string]string       // what each session was called, as last seen
 	Pet        petme.State             // Hyla the frog, on the window's top edge
 	PetSetView *petme.View             // the Codex pet it shows where it is no frog
 	PetList    petme.List              // the pets the settings may show, as last read
@@ -319,7 +320,7 @@ type App struct {
 // confirmation is a question the app asks before something it cannot undo.
 
 func newApp() *App {
-	a := &App{Terms: map[string]*termEntry{}, Webs: map[string]*webpane.Entry{}, Statuses: map[string]proto.Status{}, Agents: map[string]string{}, Active: true, focused: true,
+	a := &App{Terms: map[string]*termEntry{}, Webs: map[string]*webpane.Entry{}, Statuses: map[string]proto.Status{}, Agents: map[string]string{}, Names: map[string]string{}, Active: true, focused: true,
 		Refs: map[string]*ui.Handle{}, Focus: map[string]string{}, ArrivedPanes: map[string]bool{}, quitCh: make(chan struct{})}
 	a.loadPrefs()
 	// The logos the user gave the agents Hyla has none for, as the
@@ -653,36 +654,66 @@ func (a *App) showNotification(id, title, body string) {
 // notify tells about sessions that came to need the user, or finished,
 // while the user was elsewhere: a notification.
 func (a *App) notify(first bool) {
+	if a.Names == nil {
+		a.Names = map[string]string{}
+	}
+	live := make(map[string]bool, len(a.St.Sessions))
 	for i := range a.St.Sessions {
 		s := &a.St.Sessions[i]
+		live[s.ID] = true
 		prev, seen := a.Statuses[s.ID]
+		lastAgent := a.Agents[s.ID]
+		name := a.hostedName(s)
 		a.Statuses[s.ID] = s.Status
+		a.Agents[s.ID] = s.Agent
+		a.Names[s.ID] = name
+		if first {
+			continue
+		}
+		if !seen {
+			// A session the app sees first: it started.
+			playChime(a.settingsIn.Chimes.WhenSessionStart)
+			if a.settingsIn.NotifySessionStart && !a.watching(s.ID) {
+				a.showNotification(s.ID, locales.NotifyStartedTitle(name), a.hostOf(s.ID).ShortDir(s.WorkDir()))
+			}
+			continue
+		}
+		agent := s.Agent
+		if agent == "" {
+			agent = lastAgent
+		}
+		// A turn of its agent: one starts as it goes to working from rest,
+		// and ends as it stops.
+		if started, ended := proto.TurnEdges(prev, s.Status); started || ended {
+			if agent != "" {
+				a.turnEvent(s, name, agent, ended)
+			}
+		}
 		// An agent's session rings its state's chime as it comes to it,
 		// whether or not the user watches it, as Rex does; the
 		// notification below stays to those the user is away from.
-		if seen && !first && prev != s.Status {
-			if name := chimeSound(prev, s.Status, s.Agent, a.Agents[s.ID], a.settingsIn.Chimes); name != "" {
-				sound.Play(name)
+		if prev != s.Status {
+			if chime := chimeSound(prev, s.Status, s.Agent, lastAgent, a.settingsIn.Chimes); chime != "" {
+				sound.Play(chime)
 			}
 		}
-		a.Agents[s.ID] = s.Agent
-		if first || !seen || prev == s.Status || a.watching(s.ID) {
+		if prev == s.Status || a.watching(s.ID) {
 			continue
 		}
 		var title, body string
 		switch {
 		case s.Status == proto.Waiting && a.settingsIn.NotifyWaiting:
-			title, body = locales.NotifyNeedsYouTitle(a.hostedName(s)), s.Message
+			title, body = locales.NotifyNeedsYouTitle(name), s.Message
 			if body == "" {
 				body = locales.NotifyWaitingBody()
 			}
 		case s.Status == proto.Failed && a.settingsIn.NotifyFailed:
-			title, body = locales.NotifyFailedTitle(a.hostedName(s)), s.Message
+			title, body = locales.NotifyFailedTitle(name), s.Message
 			if body == "" {
 				body = locales.NotifyFailedBody(s.PaneName())
 			}
 		case s.Status == proto.Idle && prev == proto.Working && s.Unread && a.settingsIn.NotifyDone && (s.Agent != "" || s.Message != ""):
-			title, body = locales.NotifyDoneTitle(a.hostedName(s)), s.Message
+			title, body = locales.NotifyDoneTitle(name), s.Message
 			if body == "" {
 				body = locales.NotifyDoneBody(s.Agent, a.hostOf(s.ID).ShortDir(s.WorkDir()))
 			}
@@ -691,12 +722,50 @@ func (a *App) notify(first bool) {
 		}
 		a.showNotification(s.ID, title, body)
 	}
+	// The sessions gone closed.
 	for id := range a.Statuses {
-		if a.session(id) == nil {
-			delete(a.Statuses, id)
-			delete(a.Agents, id)
+		if live[id] {
+			continue
+		}
+		name, agent := a.Names[id], a.Agents[id]
+		delete(a.Statuses, id)
+		delete(a.Agents, id)
+		delete(a.Names, id)
+		if first {
+			continue
+		}
+		playChime(a.settingsIn.Chimes.WhenSessionClose)
+		if a.settingsIn.NotifySessionClose && !a.watching(id) {
+			body := agent
+			a.showNotification(id, locales.NotifyClosedTitle(name), body)
 		}
 	}
+}
+
+// turnEvent tells of a turn of a session's agent, which ended or started:
+// its chime rings, and its notification goes where the user is away.
+func (a *App) turnEvent(s *proto.Session, name, agent string, ended bool) {
+	chime, tell, title := a.settingsIn.Chimes.WhenTurnStart, a.settingsIn.NotifyTurnStart, locales.NotifyTurnStartedTitle(name)
+	if ended {
+		chime, tell, title = a.settingsIn.Chimes.WhenTurnEnd, a.settingsIn.NotifyTurnEnd, locales.NotifyTurnEndedTitle(name)
+	}
+	playChime(chime)
+	if !tell || a.watching(s.ID) {
+		return
+	}
+	body := s.Message
+	if body == "" {
+		body = locales.NotifyTurnBody(agent, a.hostOf(s.ID).ShortDir(s.WorkDir()))
+	}
+	a.showNotification(s.ID, title, body)
+}
+
+// playChime rings a chime that is on, with a sound.
+func playChime(w settings.When) {
+	if !w.On || w.Sound == "" || w.Sound == "none" {
+		return
+	}
+	sound.Play(w.Sound)
 }
 
 func (a *App) UpdateTitle() {

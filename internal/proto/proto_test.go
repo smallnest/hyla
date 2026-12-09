@@ -55,3 +55,29 @@ func TestDirName(t *testing.T) {
 		t.Errorf("pane named %q", got)
 	}
 }
+
+// A turn starts as an agent goes to working from rest, and ends as it
+// stops working: a turn that waits for the user, and goes on as they
+// answer, is one turn.
+func TestTurnEdges(t *testing.T) {
+	for _, tc := range []struct {
+		prev, next     Status
+		started, ended bool
+	}{
+		{Idle, Working, true, false},
+		{Failed, Working, true, false},
+		{Working, Idle, false, true},
+		{Working, Failed, false, true},
+		// Waiting is the same turn, held for the user.
+		{Working, Waiting, false, false},
+		{Waiting, Working, false, false},
+		{Idle, Waiting, false, false},
+		{Idle, Idle, false, false},
+		{Exited, Working, false, false},
+	} {
+		started, ended := TurnEdges(tc.prev, tc.next)
+		if started != tc.started || ended != tc.ended {
+			t.Errorf("%s → %s: started %v ended %v, want %v %v", tc.prev, tc.next, started, ended, tc.started, tc.ended)
+		}
+	}
+}

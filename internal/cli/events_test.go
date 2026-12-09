@@ -213,3 +213,33 @@ func TestFindProject(t *testing.T) {
 		t.Error("no project")
 	}
 }
+
+// An agent's turn starts as it goes to working, and ends as it stops; a
+// pane that runs no agent has no turns.
+func TestTurnEvents(t *testing.T) {
+	t.Setenv("HYLA_CONFIG", filepath.Join(t.TempDir(), "config"))
+	at := func(st proto.Status, agent string) proto.State {
+		return proto.State{Sessions: []proto.Session{{ID: "s1", Name: "api", Project: "pr",
+			Panes: []proto.Pane{{ID: "p1", Status: st, Agent: agent}}}}}
+	}
+	idle, working := at(proto.Idle, "claude"), at(proto.Working, "claude")
+	evs := diffState(idle, working, time.Now())
+	if len(evs) != 2 || evs[0].Event != "pane.status" || evs[1].Event != "turn.started" || evs[1].Agent != "claude" || evs[1].Pane != "p1" {
+		t.Fatalf("a turn starts: %+v", evs)
+	}
+	// The agent ends it, and leaves the pane: its turn ends for the agent
+	// it ran as.
+	done := at(proto.Idle, "")
+	evs = diffState(working, done, time.Now())
+	if len(evs) != 2 || evs[1].Event != "turn.ended" || evs[1].Agent != "claude" {
+		t.Fatalf("a turn ends: %+v", evs)
+	}
+	// A shell that works runs no turn.
+	if evs := diffState(at(proto.Idle, ""), at(proto.Working, ""), time.Now()); len(evs) != 1 || evs[0].Event != "pane.status" {
+		t.Errorf("no agent, no turn: %+v", evs)
+	}
+	// Waiting is the same turn, held for the user.
+	if evs := diffState(working, at(proto.Waiting, "claude"), time.Now()); len(evs) != 1 || evs[0].Event != "pane.status" {
+		t.Errorf("waiting: %+v", evs)
+	}
+}

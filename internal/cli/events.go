@@ -96,6 +96,23 @@ func diffState(prev, next proto.State, now time.Time) []event {
 				}
 				evs = append(evs, e)
 			}
+			// The agent's turns: one starts as it goes to working from
+			// rest, and ends as it stops working. A pane without an agent
+			// that works runs no turn.
+			if started, ended := proto.TurnEdges(was.Status, p.Status); started || ended {
+				agent := was.Agent
+				if agent == "" {
+					agent = p.Agent
+				}
+				if agent != "" {
+					e := of("turn.started", s)
+					if ended {
+						e.Event = "turn.ended"
+					}
+					e.Pane, e.Agent, e.Message = p.ID, agent, p.Message
+					evs = append(evs, e)
+				}
+			}
 			if was.CommandExit == nil && p.CommandExit != nil {
 				e := of("command.exited", s)
 				code := *p.CommandExit

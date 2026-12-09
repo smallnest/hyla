@@ -1487,10 +1487,9 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 		note = locales.SetNotifyUnpackaged()
 	}
 	// A chime for each state: the sound, which rings as it is chosen, and
-	// one switch, which rings it as it turns on. A state that has a
-	// notification turns its chime on and off with it, as the system tells
-	// of the state and Hyla rings for it; a state that has none, as a
-	// session that ends, has the chime's own switch.
+	// one switch, which rings it as it turns on. A state turns its chime
+	// on and off with its notification, as the system tells of the state
+	// and Hyla rings for it.
 	pick := func(row *settings.When) {
 		ui.Select(c, &row.Sound, sound.Names()).Width(150).Shrink(0).OnChange(func() {
 			sound.Play(row.Sound)
@@ -1517,9 +1516,21 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 			pick(&s.Chimes.WhenFailed)
 			on("nf", &s.NotifyFailed, &s.Chimes.WhenFailed)
 		})
-		kit.Row(c, pal, locales.SetChimeExited(), locales.SetChimeExitedDetail(), func() {
-			pick(&s.Chimes.WhenExited)
-			on("chime-exited", &s.Chimes.WhenExited.On, &s.Chimes.WhenExited)
+		kit.Row(c, pal, locales.SetNotifySessionStart(), locales.SetNotifySessionStartDetail(), func() {
+			pick(&s.Chimes.WhenSessionStart)
+			on("nss", &s.NotifySessionStart, &s.Chimes.WhenSessionStart)
+		})
+		kit.Row(c, pal, locales.SetNotifySessionClose(), locales.SetNotifySessionCloseDetail(), func() {
+			pick(&s.Chimes.WhenSessionClose)
+			on("nsc", &s.NotifySessionClose, &s.Chimes.WhenSessionClose)
+		})
+		kit.Row(c, pal, locales.SetNotifyTurnStart(), locales.SetNotifyTurnStartDetail(), func() {
+			pick(&s.Chimes.WhenTurnStart)
+			on("nts", &s.NotifyTurnStart, &s.Chimes.WhenTurnStart)
+		})
+		kit.Row(c, pal, locales.SetNotifyTurnEnd(), locales.SetNotifyTurnEndDetail(), func() {
+			pick(&s.Chimes.WhenTurnEnd)
+			on("nte", &s.NotifyTurnEnd, &s.Chimes.WhenTurnEnd)
 		})
 	})
 }

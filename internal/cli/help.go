@@ -160,7 +160,8 @@ var commands = []command{
 		summary: "print what happens, a line an event",
 		usage: `hyla events [target] [-p project] [--for statuses] [--json]
     event: panes changing status, sessions and panes starting and closing,
-    renames, moves to another project, notifications; until the target closes
+    agents' turns starting and ending, renames, moves to another project,
+    notifications; until the target closes
     --for <statuses>            only panes going to these: idle, working,
                                 waiting, error, exited
     --once                      exit after the first event (1 if the target

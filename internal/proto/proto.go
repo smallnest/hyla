@@ -140,6 +140,20 @@ const (
 	Exited Status = "exited"
 )
 
+// TurnEdges tells the turn an agent's status crossed between prev and
+// next: it starts as the agent goes to working from rest, and ends as it
+// stops working. A turn that waits for the user, and goes on as they
+// answer, is one turn.
+func TurnEdges(prev, next Status) (started, ended bool) {
+	switch {
+	case next == Working && (prev == Idle || prev == Failed):
+		return true, false
+	case prev == Working && (next == Idle || next == Failed):
+		return false, true
+	}
+	return false, false
+}
+
 // Record is a program's report of its status, as OSC 7501 (program
 // status) sends it: one per id, the root's id "".
 type Record struct {
