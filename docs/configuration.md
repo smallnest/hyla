@@ -118,12 +118,11 @@ hyla config check             # report unknown keys and bad values
 | `notify-on-waiting` | `true`  | When a session needs you                       |
 | `notify-on-done`    | `true`  | When an agent finishes                         |
 | `notify-on-error`   | `true`  | When a program reports it failed               |
-| `chime-waiting` | `false` | Ring a chime when a session needs you |
-| `chime-waiting-sound` | - | Its sound: `Hyla`, a built-in (`mission-complete`, `kirov-reporting`, `nuclear-warning`), a system sound (`Ping`, `Glass`, …), a file in `~/Library/Application Support/hyla/sounds`, or `none` |
-| `chime-done` | `true` | Ring a chime when an agent finishes |
-| `chime-done-sound` | `Hyla` | Its sound, as above |
-| `chime-failed` | `false` | Ring a chime when a session fails |
-| `chime-failed-sound` | - | Its sound, as above |
+| `chime-waiting-sound` | `Hyla` | The sound of the chime that rings with `notify-on-waiting`: `Hyla`, a built-in (`mission-complete`, `kirov-reporting`, `nuclear-warning`), a system sound (`Ping`, `Glass`, …), a file in `~/Library/Application Support/hyla/sounds`, or `none` |
+| `chime-done-sound` | `Hyla` | The sound of the chime that rings with `notify-on-done`, as above |
+| `chime-failed-sound` | `Hyla` | The sound of the chime that rings with `notify-on-error`, as above |
+| `chime-exited` | `false` | Ring a chime when a session ends, which has no notification |
+| `chime-exited-sound` | `Hyla` | Its sound, as above |
 
 ## Agents
 

@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-// Settings offers Hyla's own, the system's, and none, and each system
-// sound is one Settings offers.
+// Settings offers none first, then Hyla's own and the system's, and
+// each system sound is one Settings offers.
 func TestNames(t *testing.T) {
 	names := Names()
-	if names[0] != Hyla || names[len(names)-1] != "none" {
-		t.Fatalf("names %q: want Hyla first and none last", names)
+	if names[0] != "none" || names[1] != Hyla {
+		t.Fatalf("names %q: want none first and Hyla next", names)
 	}
 	for _, n := range SystemSounds() {
 		if !IsSystem(n) {

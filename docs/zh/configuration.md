@@ -118,12 +118,11 @@ hyla config check             # 报告未知的配置项和无效的值
 | `notify-on-waiting` | `true`  | 会话需要你时                                   |
 | `notify-on-done`    | `true`  | 智能体完成时                                   |
 | `notify-on-error`   | `true`  | 程序报告失败时                                 |
-| `chime-waiting` | `false` | 会话需要你时响提示音 |
-| `chime-waiting-sound` | - | 声音：`Hyla`、内置音效（`mission-complete`、`kirov-reporting`、`nuclear-warning`）、系统声音（`Ping`、`Glass` 等）、`~/Library/Application Support/hyla/sounds` 中的文件，或 `none` |
-| `chime-done` | `true` | 智能体完成时响提示音 |
-| `chime-done-sound` | `Hyla` | 声音，同上 |
-| `chime-failed` | `false` | 会话失败时响提示音 |
-| `chime-failed-sound` | - | 声音，同上 |
+| `chime-waiting-sound` | `Hyla` | 随 `notify-on-waiting` 响起的提示音的声音：`Hyla`、内置音效（`mission-complete`、`kirov-reporting`、`nuclear-warning`）、系统声音（`Ping`、`Glass` 等）、`~/Library/Application Support/hyla/sounds` 中的文件，或 `none` |
+| `chime-done-sound` | `Hyla` | 随 `notify-on-done` 响起的提示音的声音，同上 |
+| `chime-failed-sound` | `Hyla` | 随 `notify-on-error` 响起的提示音的声音，同上 |
+| `chime-exited` | `false` | 会话结束时响提示音（没有通知） |
+| `chime-exited-sound` | `Hyla` | 声音，同上 |
 
 ## 智能体
 

@@ -133,8 +133,10 @@ type Settings struct {
 	NotifyFailed  bool `json:"notifyFailed"`  // a program reported it failed
 	// Chimes ring a sound as an agent's session comes to each state:
 	// WhenWaiting needs the user, WhenDone finished its turn, WhenFailed
-	// failed. Each Sound is Hyla's own (Hyla), one of the system's (Ping,
-	// Glass, …), a file's name in Hyla's sounds folder, or "" for none.
+	// failed, WhenExited ended. The first three ring with their
+	// notification, as one switch turns both on; WhenExited has its own
+	// switch. Each Sound is Hyla's own (Hyla), one of the system's (Ping,
+	// Glass, …), a file's name in Hyla's sounds folder, or "none".
 	Chimes Chimes `json:"chimes"`
 
 	// Agents
@@ -321,15 +323,22 @@ type Chimes struct {
 	WhenWaiting When `json:"waiting"`
 	WhenDone    When `json:"done"`
 	WhenFailed  When `json:"failed"`
+	WhenExited  When `json:"exited"`
 }
 
-// DefaultChimes ring Hyla's own, for a session that finished its turn.
+// DefaultChimes ring Hyla's own for every state: a chime rings with its
+// notification, and Hyla tells of each state by default.
 func DefaultChimes() Chimes {
-	return Chimes{WhenDone: When{On: true, Sound: "Hyla"}}
+	return Chimes{
+		WhenWaiting: When{Sound: "Hyla"},
+		WhenDone:    When{Sound: "Hyla"},
+		WhenFailed:  When{Sound: "Hyla"},
+		WhenExited:  When{Sound: "Hyla"},
+	}
 }
 
-// State returns the chime of a state's name: "waiting", "done" or
-// "failed".
+// State returns the chime of a state's name: "waiting", "done", "failed"
+// or "exited".
 func (c Chimes) State(id string) *When {
 	switch id {
 	case "waiting":
@@ -338,6 +347,8 @@ func (c Chimes) State(id string) *When {
 		return &c.WhenDone
 	case "failed":
 		return &c.WhenFailed
+	case "exited":
+		return &c.WhenExited
 	}
 	return nil
 }
@@ -635,13 +646,17 @@ func validFeature(f string) bool {
 
 // normalize keeps values in range, as a file edited by hand may not.
 func (s *Settings) normalize() {
-	// A setting of an earlier Hyla has no chimes: its chime, on or off,
-	// becomes the one for a session that finished its turn.
+	// A setting of an earlier Hyla has no chimes: it takes the
+	// default ones.
 	if (s.Chimes == Chimes{}) {
 		s.Chimes = DefaultChimes()
 	}
-	for _, c := range []*When{&s.Chimes.WhenWaiting, &s.Chimes.WhenDone, &s.Chimes.WhenFailed} {
-		if c.On && c.Sound == "" {
+	// A chime rings with its notification: one switch turns both on.
+	s.Chimes.WhenWaiting.On = s.NotifyWaiting
+	s.Chimes.WhenDone.On = s.NotifyDone
+	s.Chimes.WhenFailed.On = s.NotifyFailed
+	for _, c := range []*When{&s.Chimes.WhenWaiting, &s.Chimes.WhenDone, &s.Chimes.WhenFailed, &s.Chimes.WhenExited} {
+		if c.Sound == "" {
 			c.Sound = "Hyla"
 		}
 	}

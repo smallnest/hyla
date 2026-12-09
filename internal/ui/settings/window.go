@@ -1471,23 +1471,19 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	if !mygo.NotificationsSupported() {
 		note = locales.SetNotifyUnpackaged()
 	}
-	// A chime for each state, beside its notification: the sound, which a
-	// click on the state's test button rings, and the switch that turns it
-	// on, which rings it as it turns on.
-	chime := func(row *settings.When, key string) {
-		if style.Button(c, "chime-test-"+key, locales.SetPlaySoundTest(), "", false, pal) {
-			sound.Play(row.Sound)
-		}
+	// A chime for each state: the sound, which rings as it is chosen, and
+	// one switch, which rings it as it turns on. A state that has a
+	// notification turns its chime on and off with it, as the system tells
+	// of the state and Hyla rings for it; a state that has none, as a
+	// session that ends, has the chime's own switch.
+	pick := func(row *settings.When) {
 		ui.Select(c, &row.Sound, sound.Names()).Width(150).Shrink(0).OnChange(func() {
-			row.On = row.Sound != "" && row.Sound != "none"
-			if row.On {
-				sound.Play(row.Sound)
-			}
+			sound.Play(row.Sound)
 		})
-		style.Toggle(c.Key("chime-"+key), &row.On, pal).OnChange(func() {
-			if row.On && (row.Sound == "" || row.Sound == "none") {
-				row.Sound = sound.Hyla
-			}
+	}
+	on := func(key string, switchOn *bool, row *settings.When) {
+		style.Toggle(c.Key(key), switchOn, pal).OnChange(func() {
+			row.On = *switchOn
 			if row.On {
 				sound.Play(row.Sound)
 			}
@@ -1495,16 +1491,20 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 	}
 	kit.Group(c, pal, locales.SetNotifyWhen(), note, func() {
 		kit.Row(c, pal, locales.SetNotifyWaiting(), locales.SetNotifyWaitingDetail(), func() {
-			chime(&s.Chimes.WhenWaiting, "waiting")
-			style.Toggle(c.Key("nw"), &s.NotifyWaiting, pal)
+			pick(&s.Chimes.WhenWaiting)
+			on("nw", &s.NotifyWaiting, &s.Chimes.WhenWaiting)
 		})
 		kit.Row(c, pal, locales.SetNotifyDone(), locales.SetNotifyDoneDetail(), func() {
-			chime(&s.Chimes.WhenDone, "done")
-			style.Toggle(c.Key("nd"), &s.NotifyDone, pal)
+			pick(&s.Chimes.WhenDone)
+			on("nd", &s.NotifyDone, &s.Chimes.WhenDone)
 		})
 		kit.Row(c, pal, locales.SetNotifyFailed(), locales.SetNotifyFailedDetail(), func() {
-			chime(&s.Chimes.WhenFailed, "failed")
-			style.Toggle(c.Key("nf"), &s.NotifyFailed, pal)
+			pick(&s.Chimes.WhenFailed)
+			on("nf", &s.NotifyFailed, &s.Chimes.WhenFailed)
+		})
+		kit.Row(c, pal, locales.SetChimeExited(), locales.SetChimeExitedDetail(), func() {
+			pick(&s.Chimes.WhenExited)
+			on("chime-exited", &s.Chimes.WhenExited.On, &s.Chimes.WhenExited)
 		})
 	})
 }

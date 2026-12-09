@@ -2,23 +2,41 @@ package settings
 
 import "testing"
 
-// A setting of an earlier Hyla, with its chime and none of the states',
-// rings for a finished turn, as it did.
-func TestChimesOfAnEarlierSetting(t *testing.T) {
+// A chime rings with its notification: one switch turns both on. A
+// setting of an earlier Hyla, and one that turned the notification off,
+// rings nothing, and keeps the sound it would ring.
+func TestChimesFollowNotifications(t *testing.T) {
 	var s Settings
 	s.normalize()
-	if w := s.Chimes.WhenDone; !w.On || w.Sound != "Hyla" {
-		t.Errorf("done: %+v, want Hyla's chime", w)
+	if w := s.Chimes.WhenDone; w.On || w.Sound != "Hyla" {
+		t.Errorf("done, with no notification: %+v, want Hyla's chime, off", w)
 	}
-	if w := s.Chimes.WhenWaiting; w.On {
-		t.Errorf("waiting rings: %+v", w)
+	s.NotifyWaiting, s.NotifyDone, s.NotifyFailed = true, true, false
+	s.normalize()
+	if w := s.Chimes.WhenWaiting; !w.On || w.Sound != "Hyla" {
+		t.Errorf("waiting: %+v, want Hyla's chime", w)
 	}
-	// A chosen sound says its state is on; none says it is off.
-	k := chimeSoundKey("x", "", func(s *Settings) *When { return &s.Chimes.WhenFailed })
-	if err := k.set(&s, []string{"Glass"}); err != nil || !s.Chimes.WhenFailed.On || s.Chimes.WhenFailed.Sound != "Glass" {
-		t.Errorf("Glass: %+v", s.Chimes.WhenFailed)
+	if w := s.Chimes.WhenFailed; w.On || w.Sound != "Hyla" {
+		t.Errorf("failed: %+v, want Hyla's chime, off", w)
 	}
-	if err := k.set(&s, []string{"none"}); err != nil || s.Chimes.WhenFailed.On {
-		t.Errorf("none: %+v", s.Chimes.WhenFailed)
+	// A session that ends has no notification: its own switch, which a
+	// chosen sound turns on and none turns off.
+	if w := s.Chimes.WhenExited; w.On || w.Sound != "Hyla" {
+		t.Errorf("exited: %+v, want Hyla's chime, off", w)
+	}
+	k := chimeSoundKey("x", "", func(s *Settings) *When { return &s.Chimes.WhenExited })
+	if err := k.set(&s, []string{"Glass"}); err != nil || !s.Chimes.WhenExited.On || s.Chimes.WhenExited.Sound != "Glass" {
+		t.Errorf("Glass: %+v", s.Chimes.WhenExited)
+	}
+	if err := k.set(&s, []string{"none"}); err != nil || s.Chimes.WhenExited.On {
+		t.Errorf("none: %+v", s.Chimes.WhenExited)
+	}
+	// A sound chosen for a state stays its own, whatever it is on or off.
+	if err := chimeSoundKey("y", "", func(s *Settings) *When { return &s.Chimes.WhenFailed }).set(&s, []string{"Glass"}); err != nil {
+		t.Fatal(err)
+	}
+	s.normalize()
+	if w := s.Chimes.WhenFailed; w.On || w.Sound != "Glass" {
+		t.Errorf("failed, with its notification off: %+v", w)
 	}
 }

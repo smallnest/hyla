@@ -127,12 +127,13 @@ var (
 	sounds = map[string]*audio.Sound{}
 )
 
-// Names are the sounds Settings offers: Hyla's own, the built-in ones,
-// the system's, and none last.
+// Names are the sounds Settings offers: none first, which the list shows
+// without scrolling, then Hyla's own, the built-in ones and the
+// system's.
 func Names() []string {
-	names := append([]string{Hyla}, BuiltinSounds()...)
-	names = append(names, SystemSounds()...)
-	return append(names, "none")
+	names := []string{"none", Hyla}
+	names = append(names, BuiltinSounds()...)
+	return append(names, SystemSounds()...)
 }
 
 // Play rings the sound named, as Settings names it. A sound that cannot be

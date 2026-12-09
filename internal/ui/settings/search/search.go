@@ -95,6 +95,7 @@ func Index() []Entry {
 		{"notifications", locales.SetNotifyWaiting(), "chime chime-waiting sound ping"},
 		{"notifications", locales.SetNotifyDone(), "chime chime-done sound finish done"},
 		{"notifications", locales.SetNotifyFailed(), "chime chime-failed sound"},
+		{"notifications", locales.SetChimeExited(), "chime chime-exited sound exit"},
 		{"notifications", locales.SetNotifyFailed(), "notify-on-error error"},
 
 		{"feishu", locales.SetFeishuYolo(), "feishu-yolo yolo permission prompts sandbox skip dangerously auto approve claude codex unsafe dangerous"},

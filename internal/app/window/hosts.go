@@ -131,6 +131,7 @@ func (a *App) DropHostTerms(h *host.Host) {
 func (a *App) forgetStatuses(h *host.Host) {
 	for _, s := range a.sessionsOn(h) {
 		delete(a.Statuses, s.ID)
+		delete(a.Agents, s.ID)
 	}
 }
 

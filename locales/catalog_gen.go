@@ -4336,6 +4336,26 @@ func (msgs Messages) SetNotifyFailedDetail() string {
 	return Catalog.Format(msgs.locale, "setNotifyFailedDetail", nil)
 }
 
+// SetChimeExited says "A session ends"
+// in the language the app shows.
+func SetChimeExited() string { return In(i18n.Locale()).SetChimeExited() }
+
+// SetChimeExited says "A session ends"
+// in the language of msgs.
+func (msgs Messages) SetChimeExited() string {
+	return Catalog.Format(msgs.locale, "setChimeExited", nil)
+}
+
+// SetChimeExitedDetail says "An agent's session exits or crashes."
+// in the language the app shows.
+func SetChimeExitedDetail() string { return In(i18n.Locale()).SetChimeExitedDetail() }
+
+// SetChimeExitedDetail says "An agent's session exits or crashes."
+// in the language of msgs.
+func (msgs Messages) SetChimeExitedDetail() string {
+	return Catalog.Format(msgs.locale, "setChimeExitedDetail", nil)
+}
+
 // SetHow says "How"
 // in the language the app shows.
 func SetHow() string { return In(i18n.Locale()).SetHow() }
@@ -4364,16 +4384,6 @@ func SetPlaySoundDetail() string { return In(i18n.Locale()).SetPlaySoundDetail()
 // in the language of msgs.
 func (msgs Messages) SetPlaySoundDetail() string {
 	return Catalog.Format(msgs.locale, "setPlaySoundDetail", nil)
-}
-
-// SetPlaySoundTest says "Test"
-// in the language the app shows.
-func SetPlaySoundTest() string { return In(i18n.Locale()).SetPlaySoundTest() }
-
-// SetPlaySoundTest says "Test"
-// in the language of msgs.
-func (msgs Messages) SetPlaySoundTest() string {
-	return Catalog.Format(msgs.locale, "setPlaySoundTest", nil)
 }
 
 // SetRemoteControl says "Remote Control"
