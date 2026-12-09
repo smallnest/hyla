@@ -46,3 +46,6 @@ Hyla のウィンドウは、デスクトップの上に置かれるために描
 ターミナルは Hyla が同梱する JetBrains Mono Nerd Font を使います。`font-family` で別のものを指定しない限り。**設定**のフォントメニューは、決まった一覧ではなく、このマシンに入っている等幅フォントを並べるので、自分で入れたフォントも出てきます。
 
 `font-weight` は 100 から 900 まで。フォントに 200 と 300 がなければ Hyla が自分で描きます。`font-ligatures`、`font-thicken`、`line-height`、`minimum-contrast` は[設定](./configuration.md#terminal)にまとめてあります。
+
+インターフェース自身の書体は **設定 › 外観** にあります。`app-font-family` と `app-font-fallback` が Hyla のウィンドウ、ダイアログ、プラグイン向けに描くページのフォントを決め、`app-font-size` がその大きさです（10〜20 ポイント、設計値は 13）。ターミナルは独自のサイズを **設定 › ターミナル** で使うので、ターミナルの文字を大きくしてもウィンドウは大きくなりません。
+

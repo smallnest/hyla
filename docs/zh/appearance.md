@@ -46,3 +46,6 @@ Hyla 的窗口是为了坐在你的桌面上，而不是挡在它前面。这些
 终端默认用 Hyla 自带的 JetBrains Mono Nerd Font，除非 `font-family` 指定别的。**设置**里的字体菜单列出这台机器上真正安装的等宽字体，而不是固定的几个，所以你自己装的字体也会在里面。
 
 `font-weight` 从 100 到 900；字体没有 200 和 300 时，Hyla 自己画出来。其余的排版——`font-ligatures`、`font-thicken`、`line-height`、`minimum-contrast`——见[配置](./configuration.md#terminal)。
+
+界面自己的字体在**设置 › 外观**里：`app-font-family` 与 `app-font-fallback` 指定 Hyla 的窗口、对话框和它为插件绘制的页面所用的字体，`app-font-size` 是它的大小，10 到 20 磅，设计尺寸为 13。终端有自己的字号，在**设置 › 终端**里设置，所以终端字号大并不会让窗口一起变大。
+

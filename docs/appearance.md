@@ -46,3 +46,6 @@ Two pictures can sit behind the work: one behind the sidebar's sessions, one in 
 The terminal uses JetBrains Mono Nerd Font, which Hyla includes, unless `font-family` names another. The font menu in **Settings** lists the monospaced fonts installed on this machine, not a fixed list, so a font you installed is in it.
 
 `font-weight` runs from 100 to 900, and Hyla draws the 200 and 300 weights itself when the font has none. `font-ligatures`, `font-thicken`, `line-height` and `minimum-contrast` are the rest of the type, as [Configuration](./configuration.md#terminal) lists them.
+
+The interface's own type is **Settings › Appearance**: `app-font-family` and `app-font-fallback` name the font Hyla's window, its dialogs and the pages it draws for plugins use, and `app-font-size`, 10 to 20 points and 13 as designed, its size. The terminals keep theirs, under **Settings › Terminal**, so that a bigger terminal's text is not a bigger window.
+
