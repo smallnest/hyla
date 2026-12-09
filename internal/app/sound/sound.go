@@ -34,12 +34,14 @@ type Choice struct {
 // The built-in sounds, from Red Alert 2 (redalert/LICENSE), each for the
 // state it names: the mission's end for a turn that ended, Kirov
 // Reporting for a session that needs the user, EVA's nuclear warning for
-// one that failed.
+// one that failed, and EVA's battle control coming online and standing
+// down, a unit lost and a unit ready, for whichever state the user gives
+// them.
 //
 //go:embed redalert/*.wav
 var builtinFS embed.FS
 
-var builtinSounds = []string{"mission-complete", "kirov-reporting", "nuclear-warning"}
+var builtinSounds = []string{"mission-complete", "kirov-reporting", "nuclear-warning", "battle-control-online", "battle-control-terminated", "unit-lost", "unit-ready"}
 
 // IsBuiltin tells a built-in sound's name, as Settings offers them.
 func IsBuiltin(name string) bool { return slices.Contains(builtinSounds, name) }

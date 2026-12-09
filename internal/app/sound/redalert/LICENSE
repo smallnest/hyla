@@ -1,9 +1,11 @@
-The sounds in this folder (mission-complete.wav, kirov-reporting.wav,
-nuclear-warning.wav) come from Red Alert 2 Claude Sounds,
-https://github.com/op7418/RedAlert2-Claude, from its sounds folder
+The sounds in this folder come from Red Alert 2. mission-complete.wav,
+kirov-reporting.wav and nuclear-warning.wav come from Red Alert 2 Claude
+Sounds, https://github.com/op7418/RedAlert2-Claude, from its sounds folder
 (task-complete.wav, approval-needed.wav, context-compact.wav), and are
-Hyla's with it under this license. Red Alert 2 and its sounds belong to
-Electronic Arts; Hyla uses them as the game's fans do.
+Hyla's with it under this license. battle-control-online.wav,
+battle-control-terminated.wav, unit-lost.wav and unit-ready.wav are the
+game's own files, which the user gave Hyla. Red Alert 2 and its sounds
+belong to Electronic Arts; Hyla uses them as the game's fans do.
 
 MIT License
 
