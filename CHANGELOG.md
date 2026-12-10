@@ -4,9 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
-## 3.42.1
+## 3.42.2
 
 - **A project can be hidden from the sidebar**: **Hide Project** in a project's context menu takes it and its sessions out of the sidebar, and **Hidden Projects**, folded at the sidebar's bottom until a click on its heading, lists it; **Show Project** in its rows' context menu brings it back, and a click alone leaves it hidden. Its sessions keep running and stay in the command palette. The SSH and K8s projects cannot be hidden.
+- **A plugin hears its events in order**: the SDK runs a plugin's notifications one after the other as they come, so a pane's working status is not overtaken by the idle one after it, which left the Hongguo plugin's auto-pause missing an agent that finished (hosts get this with their next update).
 
 ## 3.42.0
 
