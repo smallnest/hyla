@@ -61,6 +61,12 @@ hyla projects            # list projects
 hyla new -p my-app       # start a session in a project by name
 ```
 
+### Hidden projects
+
+Right-click a project's name and choose **Hide Project**: the project leaves the sidebar with its sessions, and **Hidden Projects** opens at the sidebar's bottom, listing what you hid. A click there shows the project again, as does **Show Project** in its menu, and the section goes once nothing is left in it. Its sessions keep running, and the command palette still finds them.
+
+A hidden project stays hidden when you start a session of it or open the app again. The **SSH Hosts** and **K8s Pods** projects have no **Hide Project**.
+
 ### SSH hosts
 
 The sidebar's **+** offers **Add SSH Host**. Type an address as ssh takes it, such as `root@example.com:2222`, and a name (the address's host by default): Hyla opens a terminal running `ssh` to that machine. It is ssh in a terminal like any other, with your `~/.ssh/config`, keys and agent; the machine needs an SSH server and nothing else, no Hyla.
