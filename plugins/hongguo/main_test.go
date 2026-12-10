@@ -417,7 +417,8 @@ func TestPluginHarnessFlowAndAutoPause(t *testing.T) {
 		t.Fatalf("video GET = %d %q", resp.StatusCode, string(vBytes))
 	}
 
-	// Agent transition working -> idle emits hongguo.agentPaused.
+	// Agent transition working -> idle emits hongguo.agentPaused. The
+	// harness runs notifications in order, so idle finds the pane working.
 	_ = th.HostPeer.Notify("event.notify", hylaplugin.EventNotifyParams{
 		Topic: "pane.status",
 		Data:  json.RawMessage(fmt.Sprintf(`{"sessionId":"s1","paneId":"p1","status":%q,"agent":"claude"}`, hylaplugin.StatusWorking)),
