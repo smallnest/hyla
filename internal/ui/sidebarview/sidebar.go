@@ -435,16 +435,14 @@ func hiddenSection(x App, c *ui.Context, pal *theme.Palette, top float32) {
 	}
 }
 
-// hiddenRow is a project the user hid, in the sidebar's Hidden Projects.
+// hiddenRow is a project the user hid, in the sidebar's Hidden Projects: a
+// click leaves it hidden, and only Show Project brings it back.
 func hiddenRow(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, inset float32) {
 	id := g.Project.ID
 	row := ui.Row(c.Key("hidden-"+id)).Height(28).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
 	hovered := row.Hovered()
 	if hovered {
 		row.Background(pal.RowHover)
-	}
-	if row.Clicked() {
-		x.UnhideProject(id)
 	}
 	paints.PointerTooltip(c, row, "tip-hidden-"+id, projectTip(x, g))
 	row.ContextMenu(func(m *ui.Menu) {

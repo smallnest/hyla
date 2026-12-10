@@ -1321,7 +1321,7 @@ func TestCollapseSelectedProject(t *testing.T) {
 }
 
 // Hide Project takes a project and its sessions out of the sidebar, and
-// the row under Hidden Projects puts them back.
+// Show Project on its row in Hidden Projects puts them back.
 func TestHideProject(t *testing.T) {
 	a := testApp(t)
 	a.St.Projects[0].Name = "proj"
@@ -1371,7 +1371,23 @@ func TestHideProject(t *testing.T) {
 	if !ok {
 		t.Fatalf("no hidden project's row; texts %q", tt.Texts())
 	}
+	// A click on the row leaves it hidden: only Show Project brings it
+	// back.
 	tt.ClickAt(h.X, h.Y+h.H/2)
+	tt.Frame()
+	if !a.Prefs.HiddenProjects["p1"] {
+		t.Error("a click on a hidden project showed it")
+	}
+	if tt.HasText("sess") {
+		t.Error("the hidden project's session came back with a click")
+	}
+	if err := tt.RightClick("proj"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.ChooseMenuItem(locales.SidebarUnhideProject()); err != nil {
+		t.Fatal(err)
+	}
 	tt.Frame()
 	if a.Prefs.HiddenProjects["p1"] {
 		t.Error("the project stayed hidden")
