@@ -63,7 +63,7 @@ hyla new -p my-app       # start a session in a project by name
 
 ### Hidden projects
 
-Right-click a project's name and choose **Hide Project**: the project leaves the sidebar with its sessions, and **Hidden Projects** appears folded at the sidebar's bottom. A click on its heading opens it, listing what you hid, and a click on a project there shows it again, as does **Show Project** in its menu. The section goes once nothing is left in it. Its sessions keep running, and the command palette still finds them.
+Right-click a project's name and choose **Hide Project**: the project leaves the sidebar with its sessions, and **Hidden Projects** appears folded at the sidebar's bottom. A click on its heading opens it, listing what you hid, each with **Show Project** in its context menu, which puts the project back. A click on the row alone changes nothing, so a stray click never brings a project you meant to keep away back. The section goes once nothing is left in it. Its sessions keep running, and the command palette still finds them.
 
 A hidden project stays hidden when you start a session of it or open the app again. The **SSH Hosts** and **K8s Pods** projects have no **Hide Project**.
 
