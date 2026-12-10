@@ -142,6 +142,17 @@
   "sidebarCloseProjectMenu": "关闭项目…",
   "sidebarCloseProject": "关闭项目",
   "sidebarCloseAllSessions": "关闭所有会话",
+  "sidebarHideProject": "隐藏项目",
+  "sidebarUnhideProject": "显示项目",
+  "sidebarHiddenProjects": "已隐藏的项目",
+  "sidebarProjectHidden": "已从边栏隐藏 {name}",
+  "@sidebarProjectHidden": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sidebarNeedsYou": "{count} 个需要你",
   "newSessionIn": "在 {project} 中新建会话",
   "sessionRename": "重命名",

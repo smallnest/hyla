@@ -80,6 +80,9 @@ func (a *App) Later_(fn func()) { a.RunLater(fn) }
 
 func (a *App) ToggleProject(id string) { a.toggleProject(id) }
 
+func (a *App) HideProject(id string)   { a.hideProject(id) }
+func (a *App) UnhideProject(id string) { a.unhideProject(id) }
+
 // PutCopy makes a text the user's to paste.
 func (a *App) PutCopy(text string) { a.CopyText = text }
 

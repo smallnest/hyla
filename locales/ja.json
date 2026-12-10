@@ -142,6 +142,17 @@
   "sidebarCloseProjectMenu": "プロジェクトを閉じる…",
   "sidebarCloseProject": "プロジェクトを閉じる",
   "sidebarCloseAllSessions": "すべてのセッションを閉じる",
+  "sidebarHideProject": "プロジェクトを非表示",
+  "sidebarUnhideProject": "プロジェクトを表示",
+  "sidebarHiddenProjects": "非表示のプロジェクト",
+  "sidebarProjectHidden": "{name} をサイドバーで非表示にしました",
+  "@sidebarProjectHidden": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sidebarNeedsYou": "{count} 件が対応待ち",
   "newSessionIn": "{project} で新規セッション",
   "sessionRename": "名前を変更",

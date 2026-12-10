@@ -56,7 +56,7 @@ func sideApp() *fakeApp {
 			{ID: "s1", Project: "ssh"},
 		},
 	}
-	f.prefs.HiddenProjects = map[string]bool{"ssh": true, "k8s": true}
+	f.prefs.FixedProjects = map[string]bool{"ssh": true, "k8s": true}
 	f.prefs.SessionProjects = map[string]string{}
 	f.prefs.SetSessionProjects = func(m map[string]string) { f.prefs.SessionProjects = m }
 	f.prefs.Save = func() { f.saved++ }
@@ -182,6 +182,43 @@ func TestQuickSessionIsNotListed(t *testing.T) {
 	}
 	if ids := VisibleOrder(f); slices.Contains(ids, "a2") {
 		t.Errorf("the order has it: %v", ids)
+	}
+}
+
+// A hidden project leaves the sidebar's lists, while Groups keeps its
+// sessions for the palette: HiddenGroups lists it with none.
+func TestHiddenProject(t *testing.T) {
+	f := sideApp()
+	byCreatedSorts(t, f)
+	f.prefs.HiddenProjects = map[string]bool{"a": true}
+	if got := groupOf(f, "a"); !slices.Equal(got, []string{"a2", "a3", "a1"}) {
+		t.Errorf("a's sessions = %v, want its own", got)
+	}
+	if ids := VisibleOrder(f); slices.Contains(ids, "a1") {
+		t.Errorf("the order has a hidden project's session: %v", ids)
+	}
+	if ids := FlatSessions(f, local); slices.Contains(ids, "a1") {
+		t.Errorf("the flat list has a hidden project's session: %v", ids)
+	}
+	for _, dg := range DateGroups(f, local) {
+		for _, id := range dg.Sessions {
+			if id == "a1" {
+				t.Errorf("a day has a hidden project's session: %v", dg.Sessions)
+			}
+		}
+	}
+	var hidden []string
+	for _, g := range HiddenGroups(f) {
+		if len(g.Sessions) != 0 {
+			t.Errorf("the hidden project lists %v sessions, want none", g.Sessions)
+		}
+		hidden = append(hidden, g.Project.ID)
+	}
+	if !slices.Equal(hidden, []string{"a"}) {
+		t.Errorf("the hidden projects are %v, want a", hidden)
+	}
+	if got := VisibleOrder(f); !slices.Contains(got, "b1") {
+		t.Errorf("the order lost the other project: %v", got)
 	}
 }
 

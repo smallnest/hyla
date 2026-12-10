@@ -1478,6 +1478,46 @@ func (msgs Messages) SidebarCloseAllSessions() string {
 	return Catalog.Format(msgs.locale, "sidebarCloseAllSessions", nil)
 }
 
+// SidebarHideProject says "Hide Project"
+// in the language the app shows.
+func SidebarHideProject() string { return In(i18n.Locale()).SidebarHideProject() }
+
+// SidebarHideProject says "Hide Project"
+// in the language of msgs.
+func (msgs Messages) SidebarHideProject() string {
+	return Catalog.Format(msgs.locale, "sidebarHideProject", nil)
+}
+
+// SidebarUnhideProject says "Show Project"
+// in the language the app shows.
+func SidebarUnhideProject() string { return In(i18n.Locale()).SidebarUnhideProject() }
+
+// SidebarUnhideProject says "Show Project"
+// in the language of msgs.
+func (msgs Messages) SidebarUnhideProject() string {
+	return Catalog.Format(msgs.locale, "sidebarUnhideProject", nil)
+}
+
+// SidebarHiddenProjects says "Hidden Projects"
+// in the language the app shows.
+func SidebarHiddenProjects() string { return In(i18n.Locale()).SidebarHiddenProjects() }
+
+// SidebarHiddenProjects says "Hidden Projects"
+// in the language of msgs.
+func (msgs Messages) SidebarHiddenProjects() string {
+	return Catalog.Format(msgs.locale, "sidebarHiddenProjects", nil)
+}
+
+// SidebarProjectHidden says "{name} is hidden from the sidebar"
+// in the language the app shows.
+func SidebarProjectHidden(name string) string { return In(i18n.Locale()).SidebarProjectHidden(name) }
+
+// SidebarProjectHidden says "{name} is hidden from the sidebar"
+// in the language of msgs.
+func (msgs Messages) SidebarProjectHidden(name string) string {
+	return Catalog.Format(msgs.locale, "sidebarProjectHidden", map[string]any{"name": name})
+}
+
 // SidebarNeedsYou says "{count} needs you"
 // in the language the app shows.
 func SidebarNeedsYou(count int) string { return In(i18n.Locale()).SidebarNeedsYou(count) }

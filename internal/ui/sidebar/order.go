@@ -27,8 +27,13 @@ type Prefs struct {
 	// project they moved to, by session id: the ids of the sessions they
 	// come after and before in the project's list, one empty for none.
 	SessionProjects map[string]string
-	// HiddenProjects are the machines' projects the sidebar lists none
-	// of: the SSH and K8s ones.
+	// FixedProjects are the machines' projects whose terminals are the
+	// machines and pods themselves, which no session moves to or from:
+	// the SSH and K8s ones.
+	FixedProjects map[string]bool
+	// HiddenProjects are the projects the user hid: their header and
+	// their sessions stay out of the sidebar, which lists them under
+	// Hidden Projects for the user to show again.
 	HiddenProjects map[string]bool
 	// SidebarGroup is how the sidebar lists the sessions: by project,
 	// by none, or by date, and SidebarOrder whether the ones created
@@ -57,7 +62,7 @@ func MoveSessionTo(a App, id, project, target string, after bool) {
 		return
 	}
 	p := a.PrefsNow()
-	if p.HiddenProjects[s.Project] || p.HiddenProjects[project] {
+	if p.FixedProjects[s.Project] || p.FixedProjects[project] {
 		return
 	}
 	// The places the other sessions moved to were their old project's,
@@ -475,9 +480,10 @@ func SessionUpdated(s *proto.Session) int64 {
 // not group them by project.
 func FlatSessions(a App, h *host.Host) []string {
 	quick := a.QuickSession()
+	hidden := a.PrefsNow().HiddenProjects
 	var out []string
 	for i := range a.SessionsNow() {
-		if s := &a.SessionsNow()[i]; a.HostOf(s.ID) == h && s.ID != quick {
+		if s := &a.SessionsNow()[i]; a.HostOf(s.ID) == h && s.ID != quick && !hidden[s.Project] {
 			out = append(out, s.ID)
 		}
 	}
@@ -496,9 +502,10 @@ type DateGroup struct {
 // newest day first, with each day's sessions in the chosen order.
 func DateGroups(a App, h *host.Host) []DateGroup {
 	quick := a.QuickSession()
+	hidden := a.PrefsNow().HiddenProjects
 	var all []string
 	for i := range a.SessionsNow() {
-		if s := &a.SessionsNow()[i]; a.HostOf(s.ID) == h && s.ID != quick {
+		if s := &a.SessionsNow()[i]; a.HostOf(s.ID) == h && s.ID != quick && !hidden[s.Project] {
 			all = append(all, s.ID)
 		}
 	}
@@ -551,6 +558,28 @@ func ProjectName(a App, id string) string {
 // Collapsed reports whether a group's sessions are hidden in the sidebar.
 func Collapsed(a App, g Group) bool { return a.PrefsNow().Collapsed[g.Key()] }
 
+// Hidden reports whether the user hid a group's project: the sidebar
+// lists neither its header nor its sessions.
+func Hidden(a App, g Group) bool {
+	return g.Project.ID != "" && a.PrefsNow().HiddenProjects[g.Project.ID]
+}
+
+// HiddenGroups are the projects the user hid, each machine's own, as the
+// sidebar lists them under Hidden Projects: ordered as their host's
+// projects are, with no sessions.
+func HiddenGroups(a App) []Group {
+	var gs []Group
+	for _, h := range a.MachinesNow() {
+		for _, g := range HostGroups(a, h) {
+			if Hidden(a, g) {
+				g.Sessions = nil
+				gs = append(gs, g)
+			}
+		}
+	}
+	return gs
+}
+
 // VisibleOrder returns the sessions in the sidebar's order, those of
 // collapsed projects left out unless selected.
 func VisibleOrder(a App) []string {
@@ -570,6 +599,9 @@ func VisibleOrder(a App) []string {
 		return ids
 	}
 	for _, g := range Groups(a) {
+		if Hidden(a, g) {
+			continue
+		}
 		for _, id := range g.Sessions {
 			if !Collapsed(a, g) || id == a.SelectedID() {
 				ids = append(ids, id)

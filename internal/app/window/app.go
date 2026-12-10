@@ -66,10 +66,11 @@ import (
 // prefs are what the app remembers between runs; the sessions themselves
 // are hylad's.
 type prefs struct {
-	Selected      string          `json:"selected,omitempty"`
-	SidebarWidth  float32         `json:"sidebarWidth,omitempty"`
-	SidebarHidden bool            `json:"sidebarHidden,omitempty"`
-	Collapsed     map[string]bool `json:"collapsed,omitempty"`
+	Selected       string          `json:"selected,omitempty"`
+	SidebarWidth   float32         `json:"sidebarWidth,omitempty"`
+	SidebarHidden  bool            `json:"sidebarHidden,omitempty"`
+	Collapsed      map[string]bool `json:"collapsed,omitempty"`
+	HiddenProjects map[string]bool `json:"hiddenProjects,omitempty"`
 	// ProjectOrder is the order the user dragged projects into, by id,
 	// across every host; unlisted projects follow in the daemon's order.
 	ProjectOrder []string `json:"projectOrder,omitempty"`
@@ -358,6 +359,9 @@ func (a *App) loadPrefs() {
 	}
 	if a.Prefs.Collapsed == nil {
 		a.Prefs.Collapsed = map[string]bool{}
+	}
+	if a.Prefs.HiddenProjects == nil {
+		a.Prefs.HiddenProjects = map[string]bool{}
 	}
 }
 
@@ -1955,15 +1959,17 @@ func (a *App) toggleProject(id string) {
 // project is folded.
 func (a *App) allProjectsCollapsed() bool {
 	gs := sidebar.Groups(a.order())
-	if len(gs) == 0 {
-		return false
-	}
+	shown := 0
 	for _, g := range gs {
+		if sidebar.Hidden(a.order(), g) {
+			continue
+		}
+		shown++
 		if !sidebar.Collapsed(a.order(), g) {
 			return false
 		}
 	}
-	return true
+	return shown > 0
 }
 
 // ToggleAllProjects folds every group the sidebar lists by project, or
@@ -1972,12 +1978,35 @@ func (a *App) allProjectsCollapsed() bool {
 func (a *App) ToggleAllProjects() {
 	collapse := !a.allProjectsCollapsed()
 	for _, g := range sidebar.Groups(a.order()) {
+		if sidebar.Hidden(a.order(), g) {
+			continue
+		}
 		if collapse {
 			a.Prefs.Collapsed[g.Key()] = true
 			continue
 		}
 		delete(a.Prefs.Collapsed, g.Key())
 	}
+	a.savePrefs()
+}
+
+func (a *App) hideProject(id string) {
+	if id == "" || id == a.Prefs.SSHProject || id == a.Prefs.K8sProject {
+		return
+	}
+	a.Prefs.HiddenProjects[id] = true
+	delete(a.Prefs.Collapsed, id)
+	a.savePrefs()
+	a.UndoSays(locales.SidebarProjectHidden(sidebar.ProjectName(a.order(), id)), func() {
+		a.unhideProject(id)
+	})
+}
+
+func (a *App) unhideProject(id string) {
+	if !a.Prefs.HiddenProjects[id] {
+		return
+	}
+	delete(a.Prefs.HiddenProjects, id)
 	a.savePrefs()
 }
 
@@ -2095,12 +2124,13 @@ func (a *App) PrefsNowAll() sidebarview.Prefs {
 			// sessions sets anew: the drag order of one session, the one
 			// that moved.
 			SessionProjects: a.movedSessions(),
-			HiddenProjects: map[string]bool{
+			FixedProjects: map[string]bool{
 				a.Prefs.SSHProject: true,
 				a.Prefs.K8sProject: true,
 			},
-			SidebarGroup: a.Prefs.SidebarGroup,
-			SidebarOrder: a.Prefs.SidebarOrder,
+			HiddenProjects: a.Prefs.HiddenProjects,
+			SidebarGroup:   a.Prefs.SidebarGroup,
+			SidebarOrder:   a.Prefs.SidebarOrder,
 			SetProjectOrder: func(o []string) {
 				a.Prefs.ProjectOrder = o
 			},

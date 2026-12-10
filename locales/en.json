@@ -190,6 +190,17 @@
   "sidebarCloseProjectMenu": "Close Project…",
   "sidebarCloseProject": "Close Project",
   "sidebarCloseAllSessions": "Close All Sessions",
+  "sidebarHideProject": "Hide Project",
+  "sidebarUnhideProject": "Show Project",
+  "sidebarHiddenProjects": "Hidden Projects",
+  "sidebarProjectHidden": "{name} is hidden from the sidebar",
+  "@sidebarProjectHidden": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sidebarNeedsYou": "{count} needs you",
   "@sidebarNeedsYou": {
     "placeholders": {

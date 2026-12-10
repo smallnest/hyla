@@ -91,6 +91,11 @@ type App interface {
 	ToggleProject(id string)
 	AllProjectsCollapsed() bool
 	ToggleAllProjects()
+	// HideProject keeps a project's header and its sessions out of the
+	// sidebar, which lists it under Hidden Projects, and UnhideProject
+	// shows it there again.
+	HideProject(id string)
+	UnhideProject(id string)
 	// NewSession starts a session in a project of this machine, or in
 	// its home, and NewSessionOn one on a host; OpenProject opens one.
 	NewSession(project string)
@@ -219,6 +224,7 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 		n := 0 // the rows shown, for ⌘1–9 (Ctrl+1–9 elsewhere)
 		if g := x.PrefsNowAll().SidebarGroup; g == "none" || g == "date" {
 			sessionSidebar(x, c, pal, g, &n)
+			hiddenSection(x, c, pal, groupTop(n == 0, n > 0))
 			return
 		}
 		gi := 0       // the groups shown, the first of which sits higher
@@ -227,6 +233,9 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 		// under its name.
 		if local := x.Local(); local.Loaded {
 			for _, g := range sidebar.HostGroups(app{x, x.Root()}, local) {
+				if sidebar.Hidden(app{x, x.Root()}, g) {
+					continue
+				}
 				rows = groupView(x, c, pal, g, groupTop(gi == 0, rows), &n)
 				gi++
 			}
@@ -243,11 +252,15 @@ func Sidebar(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar) {
 				continue
 			}
 			for _, g := range sidebar.HostGroups(app{x, x.Root()}, h) {
+				if sidebar.Hidden(app{x, x.Root()}, g) {
+					continue
+				}
 				g.First = false
 				rows = groupView(x, c, pal, g, groupTop(gi == 0, rows), &n)
 				gi++
 			}
 		}
+		hiddenSection(x, c, pal, groupTop(gi == 0, rows))
 	})
 	x.PluginSidebarFooter(c, pal)
 	sidebarFooter(x, c, pal)
@@ -388,6 +401,55 @@ func sessionSidebar(x App, c *ui.Context, pal *theme.Palette, group string, n *i
 	}
 }
 
+// hiddenSection lists the projects the user hid, at the sidebar's bottom.
+func hiddenSection(x App, c *ui.Context, pal *theme.Palette, top float32) {
+	gs := sidebar.HiddenGroups(app{x, x.Root()})
+	if len(gs) == 0 {
+		return
+	}
+	inset := float32(layout.RowInset)
+	if pal.Dark {
+		inset++
+	}
+	ui.Row(c.Key("hidden-projects")).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, locales.SidebarHiddenProjects()).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.TextMuted).SingleLine().Shrink(1)
+		ui.Textf(c, "%d", len(gs)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
+	})
+	for _, g := range gs {
+		hiddenRow(x, c, pal, g, inset)
+	}
+}
+
+// hiddenRow is a project the user hid, in the sidebar's Hidden Projects.
+func hiddenRow(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, inset float32) {
+	id := g.Project.ID
+	row := ui.Row(c.Key("hidden-"+id)).Height(28).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
+	hovered := row.Hovered()
+	if hovered {
+		row.Background(pal.RowHover)
+	}
+	if row.Clicked() {
+		x.UnhideProject(id)
+	}
+	paints.PointerTooltip(c, row, "tip-hidden-"+id, projectTip(x, g))
+	row.ContextMenu(func(m *ui.Menu) {
+		if m.Item(locales.SidebarUnhideProject()).Chosen() {
+			x.UnhideProject(id)
+		}
+	})
+	row.Children(func() {
+		ui.Box(c.Key("hidden-icon-"+id)).Size(layout.ProjectBadge, layout.ProjectBadge).Radius(5).Center().
+			Background(sidebar.BadgeColor(x.ProjectState(), g.Project)).Shrink(0).Children(func() {
+			ui.Text(c, sidebar.ProjectInitial(g.Project.Name)).FontSize(style.T(10.5)).FontWeight(700).TextColor(ui.Hex("#ffffff"))
+		})
+		ui.Text(c, g.Project.Name).FontSize(style.T(13)).FontWeight(500).TextColor(pal.Group).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+		ui.Spacer(c)
+		if g.Host.Remote() {
+			ui.Text(c, g.Host.Label()).FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Shrink(0)
+		}
+	})
+}
+
 // dateHeader is a day in the sidebar's By Date.
 func dateHeader(x App, c *ui.Context, pal *theme.Palette, key, label string, count int, top float32) {
 	inset := float32(layout.RowInset)
@@ -487,6 +549,9 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 		}
 		if m.Item(label).Chosen() {
 			x.ToggleProject(key)
+		}
+		if m.Item(locales.SidebarHideProject()).Disabled(id == "" || ssh || k8s).Chosen() {
+			x.HideProject(id)
 		}
 		if m.Item(locales.SessionRename()).Disabled(id == "").Chosen() {
 			x.StartProjectRename(id)

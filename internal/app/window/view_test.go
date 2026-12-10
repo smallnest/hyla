@@ -1320,6 +1320,60 @@ func TestCollapseSelectedProject(t *testing.T) {
 	}
 }
 
+// Hide Project takes a project and its sessions out of the sidebar, and
+// the row under Hidden Projects puts them back.
+func TestHideProject(t *testing.T) {
+	a := testApp(t)
+	a.St.Projects[0].Name = "proj"
+	a.St.Sessions[0].Name = "sess"
+	tt := ui.NewTester(a.view, 1100, 640)
+	tt.Frame()
+	if _, ok := tt.Find("proj"); !ok {
+		t.Fatalf("no project name; texts %q", tt.Texts())
+	}
+	if err := tt.RightClick("proj"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := tt.Menu(); !slices.Contains(got, locales.SidebarHideProject()) {
+		t.Fatalf("the project's menu shows %q, no Hide Project", got)
+	}
+	if err := tt.ChooseMenuItem(locales.SidebarHideProject()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.Prefs.HiddenProjects["p1"] {
+		t.Fatal("the project was not hidden")
+	}
+	if tt.HasText("sess") {
+		t.Error("the hidden project's session still shows")
+	}
+	if !tt.HasText(locales.SidebarHiddenProjects()) {
+		t.Fatalf("no Hidden Projects header; texts %q", tt.Texts())
+	}
+	if n := countText(tt.Texts(), "proj"); n != 1 {
+		t.Errorf("the project's name shows %d times, want once, under Hidden Projects", n)
+	}
+	h, ok := tt.Find("proj")
+	if !ok {
+		t.Fatalf("no hidden project's row; texts %q", tt.Texts())
+	}
+	tt.ClickAt(h.X, h.Y+h.H/2)
+	tt.Frame()
+	if a.Prefs.HiddenProjects["p1"] {
+		t.Error("the project stayed hidden")
+	}
+	if tt.HasText(locales.SidebarHiddenProjects()) {
+		t.Error("the Hidden Projects section stayed, with no project hidden")
+	}
+	if !tt.HasText("sess") {
+		t.Error("the project's session did not come back")
+	}
+	if n := countText(tt.Texts(), "proj"); n != 1 {
+		t.Errorf("the project's name shows %d times, want its header's alone", n)
+	}
+}
+
 // A project folded shows its header alone, and the project after it sits
 // nearer than one whose sessions stand between: headers apart need less
 // room than a row.
