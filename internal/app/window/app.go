@@ -71,6 +71,9 @@ type prefs struct {
 	SidebarHidden  bool            `json:"sidebarHidden,omitempty"`
 	Collapsed      map[string]bool `json:"collapsed,omitempty"`
 	HiddenProjects map[string]bool `json:"hiddenProjects,omitempty"`
+	// HiddenOpen tells whether the sidebar's Hidden Projects section is
+	// unfolded; it starts folded.
+	HiddenOpen bool `json:"hiddenOpen,omitempty"`
 	// ProjectOrder is the order the user dragged projects into, by id,
 	// across every host; unlisted projects follow in the daemon's order.
 	ProjectOrder []string `json:"projectOrder,omitempty"`

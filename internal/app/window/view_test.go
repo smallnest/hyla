@@ -1351,6 +1351,19 @@ func TestHideProject(t *testing.T) {
 	if !tt.HasText(locales.SidebarHiddenProjects()) {
 		t.Fatalf("no Hidden Projects header; texts %q", tt.Texts())
 	}
+	// The section starts folded: only the header shows, no project row.
+	if name := tt.Texts(); countText(name, "proj") != 0 {
+		t.Errorf("the hidden project's row shows while the section is folded: %q", name)
+	}
+	hdr, ok := tt.Find(locales.SidebarHiddenProjects())
+	if !ok {
+		t.Fatalf("no Hidden Projects header; texts %q", tt.Texts())
+	}
+	tt.ClickAt(hdr.X, hdr.Y+hdr.H/2)
+	tt.Frame()
+	if !a.Prefs.HiddenOpen {
+		t.Fatal("the section did not open")
+	}
 	if n := countText(tt.Texts(), "proj"); n != 1 {
 		t.Errorf("the project's name shows %d times, want once, under Hidden Projects", n)
 	}

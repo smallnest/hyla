@@ -93,9 +93,11 @@ type App interface {
 	ToggleAllProjects()
 	// HideProject keeps a project's header and its sessions out of the
 	// sidebar, which lists it under Hidden Projects, and UnhideProject
-	// shows it there again.
+	// shows it there again. HiddenOpen is whether that section is
+	// unfolded, and sets it: folded until the user opens it.
 	HideProject(id string)
 	UnhideProject(id string)
+	HiddenOpen() *bool
 	// NewSession starts a session in a project of this machine, or in
 	// its home, and NewSessionOn one on a host; OpenProject opens one.
 	NewSession(project string)
@@ -401,20 +403,33 @@ func sessionSidebar(x App, c *ui.Context, pal *theme.Palette, group string, n *i
 	}
 }
 
-// hiddenSection lists the projects the user hid, at the sidebar's bottom.
+// hiddenSection lists the projects the user hid, at the sidebar's bottom,
+// folded until the user opens it.
 func hiddenSection(x App, c *ui.Context, pal *theme.Palette, top float32) {
 	gs := sidebar.HiddenGroups(app{x, x.Root()})
 	if len(gs) == 0 {
 		return
 	}
+	open := x.HiddenOpen()
 	inset := float32(layout.RowInset)
 	if pal.Dark {
 		inset++
 	}
-	ui.Row(c.Key("hidden-projects")).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Children(func() {
+	hdr := ui.Row(c.Key("hidden-projects")).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
+	if hdr.Clicked() {
+		*open = !*open
+		x.SavePrefs()
+	}
+	hdr.Children(func() {
 		ui.Text(c, locales.SidebarHiddenProjects()).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.TextMuted).SingleLine().Shrink(1)
 		ui.Textf(c, "%d", len(gs)).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
+		chev := ui.Icon(c, glyph.Chevron).Size(11, 11).TextColor(pal.TextFaint)
+		chev.Rotate(chev.AnimateTo("turn", 90*layout.B2F(*open), ui.Snappy))
+		ui.Spacer(c)
 	})
+	if !*open {
+		return
+	}
 	for _, g := range gs {
 		hiddenRow(x, c, pal, g, inset)
 	}

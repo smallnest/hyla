@@ -83,6 +83,9 @@ func (a *App) ToggleProject(id string) { a.toggleProject(id) }
 func (a *App) HideProject(id string)   { a.hideProject(id) }
 func (a *App) UnhideProject(id string) { a.unhideProject(id) }
 
+// HiddenOpen is whether the sidebar's Hidden Projects section is unfolded.
+func (a *App) HiddenOpen() *bool { return &a.Prefs.HiddenOpen }
+
 // PutCopy makes a text the user's to paste.
 func (a *App) PutCopy(text string) { a.CopyText = text }
 
