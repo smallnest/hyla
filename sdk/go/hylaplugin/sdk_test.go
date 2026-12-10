@@ -307,3 +307,60 @@ func TestHostGetTimelineAndOpenPaneOptions(t *testing.T) {
 		t.Fatalf("unexpected GetTimeline response: %s (%v)", rpcRes.Data, err)
 	}
 }
+
+// Notifications reach a plugin in the order the host sent them: a
+// status that goes working and then idle is seen that way, which a
+// goroutine per notification would let overtake the other.
+func TestNotificationsKeepTheirOrder(t *testing.T) {
+	var mu sync.Mutex
+	var seen []string
+	slowed := make(chan struct{})
+	plg := &Plugin{
+		Name:    "ordered",
+		Version: "1.0.0",
+		OnNotify: func(ctx context.Context, host *Host, p EventNotifyParams) {
+			var ev struct {
+				Status string `json:"status"`
+			}
+			_ = json.Unmarshal(p.Data, &ev)
+			if ev.Status == "working" {
+				// A plugin that takes its time with one notification.
+				time.Sleep(50 * time.Millisecond)
+			}
+			mu.Lock()
+			seen = append(seen, ev.Status)
+			mu.Unlock()
+			close(slowed)
+		},
+	}
+	h := NewTestHarness(plg)
+	defer h.Close()
+	for _, status := range []string{"working", "idle"} {
+		_ = h.HostPeer.Notify("event.notify", EventNotifyParams{
+			Topic: "pane.status",
+			Data:  json.RawMessage(`{"status":"` + status + `"}`),
+		})
+	}
+	select {
+	case <-slowed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("no notification came")
+	}
+	// The idle one is behind the working one: wait for it, which a
+	// second entry tells.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		n := len(seen)
+		mu.Unlock()
+		if n == 2 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) != 2 || seen[0] != "working" || seen[1] != "idle" {
+		t.Fatalf("the notifications came as %v, want working then idle", seen)
+	}
+}

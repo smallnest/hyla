@@ -26,18 +26,32 @@ type peer struct {
 	pending  map[string]chan Envelope
 	nextID   atomic.Int64
 	handlers sync.Map
+	// notes are the notifications read and waiting for dispatch, in the
+	// order they came: one goroutine runs them, one after the other, so
+	// that none overtakes the one before it.
+	notes    []note
+	notesMu  sync.Mutex
+	notesSig chan struct{}
 	doneOnce sync.Once
 	done     chan struct{}
 	closeErr error
 }
 
+// note is a notification read from the peer, waiting to be dispatched.
+type note struct {
+	ctx    context.Context
+	method string
+	params json.RawMessage
+}
+
 func newPeer(r io.Reader, w io.Writer, closer io.Closer) *peer {
 	return &peer{
-		r:       r,
-		w:       w,
-		closer:  closer,
-		pending: make(map[string]chan Envelope),
-		done:    make(chan struct{}),
+		r:        r,
+		w:        w,
+		closer:   closer,
+		pending:  make(map[string]chan Envelope),
+		notesSig: make(chan struct{}, 1),
+		done:     make(chan struct{}),
 	}
 }
 
@@ -47,6 +61,30 @@ func (p *peer) handle(method string, h methodHandler) {
 
 func (p *peer) start(ctx context.Context) {
 	go p.readLoop(ctx)
+	go p.dispatchNotes(ctx)
+}
+
+// dispatchNotes runs the notifications in the order they were read, one
+// after the other ends.
+func (p *peer) dispatchNotes(ctx context.Context) {
+	for {
+		p.notesMu.Lock()
+		if len(p.notes) == 0 {
+			p.notesMu.Unlock()
+			select {
+			case <-ctx.Done():
+				return
+			case <-p.done:
+				return
+			case <-p.notesSig:
+				continue
+			}
+		}
+		n := p.notes[0]
+		p.notes = p.notes[1:]
+		p.notesMu.Unlock()
+		p.dispatch(n.ctx, nil, n.method, n.params)
+	}
 }
 
 func (p *peer) Done() <-chan struct{} { return p.done }
@@ -179,7 +217,24 @@ func (p *peer) readLoop(ctx context.Context) {
 		}
 		idCopy := append(json.RawMessage(nil), env.ID...)
 		paramsCopy := append(json.RawMessage(nil), env.Params...)
-		go p.dispatch(ctx, idCopy, env.Method, paramsCopy)
+		// A request runs on its own goroutine, as its answer comes back
+		// later; a notification waits its turn behind the one before it.
+		if len(bytes.TrimSpace(idCopy)) > 0 {
+			go p.dispatch(ctx, idCopy, env.Method, paramsCopy)
+			continue
+		}
+		p.queueNote(ctx, env.Method, paramsCopy)
+	}
+}
+
+// queueNote puts a notification after those read before it.
+func (p *peer) queueNote(ctx context.Context, method string, params json.RawMessage) {
+	p.notesMu.Lock()
+	p.notes = append(p.notes, note{ctx: ctx, method: method, params: params})
+	p.notesMu.Unlock()
+	select {
+	case p.notesSig <- struct{}{}:
+	default:
 	}
 }
 
