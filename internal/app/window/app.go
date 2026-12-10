@@ -671,23 +671,7 @@ func (a *App) notify(first bool) {
 			continue
 		}
 		if !seen {
-			// A session the app sees first: it started.
-			playChime(a.settingsIn.Chimes.WhenSessionStart)
-			if a.settingsIn.NotifySessionStart && !a.watching(s.ID) {
-				a.showNotification(s.ID, locales.NotifyStartedTitle(name), a.hostOf(s.ID).ShortDir(s.WorkDir()))
-			}
 			continue
-		}
-		agent := s.Agent
-		if agent == "" {
-			agent = lastAgent
-		}
-		// A turn of its agent: one starts as it goes to working from rest,
-		// and ends as it stops.
-		if started, ended := proto.TurnEdges(prev, s.Status); started || ended {
-			if agent != "" {
-				a.turnEvent(s, name, agent, ended)
-			}
 		}
 		// An agent's session rings its state's chime as it comes to it,
 		// whether or not the user watches it, as Rex does; the
@@ -727,45 +711,10 @@ func (a *App) notify(first bool) {
 		if live[id] {
 			continue
 		}
-		name, agent := a.Names[id], a.Agents[id]
 		delete(a.Statuses, id)
 		delete(a.Agents, id)
 		delete(a.Names, id)
-		if first {
-			continue
-		}
-		playChime(a.settingsIn.Chimes.WhenSessionClose)
-		if a.settingsIn.NotifySessionClose && !a.watching(id) {
-			body := agent
-			a.showNotification(id, locales.NotifyClosedTitle(name), body)
-		}
 	}
-}
-
-// turnEvent tells of a turn of a session's agent, which ended or started:
-// its chime rings, and its notification goes where the user is away.
-func (a *App) turnEvent(s *proto.Session, name, agent string, ended bool) {
-	chime, tell, title := a.settingsIn.Chimes.WhenTurnStart, a.settingsIn.NotifyTurnStart, locales.NotifyTurnStartedTitle(name)
-	if ended {
-		chime, tell, title = a.settingsIn.Chimes.WhenTurnEnd, a.settingsIn.NotifyTurnEnd, locales.NotifyTurnEndedTitle(name)
-	}
-	playChime(chime)
-	if !tell || a.watching(s.ID) {
-		return
-	}
-	body := s.Message
-	if body == "" {
-		body = locales.NotifyTurnBody(agent, a.hostOf(s.ID).ShortDir(s.WorkDir()))
-	}
-	a.showNotification(s.ID, title, body)
-}
-
-// playChime rings a chime that is on, with a sound.
-func playChime(w settings.When) {
-	if !w.On || w.Sound == "" || w.Sound == "none" {
-		return
-	}
-	sound.Play(w.Sound)
 }
 
 func (a *App) UpdateTitle() {

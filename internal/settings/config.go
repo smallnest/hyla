@@ -359,14 +359,6 @@ var keys = append([]key{
 	boolKey("chime-exited", "ring a chime when a session ends", func(s *Settings) *bool { return &s.Chimes.WhenExited.On }),
 	chimeSoundKey("chime-exited-sound", "the chime's sound when a session ends: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenExited }),
 	boolKey("notify-on-error", "when a program reports it failed", func(s *Settings) *bool { return &s.NotifyFailed }),
-	boolKey("notify-on-session-start", "when a session starts", func(s *Settings) *bool { return &s.NotifySessionStart }),
-	boolKey("notify-on-session-close", "when a session closes", func(s *Settings) *bool { return &s.NotifySessionClose }),
-	boolKey("notify-on-turn-start", "when an agent begins a turn", func(s *Settings) *bool { return &s.NotifyTurnStart }),
-	boolKey("notify-on-turn-end", "when an agent ends a turn", func(s *Settings) *bool { return &s.NotifyTurnEnd }),
-	chimeSoundKey("chime-session-start-sound", "the chime's sound as a session starts: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenSessionStart }),
-	chimeSoundKey("chime-session-close-sound", "the chime's sound as a session closes: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenSessionClose }),
-	chimeSoundKey("chime-turn-start-sound", "the chime's sound as an agent begins a turn: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenTurnStart }),
-	chimeSoundKey("chime-turn-end-sound", "the chime's sound as an agent ends a turn: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenTurnEnd }),
 
 	boolKey("remote-control", "hyla do, hyla focus and hyla browser drive the app", func(s *Settings) *bool { return &s.RemoteControl }),
 	{name: "listen", doc: "let Hyla and HylaPocket on other machines reach this one: beacontower:// through your encrypted BeaconTower relay, tailcat://:7473 through a relay with a pair code, or tcp://:7473 on this machine's network, with listen-token as the password; repeat it", list: true,
@@ -561,15 +553,23 @@ func findKey(name string) *key {
 // retired are keys a configuration may still name, which no longer set
 // anything: a file that keeps them is read on, with no problem to report.
 var retired = map[string]bool{
-	"feishu-card-body":   true, // patched as the card it is
-	"dock-badge":         true, // gone with the Dock badge settings
-	"dock-bounce":        true,
-	"notify-sound":       true, // the chime is one setting a state now
-	"notify-chime":       true,
-	"notify-chime-sound": true,
-	"chime-waiting":      true, // a chime rings with its notification
-	"chime-done":         true,
-	"chime-failed":       true,
+	"feishu-card-body":          true, // patched as the card it is
+	"dock-badge":                true, // gone with the Dock badge settings
+	"dock-bounce":               true,
+	"notify-sound":              true, // the chime is one setting a state now
+	"notify-chime":              true,
+	"notify-chime-sound":        true,
+	"chime-waiting":             true, // a chime rings with its notification
+	"chime-done":                true,
+	"chime-failed":              true,
+	"notify-on-session-start":   true, // the session and turn settings are gone
+	"notify-on-session-close":   true,
+	"notify-on-turn-start":      true,
+	"notify-on-turn-end":        true,
+	"chime-session-start-sound": true,
+	"chime-session-close-sound": true,
+	"chime-turn-start-sound":    true,
+	"chime-turn-end-sound":      true,
 }
 
 // configKeys writes an accelerator as the file does: "CmdOrCtrl+Shift+D"

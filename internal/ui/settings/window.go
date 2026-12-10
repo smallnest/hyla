@@ -1516,22 +1516,6 @@ func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {
 			pick(&s.Chimes.WhenFailed)
 			on("nf", &s.NotifyFailed, &s.Chimes.WhenFailed)
 		})
-		kit.Row(c, pal, locales.SetNotifySessionStart(), locales.SetNotifySessionStartDetail(), func() {
-			pick(&s.Chimes.WhenSessionStart)
-			on("nss", &s.NotifySessionStart, &s.Chimes.WhenSessionStart)
-		})
-		kit.Row(c, pal, locales.SetNotifySessionClose(), locales.SetNotifySessionCloseDetail(), func() {
-			pick(&s.Chimes.WhenSessionClose)
-			on("nsc", &s.NotifySessionClose, &s.Chimes.WhenSessionClose)
-		})
-		kit.Row(c, pal, locales.SetNotifyTurnStart(), locales.SetNotifyTurnStartDetail(), func() {
-			pick(&s.Chimes.WhenTurnStart)
-			on("nts", &s.NotifyTurnStart, &s.Chimes.WhenTurnStart)
-		})
-		kit.Row(c, pal, locales.SetNotifyTurnEnd(), locales.SetNotifyTurnEndDetail(), func() {
-			pick(&s.Chimes.WhenTurnEnd)
-			on("nte", &s.NotifyTurnEnd, &s.Chimes.WhenTurnEnd)
-		})
 	})
 }
 

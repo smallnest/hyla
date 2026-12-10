@@ -12,20 +12,7 @@ func TestChimesFollowNotifications(t *testing.T) {
 		t.Errorf("done, with no notification: %+v, want Hyla's chime, off", w)
 	}
 	s.NotifyWaiting, s.NotifyDone, s.NotifyFailed = true, true, false
-	s.NotifySessionStart, s.NotifyTurnStart = true, true
 	s.normalize()
-	if w := s.Chimes.WhenSessionStart; !w.On || w.Sound != "Hyla" {
-		t.Errorf("session start: %+v, want Hyla's chime", w)
-	}
-	if w := s.Chimes.WhenTurnStart; !w.On || w.Sound != "Hyla" {
-		t.Errorf("turn start: %+v, want Hyla's chime", w)
-	}
-	if w := s.Chimes.WhenSessionClose; w.On {
-		t.Errorf("session close, with no notification: %+v, want off", w)
-	}
-	if w := s.Chimes.WhenTurnEnd; w.On {
-		t.Errorf("turn end, with no notification: %+v, want off", w)
-	}
 	if w := s.Chimes.WhenWaiting; !w.On || w.Sound != "Hyla" {
 		t.Errorf("waiting: %+v, want Hyla's chime", w)
 	}

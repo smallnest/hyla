@@ -137,13 +137,6 @@ type Settings struct {
 	NotifyWaiting bool `json:"notifyWaiting"` // a session needs you
 	NotifyDone    bool `json:"notifyDone"`    // an agent finished
 	NotifyFailed  bool `json:"notifyFailed"`  // a program reported it failed
-	// The edges of a session's life and of its agent's turns, which each
-	// have a notification and a chime of their own: it started, it closed,
-	// and its agent began a turn or finished one.
-	NotifySessionStart bool `json:"notifySessionStart"`
-	NotifySessionClose bool `json:"notifySessionClose"`
-	NotifyTurnStart    bool `json:"notifyTurnStart"`
-	NotifyTurnEnd      bool `json:"notifyTurnEnd"`
 	// Chimes ring a sound as an agent's session comes to each state:
 	// WhenWaiting needs the user, WhenDone finished its turn, WhenFailed
 	// failed, WhenExited ended. The first three ring with their
@@ -350,26 +343,16 @@ type Chimes struct {
 	WhenDone    When `json:"done"`
 	WhenFailed  When `json:"failed"`
 	WhenExited  When `json:"exited"`
-	// The edges: a session that starts or closes, and a turn its agent
-	// starts or ends.
-	WhenSessionStart When `json:"sessionStart"`
-	WhenSessionClose When `json:"sessionClose"`
-	WhenTurnStart    When `json:"turnStart"`
-	WhenTurnEnd      When `json:"turnEnd"`
 }
 
 // DefaultChimes ring Hyla's own for every state: a chime rings with its
 // notification, and Hyla tells of each state by default.
 func DefaultChimes() Chimes {
 	return Chimes{
-		WhenWaiting:      When{Sound: "Hyla"},
-		WhenDone:         When{Sound: "Hyla"},
-		WhenFailed:       When{Sound: "Hyla"},
-		WhenExited:       When{Sound: "Hyla"},
-		WhenSessionStart: When{Sound: "Hyla"},
-		WhenSessionClose: When{Sound: "Hyla"},
-		WhenTurnStart:    When{Sound: "Hyla"},
-		WhenTurnEnd:      When{Sound: "Hyla"},
+		WhenWaiting: When{Sound: "Hyla"},
+		WhenDone:    When{Sound: "Hyla"},
+		WhenFailed:  When{Sound: "Hyla"},
+		WhenExited:  When{Sound: "Hyla"},
 	}
 }
 
@@ -691,12 +674,7 @@ func (s *Settings) normalize() {
 	s.Chimes.WhenWaiting.On = s.NotifyWaiting
 	s.Chimes.WhenDone.On = s.NotifyDone
 	s.Chimes.WhenFailed.On = s.NotifyFailed
-	s.Chimes.WhenSessionStart.On = s.NotifySessionStart
-	s.Chimes.WhenSessionClose.On = s.NotifySessionClose
-	s.Chimes.WhenTurnStart.On = s.NotifyTurnStart
-	s.Chimes.WhenTurnEnd.On = s.NotifyTurnEnd
-	for _, c := range []*When{&s.Chimes.WhenWaiting, &s.Chimes.WhenDone, &s.Chimes.WhenFailed, &s.Chimes.WhenExited,
-		&s.Chimes.WhenSessionStart, &s.Chimes.WhenSessionClose, &s.Chimes.WhenTurnStart, &s.Chimes.WhenTurnEnd} {
+	for _, c := range []*When{&s.Chimes.WhenWaiting, &s.Chimes.WhenDone, &s.Chimes.WhenFailed, &s.Chimes.WhenExited} {
 		if c.Sound == "" {
 			c.Sound = "Hyla"
 		}
