@@ -834,7 +834,7 @@ func (s *podcastService) refreshSingleFeed(ctx context.Context, st *Store, f Fee
 		return f, nil, nil
 	}
 	client := s.httpClient(30 * time.Second)
-	fetched, eps, err := ResolveAndFetchInput(ctx, client, s.itunesBaseURL, f.FeedURL)
+	fetched, eps, err := resolveFeed(ctx, client, s.itunesBaseURL, f.FeedURL, f.SiteURL)
 	if err != nil {
 		return Feed{}, nil, err
 	}

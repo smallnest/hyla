@@ -6,6 +6,8 @@ Standalone sandboxed WebView pane plugin for Hyla inspired by [SubCast](https://
 
 - **Universal Subscriptions**: Subscribe via RSS/Atom URL, Apple Podcasts link, Xiaoyuzhou FM link, website discovery, or direct audio URL, plus global Apple Podcasts search and OPML import/export.
 - **Curated Discovery**: Built-in curated catalog across AI, Engineering, Business, and Chinese podcasts.
+
+Xiaoyuzhou's feed host, `feed.xyzfm.space`, answers addresses outside its whitelist with a 403 page, and its channel page lists only the latest 15 episodes. A subscription made from a channel page keeps that page, so **Refresh** reads the feed the page names when it can, and the page when it cannot; the show's card says "15 of 274 eps" when it holds fewer than the podcast has.
 - **Bilingual Subtitles & Export**: Fetches Podcasting 2.0 VTT/SRT/JSON transcripts, imports local transcripts, runs Cloud ASR (`whisper-large-v3-turbo` / OpenAI-compatible `/audio/transcriptions`), translates via Google Translate or your configured AI model, and exports SRT, VTT, Markdown, and TXT.
 - **AI Guide & Q&A**: Generates structured episode summaries, takeaways, clickable `[MM:SS]` timelines, and notable quotes, plus multi-turn Q&A over the transcript with timestamp jump links.
 - **English Word Lookup & Vocabulary Notebook**: Click any English word in subtitles for dictionary phonetics/definitions and contextual translation, save with source sentence & timestamp, review with flashcards, and export CSV.

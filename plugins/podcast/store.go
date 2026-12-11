@@ -74,6 +74,10 @@ type Feed struct {
 	SubscribedAt  int64  `json:"subscribedAt"`
 	LastFetchedAt int64  `json:"lastFetchedAt"`
 	EpisodeCount  int    `json:"episodeCount,omitempty"`
+	// TotalEpisodes is how many the podcast has, as its Xiaoyuzhou page
+	// says: the page and its feed carry only the latest, and what else
+	// the player holds, so a feed with fewer says so.
+	TotalEpisodes int `json:"totalEpisodes,omitempty"`
 }
 
 type Episode struct {
@@ -367,6 +371,9 @@ func (s *Store) UpsertFeedAndEpisodes(feed Feed, incoming []Episode) (Feed, []Ep
 			}
 			if feed.ArtworkURL == "" {
 				feed.ArtworkURL = s.state.Feeds[i].ArtworkURL
+			}
+			if feed.TotalEpisodes == 0 {
+				feed.TotalEpisodes = s.state.Feeds[i].TotalEpisodes
 			}
 			break
 		}

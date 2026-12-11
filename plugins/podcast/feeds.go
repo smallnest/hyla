@@ -41,16 +41,15 @@ type OPMLEntry struct {
 }
 
 var (
-	appleIDRe        = regexp.MustCompile(`id(\d{5,})`)
-	xyzPodcastRe     = regexp.MustCompile(`xiaoyuzhoufm\.com/podcast/([A-Za-z0-9]+)`)
-	xyzEpisodeRe     = regexp.MustCompile(`xiaoyuzhoufm\.com/episode/([A-Za-z0-9]+)`)
-	nextDataRe       = regexp.MustCompile(`(?is)<script[^>]*id=["']__NEXT_DATA__["'][^>]*>(.*?)</script>`)
-	linkTagRe        = regexp.MustCompile(`(?is)<link\b([^>]+)>`)
-	attrRe           = regexp.MustCompile(`(?is)([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')`)
-	htmlTagRe        = regexp.MustCompile(`(?s)<[^>]+>`)
-	htmlBreakRe      = regexp.MustCompile(`(?is)</?(?:br|p|div|li|tr|h[1-6]|blockquote)\b[^>]*>`)
-	multiNewlineRe   = regexp.MustCompile(`\n{3,}`)
-	chapterLineRe    = regexp.MustCompile(`^\s*(?:[-*•]\s*)?[\[\(]?(\d{1,2}:\d{2}(?::\d{2})?)[\]\)]?\s*(?:[-–—:|]\s*)?(.+?)\s*$`)
+	appleIDRe      = regexp.MustCompile(`id(\d{5,})`)
+	xyzPodcastRe   = regexp.MustCompile(`xiaoyuzhoufm\.com/podcast/([A-Za-z0-9]+)`)
+	nextDataRe     = regexp.MustCompile(`(?is)<script[^>]*id=["']__NEXT_DATA__["'][^>]*>(.*?)</script>`)
+	linkTagRe      = regexp.MustCompile(`(?is)<link\b([^>]+)>`)
+	attrRe         = regexp.MustCompile(`(?is)([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+	htmlTagRe      = regexp.MustCompile(`(?s)<[^>]+>`)
+	htmlBreakRe    = regexp.MustCompile(`(?is)</?(?:br|p|div|li|tr|h[1-6]|blockquote)\b[^>]*>`)
+	multiNewlineRe = regexp.MustCompile(`\n{3,}`)
+	chapterLineRe  = regexp.MustCompile(`^\s*(?:[-*•]\s*)?[\[\(]?(\d{1,2}:\d{2}(?::\d{2})?)[\]\)]?\s*(?:[-–—:|]\s*)?(.+?)\s*$`)
 )
 
 func ParseFeed(data []byte, feedURL string) (Feed, []Episode, error) {
@@ -831,6 +830,38 @@ func fetchAndParseFeed(ctx context.Context, client *http.Client, feedURL, source
 	return f, eps, nil
 }
 
+// resolveFeed is ResolveAndFetchInput for a feed a subscription already
+// holds. Its address may stop answering as a feed, as one on a feed host
+// does when the host refuses the machine: the podcast's channel page,
+// which the subscription kept, has the same episodes then.
+func resolveFeed(ctx context.Context, client *http.Client, itunesBase, feedURL, siteURL string) (Feed, []Episode, error) {
+	f, eps, err := ResolveAndFetchInput(ctx, client, itunesBase, feedURL)
+	if err == nil {
+		return f, eps, nil
+	}
+	if page := pageURL(siteURL); page != "" {
+		if pf, peps, perr := resolveXiaoyuzhouURL(ctx, client, page); perr == nil && len(peps) > 0 {
+			// The subscription keeps the address it was asked for, so that
+			// a refresh asks it again: the page answers only while the feed
+			// does not, and it says how many episodes the podcast has,
+			// where a feed names all it carries.
+			pf.FeedURL = feedURL
+			return pf, peps, nil
+		}
+	}
+	return Feed{}, nil, err
+}
+
+// pageURL is a podcast's channel page, by the page a subscription was
+// made from.
+func pageURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || !strings.Contains(strings.ToLower(u.Hostname()), "xiaoyuzhoufm.com") || !strings.Contains(u.Path, "/podcast/") {
+		return ""
+	}
+	return raw
+}
+
 func looksLikeHTML(b []byte) bool {
 	head := strings.ToLower(string(b[:min(len(b), 512)]))
 	return strings.Contains(head, "<!doctype html") || strings.Contains(head, "<html")
@@ -888,9 +919,14 @@ func resolveXiaoyuzhouURL(ctx context.Context, client *http.Client, rawURL strin
 		}
 		return Feed{}, nil, err
 	}
-	// If podcast page yielded a feed RSS URL or pid, prefer full RSS when available.
-	if f.FeedURL != "" && strings.Contains(f.FeedURL, "feed.xyzfm.space/") && len(eps) == 0 {
-		if rf, reps, rerr := fetchAndParseFeed(ctx, client, f.FeedURL, "xiaoyuzhou"); rerr == nil {
+	// The feed the page names carries more episodes than the page does,
+	// and a feed host that answers with a page keeps the page's: the page
+	// has the podcast's id and the episodes it showed.
+	if f.FeedURL != "" && strings.Contains(f.FeedURL, "feed.xyzfm.space/") {
+		if rf, reps, rerr := fetchAndParseFeed(ctx, client, f.FeedURL, "xiaoyuzhou"); rerr == nil && len(reps) > len(eps) {
+			if rf.ArtworkURL == "" {
+				rf.ArtworkURL = f.ArtworkURL
+			}
 			return rf, reps, nil
 		}
 	}
@@ -929,6 +965,9 @@ func parseXiaoyuzhouHTML(htmlBytes []byte, pageURL string) (Feed, []Episode, err
 			ArtworkURL:  p.Image.best(),
 			SourceType:  "xiaoyuzhou",
 			Language:    "zh",
+		}
+		if p.EpisodeCount > len(p.Episodes) {
+			f.TotalEpisodes = p.EpisodeCount
 		}
 		eps := make([]Episode, 0, len(p.Episodes))
 		for _, xe := range p.Episodes {
@@ -1012,6 +1051,9 @@ type xyzPodcast struct {
 	Description string       `json:"description"`
 	Image       xyzImage     `json:"image"`
 	Episodes    []xyzEpisode `json:"episodes"`
+	// EpisodeCount is the podcast's, of which Episodes carries the latest:
+	// the page lists no more than fifteen.
+	EpisodeCount int `json:"episodeCount"`
 }
 
 func convertXyzEpisode(f Feed, xe xyzEpisode) Episode {

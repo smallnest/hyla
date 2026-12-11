@@ -194,7 +194,7 @@ func curatedDiscoverList() []DiscoverItem {
 			Description:   "Deep conversations with Chinese AI founders, product builders, and investors.",
 			DescriptionZH: "对话中国一线 AI 创业者、产品负责人与投资人，探讨认知与实践。",
 			DescriptionJA: "中国のAI起業家やプロダクトリーダーとの深掘り対談番組。",
-			FeedURL:       "https://feed.xyzfm.space/9893d47cb9f8",
+			FeedURL:       "https://www.xiaoyuzhoufm.com/podcast/648b0b641c48983391a63f98",
 		},
 		{
 			ID:            "guigu101",
@@ -205,7 +205,7 @@ func curatedDiscoverList() []DiscoverItem {
 			Description:   "In-depth reporting on Silicon Valley technology trends, AI startups, and semiconductors.",
 			DescriptionZH: "立足硅谷科技与创投前沿，聚焦 AI、芯片与全球化商业观察。",
 			DescriptionJA: "シリコンバレーの最新テック動向やAIスタートアップを深掘りする中国語番組。",
-			FeedURL:       "https://rsshub.app/xiaoyuzhou/podcast/5e5c52c9418a84a04625e6cc",
+			FeedURL:       "https://feeds.fireside.fm/sv101/rss",
 			ITunesID:      "1498541229",
 		},
 		{
@@ -217,8 +217,7 @@ func curatedDiscoverList() []DiscoverItem {
 			Description:   "Long-form interviews with AI founders, tech executives, and industry pioneers.",
 			DescriptionZH: "深度记录中国大模型创业潮与科技商业人物的一手长访谈。",
 			DescriptionJA: "AI・テック領域の創業者や経営者への長編インタビュー番組。",
-			FeedURL:       "https://feed.xyzfm.space/dk4yh53c7r9a",
-			ITunesID:      "1610772748",
+			FeedURL:       "https://www.xiaoyuzhoufm.com/podcast/626b46ea9cbbf0451cf5a962",
 		},
 		{
 			ID:            "chuxiaochun",
@@ -229,8 +228,7 @@ func curatedDiscoverList() []DiscoverItem {
 			Description:   "Conversations at the intersection of AI technology, products, and new generation builders.",
 			DescriptionZH: "关注 AI 时代的软件、硬件与新一代创造者的对话节目。",
 			DescriptionJA: "AI時代のプロダクトや新しい世代の作り手に迫る対談番組。",
-			FeedURL:       "https://feed.xyzfm.space/64f6d9e8923a",
-			ITunesID:      "1703395232",
+			FeedURL:       "https://www.xiaoyuzhoufm.com/podcast/60502e253c92d4f62c2a9577",
 		},
 		{
 			ID:            "teahour",

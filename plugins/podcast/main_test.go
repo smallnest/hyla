@@ -169,10 +169,13 @@ func TestResolversAndOPML(t *testing.T) {
 	}
 
 	// 3. Xiaoyuzhou __NEXT_DATA__ HTML parser
-	xyzHTML := `<html><head><script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"podcast":{"pid":"abc123","title":"小宇宙测试","author":"主播","episodes":[{"eid":"ep99","title":"第1期","shownotes":"00:00 开场\n05:00 正题","duration":600,"enclosure":{"url":"https://media.xyzcdn.net/test.m4a"}}]}}}}</script></head></html>`
+	xyzHTML := `<html><head><script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"podcast":{"pid":"abc123","title":"小宇宙测试","author":"主播","episodeCount":42,"episodes":[{"eid":"ep99","title":"第1期","shownotes":"00:00 开场\n05:00 正题","duration":600,"enclosure":{"url":"https://media.xyzcdn.net/test.m4a"}}]}}}}</script></head></html>`
 	xf, xeps, err := parseXiaoyuzhouHTML([]byte(xyzHTML), "https://www.xiaoyuzhoufm.com/podcast/abc123")
 	if err != nil || xf.Title != "小宇宙测试" || len(xeps) != 1 || xeps[0].AudioURL != "https://media.xyzcdn.net/test.m4a" {
 		t.Fatalf("parseXiaoyuzhouHTML failed: f=%+v eps=%+v err=%v", xf, xeps, err)
+	}
+	if xf.TotalEpisodes != 42 {
+		t.Fatalf("a page of 15 eps out of 42 says total=%d, want 42", xf.TotalEpisodes)
 	}
 
 	// 4. OPML export + parse

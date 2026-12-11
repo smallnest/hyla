@@ -15,6 +15,9 @@
       favoritesOnly: "Favorites",
       allEpisodes: "All",
       emptyHome: "No episodes yet. Subscribe to a podcast from Discover or paste a feed URL above.",
+      eps: (n) => `${n} eps`,
+      epsOf: (n, total) => `${n} of ${total} eps`,
+      partialFeed: (total) => `This show lists its latest 15 of ${total} episodes: a Xiaoyuzhou page carries no more, and its own feed refuses addresses outside its whitelist.`,
       play: "Play",
       pause: "Pause",
       resume: "Resume",
@@ -141,6 +144,9 @@
       favoritesOnly: "只看收藏",
       allEpisodes: "全部",
       emptyHome: "还没有单集。去「发现」页一键订阅精选播客，或在上方粘贴订阅地址。",
+      eps: (n) => `${n} 集`,
+      epsOf: (n, total) => `${n} / ${total} 集`,
+      partialFeed: (total) => `这个节目共 ${total} 集，这里只列出最新 15 集：小宇宙的页面只给这么多，它自己的订阅源又拒绝了白名单之外的地址。`,
       play: "播放",
       pause: "暂停",
       resume: "继续播放",
@@ -267,6 +273,9 @@
       favoritesOnly: "お気に入り",
       allEpisodes: "すべて",
       emptyHome: "エピソードがありません。「発見」タブから購読するか URL を貼り付けてください。",
+      eps: (n) => `${n} 話`,
+      epsOf: (n, total) => `${total} 話中 ${n} 話`,
+      partialFeed: (total) => `この番組は全 ${total} 話で、ここには最新 15 話だけを並べています。Xiaoyuzhou のページが持つのはそこまでで、番組自身のフィードはホワイトリスト外のアドレスを拒みます。`,
       play: "再生",
       pause: "一時停止",
       resume: "再開",
@@ -889,12 +898,14 @@
   }
 
   async function subscribeInput(input, discoverId, category) {
+    const d = t();
     try {
       const res = await window.hyla.rpc("podcast.subscribe", { input: input || "", discoverId: discoverId || "", category: category || "" });
       if (res && res.feed) {
         const idx = state.feeds.findIndex((f) => f.id === res.feed.id);
         if (idx >= 0) state.feeds[idx] = res.feed;
         else state.feeds.push(res.feed);
+        if (res.feed.totalEpisodes > (res.feed.episodeCount || 0)) showBanner(d.partialFeed(res.feed.totalEpisodes));
       }
       if (res && Array.isArray(res.episodes)) {
         for (const ep of res.episodes) upsertEpisode(ep);
@@ -1238,7 +1249,8 @@
         card.appendChild(makeCover(f.coverUrl, f.title));
         const body = el("div", "card-body");
         body.appendChild(el("div", "card-title", f.title));
-        body.appendChild(el("div", "card-meta", [f.author, `${f.episodeCount || 0} eps`].filter(Boolean).join(" · ")));
+        const count = f.totalEpisodes > (f.episodeCount || 0) ? d.epsOf(f.episodeCount || 0, f.totalEpisodes) : d.eps(f.episodeCount || 0);
+        body.appendChild(el("div", "card-meta", [f.author, count].filter(Boolean).join(" · ")));
         if (f.description) body.appendChild(el("div", "card-desc", f.description));
         card.appendChild(body);
         card.addEventListener("click", () => {
