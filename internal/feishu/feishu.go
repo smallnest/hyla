@@ -312,7 +312,7 @@ func New(c Config) *Bot {
 		answered: map[string]bool{},
 		began:    time.Now(),
 	}
-	b.lark = lark.NewClient(c.Secret.AppID, c.Secret.AppSecret, lark.WithLogLevel(larkcore.LogLevelError))
+	b.lark, _ = larkClient(c.Secret.AppID, c.Secret.AppSecret)
 	b.msgs = &larkAPI{c: b.lark}
 	b.info = larkBotInfo{c: b.lark}
 	b.Chats = larkChats{c: b.lark}.Chats
@@ -634,7 +634,7 @@ func Probe(appID, appSecret string) error {
 // SendText sends text to a chat (receive_id_type chat_id) or a person
 // (open_id), as hyla feishu send does.
 func SendText(appID, appSecret, receiveIDType, receiveID, text string) error {
-	c := lark.NewClient(appID, appSecret, lark.WithLogLevel(larkcore.LogLevelError))
+	c, _ := larkClient(appID, appSecret)
 	_, err := (&larkAPI{c: c}).Send(receiveIDType, receiveID, text)
 	return err
 }
