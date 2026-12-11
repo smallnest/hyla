@@ -227,6 +227,7 @@ hyla config show                 # 每个配置项及其值
 hyla config show --defaults      # 每个配置项的默认值
 hyla config edit                 # 在 $EDITOR 中打开它
 hyla config check                # 报告未知的配置项和无效的值
+hyla doctor                      # 检查本机的 Hyla，以及怎样修
 hyla projects                    # 列出项目
 hyla skill setup                 # 教编程智能体使用 hyla
 hyla daemon status|stop|restart  # 管理 hylad
@@ -238,6 +239,8 @@ hyla pets use <名字|hyla|codex>  # 显示某个宠物：~/.codex/pets 中的�
 hyla pets install <包.zip>       # 安装 Codex 宠物包，即 .codex-pet.zip
 hyla pets rm <名字>              # 删除 Hyla 安装的宠物
 ```
+
+`hyla doctor` 逐项检查这个构建、配置、hylad、它的服务、插件、智能体用的技能，以及 `hyla` 命令装在哪里，每项一行，并给出怎么修；有一项失败就以 `1` 退出。`--json` 输出同样的内容，给脚本用。
 
 ## 飞书
 

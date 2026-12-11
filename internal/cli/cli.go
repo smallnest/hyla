@@ -204,6 +204,8 @@ func run(args []string) error {
 		return answerCmd(args)
 	case "config":
 		return configCmd(args)
+	case "doctor":
+		return doctorCmd(args)
 	case "sync":
 		return syncCmd(args)
 	case "p2p":

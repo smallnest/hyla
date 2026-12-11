@@ -228,6 +228,7 @@ hyla config show                 # すべてのキーとその値
 hyla config show --defaults      # すべてのキーの初期値
 hyla config edit                 # $EDITOR で開く
 hyla config check                # 不明なキーと不正な値を報告
+hyla doctor                      # このマシンの Hyla を調べ、直し方を示す
 hyla projects                    # プロジェクトを一覧
 hyla skill setup                 # コーディングエージェントに hyla の使い方を教える
 hyla daemon status|stop|restart  # hylad を管理
@@ -239,6 +240,8 @@ hyla pets use <名前|hyla|codex>  # ペットを表示する：~/.codex/pets �
 hyla pets install <pack.zip>     # Codex ペットパック（.codex-pet.zip）をインストールする
 hyla pets rm <名前>              # Hyla がインストールしたペットを削除する
 ```
+
+`hyla doctor` は、このビルド、構成、hylad、そのサービス、プラグイン、エージェントのスキル、`hyla` コマンドの場所を 1 項目 1 行で調べ、直し方を添えます。1 つでも失敗すれば `1` で終わります。`--json` はスクリプト向けに同じ内容を出力します。
 
 ## Feishu
 

@@ -433,6 +433,12 @@ var commands = []command{
     edit                        open it in $EDITOR
     check                       report keys it does not know`,
 	},
+	{
+		name: "doctor", group: "app",
+		summary: "check this machine's Hyla, and say what is wrong",
+		usage: `hyla doctor [--json]
+    --json                      print the checks as JSON`,
+	},
 
 	{
 		name: "sync", group: "app",

@@ -233,6 +233,7 @@ hyla config show                 # every key with its value
 hyla config show --defaults      # every key as hyla comes
 hyla config edit                 # open it in $EDITOR
 hyla config check                # report unknown keys and bad values
+hyla doctor                      # check this machine's Hyla, and what fixes it
 hyla projects                    # list projects
 hyla skill setup                 # teach coding agents to use hyla
 hyla daemon status|stop|restart  # manage hylad
@@ -244,6 +245,8 @@ hyla pets use <name|hyla|codex>  # show a pet: one in ~/.codex/pets, or hyla's
 hyla pets install <pack.zip>     # install a Codex pet pack, a .codex-pet.zip
 hyla pets rm <name>              # remove a pet hyla installed
 ```
+
+`hyla doctor` checks the build, the configuration, hylad, its service, the plugins, the agents' skill and where the `hyla` command is, one line a check, each with what fixes it, and exits `1` when a check failed. `--json` prints the same for a script.
 
 ## Feishu
 
