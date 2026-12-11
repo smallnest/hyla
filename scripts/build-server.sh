@@ -17,6 +17,11 @@ mkdir -p "$out"
 go mod download github.com/egoist/mygo
 manifest="$(go list -m -f '{{.Dir}}' github.com/egoist/mygo)/plugins/terminal/mygo-plugin.json"
 
+# hyla-server runs the hyla CLI, which reads buildinfo: the copy of
+# hylad's code that package embeds has to be made before the build, as
+# the release's other jobs make it.
+go generate ./internal/buildinfo
+
 # fetch_lib asks for the file, the library to carry, again a moment later
 # each time, at once first.
 fetch_lib() {
