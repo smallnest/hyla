@@ -1,7 +1,7 @@
 {
   "name": "Hyla",
   "identifier": "sh.hyla",
-  "version": "3.42.2",
+  "version": "3.43.0",
   "out": "build",
   "i18n": {
     "dir": "locales",

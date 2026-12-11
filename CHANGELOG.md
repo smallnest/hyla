@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.43.0
+
+- **`hyla doctor` says what is wrong with this machine's Hyla**: one line for the build and the directories it uses, the configuration and any key the file gets wrong, whether hylad runs and whether it still runs the code of the Hyla installed, its service, the plugins that failed to load, the skill the coding agents read, and where the `hyla` command is. Each line that can be fixed names what fixes it, and the command exits `1` when one check failed, so a script can tell. `--json` prints the same for a script.
+
 ## 3.42.2
 
 - **A project can be hidden from the sidebar**: **Hide Project** in a project's context menu takes it and its sessions out of the sidebar, and **Hidden Projects**, folded at the sidebar's bottom until a click on its heading, lists it; **Show Project** in its rows' context menu brings it back, and a click alone leaves it hidden. Its sessions keep running and stay in the command palette. The SSH and K8s projects cannot be hidden.
