@@ -608,6 +608,8 @@
   "filesDelete": "删除",
   "filesDeleteFailed": "无法删除“{name}”：{error}",
   "filesCreateFailed": "无法创建“{name}”：{error}",
+  "filesSave": "保存",
+  "filesSaveFailed": "无法保存“{name}”：{error}",
   "filesRenameFailed": "无法重命名“{name}”：{error}",
   "filesBadName": "“{name}”不能用作此处的名称",
   "filesNoFolderDetail": "这个会话没有带工作目录的窗格。在项目里新建会话，或在终端窗格中 cd 到某个目录。",

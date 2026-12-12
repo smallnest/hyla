@@ -276,8 +276,11 @@ type App struct {
 	// do), nil for the user's.
 	From     *host.Host
 	mainHook func(func()) // test-only hook to pump Main(fn) callbacks without a window
-	Picker   picker.State // the folders of a host, to open a project in
-	Side     side.State   // the side panel, beside a session's panes
+	// updHook is a test's window: it keeps Update's callbacks, which the
+	// test runs and draws after, as a window's loop does.
+	updHook *updQueue
+	Picker  picker.State // the folders of a host, to open a project in
+	Side    side.State   // the side panel, beside a session's panes
 	// info is what the Info views read, by pane (info.go).
 	Info paneinfo.Panes
 	// Subagents is what the side panel's Subagents view shows, of the
@@ -383,12 +386,47 @@ func (a *App) savePrefs() {
 
 // Update runs fn on the main thread, and draws.
 func (a *App) Update(fn func()) {
+	if a.updHook != nil {
+		a.updHook.push(fn)
+		return
+	}
 	if a.Win != nil {
 		a.Win.Update(fn)
 		return
 	}
 	if a.SetWin != nil {
 		a.SetWin.Update(fn)
+	}
+}
+
+// updQueue is a test window's queue of updates.
+type updQueue struct {
+	mu sync.Mutex
+	fn []func()
+}
+
+func (q *updQueue) push(fn func()) {
+	q.mu.Lock()
+	q.fn = append(q.fn, fn)
+	q.mu.Unlock()
+}
+
+// take is the next update, if one is due within d.
+func (q *updQueue) take(d time.Duration) (func(), bool) {
+	deadline := time.Now().Add(d)
+	for {
+		q.mu.Lock()
+		if len(q.fn) > 0 {
+			fn := q.fn[0]
+			q.fn = q.fn[1:]
+			q.mu.Unlock()
+			return fn, true
+		}
+		q.mu.Unlock()
+		if time.Now().After(deadline) {
+			return nil, false
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 

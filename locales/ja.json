@@ -810,6 +810,8 @@
   "filesDelete": "削除",
   "filesDeleteFailed": "“{name}” を削除できません: {error}",
   "filesCreateFailed": "“{name}” を作成できません: {error}",
+  "filesSave": "保存",
+  "filesSaveFailed": "“{name}” を保存できませんでした: {error}",
   "filesRenameFailed": "“{name}” の名前を変更できません: {error}",
   "filesBadName": "“{name}” はここでは名前に使えません",
   "filesNoFolderDetail": "このセッションにはフォルダを表示できるペインがありません。プロジェクトでセッションを開始するか、ターミナルペインで cd してください。",

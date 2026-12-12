@@ -770,6 +770,8 @@
   "filesDelete": "Delete",
   "filesDeleteFailed": "Couldn't delete “{name}”: {error}",
   "filesCreateFailed": "Couldn't create “{name}”: {error}",
+  "filesSave": "Save",
+  "filesSaveFailed": "Couldn't save “{name}”: {error}",
   "filesRenameFailed": "Couldn't rename “{name}”: {error}",
   "filesBadName": "“{name}” can't be a name here",
   "filesNoFolderDetail": "The session has no pane with a folder to show. Start one in a project, or cd in a terminal pane.",

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 
 	"hyla/internal/proto"
@@ -171,5 +172,65 @@ func TestFSEdit(t *testing.T) {
 	}
 	if err := d.fsDelete(proto.FSDeleteParams{Path: string(filepath.Separator)}); err == nil {
 		t.Error("deleted the root")
+	}
+}
+
+// The Files tab saves a file's text, a file there kept as it is made, a
+// new one made 0644, and nothing of a folder's or the volume's root.
+func TestFSWrite(t *testing.T) {
+	var d Daemon
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.txt")
+	if err := d.fsWrite(proto.FSWriteParams{Path: path, Data: []byte("one\n")}); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(path); err != nil || string(b) != "one\n" {
+		t.Fatalf("wrote %q, %v", b, err)
+	}
+	if st, _ := os.Stat(path); st.Mode().Perm() != 0o644 {
+		t.Errorf("a new file is %v", st.Mode().Perm())
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.fsWrite(proto.FSWriteParams{Path: path, Data: []byte("two\n")}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "two\n" {
+		t.Errorf("overwrote with %q", b)
+	}
+	if st, _ := os.Stat(path); st.Mode().Perm() != 0o600 {
+		t.Errorf("an overwritten file is %v", st.Mode().Perm())
+	}
+	// A umask, here none, would take bits of a new file's mode.
+	if runtime.GOOS != "windows" {
+		old := syscall.Umask(0)
+		defer syscall.Umask(old)
+	}
+	f := filepath.Join(dir, "f")
+	if err := d.fsWrite(proto.FSWriteParams{Path: f, Mode: 0o600, Data: []byte("x")}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := os.Stat(f); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
+		t.Errorf("a file made with a mode is %v", st.Mode().Perm())
+	}
+	// An overwrite ignores the mode it comes with.
+	if err := d.fsWrite(proto.FSWriteParams{Path: f, Mode: 0o644, Data: []byte("y")}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := os.Stat(f); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
+		t.Errorf("an overwrite took its mode, %v", st.Mode().Perm())
+	}
+	if err := d.fsWrite(proto.FSWriteParams{Path: dir, Data: []byte("x")}); err == nil {
+		t.Error("wrote a folder")
+	}
+	if err := d.fsWrite(proto.FSWriteParams{Path: string(filepath.Separator), Data: []byte("x")}); err == nil {
+		t.Error("wrote the root")
+	}
+	if err := d.fsWrite(proto.FSWriteParams{Path: filepath.Join(dir, "big"), Data: make([]byte, maxPaste+1)}); err == nil {
+		t.Error("wrote a body over the limit")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "big")); !os.IsNotExist(err) {
+		t.Error("wrote a body over the limit:", err)
 	}
 }

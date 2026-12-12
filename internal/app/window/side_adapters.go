@@ -4,6 +4,7 @@ import (
 	ui "github.com/egoist/mygo/ui"
 
 	"hyla/internal/settings"
+	"hyla/internal/ui/files"
 	"hyla/internal/ui/layout"
 	"hyla/internal/ui/side"
 	"hyla/internal/ui/theme"
@@ -30,6 +31,9 @@ func (a *App) SideTabPref() *string { return &a.Prefs.SideTab }
 
 // SideWidthPref is the panel's width.
 func (a *App) SideWidthPref() *float32 { return &a.Prefs.SideWidth }
+
+// FileSaver is the app as the Files view writes a file with.
+func (a *App) FileSaver() files.App { return a }
 
 // SettingsOf is the settings the panel draws with.
 func (a *App) SettingsOf() *settings.Settings { return &a.settingsIn }

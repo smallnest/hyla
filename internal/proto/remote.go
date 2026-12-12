@@ -170,6 +170,13 @@ type (
 	FSRead struct {
 		Data []byte `json:"data"` // base64 in JSON
 	}
+	// FSWriteParams replace a file of the host's with Data, in place, with
+	// the mode it has, or with mode for a file made.
+	FSWriteParams struct {
+		Path string `json:"path"`
+		Data []byte `json:"data,omitempty"`
+		Mode uint32 `json:"mode,omitempty"`
+	}
 	// PasteFileParams put a file the user pasted or dropped into a pane on
 	// the host, in a directory of hyla's, for the program to read by its
 	// path.

@@ -1108,6 +1108,13 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 		}
 		return fsRead(p)
 
+	case "fs.write":
+		var p proto.FSWriteParams
+		if err := decode(&p); err != nil {
+			return nil, err
+		}
+		return nil, d.fsWrite(p)
+
 	case "fs.home":
 		return fsHome(), nil
 

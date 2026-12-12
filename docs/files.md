@@ -1,6 +1,6 @@
 ---
 title: Files
-description: Browse a session's folder in the side panel, read a file without leaving Hyla, and hand its path to a program.
+description: Browse a session's folder in the side panel, edit a file without leaving Hyla, and hand its path to a program.
 ---
 
 # Files
@@ -19,11 +19,11 @@ Choose **View › Toggle Files** (<kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>F</kbd>), o
 
 *Folders unfold where they are; a file shows its type before you open it.*
 
-## Read a file
+## Edit a file
 
-Click a file to open it in the window. Text shows as text, an image as an image, and a binary file says it is one. Reading never edits anything.
+Click a file to open it in the window. A text file opens in an editor. Type in it to change it. Press <kbd>⌘</kbd> <kbd>S</kbd>, or the Save button, to write the change to the host. A dot after the file name shows unsaved changes. Hyla does not replace your unsaved text when the file changes on disk.
 
-To change it, open your editor from the terminal or let the agent do it, then open the file again.
+An image shows as an image. A binary file says it is one. Both are read only.
 
 ## Hand a file to a program
 
@@ -31,4 +31,4 @@ Drag a file from the tree into a pane and Hyla types its path there: a shell on 
 
 ## What it is not
 
-Not an editor, and not a diff: [Changes](./changes.md) shows what an agent changed, file by file.
+Not a full code editor, and not a diff: [Changes](./changes.md) shows what an agent changed, file by file.

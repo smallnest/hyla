@@ -248,6 +248,8 @@ func ProgramIcon(p *proto.Pane) *ui.SVG {
 // The Files tab's icons.
 var (
 	Collapse = Of("f7-rectangle-compress-vertical")
+	// Save is an arrow down into a tray, the viewer's save of its file.
+	Save = Drawn(`<path d="M8 2.5v7M5 6.7 8 9.7l3-3M3 12.3h10"/>`)
 )
 
 // Sync is the two arrows of a sync: the configuration going up, and the

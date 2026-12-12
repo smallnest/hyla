@@ -137,6 +137,15 @@ type View struct {
 	Busy                bool
 	Stamp               string
 	Fetched             time.Time
+	// took tells that the editor took the focus, and Saving that a save
+	// is on its way to the host.
+	took, Saving bool
+	// read is the text of the file the editor holds, which text other
+	// than it is the user's, and readSaved that it was saved when the
+	// file's replaced it, so that a text the editor changed alone,
+	// before the frame drew it, makes way for the file's.
+	read      string
+	readSaved bool
 }
 
 // ErrGone is a file read that is no longer there.
@@ -439,8 +448,9 @@ func openViewer(x App, fv *View) {
 }
 
 // fileViewer is the viewer of a file of Files: an image as an image, else
-// its text, read only, which it reads again as the worktree changes, and
-// every few seconds while an agent works.
+// its text in an editor, which it reads again as the worktree changes, and
+// every few seconds while an agent works, unless the user changed its
+// text, which only a save writes back.
 func Viewer(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, fv *View) {
 	h := x.HostOf(fv.Pane)
 	stamp := ""
@@ -458,11 +468,19 @@ func Viewer(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, fv *View
 	dir, name := path.Split(fv.Rel)
 	ui.Row(c.Key("hdr")).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, 10, 0, 10).Gap(8).Children(func() {
 		fileicons.Image(c, name, false, false, pal.Dark)
-		ui.Text(c, name).FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		label := name
+		if fv.St != nil && fv.St.Buffer.Modified() {
+			label += " •"
+		}
+		ui.Text(c, label).FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		if dir = strings.TrimSuffix(dir, "/"); dir != "" {
 			ui.Text(c, dir).FontSize(style.T(13)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…").Shrink(2).MinWidth(0).Tooltip(fv.Path)
 		}
 		ui.Box(c.Key("drag")).Grow(1).AlignSelf(ui.Stretch).DragWindow()
+		modified := fv.St != nil && fv.St.Buffer.Modified() && !fv.Gone && !fv.Large && !fv.Binary
+		if modified {
+			paints.IconButton(c, "files-save", glyph.Save, locales.FilesSave(), pal, func() { x.AfterFrame(func() { Save(x, fv) }) })
+		}
 		if !fv.Gone {
 			pid, file := fv.Pane, fv.Path
 			paints.IconButton(c, "files-edit", glyph.Doc, locales.FilesOpenInPane(), pal, func() { x.AfterFrame(func() { x.OpenFileInPane(pid, file) }) })
@@ -500,10 +518,15 @@ func Viewer(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, fv *View
 		default:
 			fv.St.Font = ui.Font{Family: x.TermFamily(), Size: max(x.FontSize()-1, 10)}
 			fv.St.Theme = x.CodeTheme(c, pal)
-			fv.St.ReadOnly = true
-			fv.St.NoActiveLine = true
 			fv.St.NoScrollPastEnd = true
-			editor.View(c.Key("text-"+fv.Path), fv.St).Grow(1).FillWidth().MinHeight(0)
+			ed := editor.View(c.Key("text-"+fv.Path), fv.St).Grow(1).FillWidth().MinHeight(0)
+			// The editor takes the focus the frame it opens, which a click
+			// in the tree left on a row; it then leaves it only when the
+			// user does.
+			if ed.Focused() {
+				fv.took = true
+			}
+			ed.AutoFocus()
 		}
 	})
 }
@@ -556,17 +579,59 @@ func loadFile(x App, cl *client.Client, fv *View, stamp string) {
 	}()
 }
 
-// showFileText puts a file's text in its viewer's editor, read only.
+// showFileText puts a file's text in its viewer's editor, which the user
+// edits. Text the user changed is never replaced by the file's, as the
+// viewer reads it again: the dot after its name says it is unsaved, as
+// may text the editor changed of its own only after the frame drew it.
 func ShowText(fv *View, text string) {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if fv.St == nil {
 		buf := editor.NewBuffer(text)
 		buf.SetLanguage(editor.LanguageFor(path.Base(fv.Rel)))
-		fv.St = &editor.State{Buffer: buf, ReadOnly: true}
-		fv.St.NoActiveLine = true
+		fv.St = &editor.State{Buffer: buf}
+		fv.read, fv.readSaved = text, true
+		return
+	}
+	if fv.St.Buffer.String() != fv.read || !fv.readSaved && fv.St.Buffer.Modified() {
 		return
 	}
 	paints.ReplaceText(fv.St.Buffer, text)
+	fv.read, fv.readSaved = text, true
+}
+
+// Save writes the text of the file a viewer shows to its host, and marks
+// it saved once the buffer still holds the text written: one the user
+// changed meanwhile is unsaved still.
+func Save(x App, fv *View) {
+	if fv.St == nil || fv.BM != nil || fv.Gone || fv.Large || fv.Binary || fv.Saving || !fv.St.Buffer.Modified() {
+		return
+	}
+	cl := x.HostOf(fv.Pane).Client
+	if cl == nil {
+		return
+	}
+	text, p, buf := fv.St.Buffer.String(), fv.Path, fv.St.Buffer
+	fv.Saving = true
+	go func() {
+		err := cl.Call("fs.write", proto.FSWriteParams{Path: p, Data: []byte(text)}, nil)
+		x.Update(func() {
+			fv.Saving = false
+			if err != nil {
+				x.Toast(locales.FilesSaveFailed(path.Base(p), RemoteError(err)))
+				// The frame after says it, as it shows the text still
+				// unsaved.
+				x.Update(func() {})
+				return
+			}
+			if buf.String() == text {
+				buf.MarkSaved()
+				fv.read, fv.readSaved = text, true
+			}
+			// The file now holds the text read, which a read anew shows
+			// as the buffer's, not as an edit of it.
+			fv.Fetched, fv.Stamp = time.Now(), ""
+		})
+	}()
 }
 
 // openFileInPane opens a file in a file pane beside a pane of its host,
