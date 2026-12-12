@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.44.0
+
+- **A Feishu chat survives the Mac sleeping**: the bot's tenant token now expires by the wall clock instead of the SDK's monotonic one, which stops while the machine sleeps and left every card, reply and read refused after a long sleep; when Feishu refuses a token, the bot drops it and takes a new one (hosts get this with their next update).
+- **The podcast plugin's curated Chinese shows subscribe again**: the list now points at the shows' channel pages and at 硅谷101's Fireside feed, all 274 episodes of it, instead of addresses the feeds no longer answer; a channel page counts its episodes, and a card made from one reads "15 of 274 eps" and falls back to the page when its feed stops answering.
+
 ## 3.43.0
 
 - **`hyla doctor` says what is wrong with this machine's Hyla**: one line for the build and the directories it uses, the configuration and any key the file gets wrong, whether hylad runs and whether it still runs the code of the Hyla installed, its service, the plugins that failed to load, the skill the coding agents read, and where the `hyla` command is. Each line that can be fixed names what fixes it, and the command exits `1` when one check failed, so a script can tell. `--json` prints the same for a script.
