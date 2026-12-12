@@ -83,9 +83,9 @@ func TestFilesTab(t *testing.T) {
 		t.Error("the file's text didn't change in place")
 	}
 
-	// The tab's button hides the viewer, which a click on the file shows
+	// The viewer's own button hides it, which a click on the file shows
 	// again.
-	if err := tt.Click(a.tip(locales.FilesCloseFile(), "files-close")); err != nil {
+	if err := tt.Click(locales.SideClose()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

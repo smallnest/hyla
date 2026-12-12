@@ -279,15 +279,6 @@ func Panel(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, width flo
 			// view's worktree it lists; the tabs alone leave its buttons
 			// their room.
 			ui.Box(c.Key("drag")).Grow(1).AlignSelf(ui.Stretch).DragWindow()
-			if view == Files && st.Files.Views[s.ID] != nil {
-				paints.IconButton(c, "files-toggle-view", glyph.Doc, x.Tip(locales.FilesCloseFile(), "files-close"), pal, func() {
-					x.RunLater(func() {
-						if fv := x.FilesState().Views[s.ID]; fv != nil {
-							fv.Open = false
-						}
-					})
-				})
-			}
 			paints.IconButton(c, "close-side", glyph.Close, x.Tip(locales.SideClose(), "changes.toggle"), pal, func() {
 				x.RunLater(func() { Toggle(x, "") })
 			})
