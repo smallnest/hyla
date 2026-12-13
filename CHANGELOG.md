@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.45.0
+
+- **A file pane is an editor**: **Open in a File Pane** in the Files panel opens the file in a pane you can type into. Typing takes the keys at once; the pane's title wears a dot and its header shows a **Save** button while the text is unsaved. The button, **Command-S** on macOS and **Control-S** elsewhere, writes the text back to the file on the pane's host, local or remote, and a save the host refuses says why in a toast. The Files panel's own viewer stays a viewer. Text you changed stays as you left it until you save, and the close button left the Files panel's header, as the viewer's header keeps its own.
+
 ## 3.44.0
 
 - **A Feishu chat survives the Mac sleeping**: the bot's tenant token now expires by the wall clock instead of the SDK's monotonic one, which stops while the machine sleeps and left every card, reply and read refused after a long sleep; when Feishu refuses a token, the bot drops it and takes a new one (hosts get this with their next update).
