@@ -71,31 +71,26 @@ func TestSplitRightWithoutSessionStartsOne(t *testing.T) {
 	}
 }
 
-// projectClient speaks the real control protocol without starting the user's daemon.
+type connDialer struct{ conn net.Conn }
+
+func (d connDialer) Dial() (net.Conn, error) { return d.conn, nil }
+
+// projectClient speaks the real control protocol over an in-memory pipe
+// without starting the user's daemon or binding a Unix socket.
 func projectClient(t *testing.T, handle func(string, json.RawMessage) (any, error)) (*client.Client, func()) {
 	t.Helper()
-	t.Setenv("HYLA_HOME", t.TempDir())
-	t.Setenv("HYLA_SOCKET", "")
-	listener, err := net.Listen("unix", proto.SocketPath())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { listener.Close() })
+	serverConn, clientConn := net.Pipe()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		conn, err := listener.Accept()
-		if err != nil {
-			return
-		}
-		defer conn.Close()
-		dec := json.NewDecoder(conn)
+		defer serverConn.Close()
+		dec := json.NewDecoder(serverConn)
 		var hello proto.Hello
 		if err := dec.Decode(&hello); err != nil {
 			t.Error(err)
 			return
 		}
-		if err := json.NewEncoder(conn).Encode(proto.Welcome{Version: proto.Version}); err != nil {
+		if err := json.NewEncoder(serverConn).Encode(proto.Welcome{Version: proto.Version}); err != nil {
 			t.Error(err)
 			return
 		}
@@ -108,7 +103,7 @@ func projectClient(t *testing.T, handle func(string, json.RawMessage) (any, erro
 			if err := dec.Decode(&req); err != nil {
 				// A client gone with an answer unread resets the
 				// connection, which is no more an error than EOF.
-				if !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) && !errors.Is(err, syscall.ECONNRESET) {
+				if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrClosedPipe) && !errors.Is(err, net.ErrClosed) && !errors.Is(err, syscall.ECONNRESET) {
 					t.Error(err)
 				}
 				return
@@ -118,16 +113,17 @@ func projectClient(t *testing.T, handle func(string, json.RawMessage) (any, erro
 			if err != nil {
 				msg.Error = err.Error()
 			}
-			if err := json.NewEncoder(conn).Encode(msg); err != nil {
+			if err := json.NewEncoder(serverConn).Encode(msg); err != nil {
 				return
 			}
 		}
 	}()
-	cl, err := client.Connect(true)
+	cl, err := client.ConnectVia(connDialer{conn: clientConn})
 	if err != nil {
+		serverConn.Close()
 		t.Fatal(err)
 	}
-	stop := sync.OnceFunc(func() { cl.Close(); listener.Close(); <-done })
+	stop := sync.OnceFunc(func() { cl.Close(); serverConn.Close(); <-done })
 	t.Cleanup(stop)
 	return cl, stop
 }

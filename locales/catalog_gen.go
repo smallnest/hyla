@@ -5772,6 +5772,16 @@ func (msgs Messages) FilesOpenInEditor() string {
 	return Catalog.Format(msgs.locale, "filesOpenInEditor", nil)
 }
 
+// FilesPreviewInBrowser says "Preview in Browser"
+// in the language the app shows.
+func FilesPreviewInBrowser() string { return In(i18n.Locale()).FilesPreviewInBrowser() }
+
+// FilesPreviewInBrowser says "Preview in Browser"
+// in the language of msgs.
+func (msgs Messages) FilesPreviewInBrowser() string {
+	return Catalog.Format(msgs.locale, "filesPreviewInBrowser", nil)
+}
+
 // FilesOpenInPane says "Open in a File Pane"
 // in the language the app shows.
 func FilesOpenInPane() string { return In(i18n.Locale()).FilesOpenInPane() }
@@ -5780,6 +5790,16 @@ func FilesOpenInPane() string { return In(i18n.Locale()).FilesOpenInPane() }
 // in the language of msgs.
 func (msgs Messages) FilesOpenInPane() string {
 	return Catalog.Format(msgs.locale, "filesOpenInPane", nil)
+}
+
+// FilesOpenInMarkdownEditor says "Open in Markdown Editor"
+// in the language the app shows.
+func FilesOpenInMarkdownEditor() string { return In(i18n.Locale()).FilesOpenInMarkdownEditor() }
+
+// FilesOpenInMarkdownEditor says "Open in Markdown Editor"
+// in the language of msgs.
+func (msgs Messages) FilesOpenInMarkdownEditor() string {
+	return Catalog.Format(msgs.locale, "filesOpenInMarkdownEditor", nil)
 }
 
 // FilesCloseFile says "Close File"

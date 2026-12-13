@@ -34,6 +34,8 @@ func (a *App) OpenFileInPane(pane, file string) { files.OpenFileInPane(a, pane, 
 
 func (a *App) OpenFileInEditor(pane, file string) { files.OpenFileInEditor(a, pane, file) }
 
+func (a *App) OpenFileInBrowser(pane, file string) { files.OpenFileInBrowser(a, pane, file) }
+
 func (a *App) TermFamily() string { return a.termFamily() }
 
 func (a *App) FontSize() float32 { return a.settingsIn.FontSize }

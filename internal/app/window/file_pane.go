@@ -9,6 +9,7 @@ import (
 	"hyla/internal/app/filepane"
 	"hyla/internal/proto"
 	"hyla/internal/ui/files"
+	"hyla/internal/ui/mdeditor"
 	"hyla/internal/ui/theme"
 
 	"hyla/locales"
@@ -17,12 +18,27 @@ import (
 // A file pane shows a file of its host in MyGo's editor, colored by its
 // language, as a terminal shows a program's cells: the daemon keeps the
 // path, and the app reads the file through fs.read as the Files view does.
-// The user edits it, and Save, in the pane's header, or Command-S and
-// Control-S, writes it back through fs.write.
+// Markdown files open in the dedicated Markdown editor with live preview
+// and formatting tools. The user edits it, and Save, in the pane's header,
+// or Command-S and Control-S, writes it back through fs.write.
 
 // filePaneFor returns a pane's file state, made as the pane first shows.
 func (a *App) filePaneFor(p *proto.Pane) *filepane.State {
 	return a.Files.Of(p.ID, a.hostOf(p.ID), p.File)
+}
+
+// mdPaneFor returns the Markdown editor state attached to a Markdown file pane.
+func (a *App) mdPaneFor(p *proto.Pane, f *filepane.State) *mdeditor.State {
+	if a.mdPanes == nil {
+		a.mdPanes = map[string]*mdeditor.State{}
+	}
+	md := a.mdPanes[p.ID]
+	if md == nil || md.Path != f.Path {
+		md = mdeditor.Attach(f.Path, f.St)
+		a.mdPanes[p.ID] = md
+	}
+	md.SyncSource(f.St, f.Modified())
+	return md
 }
 
 // FilePane shows the file of a file pane, and reads it as it first shows
@@ -45,6 +61,28 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 		case f.BM != nil:
 			ui.Column(c.Key("image")).Fill().Padding(8).Center().Children(func() {
 				ui.Image(c, f.BM).Shrink(1)
+			})
+		case mdeditor.IsMarkdown(f.Path):
+			st := f.St
+			st.SoftWrap = true
+			st.LineNumbers = editor.LineNumbersOn
+			md := a.mdPaneFor(p, f)
+			mdeditor.View(c, md, mdeditor.Options{
+				Key:        "file-" + p.ID,
+				Palette:    pal,
+				CodeTheme:  a.codeTheme(c, pal),
+				FontFamily: a.termFamily(),
+				FontSize:   a.settingsIn.FontSize,
+				AutoFocus:  true,
+				Modified:   f.Modified,
+				OnFocus: func() {
+					if a.focusOf(s) != p.ID {
+						a.setFocus(s, p.ID)
+					}
+				},
+				OnSave: func(string) {
+					a.saveFilePane(f)
+				},
 			})
 		default:
 			st := f.St

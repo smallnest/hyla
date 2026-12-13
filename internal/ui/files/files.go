@@ -5,6 +5,7 @@ package files
 
 import (
 	"fmt"
+	"net/url"
 	"path"
 	"path/filepath"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"hyla/internal/platform"
 	"hyla/internal/proto"
 	"hyla/internal/ui/glyph"
+	"hyla/internal/ui/mdeditor"
 	"hyla/internal/ui/paints"
 	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
@@ -62,6 +64,8 @@ type App interface {
 	OpenFileInPane(pane, file string)
 	// OpenFileInEditor opens a file in the host's editor, in a pane.
 	OpenFileInEditor(pane, file string)
+	// OpenFileInBrowser opens an HTML file in a browser pane.
+	OpenFileInBrowser(pane, file string)
 	// TermFamily is the font family of the terminals.
 	TermFamily() string
 	// CodeTheme is the editor's theme.
@@ -456,6 +460,10 @@ func Viewer(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, fv *View
 	}
 
 	dir, name := path.Split(fv.Rel)
+	openTip := locales.FilesOpenInPane()
+	if mdeditor.IsMarkdown(fv.Path) || mdeditor.IsMarkdown(fv.Rel) {
+		openTip = locales.FilesOpenInMarkdownEditor()
+	}
 	ui.Row(c.Key("hdr")).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, 10, 0, 10).Gap(8).Children(func() {
 		fileicons.Image(c, name, false, false, pal.Dark)
 		ui.Text(c, name).FontSize(style.T(14)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
@@ -465,8 +473,12 @@ func Viewer(c *ui.Context, x App, pal *theme.Palette, s *proto.Session, fv *View
 		ui.Box(c.Key("drag")).Grow(1).AlignSelf(ui.Stretch).DragWindow()
 		if !fv.Gone {
 			pid, file := fv.Pane, fv.Path
-			paints.IconButton(c, "files-edit", glyph.Doc, locales.FilesOpenInPane(), pal, func() { x.AfterFrame(func() { x.OpenFileInPane(pid, file) }) })
-			paints.IconButton(c, "files-editor", glyph.SplitRight, locales.FilesOpenInEditor(), pal, func() { x.AfterFrame(func() { x.OpenFileInEditor(pid, file) }) })
+			paints.IconButton(c, "files-edit", glyph.Doc, openTip, pal, func() { x.AfterFrame(func() { x.OpenFileInPane(pid, file) }) })
+			if isHTML(fv.Path) || isHTML(fv.Rel) {
+				paints.IconButton(c, "files-editor", glyph.Globe, locales.FilesPreviewInBrowser(), pal, func() { x.AfterFrame(func() { x.OpenFileInBrowser(pid, file) }) })
+			} else {
+				paints.IconButton(c, "files-editor", glyph.SplitRight, locales.FilesOpenInEditor(), pal, func() { x.AfterFrame(func() { x.OpenFileInEditor(pid, file) }) })
+			}
 		}
 		if !fv.Gone {
 			full := fv.Path
@@ -587,6 +599,34 @@ func OpenFileInEditor(x App, pane, file string) {
 		return
 	}
 	x.Split(s, proto.CreateParams{Split: pane, Direction: "right", Command: host.EditorCommand(x.HostOf(pane), file)})
+}
+
+// OpenFileInBrowser opens an HTML file in a browser pane beside a pane of its
+// host.
+func OpenFileInBrowser(x App, pane, file string) {
+	s := x.SessionOfPane(pane)
+	if s == nil {
+		return
+	}
+	x.Split(s, proto.CreateParams{Split: pane, Direction: "right", URL: fileURL(file)})
+}
+
+// isHTML reports whether p has an HTML file extension.
+func isHTML(p string) bool {
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".html", ".htm":
+		return true
+	}
+	return false
+}
+
+// fileURL converts a filesystem path to a file:// URL for browser preview.
+func fileURL(p string) string {
+	s := filepath.ToSlash(p)
+	if !strings.HasPrefix(s, "/") {
+		s = "/" + s
+	}
+	return (&url.URL{Scheme: "file", Path: s}).String()
 }
 
 // --- the tab's menu ---
@@ -839,7 +879,8 @@ func deleteEntry(x App, h *host.Host, it Item) {
 }
 
 // entryMenu is a row's menu: a new file or folder in its folder, the
-// folder's own for a folder, and the row's rename and delete.
+// folder's own for a folder, the row's rename and delete, and revealing
+// local entries in the OS file manager.
 func EntryMenu(x App, m *ui.Menu, s *proto.Session, pane string, it Item) {
 	dir, rel := it.Parent, it.ParentRel
 	if it.Dir {
@@ -857,6 +898,12 @@ func EntryMenu(x App, m *ui.Menu, s *proto.Session, pane string, it Item) {
 	}
 	if m.Item(locales.FilesDeleteItem()).Chosen() {
 		askDelete(x, pane, it)
+	}
+	if h := x.HostOf(pane); (h == nil || !h.Remote()) && it.Path != "" {
+		m.Separator()
+		if m.Item(locales.SessionRevealIn(platform.FileManager())).Chosen() {
+			platform.RevealPath(it.Path)
+		}
 	}
 	x.PluginFileMenu(m, s, pane, it)
 }

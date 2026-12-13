@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"hyla/internal/platform"
 	"hyla/internal/proto"
 	"hyla/internal/ui/files"
 	"hyla/locales"
@@ -260,12 +261,21 @@ func TestFilesIconsAndMenu(t *testing.T) {
 		t.Error("Collapse Folders left src unfolded")
 	}
 
+	// Right-clicking a folder also includes "Reveal in Finder".
+	if err := tt.RightClick("src"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	want := []string{locales.FilesNewFile(), locales.FilesNewFolder(), "-", locales.FilesRename(), locales.FilesDeleteItem(), "-", locales.SessionRevealIn(platform.FileManager())}
+	if got := tt.Menu(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("the folder's menu shows %q, want %q", got, want)
+	}
+
 	// Rename puts the field in the row's place, and Delete asks first.
 	if err := tt.RightClick("main.go"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	want := []string{locales.FilesNewFile(), locales.FilesNewFolder(), "-", locales.FilesRename(), locales.FilesDeleteItem()}
 	if got := tt.Menu(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("the row's menu shows %q, want %q", got, want)
 	}
@@ -438,5 +448,277 @@ func TestFilePaneEdits(t *testing.T) {
 	}
 	if !tt.HasText(locales.FilePaneSave()) {
 		t.Fatalf("no Save button; texts %q", tt.Texts())
+	}
+}
+
+// Opening a Markdown file from the Files panel still shows its read-only source
+// code, while replacing the "Open in a File Pane" action with "Open in Markdown
+// Editor" (and keeping "Open in a File Pane" for non-Markdown files).
+func TestFilesMarkdownView(t *testing.T) {
+	a := testApp(t)
+	s := &a.St.Sessions[0]
+	g := &proto.GitInfo{Root: "/tmp/demo", Branch: "main", Default: "main"}
+	s.Panes[0].Git, s.Panes[1].Git = g, g
+	a.Prefs.Side = sideFiles
+
+	var mu sync.Mutex
+	var splitFile string
+	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
+		switch method {
+		case "fs.list":
+			return proto.FSList{Entries: []proto.FSEntry{
+				{Name: "README.md"}, {Name: "main.go"},
+			}}, nil
+		case "fs.stat":
+			return proto.FSStat{Exists: true, Size: 24}, nil
+		case "fs.read":
+			return proto.FSRead{Data: []byte("# Hello Hyla\n\nBody copy.\n")}, nil
+		case "split":
+			var p proto.CreateParams
+			if err := json.Unmarshal(raw, &p); err != nil {
+				return nil, err
+			}
+			mu.Lock()
+			splitFile = p.File
+			mu.Unlock()
+			return *s, nil
+		default:
+			return nil, nil
+		}
+	})
+	defer stop()
+	a.Local().Client = cl
+	q := &updQueue{}
+	a.updHook = q
+
+	h := a.hostOf(s.ID)
+	fs := &a.Side.Files
+	fs.Dirs = map[string]*files.DirList{
+		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{
+			{Name: "README.md"}, {Name: "main.go"},
+		}},
+	}
+	tt := ui.NewTester(a.view, 1280, 720)
+	tt.Frame()
+
+	// Clicking README.md shows read-only source code in the Files panel.
+	if err := tt.Click("README.md"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	fv := fs.Views[s.ID]
+	if fv == nil || fv.Path != "/tmp/demo/README.md" {
+		t.Fatalf("clicking README.md opened %+v", fv)
+	}
+	waitFrames(q, tt, func() bool { return fv.St != nil })
+	tt.Frame()
+
+	if !fv.St.ReadOnly {
+		t.Fatalf("expected README.md in Files panel to be read-only source")
+	}
+	if fv.St.Buffer.String() != "# Hello Hyla\n\nBody copy.\n" {
+		t.Fatalf("unexpected README.md source: %q", fv.St.Buffer.String())
+	}
+	if tt.Click(locales.FilesOpenInPane()) == nil {
+		t.Fatalf("Markdown file should not use %q button", locales.FilesOpenInPane())
+	}
+	// Clicking "Open in Markdown Editor" opens README.md in a File Pane.
+	if err := tt.Click(locales.FilesOpenInMarkdownEditor()); err != nil {
+		t.Fatalf("click %q: %v", locales.FilesOpenInMarkdownEditor(), err)
+	}
+	waitFrames(q, tt, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return splitFile != ""
+	})
+	mu.Lock()
+	gotSplit := splitFile
+	mu.Unlock()
+	if gotSplit != "/tmp/demo/README.md" {
+		t.Fatalf("Open in Markdown Editor split file = %q, want /tmp/demo/README.md", gotSplit)
+	}
+
+	// Non-Markdown files still show "Open in a File Pane".
+	fv.Open = false
+	tt.Frame()
+	if err := tt.Click("main.go"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	fv = fs.Views[s.ID]
+	waitFrames(q, tt, func() bool { return fv != nil && fv.St != nil })
+	tt.Frame()
+	if tt.Click(locales.FilesOpenInMarkdownEditor()) == nil {
+		t.Fatalf("non-Markdown file should not show %q button", locales.FilesOpenInMarkdownEditor())
+	}
+}
+
+// A File Pane opened for a Markdown file renders the dedicated Markdown editor
+// with live preview, toolbar, dirty tracking, and fs.write saving.
+func TestFilesMarkdownEditor(t *testing.T) {
+	a := testApp(t)
+	s := &a.St.Sessions[0]
+	s.Panes = []proto.Pane{{ID: "p-md", Dir: "/tmp/demo", Status: proto.Idle, Progress: -1, File: "/tmp/demo/README.md"}}
+	s.Layout, s.Focus, a.Focus[s.ID] = nil, "p-md", "p-md"
+
+	var mu sync.Mutex
+	var written []proto.FSWriteParams
+	const initialMD = "# Hello Hyla\n\nBody copy.\n"
+	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
+		switch method {
+		case "fs.stat":
+			return proto.FSStat{Exists: true, Size: int64(len(initialMD))}, nil
+		case "fs.read":
+			return proto.FSRead{Data: []byte(initialMD)}, nil
+		case "fs.write":
+			var p proto.FSWriteParams
+			if err := json.Unmarshal(raw, &p); err != nil {
+				return nil, err
+			}
+			mu.Lock()
+			written = append(written, p)
+			mu.Unlock()
+			return nil, nil
+		default:
+			return nil, nil
+		}
+	})
+	defer stop()
+	a.Local().Client = cl
+	q := &updQueue{}
+	a.updHook = q
+
+	tt := ui.NewTester(a.view, 1280, 720)
+	tt.Frame()
+	f := a.filePaneFor(&s.Panes[0])
+	waitFrames(q, tt, func() bool { return f.St != nil })
+	tt.Frame()
+	tt.Frame()
+
+	if !tt.HasText("Split") || !tt.HasText("Source") || !tt.HasText("Preview") {
+		t.Fatalf("Markdown editor UI missing in File Pane; texts %q", tt.Texts())
+	}
+
+	// Typing directly edits the shared File Pane buffer and marks it modified.
+	tt.Type("> Draft\n\n")
+	tt.Frame()
+	wantText := "> Draft\n\n" + initialMD
+	if got := f.St.Buffer.String(); got != wantText {
+		t.Fatalf("buffer = %q, want %q", got, wantText)
+	}
+	if !f.Modified() {
+		t.Fatalf("expected file pane to be marked modified")
+	}
+	if !tt.HasText("Modified") {
+		t.Fatalf("status bar missing Modified indicator; texts %q", tt.Texts())
+	}
+
+	// Clicking Save in the Markdown editor toolbar persists via fs.write and clears the dirty indicator.
+	if err := tt.Click("Save (⌘S)"); err != nil {
+		t.Fatalf("click Save: %v", err)
+	}
+	waitFrames(q, tt, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(written) > 0 && !f.Modified()
+	})
+	mu.Lock()
+	defer mu.Unlock()
+	if len(written) != 1 {
+		t.Fatalf("fs.write calls = %d, want 1 (modified=%v saving=%v saveErr=%q texts=%q)", len(written), f.Modified(), f.Saving, f.SaveErr, tt.Texts())
+	}
+	if written[0].Path != "/tmp/demo/README.md" || string(written[0].Data) != wantText {
+		t.Errorf("fs.write wrote %+v, want %q", written[0], wantText)
+	}
+}
+
+// For HTML files in the Files panel, "Open in the Host's Editor" is replaced
+// by "Preview in Browser", which splits a browser pane at the file's file:// URL.
+func TestFilesHTMLPreviewInBrowser(t *testing.T) {
+	a := testApp(t)
+	s := &a.St.Sessions[0]
+	g := &proto.GitInfo{Root: "/tmp/demo", Branch: "main", Default: "main"}
+	s.Panes[0].Git, s.Panes[1].Git = g, g
+	a.Prefs.Side = sideFiles
+
+	var mu sync.Mutex
+	var splitURL string
+	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
+		switch method {
+		case "fs.list":
+			return proto.FSList{Entries: []proto.FSEntry{
+				{Name: "index.html"}, {Name: "main.go"},
+			}}, nil
+		case "fs.stat":
+			return proto.FSStat{Exists: true, Size: 32}, nil
+		case "fs.read":
+			return proto.FSRead{Data: []byte("<!doctype html><h1>Hi</h1>\n")}, nil
+		case "split":
+			var p proto.CreateParams
+			if err := json.Unmarshal(raw, &p); err != nil {
+				return nil, err
+			}
+			mu.Lock()
+			splitURL = p.URL
+			mu.Unlock()
+			return *s, nil
+		default:
+			return nil, nil
+		}
+	})
+	defer stop()
+	a.Local().Client = cl
+	q := &updQueue{}
+	a.updHook = q
+
+	h := a.hostOf(s.ID)
+	fs := &a.Side.Files
+	fs.Dirs = map[string]*files.DirList{
+		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{
+			{Name: "index.html"}, {Name: "main.go"},
+		}},
+	}
+	tt := ui.NewTester(a.view, 1280, 720)
+	tt.Frame()
+
+	// Clicking index.html shows read-only source code and "Preview in Browser".
+	if err := tt.Click("index.html"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	fv := fs.Views[s.ID]
+	waitFrames(q, tt, func() bool { return fv != nil && fv.St != nil })
+	tt.Frame()
+
+	if tt.Click(locales.FilesOpenInEditor()) == nil {
+		t.Fatalf("HTML file should not show %q button", locales.FilesOpenInEditor())
+	}
+	if err := tt.Click(locales.FilesPreviewInBrowser()); err != nil {
+		t.Fatalf("click %q: %v", locales.FilesPreviewInBrowser(), err)
+	}
+	waitFrames(q, tt, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return splitURL != ""
+	})
+	mu.Lock()
+	gotURL := splitURL
+	mu.Unlock()
+	if gotURL != "file:///tmp/demo/index.html" {
+		t.Fatalf("Preview in Browser split URL = %q, want file:///tmp/demo/index.html", gotURL)
+	}
+
+	// Non-HTML files still show "Open in the Host's Editor".
+	fv.Open = false
+	tt.Frame()
+	if err := tt.Click("main.go"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	fv = fs.Views[s.ID]
+	waitFrames(q, tt, func() bool { return fv != nil && fv.St != nil })
+	tt.Frame()
+	if tt.Click(locales.FilesPreviewInBrowser()) == nil {
+		t.Fatalf("non-HTML file should not show %q button", locales.FilesPreviewInBrowser())
 	}
 }

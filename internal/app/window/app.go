@@ -33,6 +33,7 @@ import (
 	"hyla/internal/ui/k8sdialog"
 	"hyla/internal/ui/layout"
 	"hyla/internal/ui/marks"
+	"hyla/internal/ui/mdeditor"
 	"hyla/internal/ui/mqdialog"
 	"hyla/internal/ui/palette"
 	"hyla/internal/ui/panes"
@@ -169,6 +170,7 @@ type App struct {
 	Terms           map[string]*termEntry
 	Webs            map[string]*webpane.Entry // browser panes' pages, by pane
 	Files           filepane.Panes            // file panes' files, by pane
+	mdPanes         map[string]*mdeditor.State // Markdown editor state for Markdown file panes, by pane
 	Ads             adblock.State             // what their pages block
 	IconsCache      favicon.Cache             // and the icons they show
 	Lru             []string
