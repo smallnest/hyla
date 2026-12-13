@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: rgba(22, 26, 35, 0.92);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #e8ecf3;
+    --muted: #93a0b4;
+    --accent: #4c8dff;
+    --ok: #34c759;
+    --warn: #ff9f0a;
+    --err: #ff453a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none;
+  }
+  #hud {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 30; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    max-width: calc(100vw - 20px);
+    padding: 6px 10px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    font-size: 12px; transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #hud.collapsed {
+    opacity: 0.35; transform: translate(-50%, -4px);
+  }
+  #hud:hover, #hud:focus-within { opacity: 1; transform: translateX(-50%); }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--warn); flex-shrink: 0;
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.err { background: var(--err); }
+  .title { font-weight: 600; white-space: nowrap; }
+  .badge {
+    font-size: 11px; color: var(--muted);
+    background: rgba(255,255,255,0.06);
+    padding: 2px 6px; border-radius: 6px; white-space: nowrap;
+  }
+  .sep { width: 1px; height: 16px; background: var(--border); }
+  select, button {
+    background: rgba(255,255,255,0.08); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer; outline: none;
+  }
+  button:hover, select:hover { background: rgba(255,255,255,0.15); }
+  button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #stage {
+    width: 100%; height: 100%; display: flex;
+    align-items: center; justify-content: center;
+    overflow: hidden; position: relative; touch-action: none;
+  }
+  #stage.native { overflow: auto; align-items: flex-start; justify-content: flex-start; }
+  #screen {
+    display: block; background: #000; outline: none;
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  }
+  #stage.native #screen { max-width: none; max-height: none; }
+  #banner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 40; max-width: min(640px, calc(100vw - 24px));
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(40, 22, 24, 0.94); border: 1px solid rgba(255, 69, 58, 0.45);
+    color: #ffd6d3; font-size: 13px; line-height: 1.45;
+    display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  #banner.warn {
+    background: rgba(42, 33, 18, 0.94); border-color: rgba(255, 159, 10, 0.45);
+    color: #ffe8c2;
+  }
+  #banner.show { display: block; }
+  #mobileBar {
+    position: fixed; bottom: 12px; right: 12px; z-index: 35;
+    display: none; gap: 6px; padding: 6px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border);
+  }
+  @media (pointer: coarse) { #mobileBar { display: flex; } }
+  #kbdInput {
+    position: fixed; left: -9999px; top: 0; opacity: 0; width: 1px; height: 1px;
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <span id="dot" class="dot"></span>
+  <span class="title" id="titleText">__TITLE__</span>
+  <span class="badge" id="subText">__SUBTITLE__</span>
+  <span class="badge" id="stats">Connecting...</span>
+  <span class="sep"></span>
+  <select id="displaySel" title="Display" style="display:none"></select>
+  <select id="codecSel" title="Video Codec">
+    <option value="h264">H.264</option>
+    <option value="jpeg">JPEG</option>
+  </select>
+  <select id="presetSel" title="Quality / FPS">
+    <option value="60,6000000,80">60 fps</option>
+    <option value="30,4000000,72" selected>30 fps</option>
+    <option value="15,1800000,58">15 fps (Saver)</option>
+  </select>
+  <button id="fitBtn" class="active" title="Toggle Fit / 1:1">Fit</button>
+  <button id="clipBtn" title="Send Clipboard to Host">Paste</button>
+  <button id="fsBtn" title="Fullscreen">Full</button>
+  <button id="reconnectBtn" title="Reconnect">Reconnect</button>
+</div>
+
+<div id="stage">
+  <canvas id="screen" tabindex="0"></canvas>
+</div>
+
+<div id="banner"></div>
+
+<div id="mobileBar">
+  <button id="mobKbdBtn">Keyboard</button>
+  <button id="mobEscBtn">Esc</button>
+  <button id="mobTabBtn">Tab</button>
+  <button id="mobRClickBtn">R-Click</button>
+</div>
+<input id="kbdInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+<script>
+(() => {
+  const CFG = __CONFIG_JSON__;
+  const T_HELLO = 0x01, T_VCONF = 0x02, T_VKEY = 0x03, T_VDELTA = 0x04,
+        T_VJPEG = 0x05, T_CLIP = 0x06, T_ERR = 0x07, T_PONG = 0x08;
+  const C_MMOVE = 0x10, C_MBTN = 0x11, C_MWHEEL = 0x12, C_KEY = 0x13,
+        C_TEXT = 0x14, C_CLIP = 0x15, C_KEYFRAME = 0x16, C_CONFIG = 0x17, C_PING = 0x18;
+
+  const canvas = document.getElementById('screen');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const stage = document.getElementById('stage');
+  const dot = document.getElementById('dot');
+  const statsEl = document.getElementById('stats');
+  const bannerEl = document.getElementById('banner');
+  const displaySel = document.getElementById('displaySel');
+  const codecSel = document.getElementById('codecSel');
+  const presetSel = document.getElementById('presetSel');
+  const fitBtn = document.getElementById('fitBtn');
+  const clipBtn = document.getElementById('clipBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const reconnectBtn = document.getElementById('reconnectBtn');
+  const kbdInput = document.getElementById('kbdInput');
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  let ws = null;
+  let retryTimer = null;
+  let pingTimer = null;
+  let rttMs = 0;
+  let framesInSec = 0;
+  let renderedFps = 0;
+  let activeCodec = (typeof VideoDecoder !== 'undefined') ? 'h264' : 'jpeg';
+  let videoDecoder = null;
+  let spsPps = null;
+  let waitingKey = true;
+  let helloInfo = null;
+  let fitMode = true;
+  let jpegBusy = false;
+  let lastMoveTs = 0;
+  let lastTouchPos = { x: 0.5, y: 0.5 };
+
+  codecSel.value = activeCodec;
+  if (typeof VideoDecoder === 'undefined') {
+    codecSel.querySelector('option[value="h264"]').disabled = true;
+  }
+
+  setInterval(() => {
+    renderedFps = framesInSec;
+    framesInSec = 0;
+    updateStats();
+  }, 1000);
+
+  function showBanner(msg, isWarn) {
+    if (!msg) {
+      bannerEl.className = '';
+      bannerEl.textContent = '';
+      return;
+    }
+    bannerEl.textContent = msg;
+    bannerEl.className = isWarn ? 'warn show' : 'show';
+  }
+
+  function updateStats() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const res = helloInfo ? `${helloInfo.width}x${helloInfo.height}` : '--';
+    const codec = (helloInfo && helloInfo.codec ? helloInfo.codec : activeCodec).toUpperCase();
+    const rtt = rttMs > 0 ? ` · ${rttMs}ms` : '';
+    statsEl.textContent = `${res} · ${codec} · ${renderedFps}fps${rtt}`;
+  }
+
+  function packFrame(type, payload) {
+    const body = payload || new Uint8Array(0);
+    const out = new Uint8Array(5 + body.length);
+    out[0] = type;
+    const dv = new DataView(out.buffer);
+    dv.setUint32(1, body.length, false);
+    out.set(body, 5);
+    return out;
+  }
+
+  function sendFrame(type, payload) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(packFrame(type, payload));
+  }
+
+  function sendJSON(type, obj) {
+    sendFrame(type, enc.encode(JSON.stringify(obj)));
+  }
+
+  function sendConfig(extra) {
+    const [fps, bitrate, jpegQuality] = presetSel.value.split(',').map(Number);
+    const cfg = Object.assign({
+      codec: codecSel.value,
+      fps,
+      bitrate,
+      jpegQuality
+    }, extra || {});
+    sendJSON(C_CONFIG, cfg);
+  }
+
+  function parseAvcCodecString(annexB) {
+    for (let i = 0; i < annexB.length - 6; i++) {
+      let scLen = 0;
+      if (annexB[i] === 0 && annexB[i+1] === 0 && annexB[i+2] === 1) scLen = 3;
+      else if (annexB[i] === 0 && annexB[i+1] === 0 && annexB[i+2] === 0 && annexB[i+3] === 1) scLen = 4;
+      if (scLen > 0) {
+        const nalIdx = i + scLen;
+        if ((annexB[nalIdx] & 0x1f) === 7 && nalIdx + 3 < annexB.length) {
+          const p = annexB[nalIdx + 1].toString(16).padStart(2, '0');
+          const c = annexB[nalIdx + 2].toString(16).padStart(2, '0');
+          const l = annexB[nalIdx + 3].toString(16).padStart(2, '0');
+          return `avc1.${p}${c}${l}`;
+        }
+      }
+    }
+    return 'avc1.42e01f';
+  }
+
+  function closeDecoder() {
+    if (videoDecoder) {
+      try { videoDecoder.close(); } catch (_) {}
+      videoDecoder = null;
+    }
+    waitingKey = true;
+  }
+
+  function fallbackToJPEG(reason) {
+    closeDecoder();
+    if (codecSel.value !== 'jpeg') {
+      codecSel.value = 'jpeg';
+      activeCodec = 'jpeg';
+      sendConfig({ codec: 'jpeg' });
+    }
+    if (reason) console.warn('RemoteDesktop: switched to JPEG:', reason);
+  }
+
+  function initH264Decoder(configBytes) {
+    if (typeof VideoDecoder === 'undefined') {
+      fallbackToJPEG('WebCodecs unavailable');
+      return;
+    }
+    spsPps = new Uint8Array(configBytes);
+    const codecStr = parseAvcCodecString(spsPps);
+    closeDecoder();
+    try {
+      videoDecoder = new VideoDecoder({
+        output: (frame) => {
+          if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
+            canvas.width = frame.displayWidth;
+            canvas.height = frame.displayHeight;
+          }
+          ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+          frame.close();
+          framesInSec++;
+        },
+        error: (err) => fallbackToJPEG(err && err.message)
+      });
+      videoDecoder.configure({
+        codec: codecStr,
+        optimizeForLatency: true,
+        hardwareAcceleration: 'prefer-hardware'
+      });
+      waitingKey = true;
+    } catch (err) {
+      fallbackToJPEG(err && err.message);
+    }
+  }
+
+  function handleH264Frame(isKey, payload) {
+    if (!videoDecoder || videoDecoder.state !== 'configured') return;
+    if (payload.length <= 8) return;
+    if (waitingKey && !isKey) return;
+
+    const dv = new DataView(payload.buffer, payload.byteOffset, 8);
+    const ptsUs = Number(dv.getBigUint64(0, false));
+    let nalData = payload.subarray(8);
+
+    if (isKey && spsPps && spsPps.length > 0) {
+      const combined = new Uint8Array(spsPps.length + nalData.length);
+      combined.set(spsPps, 0);
+      combined.set(nalData, spsPps.length);
+      nalData = combined;
+      waitingKey = false;
+    }
+
+    try {
+      videoDecoder.decode(new EncodedVideoChunk({
+        type: isKey ? 'key' : 'delta',
+        timestamp: ptsUs,
+        data: nalData
+      }));
+    } catch (err) {
+      fallbackToJPEG(err && err.message);
+    }
+  }
+
+  function handleJPEGFrame(payload) {
+    if (jpegBusy || payload.length <= 8) return;
+    jpegBusy = true;
+    const blob = new Blob([payload.subarray(8)], { type: 'image/jpeg' });
+    if (typeof createImageBitmap === 'function') {
+      createImageBitmap(blob).then((bmp) => {
+        if (canvas.width !== bmp.width || canvas.height !== bmp.height) {
+          canvas.width = bmp.width;
+          canvas.height = bmp.height;
+        }
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close();
+        framesInSec++;
+        jpegBusy = false;
+      }).catch(() => { jpegBusy = false; });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        if (canvas.width !== img.naturalWidth || canvas.height !== img.naturalHeight) {
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+        }
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        framesInSec++;
+        jpegBusy = false;
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); jpegBusy = false; };
+      img.src = url;
+    }
+  }
+
+  function handleHello(h) {
+    helloInfo = h;
+    if (h.hostname) {
+      document.getElementById('titleText').textContent = `${h.hostname} · Remote Desktop`;
+      document.title = `${h.hostname} · Remote Desktop`;
+    }
+    if (h.codec) {
+      activeCodec = h.codec;
+      codecSel.value = h.codec;
+    }
+    if (h.displays && h.displays.length > 1) {
+      displaySel.innerHTML = '';
+      h.displays.forEach((d) => {
+        const opt = document.createElement('option');
+        opt.value = String(d.index);
+        opt.textContent = `Display ${d.index + 1} (${d.width}x${d.height})`;
+        if (d.index === h.displayIndex) opt.selected = true;
+        displaySel.appendChild(opt);
+      });
+      displaySel.style.display = '';
+    } else {
+      displaySel.style.display = 'none';
+    }
+    if (!h.hasScreenPerm) {
+      showBanner('Host needs Screen Recording permission (macOS: System Settings -> Privacy & Security -> Screen Recording).', false);
+    } else if (!h.hasInputPerm) {
+      showBanner('View-only mode: grant Accessibility permission on the host to enable mouse and keyboard control.', true);
+    } else {
+      showBanner('');
+    }
+    updateStats();
+  }
+
+  function resolveWSURL() {
+    const p = CFG.wsPath || '/ws';
+    if (p.startsWith('ws://') || p.startsWith('wss://')) return p;
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${location.host}${p.startsWith('/') ? '' : '/'}${p}`;
+  }
+
+  function connect() {
+    clearTimeout(retryTimer);
+    clearInterval(pingTimer);
+    if (ws) { try { ws.close(); } catch (_) {} }
+    closeDecoder();
+    dot.className = 'dot';
+    statsEl.textContent = 'Connecting...';
+
+    ws = new WebSocket(resolveWSURL());
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = () => {
+      dot.className = 'dot ok';
+      statsEl.textContent = 'Connected';
+      if (codecSel.value === 'jpeg') {
+        sendConfig({ codec: 'jpeg' });
+      }
+      pingTimer = setInterval(() => {
+        const buf = new ArrayBuffer(8);
+        new DataView(buf).setBigUint64(0, BigInt(Date.now()), false);
+        sendFrame(C_PING, new Uint8Array(buf));
+      }, 2000);
+    };
+
+    ws.onmessage = (ev) => {
+      const raw = new Uint8Array(ev.data);
+      if (raw.length < 5) return;
+      const type = raw[0];
+      const len = new DataView(raw.buffer, raw.byteOffset, 5).getUint32(1, false);
+      const payload = raw.subarray(5, 5 + len);
+
+      switch (type) {
+        case T_HELLO:
+          try { handleHello(JSON.parse(dec.decode(payload))); } catch (_) {}
+          break;
+        case T_VCONF:
+          initH264Decoder(payload);
+          break;
+        case T_VKEY:
+          handleH264Frame(true, payload);
+          break;
+        case T_VDELTA:
+          handleH264Frame(false, payload);
+          break;
+        case T_VJPEG:
+          handleJPEGFrame(payload);
+          break;
+        case T_CLIP:
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(dec.decode(payload)).catch(() => {});
+          }
+          break;
+        case T_ERR:
+          showBanner(dec.decode(payload), false);
+          break;
+        case T_PONG:
+          if (payload.length >= 8) {
+            const sent = Number(new DataView(payload.buffer, payload.byteOffset, 8).getBigUint64(0, false));
+            rttMs = Math.max(0, Date.now() - sent);
+            updateStats();
+          }
+          break;
+      }
+    };
+
+    ws.onclose = () => {
+      clearInterval(pingTimer);
+      dot.className = 'dot err';
+      statsEl.textContent = 'Disconnected';
+      retryTimer = setTimeout(connect, 2500);
+    };
+
+    ws.onerror = () => {
+      dot.className = 'dot err';
+    };
+  }
+
+  function normPos(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return { x: 0, y: 0 };
+    const x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const y = Math.min(1, Math.max(0, (clientY - r.top) / r.height));
+    return { x, y };
+  }
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  canvas.addEventListener('pointermove', (e) => {
+    const now = performance.now();
+    if (now - lastMoveTs < 14) return;
+    lastMoveTs = now;
+    const p = normPos(e.clientX, e.clientY);
+    lastTouchPos = p;
+    sendJSON(C_MMOVE, p);
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.focus();
+    const p = normPos(e.clientX, e.clientY);
+    lastTouchPos = p;
+    sendJSON(C_MBTN, { x: p.x, y: p.y, button: e.button, down: true, clicks: e.detail || 1 });
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    const p = normPos(e.clientX, e.clientY);
+    sendJSON(C_MBTN, { x: p.x, y: p.y, button: e.button, down: false, clicks: 1 });
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const p = normPos(e.clientX, e.clientY);
+    sendJSON(C_MWHEEL, { x: p.x, y: p.y, dx: -e.deltaX / 20, dy: -e.deltaY / 20 });
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === kbdInput) return;
+    if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+    e.preventDefault();
+    sendJSON(C_KEY, {
+      code: e.code, key: e.key, down: true,
+      shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey
+    });
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (document.activeElement === kbdInput) return;
+    if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+    e.preventDefault();
+    sendJSON(C_KEY, {
+      code: e.code, key: e.key, down: false,
+      shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey
+    });
+  });
+
+  displaySel.addEventListener('change', () => sendConfig({ displayIndex: Number(displaySel.value) }));
+  codecSel.addEventListener('change', () => sendConfig({ codec: codecSel.value }));
+  presetSel.addEventListener('change', () => sendConfig());
+
+  fitBtn.addEventListener('click', () => {
+    fitMode = !fitMode;
+    stage.classList.toggle('native', !fitMode);
+    fitBtn.classList.toggle('active', fitMode);
+    fitBtn.textContent = fitMode ? 'Fit' : '1:1';
+  });
+
+  clipBtn.addEventListener('click', async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt) {
+        sendFrame(C_CLIP, enc.encode(txt));
+        showBanner('Clipboard sent to host.', true);
+        setTimeout(() => showBanner(''), 1800);
+      }
+    } catch (_) {
+      const txt = prompt('Text to send to host clipboard:');
+      if (txt) sendFrame(C_CLIP, enc.encode(txt));
+    }
+  });
+
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  reconnectBtn.addEventListener('click', connect);
+
+  document.getElementById('mobKbdBtn').addEventListener('click', () => kbdInput.focus());
+  kbdInput.addEventListener('input', () => {
+    if (kbdInput.value) {
+      sendFrame(C_TEXT, enc.encode(kbdInput.value));
+      kbdInput.value = '';
+    }
+  });
+  kbdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' || e.key === 'Enter') {
+      sendJSON(C_KEY, { code: e.code || e.key, key: e.key, down: true });
+      sendJSON(C_KEY, { code: e.code || e.key, key: e.key, down: false });
+    }
+  });
+  document.getElementById('mobEscBtn').addEventListener('click', () => {
+    sendJSON(C_KEY, { code: 'Escape', key: 'Escape', down: true });
+    sendJSON(C_KEY, { code: 'Escape', key: 'Escape', down: false });
+  });
+  document.getElementById('mobTabBtn').addEventListener('click', () => {
+    sendJSON(C_KEY, { code: 'Tab', key: 'Tab', down: true });
+    sendJSON(C_KEY, { code: 'Tab', key: 'Tab', down: false });
+  });
+  document.getElementById('mobRClickBtn').addEventListener('click', () => {
+    sendJSON(C_MBTN, { x: lastTouchPos.x, y: lastTouchPos.y, button: 2, down: true, clicks: 1 });
+    sendJSON(C_MBTN, { x: lastTouchPos.x, y: lastTouchPos.y, button: 2, down: false, clicks: 1 });
+  });
+
+  connect();
+})();
+</script>
+</body>
+</html>

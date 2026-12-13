@@ -626,6 +626,7 @@
   "hostNotConnected": "{host} に接続していません",
   "hostReconnect": "再接続",
   "hostDisconnect": "切断",
+  "hostRemoteDesktop": "リモートデスクトップ",
   "hostStatusConnected": "接続済み",
   "hostStatusVersion": "バージョン不一致",
   "hostVersionMismatchDetail": "このホストは互換性のないバージョンの Hyla を実行しています。",

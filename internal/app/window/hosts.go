@@ -119,6 +119,9 @@ func (a *App) mergeState(h *host.Host, st proto.State) {
 // DropHostTerms lets go of a host's terminals, which attach again as they
 // show.
 func (a *App) DropHostTerms(h *host.Host) {
+	if h != nil && h.BT {
+		a.closeRemoteDesktopBridge(h.Name)
+	}
 	for id := range a.Terms {
 		if a.hostOf(id) == h {
 			a.dropTerm(id)

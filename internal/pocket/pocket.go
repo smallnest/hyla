@@ -17,6 +17,8 @@ import (
 	"github.com/coder/websocket"
 	"hyla/internal/build"
 	"hyla/internal/daemon"
+	"hyla/internal/remotedesktop"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -35,11 +37,13 @@ const PocketPath = "/pocket/"
 
 // Paths and subprotocols, as rexpocket names them.
 const (
-	PathControl  = "/api/control"
-	PathData     = "/api/data"
-	PathHello    = "/api/hello"
-	ProtoControl = "rex.control.v1"
-	ProtoData    = "rex.data.terminal.v1"
+	PathControl   = "/api/control"
+	PathData      = "/api/data"
+	PathHello     = "/api/hello"
+	PathDesktop   = "/desktop"
+	PathDesktopWS = "/api/desktop/ws"
+	ProtoControl  = "rex.control.v1"
+	ProtoData     = "rex.data.terminal.v1"
 
 	// StatusPaneClosed is the close code of a stream whose pane ended, as
 	// rexpocket reads it.
@@ -138,7 +142,12 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"app": "HylaPocket", "hostname": h, "version": build.Version(), "protocol": Version,
+			"desktop": true, "desktopPath": PocketPath + strings.TrimPrefix(PathDesktop, "/"),
 		})
+	case PathDesktop, PathDesktop + "/":
+		s.desktopViewer(w, r)
+	case PathDesktopWS:
+		s.desktopWS(w, r)
 	case PathControl:
 		s.control(w, r)
 	case PathData:
@@ -146,6 +155,25 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+func (s *Server) desktopViewer(w http.ResponseWriter, _ *http.Request) {
+	h, _ := os.Hostname()
+	title := "Hyla Remote Desktop"
+	if h != "" {
+		title = h + " · Remote Desktop"
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = io.WriteString(w, remotedesktop.ViewerHTML(remotedesktop.ViewerOptions{
+		Title:    title,
+		WSPath:   PocketPath + strings.TrimPrefix(PathDesktopWS, "/"),
+		Subtitle: "Hyla Pocket",
+	}))
+}
+
+func (s *Server) desktopWS(w http.ResponseWriter, r *http.Request) {
+	remotedesktop.ServeWebSocket(w, r)
 }
 
 // upgrade accepts a WebSocket, and refuses a request from a web page: as

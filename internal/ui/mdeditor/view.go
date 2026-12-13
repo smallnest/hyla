@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
@@ -18,6 +19,8 @@ import (
 // Options configures how View renders and interacts with the host app.
 type Options struct {
 	Key        string
+	Window     *mygo.Window
+	Remote     bool
 	Palette    *theme.Palette
 	CodeTheme  *editor.Theme
 	FontFamily string
@@ -340,7 +343,7 @@ func canvasView(c *ui.Context, st *State, pal *theme.Palette, opt Options, fontS
 	case ModeSource:
 		sourceEditor()
 	case ModePreview:
-		previewPaneView(c, st, pal, fontSize)
+		previewPaneView(c, st, pal, opt, fontSize)
 	default: // ModeSplit
 		ui.Row(c.Key("md-split")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 			ui.Column(c.Key("md-split-left")).Grow(1).Basis(0).MinWidth(0).MinHeight(0).
@@ -348,14 +351,18 @@ func canvasView(c *ui.Context, st *State, pal *theme.Palette, opt Options, fontS
 			vDivider(c, pal)
 			ui.Column(c.Key("md-split-right")).Grow(1).Basis(0).MinWidth(0).MinHeight(0).
 				AlignItems(ui.Stretch).Children(func() {
-				previewPaneView(c, st, pal, fontSize)
+				previewPaneView(c, st, pal, opt, fontSize)
 			})
 		})
 	}
 }
 
-func previewPaneView(c *ui.Context, st *State, pal *theme.Palette, fontSize float32) {
+func previewPaneView(c *ui.Context, st *State, pal *theme.Palette, opt Options, fontSize float32) {
 	body := st.previewBody()
+	if wv := ensureWebPreview(st, opt, pal, fontSize, body); wv != nil {
+		ui.WebView(c.Key("md-preview-web-"+st.Path), wv).Grow(1).FillWidth().MinHeight(0)
+		return
+	}
 	th := editorialTheme(pal, fontSize)
 	ui.Scroll(c.Key("md-preview-scroll")).Grow(1).MinHeight(0).Children(func() {
 		ui.Column(c.Key("md-preview-wrap")).FillWidth().Padding(20, 24, 36, 24).AlignItems(ui.Center).Children(func() {

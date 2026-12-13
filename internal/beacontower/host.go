@@ -30,6 +30,7 @@ type HostConfig struct {
 	Keys       KeyPair
 	TLSConfig  *tls.Config
 	OnPocket   func(net.Conn)
+	OnDesktop  func(net.Conn)
 	Logger     *log.Logger
 }
 
@@ -453,6 +454,12 @@ func (h *HostListener) handleInvite(sessionID [16]byte) {
 		case "pocket":
 			if h.cfg.OnPocket != nil {
 				go h.cfg.OnPocket(st)
+			} else {
+				_ = st.Close()
+			}
+		case "desktop":
+			if h.cfg.OnDesktop != nil {
+				go h.cfg.OnDesktop(st)
 			} else {
 				_ = st.Close()
 			}

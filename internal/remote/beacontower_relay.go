@@ -3,9 +3,29 @@ package remote
 import (
 	"context"
 	"net"
+	"sync"
 
 	"hyla/internal/beacontower"
 )
+
+var (
+	desktopMu      sync.RWMutex
+	desktopHandler func(net.Conn)
+)
+
+// ServeDesktop registers the handler for BeaconTower "desktop" remote desktop streams.
+func ServeDesktop(fn func(net.Conn)) {
+	desktopMu.Lock()
+	desktopHandler = fn
+	desktopMu.Unlock()
+}
+
+func getDesktopHandler() func(net.Conn) {
+	desktopMu.RLock()
+	fn := desktopHandler
+	desktopMu.RUnlock()
+	return fn
+}
 
 // BeaconTowerRelay is hylad's BeaconTower host listener registered with a relay.
 type BeaconTowerRelay struct {
@@ -28,11 +48,19 @@ func ListenBeaconTower(ctx context.Context, path, relayAddr, relayToken string) 
 	if ph := getPocketHandler(); ph != nil {
 		onPocket = func(c net.Conn) { servePocket(c) }
 	}
+	onDesktop := func(c net.Conn) {
+		if fn := getDesktopHandler(); fn != nil {
+			fn(c)
+			return
+		}
+		_ = c.Close()
+	}
 	hl, err := beacontower.ListenHost(ctx, beacontower.HostConfig{
 		RelayAddr:  relayAddr,
 		RelayToken: relayToken,
 		Keys:       kp,
 		OnPocket:   onPocket,
+		OnDesktop:  onDesktop,
 	})
 	if err != nil {
 		return nil, err

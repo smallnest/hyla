@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -337,5 +338,38 @@ func TestScreensMethods(t *testing.T) {
 	}
 	if _, ok := d.PocketSessionOf(created.ID); ok {
 		t.Fatal("the session outlived its destroy")
+	}
+}
+
+func TestDesktopEndpoints(t *testing.T) {
+	d := daemon.PocketForTest(log.New(io.Discard, "", 0))
+	s := New(d, log.New(io.Discard, "", 0))
+	defer s.Close()
+
+	// /pocket/api/hello advertises remote desktop capability.
+	req := httptest.NewRequest(http.MethodGet, PocketPath+"api/hello", nil)
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("hello status = %d, want 200", rec.Code)
+	}
+	var hello map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &hello); err != nil {
+		t.Fatalf("unmarshal hello: %v", err)
+	}
+	if hello["desktop"] != true || hello["desktopPath"] != "/pocket/desktop" {
+		t.Fatalf("unexpected hello desktop fields: %+v", hello)
+	}
+
+	// /pocket/desktop returns the HTML5 remote desktop viewer wired to /pocket/api/desktop/ws.
+	req = httptest.NewRequest(http.MethodGet, PocketPath+"desktop", nil)
+	rec = httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("desktop status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "/pocket/api/desktop/ws") || !strings.Contains(body, "VideoDecoder") {
+		t.Fatalf("unexpected desktop viewer body (len=%d)", len(body))
 	}
 }

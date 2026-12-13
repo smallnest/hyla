@@ -431,6 +431,13 @@ func remoteHostRow(a App, c *ui.Context, pal *theme.Palette, prefix string, r Re
 				ui.Text(c, subtitle).Font("monospace").FontSize(style.T(12)).TextColor(pal.TextFaint).SingleLine().Ellipsis("…")
 			})
 			ui.Row(c).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+				if r.BeaconTower() && st == host.StateReady {
+					if style.FieldButton(c, prefix+"desktop-"+r.Name, locales.HostRemoteDesktop(), false, pal) {
+						if h := a.HostNamed(r.Name); h != nil {
+							a.OpenRemoteDesktop(h)
+						}
+					}
+				}
 				if st == host.StateReady || st == host.StateConnecting {
 					if style.FieldButton(c, prefix+"disconnect-"+r.Name, locales.HostDisconnect(), false, pal) {
 						DisconnectName(a, r.Name)
@@ -492,6 +499,11 @@ func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top floa
 	hdr.ContextMenu(func(m *ui.Menu) {
 		switch h.Conn {
 		case host.StateReady, host.StateConnecting:
+			if h.BT && h.Conn == host.StateReady {
+				if m.Item(locales.HostRemoteDesktop()).Chosen() {
+					a.OpenRemoteDesktop(h)
+				}
+			}
 			if m.Item(locales.HostReconnect()).Chosen() {
 				Reconnect(a, h)
 			}
@@ -541,6 +553,17 @@ func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top floa
 		case host.StateReady:
 			ui.Textf(c, "%d", len(a.SessionsOf(h))).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
 			if hovered {
+				if h.BT {
+					rd := ui.ButtonBase(c.Key("desktop")).Size(20, 20).Radius(5).Center().TextColor(pal.TextMuted).
+						Label(locales.HostRemoteDesktop()).Tooltip(locales.HostRemoteDesktop())
+					if rd.Hovered() {
+						rd.Background(pal.RowHover).TextColor(pal.Text)
+					}
+					rd.Children(func() { ui.Icon(c, glyph.Host).Size(12, 12) })
+					if rd.Clicked() {
+						a.OpenRemoteDesktop(h)
+					}
+				}
 				b := ui.ButtonBase(c.Key("add")).Size(20, 20).Radius(5).Center().TextColor(pal.TextMuted).
 					Label(locales.NewSessionIn(h.Name)).Tooltip(locales.ActionNewSession())
 				if b.Hovered() {

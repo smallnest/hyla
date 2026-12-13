@@ -203,6 +203,12 @@ func OpenBeaconTower(ctx context.Context, code string) (net.Conn, error) {
 	return beacontower.DefaultPool.Open(ctx, code, "hyla")
 }
 
+// OpenBeaconTowerDesktop opens an authenticated remote desktop stream to a remote host
+// over the shared BeaconTower E2EE multiplexed tunnel pool.
+func OpenBeaconTowerDesktop(ctx context.Context, code string) (net.Conn, error) {
+	return beacontower.DefaultPool.Open(ctx, code, "desktop")
+}
+
 // CloseBeaconTower closes any pooled BeaconTower tunnel associated with code.
 func CloseBeaconTower(code string) {
 	beacontower.DefaultPool.CloseCode(code)

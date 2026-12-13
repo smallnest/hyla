@@ -841,6 +841,7 @@
   },
   "hostReconnect": "Reconnect",
   "hostDisconnect": "Disconnect",
+  "hostRemoteDesktop": "Remote Desktop",
   "hostStatusConnected": "Connected",
   "hostStatusVersion": "Version mismatch",
   "hostVersionMismatchDetail": "This host runs an incompatible version of Hyla.",

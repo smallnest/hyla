@@ -34,6 +34,9 @@ func (a *App) mdPaneFor(p *proto.Pane, f *filepane.State) *mdeditor.State {
 	}
 	md := a.mdPanes[p.ID]
 	if md == nil || md.Path != f.Path {
+		if md != nil {
+			md.Close()
+		}
 		md = mdeditor.Attach(f.Path, f.St)
 		a.mdPanes[p.ID] = md
 	}
@@ -69,6 +72,8 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 			md := a.mdPaneFor(p, f)
 			mdeditor.View(c, md, mdeditor.Options{
 				Key:        "file-" + p.ID,
+				Window:     a.Win,
+				Remote:     a.hostOf(p.ID).Remote(),
 				Palette:    pal,
 				CodeTheme:  a.codeTheme(c, pal),
 				FontFamily: a.termFamily(),

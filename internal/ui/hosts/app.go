@@ -64,4 +64,5 @@ type App interface {
 	BeaconTowerDraft() *draft.BeaconTowerDraft
 	BTHostDraft() *draft.BTHostDraft
 	TCPListen(c *ui.Context, pal *theme.Palette, d *draft.P2PDraft)
+	OpenRemoteDesktop(h *host.Host)
 }

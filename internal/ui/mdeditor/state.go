@@ -46,7 +46,19 @@ type State struct {
 	savedText string
 	notice    string
 	noticeAt  time.Time
+	preview   *webPreview
+}
 
+// Close releases any native resources (such as the preview WebView) held by
+// the editor state.
+func (s *State) Close() {
+	if s == nil {
+		return
+	}
+	if s.preview != nil {
+		s.preview.close()
+		s.preview = nil
+	}
 }
 
 // New creates a Markdown editor state initialized with text.

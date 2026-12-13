@@ -1,17 +1,23 @@
 package window
 
 import (
+	"context"
+	"net"
+
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
 	"hyla/internal/app/link"
 	"hyla/internal/cli"
 	"hyla/internal/proto"
+	"hyla/internal/remote"
+	"hyla/internal/remotedesktop"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/hostlink"
 	"hyla/internal/ui/hosts"
 	"hyla/internal/ui/settings/draft"
 	"hyla/internal/ui/theme"
+	"hyla/locales"
 )
 
 // The app, as the machines' pages and the sidebar ask it. The names
@@ -79,6 +85,43 @@ func (a *App) p2pGroup(c *ui.Context, pal *theme.Palette) { hosts.P2PGroup(a, c,
 
 func (a *App) RemoteHostHeader(c *ui.Context, pal *theme.Palette, h *host.Host, top float32) {
 	hosts.HostHeader(a, c, pal, h, top)
+}
+
+// OpenRemoteDesktop starts (or reuses) a local token-authenticated WebSocket
+// bridge over BeaconTower to h and opens the HTML5 remote desktop viewer in a
+// browser pane.
+func (a *App) OpenRemoteDesktop(h *host.Host) {
+	if h == nil || !h.BT || h.Code == "" {
+		return
+	}
+	if a.rdBridges == nil {
+		a.rdBridges = map[string]*remotedesktop.LocalBridge{}
+	}
+	b := a.rdBridges[h.Name]
+	if b == nil {
+		code := h.Code
+		var err error
+		b, err = remotedesktop.NewLocalBridge(h.Name, func(ctx context.Context) (net.Conn, error) {
+			return remote.OpenBeaconTowerDesktop(ctx, code)
+		})
+		if err != nil {
+			a.toast(locales.HostCantConnect(h.Name) + ": " + err.Error())
+			return
+		}
+		a.rdBridges[h.Name] = b
+	}
+	a.BringToFront()
+	a.openBrowser(b.URL())
+}
+
+func (a *App) closeRemoteDesktopBridge(name string) {
+	if a.rdBridges == nil {
+		return
+	}
+	if b, ok := a.rdBridges[name]; ok {
+		delete(a.rdBridges, name)
+		go b.Close()
+	}
 }
 
 // SettingsConfirm asks q in the Settings window, where the machines'

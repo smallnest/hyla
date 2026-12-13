@@ -24,6 +24,7 @@ import (
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/remote"
+	"hyla/internal/remotedesktop"
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/checkpointdialog"
@@ -168,9 +169,10 @@ type App struct {
 	Ss              uisettings.State
 	Selected        string
 	Terms           map[string]*termEntry
-	Webs            map[string]*webpane.Entry // browser panes' pages, by pane
-	Files           filepane.Panes            // file panes' files, by pane
-	mdPanes         map[string]*mdeditor.State // Markdown editor state for Markdown file panes, by pane
+	Webs            map[string]*webpane.Entry             // browser panes' pages, by pane
+	Files           filepane.Panes                        // file panes' files, by pane
+	mdPanes         map[string]*mdeditor.State            // Markdown editor state for Markdown file panes, by pane
+	rdBridges       map[string]*remotedesktop.LocalBridge // BeaconTower remote desktop local bridges, by host name
 	Ads             adblock.State             // what their pages block
 	IconsCache      favicon.Cache             // and the icons they show
 	Lru             []string
@@ -608,6 +610,12 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 		a.RefreshDaemonPluginStatuses(h)
 	}
 	a.Files.Forget(func(id string) bool { return live[id] })
+	for id, md := range a.mdPanes {
+		if !live[id] {
+			md.Close()
+			delete(a.mdPanes, id)
+		}
+	}
 	if a.settingsIn.SessionHistory {
 		a.SyncEnded()
 	} else {

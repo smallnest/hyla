@@ -16,6 +16,7 @@ import (
 
 	"hyla/internal/proto"
 	"hyla/internal/remote"
+	"hyla/internal/remotedesktop"
 	"hyla/internal/settings"
 )
 
@@ -303,6 +304,7 @@ func (l *listeners) joinBeaconTower(lis *listener) error {
 		mux.Handle(l.pocket.PocketPath(), l.pocket)
 		remote.ServePocket(lis.spec.PocketPort, mux)
 	}
+	remote.ServeDesktop(remotedesktop.ServeConn)
 	r, err := remote.ListenBeaconTower(lis.ctx, remote.BeaconTowerKeyPath(), relayAddr, set.BeaconTowerToken)
 	if err != nil {
 		return err

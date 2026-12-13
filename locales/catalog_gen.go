@@ -6592,6 +6592,16 @@ func (msgs Messages) HostDisconnect() string {
 	return Catalog.Format(msgs.locale, "hostDisconnect", nil)
 }
 
+// HostRemoteDesktop says "Remote Desktop"
+// in the language the app shows.
+func HostRemoteDesktop() string { return In(i18n.Locale()).HostRemoteDesktop() }
+
+// HostRemoteDesktop says "Remote Desktop"
+// in the language of msgs.
+func (msgs Messages) HostRemoteDesktop() string {
+	return Catalog.Format(msgs.locale, "hostRemoteDesktop", nil)
+}
+
 // HostStatusConnected says "Connected"
 // in the language the app shows.
 func HostStatusConnected() string { return In(i18n.Locale()).HostStatusConnected() }

@@ -26,14 +26,16 @@ import (
 	"hyla/internal/settings"
 	hylasync "hyla/internal/sync"
 	"hyla/internal/ui/marks"
+	"hyla/internal/ui/mdeditor"
 	"hyla/internal/ui/menus"
 	"hyla/internal/ui/theme"
 	"hyla/internal/ui/wash"
 )
 
-// RegisterPluginProtocol registers the single global hylaplugin:// custom scheme handler
-// before MainWindow creation.
+// RegisterPluginProtocol registers the global custom scheme handlers
+// (hylaplugin:// and hylamd://) before MainWindow creation.
 func RegisterPluginProtocol() error {
+	_ = mdeditor.RegisterProtocol()
 	return uihost.RegisterProtocol(uihost.NewWebBridge(manifest.DefaultStore(), nil, nil))
 }
 

@@ -665,6 +665,7 @@
   "hostNotConnected": "未连接到 {host}",
   "hostReconnect": "重新连接",
   "hostDisconnect": "断开",
+  "hostRemoteDesktop": "远程桌面",
   "hostStatusConnected": "已连接",
   "hostStatusVersion": "版本不匹配",
   "hostVersionMismatchDetail": "该主机运行的 Hyla 版本不兼容。",
