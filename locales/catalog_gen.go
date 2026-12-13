@@ -5822,6 +5822,28 @@ func (msgs Messages) FilesBinary() string {
 	return Catalog.Format(msgs.locale, "filesBinary", nil)
 }
 
+// FilePaneSave says "Save"
+// in the language the app shows.
+func FilePaneSave() string { return In(i18n.Locale()).FilePaneSave() }
+
+// FilePaneSave says "Save"
+// in the language of msgs.
+func (msgs Messages) FilePaneSave() string {
+	return Catalog.Format(msgs.locale, "filePaneSave", nil)
+}
+
+// FilePaneSaveFailed says "Couldn't save “{name}”: {error}"
+// in the language the app shows.
+func FilePaneSaveFailed(name string, error string) string {
+	return In(i18n.Locale()).FilePaneSaveFailed(name, error)
+}
+
+// FilePaneSaveFailed says "Couldn't save “{name}”: {error}"
+// in the language of msgs.
+func (msgs Messages) FilePaneSaveFailed(name string, error string) string {
+	return Catalog.Format(msgs.locale, "filePaneSaveFailed", map[string]any{"name": name, "error": error})
+}
+
 // FilesCantRead says "Can't read the file"
 // in the language the app shows.
 func FilesCantRead() string { return In(i18n.Locale()).FilesCantRead() }
@@ -6016,28 +6038,6 @@ func FilesCreateFailed(name string, error string) string {
 // in the language of msgs.
 func (msgs Messages) FilesCreateFailed(name string, error string) string {
 	return Catalog.Format(msgs.locale, "filesCreateFailed", map[string]any{"name": name, "error": error})
-}
-
-// FilesSave says "Save"
-// in the language the app shows.
-func FilesSave() string { return In(i18n.Locale()).FilesSave() }
-
-// FilesSave says "Save"
-// in the language of msgs.
-func (msgs Messages) FilesSave() string {
-	return Catalog.Format(msgs.locale, "filesSave", nil)
-}
-
-// FilesSaveFailed says "Couldn't save “{name}”: {error}"
-// in the language the app shows.
-func FilesSaveFailed(name string, error string) string {
-	return In(i18n.Locale()).FilesSaveFailed(name, error)
-}
-
-// FilesSaveFailed says "Couldn't save “{name}”: {error}"
-// in the language of msgs.
-func (msgs Messages) FilesSaveFailed(name string, error string) string {
-	return Catalog.Format(msgs.locale, "filesSaveFailed", map[string]any{"name": name, "error": error})
 }
 
 // FilesRenameFailed says "Couldn't rename “{name}”: {error}"

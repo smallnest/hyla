@@ -174,9 +174,6 @@ func TestFSEdit(t *testing.T) {
 		t.Error("deleted the root")
 	}
 }
-
-// The Files tab saves a file's text, a file there kept as it is made, a
-// new one made 0644, and nothing of a folder's or the volume's root.
 func TestFSWrite(t *testing.T) {
 	var d Daemon
 	dir := t.TempDir()

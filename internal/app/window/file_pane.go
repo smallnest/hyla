@@ -1,6 +1,8 @@
 package window
 
 import (
+	"path/filepath"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -15,10 +17,12 @@ import (
 // A file pane shows a file of its host in MyGo's editor, colored by its
 // language, as a terminal shows a program's cells: the daemon keeps the
 // path, and the app reads the file through fs.read as the Files view does.
+// The user edits it, and Save, in the pane's header, or Command-S and
+// Control-S, writes it back through fs.write.
 
 // filePaneFor returns a pane's file state, made as the pane first shows.
 func (a *App) filePaneFor(p *proto.Pane) *filepane.State {
-	return a.Files.Of(p.ID, p.File)
+	return a.Files.Of(p.ID, a.hostOf(p.ID), p.File)
 }
 
 // FilePane shows the file of a file pane, and reads it as it first shows
@@ -34,7 +38,9 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 			a.PaneMessage(c, pal, locales.FilesBinary(), f.Path, "", nil)
 		case f.Large:
 			a.PaneMessage(c, pal, locales.FilesLarge(), f.Path, "", nil)
-		case f.Busy || f.St == nil && f.BM == nil:
+		// A read whose answer never came leaves a text the user typed in
+		// its place, with Busy, yet shows, as one in its editor's.
+		case f.Busy && f.St == nil || f.St == nil && f.BM == nil:
 			ui.Column(c).Fill().Center().Children(func() { ui.Spinner(c) })
 		case f.BM != nil:
 			ui.Column(c.Key("image")).Fill().Padding(8).Center().Children(func() {
@@ -42,7 +48,6 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 			})
 		default:
 			st := f.St
-			st.ReadOnly = true
 			st.SoftWrap = true
 			st.LineNumbers = editor.LineNumbersOn
 			st.Font = ui.Font{Family: a.termFamily(), Size: max(a.settingsIn.FontSize-1, 10)}
@@ -52,5 +57,35 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 				a.setFocus(s, p.ID)
 			}
 		}
+	})
+}
+
+// FileModified tells that a file pane holds text the user did not save.
+func (a *App) FileModified(p *proto.Pane) bool { return a.filePaneFor(p).Modified() }
+
+// FileSaves saves the file of the session's focused file pane, as its
+// Command-S or Control-S asks, and tells whether it did.
+func (a *App) FileSaves(s *proto.Session, p *proto.Pane) bool {
+	if !p.FilePane() || a.focusOf(s) != p.ID {
+		return false
+	}
+	f := a.filePaneFor(p)
+	if !f.Modified() {
+		return false
+	}
+	a.saveFilePane(f)
+	return true
+}
+
+// FileSave saves the file of a file pane, as its Save button asks.
+func (a *App) FileSave(p *proto.Pane) { a.saveFilePane(a.filePaneFor(p)) }
+
+// saveFilePane writes the text of a file pane's file to the host of its
+// state, and says what a refused save came to.
+func (a *App) saveFilePane(f *filepane.State) {
+	filepane.Save(f, f.Host.Client, a.Update, func(err error) string {
+		msg := locales.FilePaneSaveFailed(filepath.Base(f.Path), files.RemoteError(err))
+		a.Toast(msg)
+		return msg
 	})
 }

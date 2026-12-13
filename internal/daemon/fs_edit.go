@@ -105,48 +105,6 @@ func (d *Daemon) fsRename(p proto.FSRenameParams) error {
 	return nil
 }
 
-// fsWrite replaces a file's text, a file there keeps its mode and its
-// links, a new one is made 0644, or with mode when it is set.
-func (d *Daemon) fsWrite(p proto.FSWriteParams) error {
-	path, err := changeable(p.Path)
-	if err != nil {
-		return err
-	}
-	if len(p.Data) > maxPaste {
-		return fmt.Errorf("%s is larger than %d MB", filepath.Base(path), maxPaste>>20)
-	}
-	var f *os.File
-	if st, err := os.Stat(path); err == nil {
-		if st.IsDir() {
-			return fmt.Errorf("%s is a folder", filepath.Base(path))
-		}
-		f, err = os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0)
-		if err != nil {
-			return err
-		}
-	} else if errors.Is(err, os.ErrNotExist) {
-		mode := os.FileMode(p.Mode).Perm()
-		if mode == 0 {
-			mode = 0o644
-		}
-		f, err = os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, mode)
-		if err != nil {
-			return err
-		}
-	} else {
-		return err
-	}
-	if _, err := f.Write(p.Data); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	d.pokeAt(path)
-	return nil
-}
-
 // fsDelete deletes a file or folder, and what is in it.
 func (d *Daemon) fsDelete(p proto.FSDeleteParams) error {
 	path, err := changeable(p.Path)
@@ -157,6 +115,48 @@ func (d *Daemon) fsDelete(p proto.FSDeleteParams) error {
 		return err
 	}
 	if err := os.RemoveAll(path); err != nil {
+		return err
+	}
+	d.pokeAt(path)
+	return nil
+}
+
+// fsWrite replaces a file's text, a file there keeps its mode and its
+// text comes back when the save's answer does; a file made takes the
+// mode the save asks for, or 0644.
+func (d *Daemon) fsWrite(p proto.FSWriteParams) error {
+	path, err := changeable(p.Path)
+	if err != nil {
+		return err
+	}
+	if len(p.Data) > maxPaste {
+		return fmt.Errorf("%s is larger than %d MB", filepath.Base(path), maxPaste>>20)
+	}
+	st, err := os.Stat(path)
+	switch {
+	case err == nil && st.IsDir():
+		return fmt.Errorf("%s is a folder", path)
+	case err == nil:
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0)
+		if err != nil {
+			return err
+		}
+		if _, err := f.Write(p.Data); err != nil {
+			f.Close()
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+	case errors.Is(err, os.ErrNotExist):
+		mode := os.FileMode(p.Mode) & os.ModePerm
+		if mode == 0 {
+			mode = 0o644
+		}
+		if err := os.WriteFile(path, p.Data, mode); err != nil {
+			return err
+		}
+	default:
 		return err
 	}
 	d.pokeAt(path)

@@ -537,6 +537,10 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 		x.SetFocus(s, p.ID)
 		x.PaneRef(p.ID).Focus()
 	}
+	modified := p.FilePane() && x.FileModified(p)
+	// The saves reach a file pane's editor's keys from the header, whose
+	// shortcut an ancestor of the editor is.
+	x.FileSaves(s, p)
 	h.Children(func() {
 		if top && left {
 			SidebarButtons(x, c, pal, bar, shown)
@@ -576,6 +580,9 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 			if !multi && !p.PluginPane() && !p.TimelinePane() && !p.HongguoPane() {
 				title, size = s.DisplayName(x.Settings().SessionName), 14
 			}
+			if modified {
+				title += " •"
+			}
 			name := ui.Text(c, title).FontSize(style.T(size)).FontWeight(600).TextColor(pal.Text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(30)
 			if multi && !focused && !dragging {
 				name.TextColor(pal.TextMuted)
@@ -601,6 +608,9 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 		gap := ui.Box(c.Key("drag")).Grow(1).AlignSelf(ui.Stretch)
 		if top {
 			gap.DragWindow()
+		}
+		if modified {
+			paints.IconButton(c, "pane-save", glyph.Save, locales.FilePaneSave(), pal, func() { x.FileSave(p) })
 		}
 		paneChips(x, c, pal, p, !multi)
 		PaneControls(x, c, pal, s, p, (hovered || focused && multi) && !dragging, multi)

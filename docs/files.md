@@ -19,11 +19,15 @@ Choose **View › Toggle Files** (<kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>F</kbd>), o
 
 *Folders unfold where they are; a file shows its type before you open it.*
 
+## Read a file
+
+Click a file to open it in the window. An image shows as an image, and a binary file says it is one.
+
 ## Edit a file
 
-Click a file to open it in the window. A text file opens in an editor. Type in it to change it. Press <kbd>⌘</kbd> <kbd>S</kbd>, or the Save button, to write the change to the host. A dot after the file name shows unsaved changes. Hyla does not replace your unsaved text when the file changes on disk.
+Click the **Open in a File Pane** button in the viewer's header, and the file opens in a pane of its own, in an editor. Type in the file pane. The file's name gets a dot while the text is not saved. Save with <kbd>⌘</kbd> <kbd>S</kbd>, <kbd>Ctrl</kbd> <kbd>S</kbd>, or the Save button in the pane's header. Hyla writes the text to the host of the file, on this machine or on another.
 
-An image shows as an image. A binary file says it is one. Both are read only.
+The text you change stays as you left it while other programs change the file. A save writes your text, and the text it writes is the file's text after that. A save that fails says why. An image and a binary file open read only, as they do in the window.
 
 ## Hand a file to a program
 
@@ -31,4 +35,4 @@ Drag a file from the tree into a pane and Hyla types its path there: a shell on 
 
 ## What it is not
 
-Not a full code editor, and not a diff: [Changes](./changes.md) shows what an agent changed, file by file.
+Not a full code editor: it has no search and no syntax checks. Not a diff: [Changes](./changes.md) shows what an agent changed, file by file.

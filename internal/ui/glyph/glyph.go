@@ -147,6 +147,7 @@ var (
 	// on to the right.
 	Undo = Drawn(`<path d="M6 2.9 3 5.9l3 3"/><path d="M3.4 5.9h6.2a3.6 3.6 0 0 1 0 7.2H7.2"/>`)
 	Redo = Drawn(`<path d="M10 2.9 13 5.9l-3 3"/><path d="M12.6 5.9H6.4a3.6 3.6 0 0 0 0 7.2h2.4"/>`)
+	Save = Drawn(`<path d="M8 2.5v7M5 6.7 8 9.7l3-3M3 12.3h10"/>`)
 	// Cut, Copy and Paste are the Edit menu's, as its undo and redo: a
 	// pair of scissors, a page behind another, and a clipboard.
 	Cut       = Drawn(`<circle cx="4.3" cy="12" r="1.9"/><circle cx="11.7" cy="12" r="1.9"/><path d="M5.8 10.7 12.4 2.6M10.2 10.7 3.6 2.6"/>`)
@@ -248,8 +249,6 @@ func ProgramIcon(p *proto.Pane) *ui.SVG {
 // The Files tab's icons.
 var (
 	Collapse = Of("f7-rectangle-compress-vertical")
-	// Save is an arrow down into a tray, the viewer's save of its file.
-	Save = Drawn(`<path d="M8 2.5v7M5 6.7 8 9.7l3-3M3 12.3h10"/>`)
 )
 
 // Sync is the two arrows of a sync: the configuration going up, and the

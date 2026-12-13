@@ -52,8 +52,6 @@ type App interface {
 	FileViewer(c *ui.Context, pal *theme.Palette, s *proto.Session, v *files.View)
 	// FilesState is the Files view's state.
 	FilesState() *files.State
-	// FileSaver is the app as the Files view writes with.
-	FileSaver() files.App
 	// PaneRef is the handle a pane's terminal binds.
 	PaneRef(id string) *ui.Handle
 	// RunLater runs fn after the frame.
@@ -313,13 +311,6 @@ func Panel(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, width flo
 	})
 	if card.Shortcut(0, ui.KeyEscape) {
 		x.FocusTerminal()
-	}
-	// Control and Command both save the file the viewer shows: its editor
-	// takes a chord that neither the app nor the window has for itself.
-	fileViewer := x.FilesState().Views[s.ID]
-	keysS := card.Shortcut(ui.Ctrl, ui.KeyS) || card.Shortcut(ui.Cmd, ui.KeyS)
-	if keysS && view == Files && fileViewer != nil && fileViewer.Open {
-		files.Save(x.FileSaver(), fileViewer)
 	}
 }
 

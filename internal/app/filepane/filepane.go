@@ -1,6 +1,7 @@
-// Package filepane reads the file a file pane shows. A pane shows what
-// the file was as it opened, as a terminal shows what its program
-// printed.
+// Package filepane reads and writes the file a file pane shows. A pane
+// shows what the file was as it opened, as a terminal shows what its
+// program printed, until the user changes its text, which a save writes
+// back.
 package filepane
 
 import (
@@ -11,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"hyla/internal/app/host"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 )
@@ -31,7 +33,10 @@ func (errGone) Error() string { return "no such file" }
 // State is a file pane's: its file, as read, and when it was, which a
 // pane coming back to view reads again once the file is older.
 type State struct {
-	Path   string
+	Path string
+	// Host is the pane's host, whose client a save calls, kept as the
+	// card of the pane may draw after the pane left.
+	Host   *host.Host
 	St     *editor.State
 	BM     *ui.Bitmap
 	Busy   bool
@@ -41,6 +46,22 @@ type State struct {
 	Gen    uint64
 	Read   bool // a read was asked for
 	Mod    int64
+	// Saving tells that a save is on its way to the host, and SaveErr what
+	// the last one said.
+	Saving  bool
+	SaveErr string
+	// read is the text of the file when it was saved: a buffer that differs
+	// from it is the user's.
+	read string
+}
+
+// Shown says that the pane shows text as saved, as a host's file makes a
+// state the read did not, which a test does.
+func (f *State) Shown(text string) { f.read = text }
+
+// Modified tells that the pane holds text the user did not save.
+func (f *State) Modified() bool {
+	return f.St != nil && f.BM == nil && f.St.Buffer.String() != f.read
 }
 
 // panes are the files shown in file panes, by pane.
@@ -52,14 +73,14 @@ type Panes struct {
 }
 
 // Of returns a pane's file state, made as the pane first shows: path is
-// the file the pane shows.
-func (p *Panes) Of(id, path string) *State {
+// the file the pane shows, and h the pane's host.
+func (p *Panes) Of(id string, h *host.Host, path string) *State {
 	if p.byPane == nil {
 		p.byPane = panes{}
 	}
 	f := p.byPane[id]
 	if f == nil || f.Path != path {
-		f = &State{Path: path}
+		f = &State{Path: path, Host: h}
 		p.byPane[id] = f
 	}
 	return f
@@ -129,9 +150,38 @@ func Read(f *State, cl *client.Client, update func(func()), say Say) {
 				f.Binary, f.St, f.BM = true, nil, nil
 			default:
 				f.BM = nil
-				b := editor.NewBuffer(string(r.Data))
+				text := string(r.Data)
+				b := editor.NewBuffer(text)
 				b.SetLanguage(editor.LanguageFor(filepath.Base(path)))
 				f.St = &editor.State{Buffer: b}
+				f.read = text
+			}
+		})
+	}()
+}
+
+// Save writes the text of the pane's file to the host, and marks it saved
+// once the buffer still holds the text written: one the user changed
+// meanwhile is unsaved still. Update runs fn on the main thread; Say says
+// what a failed call came to.
+func Save(f *State, cl *client.Client, update func(func()), say Say) {
+	if cl == nil || !f.Modified() || f.Saving || f.Large || f.Binary {
+		return
+	}
+	text, path, buf := f.St.Buffer.String(), f.Path, f.St.Buffer
+	f.Saving = true
+	go func() {
+		err := cl.Call("fs.write", proto.FSWriteParams{Path: path, Data: []byte(text)}, nil)
+		update(func() {
+			f.Saving = false
+			if err != nil {
+				f.SaveErr = say(err)
+				return
+			}
+			f.SaveErr = ""
+			if buf.String() == text {
+				buf.MarkSaved()
+				f.read = text
 			}
 		})
 	}()

@@ -19,13 +19,12 @@ import (
 
 	"hyla/internal/proto"
 	"hyla/internal/ui/files"
-	"hyla/internal/ui/paints"
 	"hyla/locales"
 )
 
 // The Files tab is the worktree's tree, a folder listed as it unfolds,
-// without .git; a click on a file opens it in the viewer, as its text in
-// an editor, which follows the file until the user changes its text.
+// without .git; a click on a file opens it in the viewer, as its text,
+// which follows the file, read only.
 func TestFilesTab(t *testing.T) {
 	a := testApp(t)
 	s := &a.St.Sessions[0]
@@ -75,8 +74,8 @@ func TestFilesTab(t *testing.T) {
 	if got := fv.St.Buffer.String(); got != "package internal\n\nfunc Auth() {}\n" {
 		t.Errorf("the viewer shows %q", got)
 	}
-	if fv.St.ReadOnly {
-		t.Error("the file's text is read only")
+	if !fv.St.ReadOnly {
+		t.Error("the file's text is editable")
 	}
 	shot(t, tt, "side-files")
 
@@ -85,30 +84,6 @@ func TestFilesTab(t *testing.T) {
 	showText(fv, "package internal\n\n// Auth signs in.\nfunc Auth() {}\n")
 	if fv.St != st || fv.St.Buffer.String() != "package internal\n\n// Auth signs in.\nfunc Auth() {}\n" {
 		t.Error("the file's text didn't change in place")
-	}
-
-	// Text the user changed stays as they left it as the file changes,
-	// and its name wears a dot.
-	paints.ReplaceText(fv.St.Buffer, "edited by the user\n")
-	tt.Frame()
-	showText(fv, "package internal\n\n// Changed on disk.\nfunc Auth() {}\n")
-	tt.Frame()
-	if got := fv.St.Buffer.String(); got != "edited by the user\n" {
-		t.Errorf("the file's text replaced the user's, %q", got)
-	}
-	if !tt.HasText("auth.go •") {
-		t.Errorf("no dot after the unsaved file's name; texts %q", tt.Texts())
-	}
-	// A save marks it saved, and the file's text shows again. A saved
-	// buffer keeps its text until the save's answer marks the
-	// text of the file it holds saved, so a text typed before the frame
-	// drew its editor makes way for the file's once the text is what was
-	// saved.
-	fv.St.Buffer.Edit(editor.Edit{Start: 0, End: len(fv.St.Buffer.String()), Text: "package internal\n\n// Changed on disk.\nfunc Auth() {}\n"})
-	fv.St.Buffer.MarkSaved()
-	showText(fv, "package internal\n\n// Changed on disk.\nfunc Auth() {}\n")
-	if got := fv.St.Buffer.String(); got != "package internal\n\n// Changed on disk.\nfunc Auth() {}\n" {
-		t.Errorf("a saved file's text didn't follow the file, %q", got)
 	}
 
 	// The viewer's own button hides it, which a click on the file shows
@@ -126,213 +101,6 @@ func TestFilesTab(t *testing.T) {
 	tt.Frame()
 	if !fv.Open {
 		t.Error("a click on the file didn't show the viewer again")
-	}
-}
-
-// The viewer edits a file's text, its name wears a dot while it is
-// unsaved, and its Save button, or Command-S, writes the text to the
-// host, which says what a refused save said.
-func TestFilesSaves(t *testing.T) {
-	a := testApp(t)
-	s := &a.St.Sessions[0]
-	g := &proto.GitInfo{Root: "/tmp/demo", Branch: "main", Default: "main"}
-	s.Panes[0].Git, s.Panes[1].Git = g, g
-	a.Prefs.Side = sideFiles
-	a.Prefs.SideWidth = 640
-	pane := s.Panes[0].ID
-	fv := &files.View{Pane: pane, Path: "/tmp/demo/notes.md", Rel: "notes.md", Open: true, Fetched: time.Now()}
-	a.Side.Files.Views = map[string]*files.View{s.ID: fv}
-	showText(fv, "one\n")
-	// The host records the saves, and refuses them while blocked.
-	var blocked atomic.Bool
-	var mu sync.Mutex
-	var written []proto.FSWriteParams
-	host := func(method string, raw json.RawMessage) (any, error) {
-		if method != "fs.write" {
-			return nil, errors.New("unexpected method " + method)
-		}
-		var p proto.FSWriteParams
-		err := json.Unmarshal(raw, &p)
-		mu.Lock()
-		written = append(written, p)
-		mu.Unlock()
-		return nil, err
-	}
-	var hostCalls int
-	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
-		mu.Lock()
-		hostCalls++
-		mu.Unlock()
-		if method == "fs.write" && blocked.Load() {
-			return nil, errors.New("no room on the host")
-		}
-		return host(method, raw)
-	})
-	defer stop()
-	a.Local().Client = cl
-	writes := func() []proto.FSWriteParams {
-		mu.Lock()
-		defer mu.Unlock()
-		return append([]proto.FSWriteParams(nil), written...)
-	}
-	// The window takes the app's updates as they come, and draws after
-	// them, as its loop does.
-	q := &updQueue{}
-	a.updHook = q
-	tt := ui.NewTester(a.view, 1600, 720)
-	// pump draws a frame, then runs and draws each update that is due.
-	pump := func() {
-		t.Helper()
-		tt.Frame()
-		for i := 0; i < 200; i++ {
-			fn, ok := q.take(5 * time.Millisecond)
-			if !ok {
-				break
-			}
-			fn()
-			tt.Frame()
-		}
-	}
-	// drawFrames draws frames that run the updates it turns up, as one
-	// answer's frame, which it queued, calls for.
-	drawFrames := func(n int) {
-		t.Helper()
-		for i := 0; i < n; i++ {
-			tt.Frame()
-			if fn, ok := q.take(20 * time.Millisecond); ok {
-				fn()
-			}
-		}
-	}
-	wait := func(want int) {
-		t.Helper()
-		for i := 0; i < 200; i++ {
-			pump()
-			// A save with its answer and its frame behind it leaves no
-			// save on its way.
-			if w := writes(); len(w) >= want && !fv.Saving {
-				return
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-		t.Fatalf("%d saves of %d came, saving %v", len(writes()), want, fv.Saving)
-	}
-	tt.Frame()
-	if !tt.HasText("notes.md") || tt.HasText("notes.md •") {
-		t.Fatalf("a saved file's name wears a dot; texts %q", tt.Texts())
-	}
-
-	// A key typed as Type types before the frame gave the editor its
-	// focus, which drops it; the frame after types after that, into the
-	// text.
-	tt.Type("one")
-	tt.Frame()
-	if got := fv.St.Buffer.String(); got != "oneone\n" {
-		t.Fatalf("typing gave %q", got)
-	}
-	if !tt.HasText("notes.md •") {
-		t.Fatalf("no dot after the edited file's name; texts %q", tt.Texts())
-	}
-	if err := tt.Click(locales.FilesSave()); err != nil {
-		t.Fatal(err)
-	}
-	wait(1)
-	for fv.St.Buffer.Modified() || tt.HasText("notes.md •") {
-		time.Sleep(5 * time.Millisecond)
-		pump()
-	}
-	if fv.St.Buffer.Modified() || tt.HasText("notes.md •") {
-		t.Fatalf("the saved file is unsaved still; texts %q", tt.Texts())
-	}
-	if w := writes(); w[0].Path != "/tmp/demo/notes.md" || string(w[0].Data) != "oneone\n" {
-		t.Fatalf("Save wrote %v", w)
-	}
-	if fv.St.Buffer.Modified() || tt.HasText("notes.md •") {
-		t.Errorf("the saved file is unsaved still; texts %q", tt.Texts())
-	}
-	// A saved file has no Save button, and a save of it writes nothing.
-	if err := tt.Click(locales.FilesSave()); err == nil {
-		t.Error("a saved file shows a Save button")
-	}
-	files.Save(a, fv)
-	if w := writes(); len(w) != 1 {
-		t.Errorf("a saved file wrote again, %v", w)
-	}
-
-	// Command-S saves too, from the editor; then Control-S.
-	drawFrames(2)
-	paints.ReplaceText(fv.St.Buffer, "three\n")
-	tt.Frame()
-	tt.Key(ui.Cmd, ui.KeyS)
-	wait(2)
-	if w := writes(); string(w[1].Data) != "three\n" || fv.St.Buffer.Modified() {
-		t.Fatalf("Command-S wrote %v, unsaved %v", w, fv.St.Buffer.Modified())
-	}
-	drawFrames(2)
-	paints.ReplaceText(fv.St.Buffer, "four\n")
-	tt.Frame()
-	tt.Key(ui.Ctrl, ui.KeyS)
-	tt.Frame()
-	wait(3)
-	if w := writes(); string(w[2].Data) != "four\n" || fv.St.Buffer.Modified() {
-		t.Fatalf("Control-S wrote %v, unsaved %v", w, fv.St.Buffer.Modified())
-	}
-	// The save of the key before comes back before the next text, which
-	// saves from a text the buffer holds now and marks saved later; so
-	// does the one of the text before it.
-	wait(3)
-}
-
-// The viewer says what the host said when it refused a save, and keeps
-// the text unsaved.
-func TestFilesSavesRefused(t *testing.T) {
-	a := testApp(t)
-	s := &a.St.Sessions[0]
-	g := &proto.GitInfo{Root: "/tmp/demo", Branch: "main", Default: "main"}
-	s.Panes[0].Git, s.Panes[1].Git = g, g
-	a.Prefs.Side = sideFiles
-	a.Prefs.SideWidth = 640
-	fv := &files.View{Pane: s.Panes[0].ID, Path: "/tmp/demo/notes.md", Rel: "notes.md", Open: true, Fetched: time.Now()}
-	a.Side.Files.Views = map[string]*files.View{s.ID: fv}
-	showText(fv, "one\n")
-	paints.ReplaceText(fv.St.Buffer, "five\n")
-	var mu sync.Mutex
-	var written []proto.FSWriteParams
-	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
-		if method != "fs.write" {
-			return nil, errors.New("unexpected method " + method)
-		}
-		var p proto.FSWriteParams
-		_ = json.Unmarshal(raw, &p)
-		mu.Lock()
-		written = append(written, p)
-		mu.Unlock()
-		return nil, errors.New("no room on the host")
-	})
-	defer stop()
-	a.Local().Client = cl
-	q := &updQueue{}
-	a.updHook = q
-	tt := ui.NewTester(a.view, 1600, 720)
-	tt.Frame()
-	files.Save(a, fv)
-	for i := 0; i < 400 && a.PendingToast == ""; i++ {
-		time.Sleep(5 * time.Millisecond)
-		tt.Frame()
-		if fn, ok := q.take(20 * time.Millisecond); ok {
-			fn()
-		}
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if len(written) != 1 || string(written[0].Data) != "five\n" {
-		t.Fatalf("a refused save wrote %v", written)
-	}
-	if msg, ok := a.TakeToast(); !ok || msg != locales.FilesSaveFailed("notes.md", "no room on the host") {
-		t.Errorf("a refused save said %q", msg)
-	}
-	if !fv.St.Buffer.Modified() {
-		t.Error("a refused save marked the file saved")
 	}
 }
 
@@ -563,5 +331,166 @@ func TestPanelMakesRoom(t *testing.T) {
 	settle()
 	if a.rightShown() {
 		t.Error("narrowing the window again kept the panel")
+	}
+}
+
+// filePaneApp is an app whose session has a file pane showing text, and a
+// host that records the saves, which it refuses once blocked. The window
+// takes the app's updates as they come, and draws after them, as its loop
+// does.
+func filePaneApp(t *testing.T, text string) (*App, *proto.Session, *proto.Pane, *updQueue, *ui.Tester, *atomic.Bool, func() []proto.FSWriteParams) {
+	t.Helper()
+	a := testApp(t)
+	s := &a.St.Sessions[0]
+	var blocked atomic.Bool
+	var mu sync.Mutex
+	var written []proto.FSWriteParams
+	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
+		if method != "fs.write" {
+			return nil, errors.New("unexpected method " + method)
+		}
+		var p proto.FSWriteParams
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return nil, err
+		}
+		if blocked.Load() {
+			return nil, errors.New("no room on the host")
+		}
+		mu.Lock()
+		written = append(written, p)
+		mu.Unlock()
+		return nil, nil
+	})
+	t.Cleanup(stop)
+	a.Local().Client = cl
+	// The file pane alone, as the session's only pane.
+	p := &proto.Pane{ID: "f", Dir: "/tmp", Status: proto.Idle, Progress: -1, File: "/tmp/demo/notes.md"}
+	s.Panes = []proto.Pane{*p}
+	s.Layout, s.Focus, a.Focus[s.ID] = nil, p.ID, p.ID
+	q := &updQueue{}
+	a.updHook = q
+	tt := ui.NewTester(a.view, 1280, 720)
+	f := a.filePaneFor(p)
+	// The read never comes, as the test's host does not answer it: the
+	// test's text does.
+	f.Read, f.Busy = true, true
+	tt.Frame()
+	q.settle()
+	b := editor.NewBuffer(text)
+	b.SetLanguage(editor.LanguageFor("notes.md"))
+	f.St, f.Busy, f.Err = &editor.State{Buffer: b}, false, ""
+	f.Shown(text)
+	writes := func() []proto.FSWriteParams {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]proto.FSWriteParams(nil), written...)
+	}
+	return a, s, p, q, tt, &blocked, writes
+}
+
+// pump draws a frame, then runs and draws each update that is due.
+func pump(q *updQueue, tt *ui.Tester) {
+	tt.Frame()
+	for i := 0; i < 200; i++ {
+		fn, ok := q.take(5 * time.Millisecond)
+		if !ok {
+			break
+		}
+		fn()
+		tt.Frame()
+	}
+}
+
+// waitFrames draws frames and runs their updates until cond holds.
+func waitFrames(q *updQueue, tt *ui.Tester, cond func() bool) {
+	for i := 0; i < 100 && !cond(); i++ {
+		pump(q, tt)
+	}
+}
+
+// A file pane shows the file in an editor the user changes, whose title
+// wears a dot while its text is unsaved, and whose Save button, Command-S
+// and Control-S write the text to the host.
+func TestFilePaneEdits(t *testing.T) {
+	a, s, p, q, tt, _, writes := filePaneApp(t, "one\n")
+	f := a.filePaneFor(p)
+	if f.St.ReadOnly {
+		t.Error("the file's text is read only")
+	}
+	if !tt.HasText("demo") {
+		t.Fatalf("no title for the session's file pane; texts %q", tt.Texts())
+	}
+	// The editor takes the keys from the frame that shows it.
+	f.St.Buffer.Edit(editor.Edit{Start: len("one\n"), End: len("one\n"), Text: "two\n"})
+	tt.Frame()
+	tt.Frame()
+	if f.St.Buffer.String() != "one\ntwo\n" {
+		t.Fatalf("the editor holds %q", f.St.Buffer.String())
+	}
+	if !f.Modified() || !tt.HasText("demo •") {
+		t.Fatalf("no dot after the unsaved file's name; texts %q", tt.Texts())
+	}
+	// The Save button writes the text and marks it saved.
+	if err := tt.Click(locales.FilePaneSave()); err != nil {
+		t.Fatalf("click save: %v", err)
+	}
+	waitFrames(q, tt, func() bool { return len(writes()) > 0 && !f.Modified() })
+	if w := writes(); len(w) != 1 || w[0].Path != "/tmp/demo/notes.md" || string(w[0].Data) != "one\ntwo\n" {
+		t.Fatalf("the Save button wrote %+v", w)
+	}
+	if tt.HasText("demo •") {
+		t.Fatalf("the saved text is still unsaved; texts %q", tt.Texts())
+	}
+	// Command-S saves too, and saved text writes nothing.
+	f.St.Buffer.Edit(editor.Edit{Start: 0, End: 0, Text: "three\n"})
+	pump(q, tt)
+	tt.Key(ui.Cmd, ui.KeyS)
+	waitFrames(q, tt, func() bool { return len(writes()) > 1 && !f.Modified() })
+	if w := writes(); len(w) != 2 || string(w[1].Data) != "three\none\ntwo\n" {
+		t.Fatalf("Command-S wrote %+v", w)
+	}
+	tt.Key(ui.Cmd, ui.KeyS)
+	pump(q, tt)
+	if w := writes(); len(w) != 2 {
+		t.Errorf("a save of saved text wrote %+v", w)
+	}
+	// A pane the user is not in saves nothing.
+	f2 := &proto.Pane{ID: "g", Dir: "/tmp", Status: proto.Idle, Progress: -1, File: "/tmp/demo/other.md"}
+	s.Panes = []proto.Pane{*p, *f2}
+	s.Layout = &proto.Layout{Row: true, Ratio: 0.5, A: &proto.Layout{Pane: p.ID}, B: &proto.Layout{Pane: f2.ID}}
+	s.Focus = p.ID
+	a.Focus[s.ID] = f2.ID
+	f.St.Buffer.Edit(editor.Edit{Start: 0, End: 0, Text: "five\n"})
+	if a.FileSaves(s, p) {
+		t.Error("a save came from the file pane the user is not in")
+	}
+}
+
+// A save the host refuses says so, and leaves the text unsaved.
+func TestFilePaneSaveRefused(t *testing.T) {
+	a, _, p, q, tt, blocked, writes := filePaneApp(t, "one\n")
+	f := a.filePaneFor(p)
+	blocked.Store(true)
+	f.St.Buffer.Edit(editor.Edit{Start: 0, End: len("one\n"), Text: "five\n"})
+	// The frames come, but the window's updates wait, as a window queues
+	// them until the frame that asks comes: no frame edits the text here.
+	tt.Frame()
+	tt.Frame()
+	if err := tt.Click(locales.FilePaneSave()); err != nil {
+		t.Fatalf("click save: %v", err)
+	}
+	for i := 0; i < 100 && a.PendingToast == ""; i++ {
+		fn, ok := q.take(50 * time.Millisecond)
+		if !ok {
+			continue
+		}
+		fn()
+	}
+	want := locales.FilePaneSaveFailed("notes.md", "no room on the host")
+	if a.PendingToast != want {
+		t.Errorf("the refused save said %q, want %q", a.PendingToast, want)
+	}
+	if len(writes()) != 0 || !f.Modified() {
+		t.Errorf("the refused save wrote %+v, and left Modified %v", writes(), f.Modified())
 	}
 }

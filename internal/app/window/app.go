@@ -324,6 +324,48 @@ type App struct {
 	startWinRecFn  func(winrec.Options) (windowRecorder, error)
 }
 
+// updQueue is a test window's queue of updates.
+type updQueue struct {
+	mu sync.Mutex
+	fn []func()
+}
+
+func (q *updQueue) push(fn func()) {
+	q.mu.Lock()
+	q.fn = append(q.fn, fn)
+	q.mu.Unlock()
+}
+
+// take is the next update, if one is due within d.
+func (q *updQueue) take(d time.Duration) (func(), bool) {
+	deadline := time.Now().Add(d)
+	for {
+		q.mu.Lock()
+		if len(q.fn) > 0 {
+			fn := q.fn[0]
+			q.fn = q.fn[1:]
+			q.mu.Unlock()
+			return fn, true
+		}
+		q.mu.Unlock()
+		if time.Now().After(deadline) {
+			return nil, false
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// settle runs and drops the updates due now, as a window's loop runs them in
+// the frame that comes, for a test's host, whose answers land when they
+// come, before its frames.
+func (q *updQueue) settle() []func() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	fns := q.fn
+	q.fn = nil
+	return fns
+}
+
 // confirmation is a question the app asks before something it cannot undo.
 
 func newApp() *App {
@@ -396,37 +438,6 @@ func (a *App) Update(fn func()) {
 	}
 	if a.SetWin != nil {
 		a.SetWin.Update(fn)
-	}
-}
-
-// updQueue is a test window's queue of updates.
-type updQueue struct {
-	mu sync.Mutex
-	fn []func()
-}
-
-func (q *updQueue) push(fn func()) {
-	q.mu.Lock()
-	q.fn = append(q.fn, fn)
-	q.mu.Unlock()
-}
-
-// take is the next update, if one is due within d.
-func (q *updQueue) take(d time.Duration) (func(), bool) {
-	deadline := time.Now().Add(d)
-	for {
-		q.mu.Lock()
-		if len(q.fn) > 0 {
-			fn := q.fn[0]
-			q.fn = q.fn[1:]
-			q.mu.Unlock()
-			return fn, true
-		}
-		q.mu.Unlock()
-		if time.Now().After(deadline) {
-			return nil, false
-		}
-		time.Sleep(time.Millisecond)
 	}
 }
 
