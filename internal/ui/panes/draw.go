@@ -538,9 +538,6 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 		x.PaneRef(p.ID).Focus()
 	}
 	modified := p.FilePane() && x.FileModified(p)
-	// The saves reach a file pane's editor's keys from the header, whose
-	// shortcut an ancestor of the editor is.
-	x.FileSaves(s, p)
 	h.Children(func() {
 		if top && left {
 			SidebarButtons(x, c, pal, bar, shown)
@@ -614,7 +611,9 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 		}
 		paneChips(x, c, pal, p, !multi)
 		PaneControls(x, c, pal, s, p, (hovered || focused && multi) && !dragging, multi)
-		if top && right {
+		// The window's controls show only beside a terminal: a file pane's
+		// header wears its title in its place.
+		if top && right && !bare {
 			x.WindowCtl(c, pal)
 		}
 	})

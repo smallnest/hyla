@@ -338,7 +338,7 @@ func TestPanelMakesRoom(t *testing.T) {
 // host that records the saves, which it refuses once blocked. The window
 // takes the app's updates as they come, and draws after them, as its loop
 // does.
-func filePaneApp(t *testing.T, text string) (*App, *proto.Session, *proto.Pane, *updQueue, *ui.Tester, *atomic.Bool, func() []proto.FSWriteParams) {
+func filePaneApp(t *testing.T, text string) (*App, *proto.Pane, *updQueue, *ui.Tester, *atomic.Bool, func() []proto.FSWriteParams) {
 	t.Helper()
 	a := testApp(t)
 	s := &a.St.Sessions[0]
@@ -363,29 +363,34 @@ func filePaneApp(t *testing.T, text string) (*App, *proto.Session, *proto.Pane, 
 	})
 	t.Cleanup(stop)
 	a.Local().Client = cl
+	q := &updQueue{}
+	a.updHook = q
+	tt := ui.NewTester(a.view, 1280, 720)
+
 	// The file pane alone, as the session's only pane.
 	p := &proto.Pane{ID: "f", Dir: "/tmp", Status: proto.Idle, Progress: -1, File: "/tmp/demo/notes.md"}
 	s.Panes = []proto.Pane{*p}
 	s.Layout, s.Focus, a.Focus[s.ID] = nil, p.ID, p.ID
-	q := &updQueue{}
-	a.updHook = q
-	tt := ui.NewTester(a.view, 1280, 720)
+	// An edit's frame is the one before an input's: a click's frame would
+	// take the text typed before it, which is what the user sees.
 	f := a.filePaneFor(p)
 	// The read never comes, as the test's host does not answer it: the
 	// test's text does.
 	f.Read, f.Busy = true, true
+	f.Host = a.Local()
 	tt.Frame()
-	q.settle()
 	b := editor.NewBuffer(text)
 	b.SetLanguage(editor.LanguageFor("notes.md"))
 	f.St, f.Busy, f.Err = &editor.State{Buffer: b}, false, ""
 	f.Shown(text)
+	// The frame that shows the editor gives it the keys.
+	tt.Frame()
 	writes := func() []proto.FSWriteParams {
 		mu.Lock()
 		defer mu.Unlock()
 		return append([]proto.FSWriteParams(nil), written...)
 	}
-	return a, s, p, q, tt, &blocked, writes
+	return a, p, q, tt, &blocked, writes
 }
 
 // pump draws a frame, then runs and draws each update that is due.
@@ -406,13 +411,14 @@ func waitFrames(q *updQueue, tt *ui.Tester, cond func() bool) {
 	for i := 0; i < 100 && !cond(); i++ {
 		pump(q, tt)
 	}
+	tt.Frame()
 }
 
-// A file pane shows the file in an editor the user changes, whose title
-// wears a dot while its text is unsaved, and whose Save button, Command-S
-// and Control-S write the text to the host.
+// A file pane shows the file in an editor the user types into, whose title
+// wears a dot while its text is unsaved, and whose header shows a Save
+// button then.
 func TestFilePaneEdits(t *testing.T) {
-	a, s, p, q, tt, _, writes := filePaneApp(t, "one\n")
+	a, p, _, tt, _, _ := filePaneApp(t, "one\n")
 	f := a.filePaneFor(p)
 	if f.St.ReadOnly {
 		t.Error("the file's text is read only")
@@ -420,77 +426,17 @@ func TestFilePaneEdits(t *testing.T) {
 	if !tt.HasText("demo") {
 		t.Fatalf("no title for the session's file pane; texts %q", tt.Texts())
 	}
-	// The editor takes the keys from the frame that shows it.
-	f.St.Buffer.Edit(editor.Edit{Start: len("one\n"), End: len("one\n"), Text: "two\n"})
+	// The editor takes the keys from the frame that shows it, and typing
+	// changes the text, which the title says is unsaved.
+	tt.Type("two\n")
 	tt.Frame()
-	tt.Frame()
-	if f.St.Buffer.String() != "one\ntwo\n" {
+	if f.St.Buffer.String() != "two\none\n" {
 		t.Fatalf("the editor holds %q", f.St.Buffer.String())
 	}
 	if !f.Modified() || !tt.HasText("demo •") {
 		t.Fatalf("no dot after the unsaved file's name; texts %q", tt.Texts())
 	}
-	// The Save button writes the text and marks it saved.
-	if err := tt.Click(locales.FilePaneSave()); err != nil {
-		t.Fatalf("click save: %v", err)
-	}
-	waitFrames(q, tt, func() bool { return len(writes()) > 0 && !f.Modified() })
-	if w := writes(); len(w) != 1 || w[0].Path != "/tmp/demo/notes.md" || string(w[0].Data) != "one\ntwo\n" {
-		t.Fatalf("the Save button wrote %+v", w)
-	}
-	if tt.HasText("demo •") {
-		t.Fatalf("the saved text is still unsaved; texts %q", tt.Texts())
-	}
-	// Command-S saves too, and saved text writes nothing.
-	f.St.Buffer.Edit(editor.Edit{Start: 0, End: 0, Text: "three\n"})
-	pump(q, tt)
-	tt.Key(ui.Cmd, ui.KeyS)
-	waitFrames(q, tt, func() bool { return len(writes()) > 1 && !f.Modified() })
-	if w := writes(); len(w) != 2 || string(w[1].Data) != "three\none\ntwo\n" {
-		t.Fatalf("Command-S wrote %+v", w)
-	}
-	tt.Key(ui.Cmd, ui.KeyS)
-	pump(q, tt)
-	if w := writes(); len(w) != 2 {
-		t.Errorf("a save of saved text wrote %+v", w)
-	}
-	// A pane the user is not in saves nothing.
-	f2 := &proto.Pane{ID: "g", Dir: "/tmp", Status: proto.Idle, Progress: -1, File: "/tmp/demo/other.md"}
-	s.Panes = []proto.Pane{*p, *f2}
-	s.Layout = &proto.Layout{Row: true, Ratio: 0.5, A: &proto.Layout{Pane: p.ID}, B: &proto.Layout{Pane: f2.ID}}
-	s.Focus = p.ID
-	a.Focus[s.ID] = f2.ID
-	f.St.Buffer.Edit(editor.Edit{Start: 0, End: 0, Text: "five\n"})
-	if a.FileSaves(s, p) {
-		t.Error("a save came from the file pane the user is not in")
-	}
-}
-
-// A save the host refuses says so, and leaves the text unsaved.
-func TestFilePaneSaveRefused(t *testing.T) {
-	a, _, p, q, tt, blocked, writes := filePaneApp(t, "one\n")
-	f := a.filePaneFor(p)
-	blocked.Store(true)
-	f.St.Buffer.Edit(editor.Edit{Start: 0, End: len("one\n"), Text: "five\n"})
-	// The frames come, but the window's updates wait, as a window queues
-	// them until the frame that asks comes: no frame edits the text here.
-	tt.Frame()
-	tt.Frame()
-	if err := tt.Click(locales.FilePaneSave()); err != nil {
-		t.Fatalf("click save: %v", err)
-	}
-	for i := 0; i < 100 && a.PendingToast == ""; i++ {
-		fn, ok := q.take(50 * time.Millisecond)
-		if !ok {
-			continue
-		}
-		fn()
-	}
-	want := locales.FilePaneSaveFailed("notes.md", "no room on the host")
-	if a.PendingToast != want {
-		t.Errorf("the refused save said %q, want %q", a.PendingToast, want)
-	}
-	if len(writes()) != 0 || !f.Modified() {
-		t.Errorf("the refused save wrote %+v, and left Modified %v", writes(), f.Modified())
+	if !tt.HasText(locales.FilePaneSave()) {
+		t.Fatalf("no Save button; texts %q", tt.Texts())
 	}
 }

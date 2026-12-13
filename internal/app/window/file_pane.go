@@ -53,6 +53,15 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 			st.Font = ui.Font{Family: a.termFamily(), Size: max(a.settingsIn.FontSize-1, 10)}
 			st.Theme = a.codeTheme(c, pal)
 			ed := editor.View(c.Key("file-"+p.ID), st).Fill()
+			// The editor takes the focus the frame it opens, as the Files
+			// viewer's does, so that typing goes to it: then it leaves the
+			// focus only when the user does, as a click in its pane's
+			// header returns it.
+			ed.AutoFocus()
+			// Command-S and Control-S save, as the Save button does.
+			if ed.Shortcut(ui.Cmd, ui.KeyS) || ed.Shortcut(ui.Ctrl, ui.KeyS) {
+				a.saveFilePane(f)
+			}
 			if ed.FocusWithin() && a.focusOf(s) != p.ID {
 				a.setFocus(s, p.ID)
 			}
@@ -62,20 +71,6 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 
 // FileModified tells that a file pane holds text the user did not save.
 func (a *App) FileModified(p *proto.Pane) bool { return a.filePaneFor(p).Modified() }
-
-// FileSaves saves the file of the session's focused file pane, as its
-// Command-S or Control-S asks, and tells whether it did.
-func (a *App) FileSaves(s *proto.Session, p *proto.Pane) bool {
-	if !p.FilePane() || a.focusOf(s) != p.ID {
-		return false
-	}
-	f := a.filePaneFor(p)
-	if !f.Modified() {
-		return false
-	}
-	a.saveFilePane(f)
-	return true
-}
 
 // FileSave saves the file of a file pane, as its Save button asks.
 func (a *App) FileSave(p *proto.Pane) { a.saveFilePane(a.filePaneFor(p)) }
