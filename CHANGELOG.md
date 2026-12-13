@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.46.0
+
+- **A Markdown file opens in a Markdown editor**: a file pane that shows a `.md` file gets a toolbar, a rendered preview beside the text, a foldable outline of its headings, find, a link bar and a table tool. **Source**, **Split** and **Preview** in its status bar choose what the pane shows, with the character and word counts beside them, and **Focus Mode** hides all but the text. A file that starts with YAML frontmatter opens in **Source**, so the frontmatter stays as it is. **Command-S** saves as a file pane's does. The Files panel's open button names a Markdown file **Open in Markdown Editor**. Shortcuts: **Command-/** switches Source, **Command-F** finds, **Shift-Command-F** toggles Focus Mode, **Shift-Command-O** toggles the outline, **Command-K** makes a link, **Command-I** italics, **Command-B** bold.
+
 ## 3.45.0
 
 - **A file pane is an editor**: **Open in a File Pane** in the Files panel opens the file in a pane you can type into. Typing takes the keys at once; the pane's title wears a dot and its header shows a **Save** button while the text is unsaved. The button, **Command-S** on macOS and **Control-S** elsewhere, writes the text back to the file on the pane's host, local or remote, and a save the host refuses says why in a toast. The Files panel's own viewer stays a viewer. Text you changed stays as you left it until you save, and the close button left the Files panel's header, as the viewer's header keeps its own.
