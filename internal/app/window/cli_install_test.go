@@ -44,3 +44,33 @@ func TestLinkTheCommand(t *testing.T) {
 		t.Error("the executable itself does not count as linked to it")
 	}
 }
+
+// Whatever PATH order, a link already leading to this executable is the
+// one an install keeps, before any writable directory is chosen.
+func TestPreferExistingLink(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "hyla-app")
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	existing, other := filepath.Join(dir, "existing"), filepath.Join(dir, "other")
+	for _, d := range []string{existing, other} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := filepath.Join(existing, "hyla")
+	if err := replaceLink(link, exe); err != nil {
+		t.Fatal(err)
+	}
+	got := pickLink(exe, []string{filepath.Join(other, "hyla"), link})
+	if got != link {
+		t.Errorf("picked %q, want the existing link %q", got, link)
+	}
+	if got := pickLink(exe, []string{filepath.Join(other, "hyla")}); got != filepath.Join(other, "hyla") {
+		t.Errorf("picked %q, want a writable directory", got)
+	}
+	if dirWritable(filepath.Join(dir, "missing")) {
+		t.Error("a missing directory counts as writable")
+	}
+}

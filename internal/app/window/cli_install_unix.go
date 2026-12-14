@@ -14,14 +14,52 @@ import (
 )
 
 // cliLinks are where installCLI puts the hyla command, and where Settings
-// looks for it.
+// looks for it, in the order installCLI tries them.
 func cliLinks() []string {
-	return []string{"/usr/local/bin/hyla", "/opt/homebrew/bin/hyla", filepath.Join(proto.Home(), ".local/bin/hyla")}
+	return []string{"/opt/homebrew/bin/hyla", "/usr/local/bin/hyla", filepath.Join(proto.Home(), ".local/bin/hyla")}
 }
 
-// installCLI links the hyla command to this executable: /usr/local/bin's
-// on macOS, asking for an administrator's password when the directory
-// needs it; ~/.local/bin's on Linux, which needs none.
+// dirWritable tells whether this process can create files in dir, without
+// running as root: a directory owned by another user is not, though the
+// mode bits allow it.
+func dirWritable(dir string) bool {
+	st, err := os.Stat(dir)
+	if err != nil || !st.IsDir() {
+		return false
+	}
+	f, err := os.CreateTemp(dir, ".hyla-link-*")
+	if err != nil {
+		return false
+	}
+	name := f.Name()
+	f.Close()
+	os.Remove(name)
+	return true
+}
+
+// pickLink is where an install on macOS puts the link: a place that
+// already leads to exe, then the first place it can write without a
+// password, and /usr/local/bin otherwise, which the install asks for an
+// administrator's password to write.
+func pickLink(exe string, places []string) string {
+	for _, l := range places {
+		if sameLink(l, exe) {
+			return l
+		}
+	}
+	for _, l := range places {
+		if dirWritable(filepath.Dir(l)) {
+			return l
+		}
+	}
+	return "/usr/local/bin/hyla"
+}
+
+// installCLI links the hyla command to this executable. On macOS it picks
+// the first of cliLinks it can write, which needs no password: Homebrew's
+// bin on Apple Silicon, /usr/local/bin when its owner allows it. Only when
+// none is writable does it fall back to /usr/local/bin with an
+// administrator's password. On Linux it is ~/.local/bin, which needs none.
 func (a *App) installCLI() {
 	exe, err := os.Executable()
 	if err != nil {
@@ -29,9 +67,10 @@ func (a *App) installCLI() {
 		return
 	}
 	go func() {
-		link := "/usr/local/bin/hyla"
-		if runtime.GOOS != "darwin" {
-			link = filepath.Join(proto.Home(), ".local/bin/hyla")
+		link := filepath.Join(proto.Home(), ".local/bin/hyla")
+		if runtime.GOOS == "darwin" {
+			link = pickLink(exe, cliLinks())
+		} else {
 			os.MkdirAll(filepath.Dir(link), 0o755)
 		}
 		// A command that already runs this executable needs nothing, and
@@ -43,6 +82,7 @@ func (a *App) installCLI() {
 			err = replaceLink(link, exe)
 		}
 		if err != nil && runtime.GOOS == "darwin" {
+			link = "/usr/local/bin/hyla"
 			// The paths go in as arguments, quoted by AppleScript itself,
 			// so no app location can break the script.
 			err = exec.Command("/usr/bin/osascript",
