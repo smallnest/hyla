@@ -4,7 +4,7 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
-## Unreleased
+## 3.47.0
 
 - **Remote Desktop on a BeaconTower host**: a connected host shows **Remote Desktop** in its sidebar menu and on its Settings page. It opens a live view of the host's screen in a browser pane, and this computer's mouse, keyboard and clipboard drive it; a text copied on the host reaches this computer's clipboard. **Fit** and **Full** size the screen, **Paste** sends this computer's clipboard to the host, and a menu picks the display when the host has more than one. The picture is H.264 through the encrypted BeaconTower tunnel, with JPEG where the browser cannot decode it. The host must be a Mac and must grant Hyla **Screen Recording**; without **Accessibility** the view is read only. Hyla Pocket shows the same view at `/pocket/desktop` (hosts get this with their next update).
 - **The Markdown preview renders HTML**: the preview of a Markdown file shows its HTML, images beside it included, in a web view, and images that point at a local file show too.
