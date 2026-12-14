@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## Unreleased
+
+- **Remote Desktop on a BeaconTower host**: a connected host shows **Remote Desktop** in its sidebar menu and on its Settings page. It opens a live view of the host's screen in a browser pane, and this computer's mouse, keyboard and clipboard drive it; a text copied on the host reaches this computer's clipboard. **Fit** and **Full** size the screen, **Paste** sends this computer's clipboard to the host, and a menu picks the display when the host has more than one. The picture is H.264 through the encrypted BeaconTower tunnel, with JPEG where the browser cannot decode it. The host must be a Mac and must grant Hyla **Screen Recording**; without **Accessibility** the view is read only. Hyla Pocket shows the same view at `/pocket/desktop` (hosts get this with their next update).
+- **The Markdown preview renders HTML**: the preview of a Markdown file shows its HTML, images beside it included, in a web view, and images that point at a local file show too.
+
 ## 3.46.0
 
 - **A Markdown file opens in a Markdown editor**: a file pane that shows a `.md` file gets a toolbar, a rendered preview beside the text, a foldable outline of its headings, find, a link bar and a table tool. **Source**, **Split** and **Preview** in its status bar choose what the pane shows, with the character and word counts beside them, and **Focus Mode** hides all but the text. A file that starts with YAML frontmatter opens in **Source**, so the frontmatter stays as it is. **Command-S** saves as a file pane's does. The Files panel's open button names a Markdown file **Open in Markdown Editor**. Shortcuts: **Command-/** switches Source, **Command-F** finds, **Shift-Command-F** toggles Focus Mode, **Shift-Command-O** toggles the outline, **Command-K** makes a link, **Command-I** italics, **Command-B** bold.

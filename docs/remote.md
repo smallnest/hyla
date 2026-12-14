@@ -34,6 +34,29 @@ A sleeping laptop or a lost link shows the host as disconnected rather than losi
 
 A host's programs can drive this app only when it is allowed: **Settings › Remote** has the switch, and the host's `remote-control` key is the same one.
 
+## Remote Desktop
+
+A BeaconTower host that is connected shows **Remote Desktop** in its sidebar menu and on its Settings page. The item opens a live view of the host's screen in a browser pane: the mouse, the keyboard and the clipboard of this computer drive the host, and a text copied on the host reaches this computer's clipboard.
+
+The view has **Fit** and **Full** for the size of the screen, **Paste** to send this computer's clipboard to the host, and **Reconnect**. When the host has more than one display, a menu chooses the one it shows. A phone-like window gets **Keyboard**, **Esc**, **Tab** and **R-Click** buttons under the screen.
+
+The screen sends H.264 through the BeaconTower tunnel, and JPEG when the browser cannot decode H.264. The stream is encrypted end to end, as the host's sessions are.
+
+### What the host needs
+
+The Mac at the other end captures its screen and injects input, so it needs two permissions in **System Settings › Privacy & Security**:
+
+- **Screen Recording**, for the screen. Without it the view shows a banner that names it, and no picture arrives.
+- **Accessibility**, for the mouse and the keyboard. Without it the view is read only, and a banner says so.
+
+The host's Hyla must be running, and macOS asks for these permissions once for the app that runs `hylad`.
+
+Remote Desktop needs macOS on the host. A host on Windows or Linux shows no such item.
+
+### In Hyla Pocket
+
+A phone that connects to this machine with a Tailcat pair code or an address and a password can open `/pocket/desktop` on the same listener: the same view, in the phone's browser, with the same permissions on this machine. HylaPocket reads `desktop` from `/pocket/api/hello` to know that the path is there.
+
 ## Tailcat
 
 [Tailcat](https://github.com/smallnest/tailcat) connects two machines without an account and without installing Tailscale: the listener shows a **pair code**, you paste it into the other machine, and the two find each other through a relay. Once they do, the data goes directly between them when the network allows it, and through the relay when it does not.

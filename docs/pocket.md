@@ -26,6 +26,7 @@ The phone and the computer must speak the same protocol: a phone from an older r
 - **The terminal itself**, not a transcript: the program's screen, redrawn as it changes.
 - **The key row** under the screen, for what a touch keyboard cannot send: <kbd>esc</kbd>, <kbd>tab</kbd>, <kbd>ctrl</kbd>, <kbd>alt</kbd> and the arrow keys, as modifiers held with a finger.
 - **Splits**, so a session with an agent and its tests keeps both on the phone.
+- **The screen of the machine**, at `/pocket/desktop` on the same listener, when the machine is a Mac: a window onto its desktop that takes the phone's touch, its keyboard and its clipboard. It needs **Screen Recording** and **Accessibility** on the machine, and it works without the phone app. See [Remote Machines › Remote Desktop](./remote.md#remote-desktop).
 
 Come back to the app and it picks up where you left it: the phone is a window onto the session, not a copy of it, so closing it changes nothing.
 
