@@ -528,14 +528,18 @@ func (l *listeners) serveHTTP(c net.Conn, r *bufio.Reader, line string) {
 }
 
 // token reports whether a request carries the password, as HylaPocket
-// sends it: Authorization: Bearer.
+// sends it (Authorization: Bearer) or as a browser URL carries it (?token=).
 func (l *listeners) token(r *http.Request) bool {
 	const prefix = "Bearer "
-	h := r.Header.Get("Authorization")
-	if len(h) <= len(prefix) || !strings.EqualFold(h[:len(prefix)], prefix) {
-		return false
+	if h := r.Header.Get("Authorization"); len(h) > len(prefix) && strings.EqualFold(h[:len(prefix)], prefix) {
+		if l.password(strings.TrimSpace(h[len(prefix):])) {
+			return true
+		}
 	}
-	return l.password(strings.TrimSpace(h[len(prefix):]))
+	if q := strings.TrimSpace(r.URL.Query().Get("token")); q != "" {
+		return l.password(q)
+	}
+	return false
 }
 
 // readConn is a connection whose first bytes were read already.

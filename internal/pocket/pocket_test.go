@@ -372,4 +372,15 @@ func TestDesktopEndpoints(t *testing.T) {
 	if !strings.Contains(body, "/pocket/api/desktop/ws") || !strings.Contains(body, "VideoDecoder") {
 		t.Fatalf("unexpected desktop viewer body (len=%d)", len(body))
 	}
+
+	// /pocket/desktop?token=... forwards token to /pocket/api/desktop/ws.
+	req = httptest.NewRequest(http.MethodGet, PocketPath+"desktop?token=secret-123", nil)
+	rec = httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("desktop with token status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "/pocket/api/desktop/ws?token=secret-123") {
+		t.Fatalf("expected token forwarded to ws path")
+	}
 }

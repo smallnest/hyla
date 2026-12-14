@@ -21,6 +21,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -157,17 +158,21 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) desktopViewer(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) desktopViewer(w http.ResponseWriter, r *http.Request) {
 	h, _ := os.Hostname()
 	title := "Hyla Remote Desktop"
 	if h != "" {
 		title = h + " · Remote Desktop"
 	}
+	wsPath := PocketPath + strings.TrimPrefix(PathDesktopWS, "/")
+	if tok := strings.TrimSpace(r.URL.Query().Get("token")); tok != "" {
+		wsPath += "?token=" + url.QueryEscape(tok)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = io.WriteString(w, remotedesktop.ViewerHTML(remotedesktop.ViewerOptions{
 		Title:    title,
-		WSPath:   PocketPath + strings.TrimPrefix(PathDesktopWS, "/"),
+		WSPath:   wsPath,
 		Subtitle: "Hyla Pocket",
 	}))
 }
