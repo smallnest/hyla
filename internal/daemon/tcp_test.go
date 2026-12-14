@@ -9,9 +9,12 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 
 	hylaclient "hyla/internal/client"
 	"hyla/internal/proto"
@@ -149,6 +152,58 @@ func (streamingPocket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 func (streamingPocket) Close()             {}
 func (streamingPocket) PocketPath() string { return pocketPrefix }
+
+// A page opens the remote desktop: the pocket server gives it a viewer
+// whose WebSocket carries the token of the page's URL, since a browser
+// sends no header, and that path goes through the listener with the
+// password when the probe carries it. A new connection of a tcp://
+// listener takes the password on its first line, a WebSocket's upgrade
+// included, so its query carries it.
+// The remote desktop's own WebSocket takes a new connection of the
+// listener, whose first line is the password, and its token in the query
+// is the password the listener admittance took.
+func TestTCPListenerDesktopViewerConnects(t *testing.T) {
+	d := PocketForTest(log.New(io.Discard, "", 0))
+	t.Cleanup(d.stop)
+	addr := tcpListenerFor(t, d, "s3cret-pass")
+	l := listenerForTest
+	if l.pocket = NewPocket(d, log.New(io.Discard, "", 0)); l.pocket == nil {
+		t.Skip("this build has no HylaPocket server")
+	}
+
+	// A page that asked for the viewer, as the browser does: the token
+	// is in the page's own URL.
+	resp, err := http.Get("http://" + addr + pocketPrefix + "desktop?token=s3cret-pass")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("desktop status = %d, want 200", resp.StatusCode)
+	}
+	m := regexp.MustCompile(`"wsPath":"([^"]+)"`).FindSubmatch(body)
+	if m == nil {
+		t.Fatalf("the viewer names no WebSocket path: %.400s", body)
+	}
+	if wsPath := string(m[1]); !strings.Contains(wsPath, "token=s3cret-pass") {
+		t.Fatalf("the viewer's WebSocket path %q carries no password", wsPath)
+	}
+
+	// The viewer's WebSocket is the connection's second request, as a
+	// browser's <script> starts it: the token in the query admits it,
+	// the password the connection's first request carried.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, _, err := websocket.Dial(ctx, "ws://"+addr+pocketPrefix+"desktop?token=s3cret-pass", nil)
+	if err == nil {
+		c.CloseNow()
+		t.Fatalf("a WebSocket of the page's own path was admitted: not that path")
+	}
+	if _, _, err := websocket.Dial(ctx, "ws://"+addr+pocketPrefix+"api/desktop/ws?token=s3cret-pass", nil); err != nil {
+		t.Fatalf("the viewer's WebSocket: %v", err)
+	}
+}
 
 // HylaPocket answers on the same listener, by its HTTP paths, and only
 // with the password in its Authorization header.

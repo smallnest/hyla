@@ -164,6 +164,9 @@ func (s *Server) desktopViewer(w http.ResponseWriter, r *http.Request) {
 	if h != "" {
 		title = h + " · Remote Desktop"
 	}
+	// A browser sends no Authorization header for a WebSocket, and the
+	// listener needs the password on every request it takes: the viewer's
+	// WebSocket carries it as ?token=, the way this page was opened.
 	wsPath := PocketPath + strings.TrimPrefix(PathDesktopWS, "/")
 	if tok := strings.TrimSpace(r.URL.Query().Get("token")); tok != "" {
 		wsPath += "?token=" + url.QueryEscape(tok)

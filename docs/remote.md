@@ -57,6 +57,8 @@ Remote Desktop needs macOS on the host. A host on Windows or Linux shows no such
 
 A phone that connects to this machine with a Tailcat pair code or an address and a password can open `/pocket/desktop` on the same listener: the same view, in the phone's browser, with the same permissions on this machine. HylaPocket reads `desktop` from `/pocket/api/hello` to know that the path is there.
 
+A `tcp://` listener is the one a browser opens: `http://<address>:<port>/pocket/desktop?token=<the listener's password>`. The listener takes the password from the first request, so the viewer's own connection does not carry it. A Tailcat pair code admits the connection already, and the viewer there needs no token either.
+
 ## Tailcat
 
 [Tailcat](https://github.com/smallnest/tailcat) connects two machines without an account and without installing Tailscale: the listener shows a **pair code**, you paste it into the other machine, and the two find each other through a relay. Once they do, the data goes directly between them when the network allows it, and through the relay when it does not.
