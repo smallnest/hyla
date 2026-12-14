@@ -144,3 +144,43 @@ func TestReportCall(t *testing.T) {
 		t.Error("took what is no report")
 	}
 }
+
+// A new shell prompt (OSC 133;A) ends the live records, as a program exit
+// does; done and error records survive.
+func TestPromptDropsLiveRecords(t *testing.T) {
+	s := testPane(t)
+	s.output([]byte("\x1b]7501;state=blocked:id=root\x1b\\\x1b]7501;state=working:id=build/run\x1b\\\x1b]7501;state=done:id=build\x1b\\"))
+	if s.info.Status != proto.Waiting || len(s.info.Records) != 3 {
+		t.Fatalf("before prompt: status %s, records %v", s.info.Status, s.info.Records)
+	}
+	s.output([]byte("\x1b]133;A\x1b\\"))
+	if s.info.Status == proto.Waiting || len(s.info.Records) != 1 {
+		t.Fatalf("after prompt: status %s, records %v", s.info.Status, s.info.Records)
+	}
+	for _, r := range s.info.Records {
+		if r.State != "done" {
+			t.Fatalf("record %q state %q survived the prompt", r.ID, r.State)
+		}
+	}
+}
+
+// OSC 9;4 is not mapped to progress after an OSC 7501 report, until a
+// full reset.
+func TestProgressIgnoredAfterReport(t *testing.T) {
+	s := testPane(t)
+	s.info.Agent = "kiro-cli"
+	s.output([]byte("\x1b]9;4;3\x1b\\"))
+	if s.progress == "" {
+		t.Fatal("no progress before a report")
+	}
+	s.output([]byte("\x1b]7501;state=working\x1b\\"))
+	s.progress = ""
+	s.output([]byte("\x1b]9;4;3\x1b\\"))
+	if s.progress != "" {
+		t.Fatalf("progress %q mapped after a report", s.progress)
+	}
+	s.output([]byte("\x1bc\x1b]9;4;3\x1b\\"))
+	if s.progress == "" {
+		t.Fatal("no progress after a full reset")
+	}
+}

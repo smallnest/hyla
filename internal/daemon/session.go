@@ -69,10 +69,13 @@ type pane struct {
 	// osc finds OSC 7501, 133 and 9;4 in the output; records are the
 	// programs' status reports (OSC 7501), by id, and reported tells that
 	// one came; progress is the last OSC 9;4 after "9;", as "4;1;40",
-	// which only agents' rules read.
+	// which only agents' rules read; sawReport tells that an OSC 7501
+	// report came since the last full reset, which stops the OSC 9;4
+	// mapping until then.
 	osc       oscScanner
 	records   map[string]proto.Record
 	reported  bool
+	sawReport bool
 	progress  string
 	lastTitle string
 	// resumeToken signs the pane's OSC 7577 reports; resume is the last

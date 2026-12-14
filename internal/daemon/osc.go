@@ -226,16 +226,22 @@ func (s *pane) handleOSC(body []byte) {
 			}
 			return
 		}
+		s.sawReport = true
 		s.applyReport(rep.rec)
 	case bytes.HasPrefix(body, []byte("7577;")):
 		s.handleResumeReport(string(body[5:]), time.Now())
 	case bytes.HasPrefix(body, []byte("9;4;")):
 		// ConEmu's progress (OSC 9;4), which only agents' rules read: a
 		// program's progress bar, as Neovim's for its language servers,
-		// tells no work the user waits on.
-		s.progress = string(body[2:])
+		// tells no work the user waits on. After a program reports with
+		// OSC 7501 it is not mapped, until a full reset.
+		if !s.sawReport {
+			s.progress = string(body[2:])
+		}
 	case bytes.HasPrefix(body, []byte("133;A")):
-		// A new prompt: what ran is over, and the screen tells from it.
+		// A new prompt: the live records end as they do when their
+		// program exits; done and error records stay.
+		s.dropLive()
 	case bytes.HasPrefix(body, []byte("133;D")):
 		// A command ended, with its exit status: the first to, of a pane
 		// started with one, is that command (shellArgs).
@@ -270,6 +276,7 @@ func (s *pane) fullReset() {
 		s.fromRecords()
 	}
 	s.reported = false
+	s.sawReport = false
 	s.progress = ""
 }
 
