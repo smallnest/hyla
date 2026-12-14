@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -128,6 +129,11 @@ func serveSession(ctx context.Context, tr frameTransport, b hostBackend) error {
 	var pendingVideo *Frame
 	videoNotify := make(chan struct{}, 1)
 
+	// cfgGen is the current capture. A capture's frame callback can run
+	// after a restart closed it, and after the new capture sent a frame.
+	// Drop such frames so they cannot replace the new capture's frame.
+	var cfgGen atomic.Uint64
+
 	enqueueCtrl := func(typ byte, payload []byte) {
 		select {
 		case ctrlCh <- Frame{Type: typ, Payload: payload}:
@@ -135,8 +141,12 @@ func serveSession(ctx context.Context, tr frameTransport, b hostBackend) error {
 		}
 	}
 
-	enqueueVideo := func(typ byte, payload []byte) {
+	enqueueVideo := func(gen uint64, typ byte, payload []byte) {
 		videoMu.Lock()
+		if gen != cfgGen.Load() {
+			videoMu.Unlock()
+			return
+		}
 		if pendingVideo != nil && pendingVideo.Type == FrameVideoKeyframe && typ == FrameVideoDelta {
 			// Preserve an unsent keyframe over a newer delta frame.
 			videoMu.Unlock()
@@ -239,15 +249,19 @@ func serveSession(ctx context.Context, tr frameTransport, b hostBackend) error {
 			cfg.Codec = "h264"
 		}
 
+		gen := cfgGen.Add(1)
 		cfg.OnConfig = func(spsPPS []byte) {
+			if gen != cfgGen.Load() {
+				return
+			}
 			cp := append([]byte(nil), spsPPS...)
 			enqueueCtrl(FrameVideoConfig, cp)
 		}
 		cfg.OnFrame = func(typ byte, ptsUs uint64, data []byte) {
-			enqueueVideo(typ, EncodeVideoPayload(ptsUs, data))
+			enqueueVideo(gen, typ, EncodeVideoPayload(ptsUs, data))
 		}
 		cfg.OnError = func(err error) {
-			if err != nil {
+			if err != nil && gen == cfgGen.Load() {
 				enqueueCtrl(FrameError, []byte(err.Error()))
 			}
 		}

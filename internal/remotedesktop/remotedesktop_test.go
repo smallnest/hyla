@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -65,7 +66,21 @@ func (f *fakeCapture) Close() {
 	f.mu.Unlock()
 }
 
+func (f *fakeCapture) isClosed() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.closed
+}
+
 func makeFakeBackend() (*fakeCapture, *sync.Mutex, *[]string, hostBackend) {
+	return makeFakeBackendWith(nil)
+}
+
+// makeFakeBackendWith is makeFakeBackend with hooks that run between the
+// config and the frame of each synthetic capture. A hook can delay an old
+// capture's frame until after a newer capture started, which happens when
+// the frame callback of a capture that Close stopped is still in flight.
+func makeFakeBackendWith(beforeFrame func(cfg CaptureConfig, c *fakeCapture)) (*fakeCapture, *sync.Mutex, *[]string, hostBackend) {
 	var mu sync.Mutex
 	var events []string
 	fc := &fakeCapture{}
@@ -92,6 +107,9 @@ func makeFakeBackend() (*fakeCapture, *sync.Mutex, *[]string, hostBackend) {
 			go func() {
 				if cfg.Codec == "h264" && cfg.OnConfig != nil {
 					cfg.OnConfig([]byte{0, 0, 0, 1, 0x67, 0x42, 0xe0, 0x1f})
+				}
+				if beforeFrame != nil {
+					beforeFrame(cfg, fc)
 				}
 				if cfg.OnFrame != nil {
 					if cfg.Codec == "jpeg" {
@@ -336,6 +354,71 @@ func TestServeWebSocketDirect(t *testing.T) {
 		}
 		if f.Type == FrameVideoJPEG {
 			return
+		}
+	}
+}
+
+// TestServeWebSocketDirectIgnoresStoppedCaptureFrame checks that a frame from
+// a capture that a CtrlConfig restart stopped does not replace the frame the
+// new capture sent. If it does, the viewer never gets the new codec's frame.
+func TestServeWebSocketDirectIgnoresStoppedCaptureFrame(t *testing.T) {
+	for range 30 {
+		if !testServeWebSocketDirectIgnoresStoppedCaptureFrame(t) {
+			return
+		}
+	}
+}
+
+// testServeWebSocketDirectIgnoresStoppedCaptureFrame runs one iteration. It
+// returns false when the h264 capture's frame hook did not fire before the
+// JPEG capture replaced it, which means the iteration did not test the race.
+func testServeWebSocketDirectIgnoresStoppedCaptureFrame(t *testing.T) bool {
+	t.Helper()
+	var (
+		newFramed = make(chan struct{})
+		oldGens   atomic.Int32
+	)
+	_, _, _, b := makeFakeBackendWith(func(cfg CaptureConfig, _ *fakeCapture) {
+		switch cfg.Codec {
+		case "h264":
+			// The old capture's frame is in flight when the restart
+			// closes it: hold it until the new capture sent its frame.
+			oldGens.Add(1)
+			<-newFramed
+		case "jpeg":
+			close(newFramed)
+		}
+	})
+	ln := newPipeListener()
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		serveWebSocketWithBackend(w, r, b)
+	})}
+	go srv.Serve(ln)
+	defer srv.Close()
+
+	hc := &http.Client{Transport: &http.Transport{DialContext: ln.DialContext}}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ws, _, err := websocket.Dial(ctx, "ws://127.0.0.1:0/", &websocket.DialOptions{HTTPClient: hc})
+	if err != nil {
+		t.Fatalf("websocket.Dial: %v", err)
+	}
+	defer ws.CloseNow()
+
+	if err := ws.Write(ctx, websocket.MessageBinary, EncodeFrame(CtrlConfig, MarshalJSONFrame(ClientConfig{Codec: "jpeg", FPS: 15}))); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	for {
+		_, raw, err := ws.Read(ctx)
+		if err != nil {
+			t.Fatalf("ws.Read: %v", err)
+		}
+		f, err := DecodeFrame(raw)
+		if err != nil {
+			t.Fatalf("DecodeFrame: %v", err)
+		}
+		if f.Type == FrameVideoJPEG {
+			return oldGens.Load() == 1
 		}
 	}
 }
