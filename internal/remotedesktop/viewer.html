@@ -24,32 +24,26 @@
     -webkit-user-select: none; user-select: none;
   }
   #hud {
-    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 10px; left: 10px;
     z-index: 30; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     max-width: calc(100vw - 20px);
     padding: 6px 10px; border-radius: 10px;
     background: var(--panel); border: 1px solid var(--border);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 8px 28px rgba(0,0,0,0.45);
-    font-size: 12px; transition: opacity 0.2s ease, transform 0.2s ease;
+    font-size: 12px; transition: opacity 0.2s ease;
+    cursor: grab; touch-action: none;
   }
-  #hud.collapsed > :not(#hudToggle) { display: none; }
+  #hud.dragging { cursor: grabbing; transition: none; }
+  /* Collapsed: only the status dot and the machine's name remain; a
+     double-click on the bar expands it again. */
+  #hud.collapsed > :not(#hudToggle):not(#dot):not(#titleText) { display: none; }
+  #hud.collapsed #dot { pointer-events: none; }
   #hudToggle {
     width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
     font-size: 11px; line-height: 1;
   }
-  #hud.hidden {
-    opacity: 0; pointer-events: none; transform: translate(-50%, -12px);
-  }
-  #hudPeek {
-    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
-    z-index: 29; width: 56px; height: 16px; padding: 0; display: none;
-    border-radius: 0 0 8px 8px; background: var(--panel);
-    border: 1px solid var(--border); border-top: 0; color: var(--muted);
-    font-size: 9px; line-height: 1; place-items: center; opacity: 0.55;
-  }
-  #hudPeek.show { display: grid; }
-  #hudPeek:hover, #hudPeek:focus-within { opacity: 1; }
+  #hud > select, #hud > button:not(#hudToggle) { cursor: pointer; }
   .dot {
     width: 8px; height: 8px; border-radius: 50%;
     background: var(--warn); flex-shrink: 0;
@@ -129,7 +123,6 @@
   <button id="fsBtn" title="Fullscreen">Full</button>
   <button id="reconnectBtn" title="Reconnect">Reconnect</button>
 </div>
-<button id="hudPeek" title="Show the toolbar" aria-label="Show the toolbar">&#x25BC;</button>
 
 <div id="stage">
   <canvas id="screen" tabindex="0"></canvas>
@@ -169,7 +162,7 @@
   const kbdInput = document.getElementById('kbdInput');
   const hud = document.getElementById('hud');
   const hudToggle = document.getElementById('hudToggle');
-  const hudPeek = document.getElementById('hudPeek');
+  const titleText = document.getElementById('titleText');
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
@@ -380,7 +373,8 @@
   function handleHello(h) {
     helloInfo = h;
     if (h.hostname) {
-      document.getElementById('titleText').textContent = `${h.hostname} · Remote Desktop`;
+      titleText.textContent = h.hostname;
+      titleText.title = h.hostname + ' · Remote Desktop';
       document.title = `${h.hostname} · Remote Desktop`;
     }
     if (h.codec) {
@@ -586,21 +580,51 @@
 
   reconnectBtn.addEventListener('click', connect);
 
-  // The toolbar folds to its arrow, hides to a tab at the top edge, and
-  // comes back in steps: hidden -> shown, shown -> collapsed, collapsed ->
-  // hidden. Double-clicking the arrow shows the toolbar at once.
-  let hudState = 'shown';
-  function setHud(state) {
-    hudState = state;
-    hud.classList.toggle('collapsed', state === 'collapsed');
-    hud.classList.toggle('hidden', state === 'hidden');
-    hudPeek.classList.toggle('show', state === 'hidden');
-    hudToggle.innerHTML = state === 'collapsed' ? '&#x25BC;' : '&#x25B2;';
+  // The toolbar folds to its status dot and the machine's name, and the
+  // arrow or a double-click on it expands it again. Anywhere on the
+  // toolbar drags it, so it does not cover what is behind it.
+  let hudCollapsed = false;
+  function setHud(collapsed) {
+    hudCollapsed = collapsed;
+    hud.classList.toggle('collapsed', collapsed);
+    hudToggle.innerHTML = collapsed ? '&#x25BC;' : '&#x25B2;';
+    hudToggle.title = collapsed ? 'Expand the toolbar' : 'Collapse the toolbar';
+    hudToggle.setAttribute('aria-label', hudToggle.title);
   }
-  hudToggle.addEventListener('click', () =>
-    setHud(hudState === 'shown' ? 'collapsed' : 'hidden'));
-  hudToggle.addEventListener('dblclick', () => setHud('shown'));
-  hudPeek.addEventListener('click', () => setHud('shown'));
+  hudToggle.addEventListener('click', () => setHud(!hudCollapsed));
+  hud.addEventListener('dblclick', (e) => {
+    if (e.target.closest('select, input')) return;
+    if (e.target.closest('#hudToggle')) { setHud(false); return; }
+    setHud(!hudCollapsed);
+  });
+
+  let drag = null;
+  hud.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('select, input, button:not(#hudToggle)')) return;
+    const r = hud.getBoundingClientRect();
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY,
+             dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+      drag.moved = true;
+      hud.classList.add('dragging');
+    }
+    const r = hud.getBoundingClientRect();
+    const x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, innerWidth - r.width));
+    const y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, innerHeight - r.height));
+    hud.style.left = x + 'px';
+    hud.style.top = y + 'px';
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    hud.classList.remove('dragging');
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 
   document.getElementById('mobKbdBtn').addEventListener('click', () => kbdInput.focus());
   kbdInput.addEventListener('input', () => {

@@ -38,7 +38,7 @@ A host's programs can drive this app only when it is allowed: **Settings › Rem
 
 A BeaconTower host that is connected shows **Remote Desktop** in its sidebar menu and on its Settings page. The item opens a live view of the host's screen in a browser pane: the mouse, the keyboard and the clipboard of this computer drive the host, and a text copied on the host reaches this computer's clipboard.
 
-The view has **Fit** and **Full** for the size of the screen, **Paste** to send this computer's clipboard to the host, and **Reconnect**. The toolbar's arrow folds it to that arrow only, and a tab at the top edge shows it again. When the host has more than one display, a menu chooses the one it shows. A phone-like window gets **Keyboard**, **Esc**, **Tab** and **R-Click** buttons under the screen.
+The view has **Fit** and **Full** for the size of the screen, **Paste** to send this computer's clipboard to the host, and **Reconnect**. The toolbar's arrow folds it to its status dot and the machine's name; the arrow or a double-click on the toolbar shows it again. Drag the toolbar to move it off what is behind it. When the host has more than one display, a menu chooses the one it shows. A phone-like window gets **Keyboard**, **Esc**, **Tab** and **R-Click** buttons under the screen.
 
 The screen sends H.264 through the BeaconTower tunnel, and JPEG when the browser cannot decode H.264. The stream is encrypted end to end, as the host's sessions are.
 
