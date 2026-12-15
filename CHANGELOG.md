@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.48.0
+
+- **Remote Desktop can be refused**: **Settings › Remote Connection › BeaconTower** has an **Allow Remote Desktop** switch, on by default, and `remote-desktop = false` in the configuration turns it off. A host with it off closes remote desktop streams at once, and Hyla Pocket neither offers the desktop nor opens `/pocket/desktop` (hosts get this with their next update).
+- **The remote desktop's toolbar folds and moves**: its arrow folds it to its status dot and the machine's name, and the arrow or a double-click on the toolbar unfolds it. Drag the toolbar to move it, kept inside the view, off what is behind it.
+- **The hyla skill teaches a swarm**: when a task splits into parts that subagents can do at once, the skill gives each subagent a pane of its own — one pane per subagent, each running its own agent — briefed with `hyla send`, waited for with `hyla wait`, read with `hyla read`, and closed when done, with `hyla context` and `hyla claim` keeping them aligned.
+
 ## 3.47.0
 
 - **Remote Desktop on a BeaconTower host**: a connected host shows **Remote Desktop** in its sidebar menu and on its Settings page. It opens a live view of the host's screen in a browser pane, and this computer's mouse, keyboard and clipboard drive it; a text copied on the host reaches this computer's clipboard. **Fit** and **Full** size the screen, **Paste** sends this computer's clipboard to the host, and a menu picks the display when the host has more than one. The picture is H.264 through the encrypted BeaconTower tunnel, with JPEG where the browser cannot decode it. The host must be a Mac and must grant Hyla **Screen Recording**; without **Accessibility** the view is read only. Hyla Pocket shows the same view at `/pocket/desktop` (hosts get this with their next update).
