@@ -33,10 +33,23 @@
     box-shadow: 0 8px 28px rgba(0,0,0,0.45);
     font-size: 12px; transition: opacity 0.2s ease, transform 0.2s ease;
   }
-  #hud.collapsed {
-    opacity: 0.35; transform: translate(-50%, -4px);
+  #hud.collapsed > :not(#hudToggle) { display: none; }
+  #hudToggle {
+    width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
+    font-size: 11px; line-height: 1;
   }
-  #hud:hover, #hud:focus-within { opacity: 1; transform: translateX(-50%); }
+  #hud.hidden {
+    opacity: 0; pointer-events: none; transform: translate(-50%, -12px);
+  }
+  #hudPeek {
+    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    z-index: 29; width: 56px; height: 16px; padding: 0; display: none;
+    border-radius: 0 0 8px 8px; background: var(--panel);
+    border: 1px solid var(--border); border-top: 0; color: var(--muted);
+    font-size: 9px; line-height: 1; place-items: center; opacity: 0.55;
+  }
+  #hudPeek.show { display: grid; }
+  #hudPeek:hover, #hudPeek:focus-within { opacity: 1; }
   .dot {
     width: 8px; height: 8px; border-radius: 50%;
     background: var(--warn); flex-shrink: 0;
@@ -95,6 +108,7 @@
 </head>
 <body>
 <div id="hud">
+  <button id="hudToggle" title="Collapse or hide the toolbar" aria-label="Collapse or hide the toolbar">&#x25B2;</button>
   <span id="dot" class="dot"></span>
   <span class="title" id="titleText">__TITLE__</span>
   <span class="badge" id="subText">__SUBTITLE__</span>
@@ -115,6 +129,7 @@
   <button id="fsBtn" title="Fullscreen">Full</button>
   <button id="reconnectBtn" title="Reconnect">Reconnect</button>
 </div>
+<button id="hudPeek" title="Show the toolbar" aria-label="Show the toolbar">&#x25BC;</button>
 
 <div id="stage">
   <canvas id="screen" tabindex="0"></canvas>
@@ -152,6 +167,9 @@
   const fsBtn = document.getElementById('fsBtn');
   const reconnectBtn = document.getElementById('reconnectBtn');
   const kbdInput = document.getElementById('kbdInput');
+  const hud = document.getElementById('hud');
+  const hudToggle = document.getElementById('hudToggle');
+  const hudPeek = document.getElementById('hudPeek');
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
@@ -567,6 +585,22 @@
   });
 
   reconnectBtn.addEventListener('click', connect);
+
+  // The toolbar folds to its arrow, hides to a tab at the top edge, and
+  // comes back in steps: hidden -> shown, shown -> collapsed, collapsed ->
+  // hidden. Double-clicking the arrow shows the toolbar at once.
+  let hudState = 'shown';
+  function setHud(state) {
+    hudState = state;
+    hud.classList.toggle('collapsed', state === 'collapsed');
+    hud.classList.toggle('hidden', state === 'hidden');
+    hudPeek.classList.toggle('show', state === 'hidden');
+    hudToggle.innerHTML = state === 'collapsed' ? '&#x25BC;' : '&#x25B2;';
+  }
+  hudToggle.addEventListener('click', () =>
+    setHud(hudState === 'shown' ? 'collapsed' : 'hidden'));
+  hudToggle.addEventListener('dblclick', () => setHud('shown'));
+  hudPeek.addEventListener('click', () => setHud('shown'));
 
   document.getElementById('mobKbdBtn').addEventListener('click', () => kbdInput.focus());
   kbdInput.addEventListener('input', () => {
