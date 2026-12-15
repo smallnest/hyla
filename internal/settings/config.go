@@ -428,6 +428,7 @@ var keys = append([]key{
 			return nil
 		}},
 	stringKey("beacontower-token", "optional shared access token required by your BeaconTower relay server", func(s *Settings) *string { return &s.BeaconTowerToken }),
+	boolKey("remote-desktop", "let clients on another machine see and control this machine's desktop through its BeaconTower listener", func(s *Settings) *bool { return &s.RemoteDesktop }),
 	boolKey("beacontower-rotate", "start hylad's BeaconTower listener with the key again, whose pair code changed: hyla beacontower rotate sets it", func(s *Settings) *bool { return &s.BeaconTowerRotate }),
 
 	boolKey("git-status", "show the git branch and changes of each session", func(s *Settings) *bool { return &s.GitStatus }),

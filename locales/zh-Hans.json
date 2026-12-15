@@ -855,6 +855,8 @@
   "setBeaconTowerHostCode": "bt1_… 或 beacontower://bt1_…",
   "setBeaconTowerListen": "提供 BeaconTower 服务",
   "setBeaconTowerListenDetail": "通过自建中继提供端到端加密的快速远程连接（单隧道多路复用）。",
+  "setRemoteDesktop": "允许远程桌面",
+  "setRemoteDesktopDetail": "允许通过 BeaconTower 连接的客户端查看并控制这台电脑的屏幕。关闭后，远程桌面连接会被拒绝。",
   "setBeaconTowerNeedsRelay": "请先在上方填写 BeaconTower 中继服务器地址以生成本机配对码。",
   "setBeaconTowerCode": "本机配对码",
   "setBeaconTowerCodeDetail": "配对码已包含中继地址、端到端密钥与中继令牌，请像密码一样妥善保管。",

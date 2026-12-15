@@ -112,6 +112,7 @@ func Index() []Entry {
 		{"hosts", locales.SetHostRemoteControl(), "remote-control host hyla do focus"},
 		{"hosts", locales.SetBeaconTowerTitle(), "beacontower beacon relay pair code token e2ee wss tls 烽火台 中继"},
 		{"hosts", locales.SetBeaconTowerListen(), "beacontower listener provide service relay token port beacontower:// hyla beacontower enable"},
+		{"hosts", locales.SetRemoteDesktop(), "remote desktop screen control allow enable keyboard mouse 远程桌面 屏幕"},
 		{"hosts", locales.SetBeaconTowerCode(), "beacontower pair code paircode copy secret share other machines"},
 		// The group's title, above its switch.
 		{"hosts", locales.SetTailcatTitle(), "tailcat pair code relay derp paircode tailcat-relay tailcat-port"},

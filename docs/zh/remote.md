@@ -53,6 +53,8 @@ description: 在 SSH 主机、WSL 发行版、Kubernetes Pod 或另一台 Hyla �
 
 远程桌面要求主机是 macOS。Windows 或 Linux 主机不会出现这一项。
 
+设置 › 远程连接 › BeaconTower 里有一个 **允许远程桌面** 开关。关闭后，主机拒绝远程桌面连接，Pocket 也不再提供桌面入口；默认开启。配置项 `remote-desktop` 控制同一个开关。
+
 ### 在 Hyla Pocket 里
 
 用 Tailcat 配对码或地址加密码连到这台机器的手机，可以在同一个监听上打开 `/pocket/desktop`：同一个视图，在手机浏览器里，用的是这台机器上的同一套权限。HylaPocket 从 `/pocket/api/hello` 的 `desktop` 字段知道这个路径存在。

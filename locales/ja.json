@@ -855,6 +855,8 @@
   "setBeaconTowerHostCode": "bt1_… または beacontower://bt1_…",
   "setBeaconTowerListen": "BeaconTower サービスを提供",
   "setBeaconTowerListenDetail": "セルフホストリレー経由で高速・E2E暗号化の接続を提供します。",
+  "setRemoteDesktop": "リモートデスクトップを許可",
+  "setRemoteDesktopDetail": "BeaconTower で接続したクライアントがこのコンピュータの画面を表示し操作することを許可します。オフのとき、リモートデスクトップ接続は拒否されます。",
   "setBeaconTowerNeedsRelay": "ペアコードを生成するには上のリレーサーバーを入力してください。",
   "setBeaconTowerCode": "このコンピュータのペアコード",
   "setBeaconTowerCodeDetail": "リレーアドレス・鍵・トークンが含まれます。秘密として保管してください。",

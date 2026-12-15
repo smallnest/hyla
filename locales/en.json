@@ -1463,6 +1463,8 @@
   "setBeaconTowerHostCode": "bt1_… or beacontower://bt1_…",
   "setBeaconTowerListen": "Provide BeaconTower Service",
   "setBeaconTowerListenDetail": "Fast end-to-end encrypted relay tunnel over one multiplexed connection.",
+  "setRemoteDesktop": "Allow Remote Desktop",
+  "setRemoteDesktopDetail": "Let clients that connect through BeaconTower see and control this computer's screen. Off, remote desktop connections are refused.",
   "setBeaconTowerNeedsRelay": "Enter your BeaconTower relay server above to generate a pair code.",
   "setBeaconTowerCode": "This computer's pair code",
   "setBeaconTowerCodeDetail": "Includes the relay address, encryption key, and optional relay token — keep it secret.",

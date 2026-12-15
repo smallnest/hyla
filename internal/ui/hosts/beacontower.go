@@ -137,6 +137,22 @@ func BeaconTowerListen(a App, c *ui.Context, pal *theme.Palette, d *draft.Beacon
 				})
 			})
 		})
+		desktop := a.SettingsNow().RemoteDesktop
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
+				ui.Text(c, locales.SetRemoteDesktop()).FontSize(style.T(13.5)).TextColor(pal.Text)
+				if detail := locales.SetRemoteDesktopDetail(); detail != "" {
+					ui.Text(c, detail).FontSize(style.T(12)).TextColor(pal.TextMuted).LineHeight(1.35)
+				}
+			})
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
+				style.Toggle(c.Key("bt-desktop"), &desktop, pal).OnClick(func() {
+					s := a.SettingsNow().Clone()
+					s.RemoteDesktop = desktop
+					a.SetSettingsNow(s)
+				})
+			})
+		})
 		if !on {
 			return
 		}

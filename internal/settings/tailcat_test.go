@@ -106,3 +106,20 @@ func TestBeaconTowerConfigAndListen(t *testing.T) {
 		t.Fatal("disabling BeaconTower removed TCP listener")
 	}
 }
+
+func TestRemoteDesktopConfig(t *testing.T) {
+	if !Default().RemoteDesktop {
+		t.Fatal("RemoteDesktop off by default")
+	}
+	s, probs := parse("remote-desktop = false\n")
+	if len(probs) > 0 || s.RemoteDesktop {
+		t.Fatalf("remote-desktop = false: %+v, problems %q", s.RemoteDesktop, probs)
+	}
+	s, probs = parse("remote-desktop = true\n")
+	if len(probs) > 0 || !s.RemoteDesktop {
+		t.Fatalf("remote-desktop = true: %+v, problems %q", s.RemoteDesktop, probs)
+	}
+	if out := format(s, "remote-desktop = true\n"); !strings.Contains(out, "remote-desktop = ") {
+		t.Errorf("formatted missing remote-desktop:\n%s", out)
+	}
+}

@@ -8328,6 +8328,26 @@ func (msgs Messages) SetBeaconTowerListenDetail() string {
 	return Catalog.Format(msgs.locale, "setBeaconTowerListenDetail", nil)
 }
 
+// SetRemoteDesktop says "Allow Remote Desktop"
+// in the language the app shows.
+func SetRemoteDesktop() string { return In(i18n.Locale()).SetRemoteDesktop() }
+
+// SetRemoteDesktop says "Allow Remote Desktop"
+// in the language of msgs.
+func (msgs Messages) SetRemoteDesktop() string {
+	return Catalog.Format(msgs.locale, "setRemoteDesktop", nil)
+}
+
+// SetRemoteDesktopDetail says "Let clients that connect through BeaconTower see and control this computer's screen. Off, remote desktop connections …"
+// in the language the app shows.
+func SetRemoteDesktopDetail() string { return In(i18n.Locale()).SetRemoteDesktopDetail() }
+
+// SetRemoteDesktopDetail says "Let clients that connect through BeaconTower see and control this computer's screen. Off, remote desktop connections …"
+// in the language of msgs.
+func (msgs Messages) SetRemoteDesktopDetail() string {
+	return Catalog.Format(msgs.locale, "setRemoteDesktopDetail", nil)
+}
+
 // SetBeaconTowerNeedsRelay says "Enter your BeaconTower relay server above to generate a pair code."
 // in the language the app shows.
 func SetBeaconTowerNeedsRelay() string { return In(i18n.Locale()).SetBeaconTowerNeedsRelay() }

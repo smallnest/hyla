@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -382,5 +384,37 @@ func TestDesktopEndpoints(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "/pocket/api/desktop/ws?token=secret-123") {
 		t.Fatalf("expected token forwarded to ws path")
+	}
+}
+
+// With remote-desktop off, hello advertises no desktop, the WebSocket is
+// refused, and the viewer page is still served (the page shows the error).
+func TestDesktopOff(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HYLA_HOME", dir)
+	t.Setenv("HYLA_CONFIG", filepath.Join(dir, "config"))
+	if err := os.WriteFile(filepath.Join(dir, "config"), []byte("remote-desktop = false\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := daemon.PocketForTest(log.New(io.Discard, "", 0))
+	s := New(d, log.New(io.Discard, "", 0))
+	defer s.Close()
+
+	req := httptest.NewRequest(http.MethodGet, PocketPath+"api/hello", nil)
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	var hello map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &hello); err != nil {
+		t.Fatalf("unmarshal hello: %v", err)
+	}
+	if _, ok := hello["desktop"]; ok {
+		t.Fatalf("hello advertises desktop while off: %+v", hello)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, PocketPath+"api/desktop/ws", nil)
+	rec = httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("desktop ws status = %d, want 403", rec.Code)
 	}
 }

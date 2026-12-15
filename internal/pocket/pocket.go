@@ -18,6 +18,7 @@ import (
 	"hyla/internal/build"
 	"hyla/internal/daemon"
 	"hyla/internal/remotedesktop"
+	"hyla/internal/settings"
 	"io"
 	"log"
 	"net/http"
@@ -140,11 +141,15 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case PathHello:
 		h, _ := os.Hostname()
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		hello := map[string]any{
 			"app": "HylaPocket", "hostname": h, "version": build.Version(), "protocol": Version,
-			"desktop": true, "desktopPath": PocketPath + strings.TrimPrefix(PathDesktop, "/"),
-		})
+		}
+		if desktopAllowed() {
+			hello["desktop"] = true
+			hello["desktopPath"] = PocketPath + strings.TrimPrefix(PathDesktop, "/")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(hello)
 	case PathDesktop, PathDesktop + "/":
 		s.desktopViewer(w, r)
 	case PathDesktopWS:
@@ -180,7 +185,15 @@ func (s *Server) desktopViewer(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
+// desktopAllowed reports whether the configuration lets remote desktop
+// connections in.
+func desktopAllowed() bool { return settings.Load().RemoteDesktop }
+
 func (s *Server) desktopWS(w http.ResponseWriter, r *http.Request) {
+	if !desktopAllowed() {
+		http.Error(w, "remote desktop is off", http.StatusForbidden)
+		return
+	}
 	remotedesktop.ServeWebSocket(w, r)
 }
 

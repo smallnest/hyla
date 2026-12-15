@@ -53,6 +53,8 @@ description: SSH ホスト、WSL ディストリビューション、Kubernetes 
 
 リモートデスクトップはホストが macOS のときに使えます。Windows や Linux のホストにはこの項目が出ません。
 
+設定 › リモート接続 › BeaconTower に **リモートデスクトップを許可** のスイッチがあります。オフのとき、ホストはリモートデスクトップの接続を拒否し、Pocket もデスクトップの入口を出しません。既定ではオンです。設定キー `remote-desktop` が同じスイッチです。
+
 ### Hyla Pocket で
 
 Tailcat のペアコード、またはアドレスとパスワードでこのマシンに繋いだスマートフォンは、同じ待ち受けで `/pocket/desktop` を開けます: 同じビューを、スマートフォンのブラウザで、このマシンの同じ許可のまま使います。HylaPocket は `/pocket/api/hello` の `desktop` から、このパスがあることを知ります。

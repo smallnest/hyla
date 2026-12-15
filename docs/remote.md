@@ -53,6 +53,8 @@ The host's Hyla must be running, and macOS asks for these permissions once for t
 
 Remote Desktop needs macOS on the host. A host on Windows or Linux shows no such item.
 
+Settings › Remote Connection › BeaconTower has an **Allow Remote Desktop** switch. When it is off, the host refuses remote desktop streams and Pocket does not advertise the desktop; it is on by default. The `remote-desktop` configuration key sets the same switch.
+
 ### In Hyla Pocket
 
 A phone that connects to this machine with a Tailcat pair code or an address and a password can open `/pocket/desktop` on the same listener: the same view, in the phone's browser, with the same permissions on this machine. HylaPocket reads `desktop` from `/pocket/api/hello` to know that the path is there.

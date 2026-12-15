@@ -304,7 +304,7 @@ func (l *listeners) joinBeaconTower(lis *listener) error {
 		mux.Handle(l.pocket.PocketPath(), l.pocket)
 		remote.ServePocket(lis.spec.PocketPort, mux)
 	}
-	remote.ServeDesktop(remotedesktop.ServeConn)
+	remote.ServeDesktop(serveDesktop)
 	r, err := remote.ListenBeaconTower(lis.ctx, remote.BeaconTowerKeyPath(), relayAddr, set.BeaconTowerToken)
 	if err != nil {
 		return err
@@ -320,6 +320,17 @@ func (l *listeners) joinBeaconTower(lis *listener) error {
 	l.d.log.Printf("listening on %s (beacontower)", r.PairCode)
 	go l.serveBeaconTower(r)
 	return nil
+}
+
+// serveDesktop takes a BeaconTower "desktop" stream: refused while the
+// configuration does not allow remote desktop, as the settings' toggle
+// turns it.
+func serveDesktop(c net.Conn) {
+	if !settings.Load().RemoteDesktop {
+		_ = c.Close()
+		return
+	}
+	remotedesktop.ServeConn(c)
 }
 
 func (l *listeners) serveBeaconTower(r *remote.BeaconTowerRelay) {

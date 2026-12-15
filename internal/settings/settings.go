@@ -192,6 +192,9 @@ type Settings struct {
 	BeaconTowerRelay  string `json:"beaconTowerRelay,omitempty"`
 	BeaconTowerToken  string `json:"beaconTowerToken,omitempty"`
 	BeaconTowerRotate bool   `json:"beaconTowerRotate,omitempty"`
+	// RemoteDesktop allows a connected client to view and control this
+	// machine's desktop through its BeaconTower listener.
+	RemoteDesktop bool `json:"remoteDesktop,omitempty"`
 }
 
 // DefaultWindowOpacity is how much of the window's background the wash
@@ -264,6 +267,7 @@ func Default() Settings {
 		ResumePrograms:      true,
 		QuitConfirm:         true,
 		Tailcat:             true,
+		RemoteDesktop:       true,
 		AppIcon:             "dock-and-menubar",
 		Appearance:          "system",
 		Language:            "system",
