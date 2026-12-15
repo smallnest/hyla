@@ -16,7 +16,7 @@ import (
 // installs, from this binary, so that it follows hyla's updates.
 const skillGuide = `---
 name: hyla
-description: Drive terminal sessions in Hyla — start agents and commands in their own sessions or panes, here or on another machine, type into them, wait for them, read their screens, and report your own status. Use when running inside Hyla ($HYLA_PANE is set) and the task needs another terminal, a long-running process, a parallel agent, or the user's attention.
+description: Drive terminal sessions in Hyla — start agents and commands in their own sessions or panes, here or on another machine, give each subagent of a swarm a pane of its own, type into them, wait for them, read their screens, and report your own status. Use when running inside Hyla ($HYLA_PANE is set) and the task needs another terminal, a long-running process, a parallel agent or swarm, or the user's attention.
 ---
 
 # Hyla
@@ -127,6 +127,29 @@ Report blocked only when you truly cannot go on without them.
 
 Entries on the session context board are injected incrementally into sibling
 agent panes when context changes.
+
+## Swarm: a pane for each subagent
+
+When a job splits into parts that several subagents can do at the same
+time, give each subagent a pane of its own rather than one pane taking
+turns — one pane per subagent, each running its own agent:
+
+    a=$(hyla split --down -- claude)          # one pane per subagent; prints its id
+    b=$(hyla split "$a" --right -- claude)
+    c=$(hyla split "$b" --right -- codex)
+    hyla send "$a" "Own the API: …" --enter
+    hyla send "$b" "Own the UI: …" --enter
+    hyla send "$c" "Own the tests: …" --enter
+    hyla wait "$a" --timeout 20m
+    hyla read "$a" -n 60
+    hyla close "$a"
+
+Each brief stands alone — what to do, which files are its own, what to
+report back — as a subagent in a pane has not seen your conversation.
+Put what all of them must agree on the session context board (hyla context),
+and claim the files each owns (hyla claim add), so they do not edit the same
+ones. Wait for each, read what it reports, and close the panes when the
+swarm is done with them.
 
 ## Etiquette
 
