@@ -64,6 +64,8 @@ import (
 	"time"
 )
 
+func init() { proto.SetDevFunc(mygo.IsDev) }
+
 // connState is how the app stands with hylad.
 // prefs are what the app remembers between runs; the sessions themselves
 // are hylad's.

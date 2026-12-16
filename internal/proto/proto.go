@@ -21,9 +21,6 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
-
-	"github.com/egoist/mygo"
-	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
 )
 
 // Version changes whenever the protocol changes in a way the other side
@@ -576,7 +573,19 @@ type Session struct {
 
 // FeishuMessage is a message as Feishu has it (feishu.message): a bot's
 // answer after a response, or a prompt, as an event's message is.
-type FeishuMessage = larkim.EventMessage
+type FeishuMessage struct {
+	MessageId   *string `json:"message_id,omitempty"`
+	RootId      *string `json:"root_id,omitempty"`
+	ParentId    *string `json:"parent_id,omitempty"`
+	CreateTime  *string `json:"create_time,omitempty"`
+	UpdateTime  *string `json:"update_time,omitempty"`
+	ChatId      *string `json:"chat_id,omitempty"`
+	ThreadId    *string `json:"thread_id,omitempty"`
+	ChatType    *string `json:"chat_type,omitempty"`
+	MessageType *string `json:"message_type,omitempty"`
+	Content     *string `json:"content,omitempty"`
+	UserAgent   *string `json:"user_agent,omitempty"`
+}
 
 // FeishuKeep is a turn's response for a host of a shared app to answer
 // (feishu.keep): the event it answers, the chat it came to, and the
@@ -1083,11 +1092,26 @@ func Home() string {
 	return h
 }
 
+var isDevFn func() bool
+
+// SetDevFunc configures how IsDev and Name detect development builds.
+// Entrypoints built with mygo register mygo.IsDev so internal/proto
+// stays free of GUI framework dependencies.
+func SetDevFunc(fn func() bool) { isDevFn = fn }
+
+// IsDev reports whether the process runs as a development build.
+func IsDev() bool {
+	if isDevFn != nil {
+		return isDevFn()
+	}
+	return os.Getenv("MYGO_ENV") != "production"
+}
+
 // Name names hyla's directories: "hyla", or "hyla-dev" for a development
 // build, so that it runs a daemon, sessions and settings of its own beside
 // the installed Hyla.
 func Name() string {
-	if mygo.IsDev() {
+	if IsDev() {
 		return "hyla-dev"
 	}
 	return "hyla"

@@ -31,6 +31,8 @@ import (
 	"hyla/internal/settings"
 )
 
+func init() { proto.SetDevFunc(mygo.IsDev) }
+
 func main() {
 	// The proxy the settings name, or else the environment's, or else the
 	// system's: a download started from the window, which has no environment

@@ -81,3 +81,23 @@ func TestTurnEdges(t *testing.T) {
 		}
 	}
 }
+
+func TestSetDevFuncAndName(t *testing.T) {
+	t.Cleanup(func() { SetDevFunc(nil) })
+
+	SetDevFunc(func() bool { return true })
+	if !IsDev() || Name() != "hyla-dev" {
+		t.Fatalf("dev mode: IsDev=%v Name=%q, want true / hyla-dev", IsDev(), Name())
+	}
+
+	SetDevFunc(func() bool { return false })
+	if IsDev() || Name() != "hyla" {
+		t.Fatalf("prod mode: IsDev=%v Name=%q, want false / hyla", IsDev(), Name())
+	}
+
+	SetDevFunc(nil)
+	t.Setenv("MYGO_ENV", "production")
+	if IsDev() || Name() != "hyla" {
+		t.Fatalf("MYGO_ENV=production fallback: IsDev=%v Name=%q, want false / hyla", IsDev(), Name())
+	}
+}

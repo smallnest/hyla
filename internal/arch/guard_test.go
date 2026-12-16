@@ -73,3 +73,29 @@ func packages(t *testing.T, goos string) map[string][]string {
 	}
 	return m
 }
+
+// TestProtoNoHeavyDeps enforces that internal/proto (a base-layer wire package)
+// stays free of GUI framework and third-party chat SDK dependencies across all OS targets.
+func TestProtoNoHeavyDeps(t *testing.T) {
+	forbidden := []string{
+		"github.com/egoist/mygo",
+		"github.com/larksuite/oapi-sdk-go",
+	}
+	for _, goos := range []string{"darwin", "linux", "windows"} {
+		cmd := exec.Command("go", "list", "-e", "-deps", "-f", "{{.ImportPath}}", "./internal/proto")
+		cmd.Dir = "../.."
+		cmd.Env = append(cmd.Environ(), "GOOS="+goos, "CGO_ENABLED=0")
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%s: go list ./internal/proto: %v", goos, err)
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			dep := strings.TrimSpace(line)
+			for _, prefix := range forbidden {
+				if dep == prefix || strings.HasPrefix(dep, prefix+"/") {
+					t.Errorf("%s: internal/proto must not depend on %s", goos, dep)
+				}
+			}
+		}
+	}
+}

@@ -294,11 +294,22 @@ func (f *fakeLuna) working() bool {
 func (f *fakeLuna) Kept(id string) (proto.FeishuMessage, error) {
 	for _, m := range f.msgs {
 		if m != nil && deref(m.MessageId) == id {
-			c := *m
 			if chat := f.byID[id]; chat != nil {
-				c = proto.FeishuMessage{ChatId: chat}
+				return proto.FeishuMessage{ChatId: chat}, nil
 			}
-			return c, nil
+			return proto.FeishuMessage{
+				MessageId:   m.MessageId,
+				RootId:      m.RootId,
+				ParentId:    m.ParentId,
+				CreateTime:  m.CreateTime,
+				UpdateTime:  m.UpdateTime,
+				ChatId:      m.ChatId,
+				ThreadId:    m.ThreadId,
+				ChatType:    m.ChatType,
+				MessageType: m.MessageType,
+				Content:     m.Content,
+				UserAgent:   m.UserAgent,
+			}, nil
 		}
 	}
 	return proto.FeishuMessage{}, errors.New("Feishu has no such message")
