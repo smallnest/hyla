@@ -24,8 +24,10 @@ import (
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/plugins/market"
 	"hyla/internal/plugins/rpc"
+	pluginrt "hyla/internal/plugins/runtime"
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/ui/glyph"
+	"hyla/internal/ui/pluginview"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/internal/ui/settings/kit"
 	"hyla/internal/ui/settings/search"
@@ -36,37 +38,67 @@ import (
 
 // Host is what the plugin settings adapter asks of the window app.
 type Host interface {
-	Coordinator() *uihost.Coordinator
 	SettingsState() *uisettings.State
-	Locale() string
 	Toast(msg string)
 	Main(fn func())
-	InvalidatePluginUI()
-	InvalidatePluginUICache()
-	InvalidatePluginUICacheFor(id string)
-	ShowPluginMessage(msg string)
-	ReloadPlugins(notifyDaemon bool) error
 	SyncSoon()
 	Local() *host.Host
-	DaemonStatuses(hostKey string) []rpc.PluginStatus
-	HostSupportsPlugins(h *host.Host) bool
-	RefreshDaemonPluginStatuses(h *host.Host)
-	ExpectLocalDaemonReload()
-	ConsumeLocalDaemonReload()
 	SettingsWindow() *mygo.Window
-	RenderPluginSlot(c *ui.Context, pal *theme.Palette, hostKey string, sl uihost.SlotEntry, sessID, paneID string, cr uihost.CachedRender, settingsSearch bool)
 }
 
 // Settings is the Settings › Plugins adapter. One lives for the app's life so
 // its caches and marketplace state persist across views.
 type Settings struct {
 	host   Host
+	rt     *pluginrt.Runtime
+	view   *pluginview.View
 	cache  pluginUICache
 	market pluginMarketState
 }
 
-// New returns a Settings adapter backed by host.
-func New(host Host) *Settings { return &Settings{host: host} }
+// New returns a Settings adapter backed by host, runtime rt, and plugin view.
+func New(host Host, rt *pluginrt.Runtime, view *pluginview.View) *Settings {
+	return &Settings{host: host, rt: rt, view: view}
+}
+
+func (p *Settings) coordinator() *uihost.Coordinator {
+	if p.rt == nil {
+		return nil
+	}
+	return p.rt.Plugins
+}
+
+func (p *Settings) locale() string {
+	if p.rt == nil {
+		return ""
+	}
+	return p.rt.LocaleValue()
+}
+
+func (p *Settings) invalidatePluginUI() {
+	if p.rt != nil {
+		p.rt.InvalidatePluginUI()
+	}
+}
+
+func (p *Settings) showPluginMessage(msg string) {
+	if p.rt != nil {
+		p.rt.ShowPluginMessage(msg)
+	}
+}
+
+func (p *Settings) reloadPlugins(notifyDaemon bool) error {
+	if p.rt == nil {
+		return nil
+	}
+	return p.rt.Reload(notifyDaemon)
+}
+
+func (p *Settings) renderPluginSlot(c *ui.Context, pal *theme.Palette, hostKey string, sl uihost.SlotEntry, sessID, paneID string, cr uihost.CachedRender, settingsSearch bool) {
+	if p.view != nil {
+		p.view.RenderPluginSlot(c, pal, hostKey, sl, sessID, paneID, cr, settingsSearch)
+	}
+}
 
 // InvalidateStatusCache forgets cached app plugin statuses.
 func (p *Settings) InvalidateStatusCache() {
@@ -151,15 +183,15 @@ func (m *pluginMarketState) httpClient() *market.Client {
 }
 
 func (p *Settings) store() *manifest.Store {
-	if p.host.Coordinator() != nil && p.host.Coordinator().Store != nil {
-		return p.host.Coordinator().Store
+	if coord := p.coordinator(); coord != nil && coord.Store != nil {
+		return coord.Store
 	}
 	return manifest.DefaultStore()
 }
 
 func (p *Settings) List() []manifest.InstalledPlugin {
-	if p.host.Coordinator() != nil {
-		if snap := p.host.Coordinator().Snapshot(); snap != nil {
+	if coord := p.coordinator(); coord != nil {
+		if snap := coord.Snapshot(); snap != nil {
 			return snap.Plugins
 		}
 	}
@@ -168,11 +200,15 @@ func (p *Settings) List() []manifest.InstalledPlugin {
 }
 
 func (p *Settings) DaemonStatuses() []rpc.PluginStatus {
-	return p.host.DaemonStatuses("local")
+	if p.rt == nil {
+		return nil
+	}
+	return p.rt.DaemonStatuses("local")
 }
 
 func (p *Settings) AppStatuses() []rpc.PluginStatus {
-	if p.host.Coordinator() == nil || p.host.Coordinator().AppMgr == nil {
+	coord := p.coordinator()
+	if coord == nil || coord.AppMgr == nil {
 		return nil
 	}
 	p.cache.mu.Lock()
@@ -183,7 +219,7 @@ func (p *Settings) AppStatuses() []rpc.PluginStatus {
 	}
 	p.cache.mu.Unlock()
 
-	list := p.host.Coordinator().AppMgr.ListStatuses()
+	list := coord.AppMgr.ListStatuses()
 	p.cache.mu.Lock()
 	p.cache.appStatuses = slices.Clone(list)
 	p.cache.appStatusAt = time.Now()
@@ -192,7 +228,7 @@ func (p *Settings) AppStatuses() []rpc.PluginStatus {
 }
 
 func (p *Settings) ReloadAll() {
-	if err := p.host.ReloadPlugins(true); err != nil {
+	if err := p.reloadPlugins(true); err != nil {
 		p.host.Toast(err.Error())
 	}
 }
@@ -227,7 +263,7 @@ func (p *Settings) InstallPackage() {
 				return
 			}
 			p.host.SyncSoon()
-			_ = p.host.ReloadPlugins(true)
+			_ = p.reloadPlugins(true)
 		})
 	}()
 }
@@ -240,7 +276,7 @@ func (p *Settings) SetEnabled(id string, on bool) {
 	}
 	_ = cli.SyncPluginAgentIntegrations(st, nil)
 	p.host.SyncSoon()
-	_ = p.host.ReloadPlugins(true)
+	_ = p.reloadPlugins(true)
 }
 
 func (p *Settings) SetPermission(id, scope string, granted bool) {
@@ -251,7 +287,7 @@ func (p *Settings) SetPermission(id, scope string, granted bool) {
 	}
 	_ = cli.SyncPluginAgentIntegrations(st, nil)
 	p.host.SyncSoon()
-	_ = p.host.ReloadPlugins(true)
+	_ = p.reloadPlugins(true)
 }
 
 func (p *Settings) Restart(id string) {
@@ -271,27 +307,27 @@ func (p *Settings) Restart(id string) {
 	if !enabled {
 		return
 	}
-	p.host.InvalidatePluginUICache()
-	if hasApp && p.host.Coordinator() != nil && p.host.Coordinator().AppMgr != nil {
+	p.InvalidateUICache()
+	if coord := p.coordinator(); hasApp && coord != nil && coord.AppMgr != nil {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), pluginRestartTimeout)
 			defer cancel()
-			_ = p.host.Coordinator().AppMgr.Restart(ctx, id)
-			p.host.InvalidatePluginUICache()
-			p.host.InvalidatePluginUI()
+			_ = coord.AppMgr.Restart(ctx, id)
+			p.InvalidateUICache()
+			p.invalidatePluginUI()
 		}()
 	}
-	if hasDaemon {
+	if hasDaemon && p.rt != nil {
 		h := p.host.Local()
-		if p.host.HostSupportsPlugins(h) && h.Client != nil {
-			p.host.ExpectLocalDaemonReload()
+		if p.rt.HostSupportsPlugins(h) && h.Client != nil {
+			p.rt.ExpectLocalDaemonReload()
 			h.Client.Go("plugin.restart", rpc.PluginControlParams{PluginID: id}, func(err error) {
 				if err != nil {
-					p.host.ConsumeLocalDaemonReload()
+					p.rt.ConsumeLocalDaemonReload()
 					p.host.Main(func() { p.host.Toast(err.Error()) })
 					return
 				}
-				p.host.RefreshDaemonPluginStatuses(h)
+				p.host.Main(func() { p.rt.RefreshDaemonPluginStatuses(h) })
 			})
 		}
 	}
@@ -312,7 +348,7 @@ func (p *Settings) Remove(id string) {
 		p.host.SettingsState().PluginLogsText = ""
 	}
 	p.host.SyncSoon()
-	_ = p.host.ReloadPlugins(true)
+	_ = p.reloadPlugins(true)
 }
 
 func (p *Settings) ReadLogs(id string) string {
@@ -375,9 +411,9 @@ func (p *Settings) SaveConfig(id string, cfg map[string]any) {
 		p.host.Toast(err.Error())
 		return
 	}
-	p.host.InvalidatePluginUICacheFor(id)
+	p.InvalidateUICacheFor(id)
 	p.host.SyncSoon()
-	_ = p.host.ReloadPlugins(true)
+	_ = p.reloadPlugins(true)
 }
 
 func (p *Settings) HasSecret(id, key string) bool {
@@ -413,19 +449,20 @@ func (p *Settings) SetSecret(id, key, val string) {
 	p.cache.secrets[cacheKey] = cachedPluginSecret{has: val != "", at: time.Now()}
 	p.cache.mu.Unlock()
 	p.host.SyncSoon()
-	_ = p.host.ReloadPlugins(true)
+	_ = p.reloadPlugins(true)
 }
 
 func (p *Settings) SettingsPages() []uisettings.PluginSettingsPage {
-	if p.host.Coordinator() == nil {
+	coord := p.coordinator()
+	if coord == nil {
 		return nil
 	}
-	slots := p.host.Coordinator().Slots(manifest.MountSettingsPage, nil, nil)
+	slots := coord.Slots(manifest.MountSettingsPage, nil, nil)
 	if len(slots) == 0 {
 		return nil
 	}
 	names := map[string]string{}
-	if snap := p.host.Coordinator().Snapshot(); snap != nil {
+	if snap := coord.Snapshot(); snap != nil {
 		for _, ip := range snap.Plugins {
 			if ip.Manifest != nil {
 				names[ip.Entry.ID] = ip.Manifest.Name
@@ -444,7 +481,7 @@ func (p *Settings) SettingsPages() []uisettings.PluginSettingsPage {
 		if title == "" {
 			title = sl.Slot.ID
 		}
-		svg, _ := p.host.Coordinator().IconForSlot(sl.PluginDir, sl.Slot.Icon)
+		svg, _ := coord.IconForSlot(sl.PluginDir, sl.Slot.Icon)
 		if svg == nil && sl.Slot.Icon != "" {
 			svg, _ = glyph.Try(sl.Slot.Icon)
 		}
@@ -477,19 +514,20 @@ func slotHasHostProcess(plg *manifest.InstalledPlugin, slHost string) bool {
 }
 
 func (p *Settings) RenderSettingsPage(c *ui.Context, pal *theme.Palette, pageID string) bool {
-	if p.host.Coordinator() == nil {
+	coord := p.coordinator()
+	if coord == nil {
 		return false
 	}
-	pluginID, slotID, ok := parsePluginTabID(pageID)
+	pluginID, slotID, ok := pluginview.ParseTabID(pageID)
 	if !ok {
 		return false
 	}
-	sl, found := p.host.Coordinator().FindSlot(pluginID, slotID)
+	sl, found := coord.FindSlot(pluginID, slotID)
 	if !found || sl.Slot.Mount != manifest.MountSettingsPage || sl.Slot.Mode == "webview" {
 		return false
 	}
 	var plg *manifest.InstalledPlugin
-	if snap := p.host.Coordinator().Snapshot(); snap != nil {
+	if snap := coord.Snapshot(); snap != nil {
 		for i := range snap.Plugins {
 			if snap.Plugins[i].Entry.ID == pluginID {
 				plg = &snap.Plugins[i]
@@ -504,7 +542,7 @@ func (p *Settings) RenderSettingsPage(c *ui.Context, pal *theme.Palette, pageID 
 	if !slotHasHostProcess(plg, sl.Host) {
 		return false
 	}
-	if sl.Host == "daemon" && (p.host.Coordinator().DaemonFn == nil || p.host.Coordinator().DaemonFn("local") == nil) {
+	if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn("local") == nil) {
 		if len(plg.Manifest.Settings) == 0 {
 			ui.Text(c.Key("plg-page-unavail-"+pageID), locales.PluginUnavailableDetail(pluginID)).
 				FontSize(12.5).TextColor(pal.TextMuted).Wrap()
@@ -516,27 +554,28 @@ func (p *Settings) RenderSettingsPage(c *ui.Context, pal *theme.Palette, pageID 
 		SlotID: sl.Slot.ID,
 		Mount:  manifest.MountSettingsPage,
 		Dark:   pal.Dark,
-		Locale: p.host.Locale(),
+		Locale: p.locale(),
 	}
-	cr := p.host.Coordinator().RenderSlot("local", sl, req)
+	cr := coord.RenderSlot("local", sl, req)
 	if !cr.Loading && cr.Error == "" && cr.Result != nil && cr.Result.Root == nil {
 		return false
 	}
 	ui.Column(c.Key("plg-page-slot-" + pageID)).Gap(16).AlignItems(ui.Stretch).Children(func() {
-		p.host.RenderPluginSlot(c, pal, "local", sl, "", "", cr, true)
+		p.renderPluginSlot(c, pal, "local", sl, "", "", cr, true)
 	})
 	return true
 }
 
 func (p *Settings) RenderSettingsMount(c *ui.Context, pal *theme.Palette, mount, pluginID string) {
-	if p.host.Coordinator() == nil {
+	coord := p.coordinator()
+	if coord == nil {
 		return
 	}
-	slots := p.host.Coordinator().Slots(mount, nil, nil)
+	slots := coord.Slots(mount, nil, nil)
 	if len(slots) == 0 {
 		return
 	}
-	snap := p.host.Coordinator().Snapshot()
+	snap := coord.Snapshot()
 	hasHostProc := func(pid, slHost string) bool {
 		if snap == nil {
 			return true
@@ -558,7 +597,7 @@ func (p *Settings) RenderSettingsMount(c *ui.Context, pal *theme.Palette, mount,
 		if !hasHostProc(sl.PluginID, sl.Host) {
 			continue
 		}
-		if sl.Host == "daemon" && (p.host.Coordinator().DaemonFn == nil || p.host.Coordinator().DaemonFn("local") == nil) {
+		if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn("local") == nil) {
 			if mount == manifest.MountSettingsPlugins {
 				ui.Text(c.Key("plg-slot-unavail-"+sl.PluginID+"-"+sl.Slot.ID), locales.PluginUnavailableDetail(sl.PluginID)).
 					FontSize(12).TextColor(pal.TextMuted).Wrap()
@@ -569,9 +608,9 @@ func (p *Settings) RenderSettingsMount(c *ui.Context, pal *theme.Palette, mount,
 			SlotID: sl.Slot.ID,
 			Mount:  mount,
 			Dark:   pal.Dark,
-			Locale: p.host.Locale(),
+			Locale: p.locale(),
 		}
-		cr := p.host.Coordinator().RenderSlot("local", sl, req)
+		cr := coord.RenderSlot("local", sl, req)
 		if !cr.Loading && cr.Error == "" && cr.Result != nil && cr.Result.Root == nil {
 			continue
 		}
@@ -590,7 +629,7 @@ func (p *Settings) RenderSettingsMount(c *ui.Context, pal *theme.Palette, mount,
 						ui.Text(c.Key(slotKey+"-hdr"), title).FontSize(style.T(12)).FontWeight(600).TextColor(pal.TextMuted)
 					})
 				}
-				p.host.RenderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)
+				p.renderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)
 			})
 			continue
 		}
@@ -598,12 +637,12 @@ func (p *Settings) RenderSettingsMount(c *ui.Context, pal *theme.Palette, mount,
 		if needsGroupWrap {
 			kit.Group(c, pal, title, "", func() {
 				ui.Column(c.Key(slotKey)).Padding(8, 0).Gap(8).AlignItems(ui.Stretch).Children(func() {
-					p.host.RenderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)
+					p.renderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)
 				})
 			})
 		} else {
 			ui.Column(c.Key(slotKey)).Gap(16).AlignItems(ui.Stretch).Children(func() {
-				p.host.RenderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)
+				p.renderPluginSlot(c, pal, "local", slotCopy, "", "", cr, true)
 			})
 		}
 	}
@@ -706,8 +745,8 @@ func (p *Settings) SearchEntries() []search.PluginEntry {
 						Label: slotTitle,
 						Words: slotWords,
 					})
-					if p.host.Coordinator() != nil {
-						if cr, ok := p.host.Coordinator().CachedRender("local", ip.Entry.ID, sl.ID, "", ""); ok && cr.Result != nil && cr.Result.Root != nil {
+					if coord := p.coordinator(); coord != nil {
+						if cr, ok := coord.CachedRender("local", ip.Entry.ID, sl.ID, "", ""); ok && cr.Result != nil && cr.Result.Root != nil {
 							out = appendCachedNodeSearchEntries(out, pgID, "", plgWords, cr.Result.Root, 0)
 						}
 					}
@@ -718,8 +757,8 @@ func (p *Settings) SearchEntries() []search.PluginEntry {
 						Words:    slotWords,
 						PluginID: ip.Entry.ID,
 					})
-					if p.host.Coordinator() != nil {
-						if cr, ok := p.host.Coordinator().CachedRender("local", ip.Entry.ID, sl.ID, "", ""); ok && cr.Result != nil && cr.Result.Root != nil {
+					if coord := p.coordinator(); coord != nil {
+						if cr, ok := coord.CachedRender("local", ip.Entry.ID, sl.ID, "", ""); ok && cr.Result != nil && cr.Result.Root != nil {
 							out = appendCachedNodeSearchEntries(out, "plugins", ip.Entry.ID, plgWords, cr.Result.Root, 0)
 						}
 					}
@@ -730,8 +769,8 @@ func (p *Settings) SearchEntries() []search.PluginEntry {
 							Label: slotTitle,
 							Words: slotWords,
 						})
-						if p.host.Coordinator() != nil {
-							if cr, ok := p.host.Coordinator().CachedRender("local", ip.Entry.ID, sl.ID, "", ""); ok && cr.Result != nil && cr.Result.Root != nil {
+						if coord := p.coordinator(); coord != nil {
+							if cr, ok := coord.CachedRender("local", ip.Entry.ID, sl.ID, "", ""); ok && cr.Result != nil && cr.Result.Root != nil {
 								out = appendCachedNodeSearchEntries(out, targetPage, "", plgWords, cr.Result.Root, 0)
 							}
 						}
@@ -831,7 +870,7 @@ func (p *Settings) cachedMarketPlugins() []market.Plugin {
 	if cat == nil {
 		return nil
 	}
-	return cat.InLanguage(p.host.Locale()).Plugins
+	return cat.InLanguage(p.locale()).Plugins
 }
 
 func (p *Settings) Market() uisettings.MarketState {
@@ -856,7 +895,7 @@ func (p *Settings) Market() uisettings.MarketState {
 
 	var plugins []market.Plugin
 	if cat != nil {
-		plugins = cat.InLanguage(p.host.Locale()).Plugins
+		plugins = cat.InLanguage(p.locale()).Plugins
 	}
 	return uisettings.MarketState{
 		Plugins:    plugins,
@@ -877,7 +916,7 @@ func (p *Settings) RefreshMarket() {
 	ms.loaded = true
 	client := ms.httpClient()
 	ms.mu.Unlock()
-	p.host.InvalidatePluginUI()
+	p.invalidatePluginUI()
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), marketCatalogTimeout)
@@ -895,7 +934,7 @@ func (p *Settings) RefreshMarket() {
 			ms.err = ""
 		}
 		ms.mu.Unlock()
-		p.host.InvalidatePluginUI()
+		p.invalidatePluginUI()
 	}()
 }
 
@@ -912,7 +951,7 @@ func (p *Settings) InstallMarketPlugin(mp market.Plugin) {
 	ms.installing[mp.ID] = true
 	client := ms.httpClient()
 	ms.mu.Unlock()
-	p.host.InvalidatePluginUI()
+	p.invalidatePluginUI()
 
 	st := p.store()
 	go func() {
@@ -929,12 +968,12 @@ func (p *Settings) InstallMarketPlugin(mp market.Plugin) {
 			delete(ms.installing, mp.ID)
 			ms.mu.Unlock()
 			if err != nil {
-				p.host.ShowPluginMessage(err.Error())
+				p.showPluginMessage(err.Error())
 				return
 			}
 			p.host.SyncSoon()
-			_ = p.host.ReloadPlugins(true)
-			p.host.ShowPluginMessage(locales.ToastPluginInstalled(mp.Name, inst.Entry.Version))
+			_ = p.reloadPlugins(true)
+			p.showPluginMessage(locales.ToastPluginInstalled(mp.Name, inst.Entry.Version))
 		})
 	}()
 }
@@ -945,16 +984,4 @@ func (p *Settings) OpenPluginURL(rawURL string) {
 		return
 	}
 	_ = mygo.Shell.OpenExternal(u.String())
-}
-
-func parsePluginTabID(tabID string) (pluginID, slotID string, ok bool) {
-	rest, has := strings.CutPrefix(tabID, "plugin:")
-	if !has {
-		return "", "", false
-	}
-	pid, sid, sep := strings.Cut(rest, ":")
-	if !sep || pid == "" || sid == "" {
-		return "", "", false
-	}
-	return pid, sid, true
 }

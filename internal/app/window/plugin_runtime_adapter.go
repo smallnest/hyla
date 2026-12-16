@@ -97,13 +97,13 @@ func (a *App) RefreshDaemonPluginStatuses(h *host.Host) { a.Runtime.RefreshDaemo
 // pluginSettingsView returns the app's persistent plugin settings adapter.
 func (a *App) pluginSettingsView() *pluginsettings.Settings {
 	if a.pluginSettings == nil {
-		a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a})
+		a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a}, a.Runtime, a.pluginView())
 	}
 	return a.pluginSettings
 }
 func (a *App) pluginView() *pluginview.View {
 	if a.pluginViewer == nil {
-		a.pluginViewer = pluginview.New(pluginViewHost{a: a})
+		a.pluginViewer = pluginview.New(pluginViewHost{a: a}, a.Runtime)
 	}
 	return a.pluginViewer
 }

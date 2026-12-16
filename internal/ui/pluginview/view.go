@@ -16,6 +16,7 @@ import (
 	"hyla/internal/app/host"
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/plugins/rpc"
+	pluginrt "hyla/internal/plugins/runtime"
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/ui/files"
@@ -29,7 +30,6 @@ import (
 
 // Host is what plugin views ask of the windows app.
 type Host interface {
-	Coordinator() *uihost.Coordinator
 	Local() *host.Host
 	HostOf(id string) *host.Host
 	Session(id string) *proto.Session
@@ -38,10 +38,6 @@ type Host interface {
 	RunLater(fn func())
 	Main(fn func())
 	Toast(msg string)
-	Locale() string
-	HostKey(h *host.Host) string
-	HostSupportsPlugins(h *host.Host) bool
-	DaemonStatuses(hostKey string) []rpc.PluginStatus
 	Window() *mygo.Window
 	Run(id string, args map[string]string)
 	RunPluginAction(id string, args map[string]string) bool
@@ -63,22 +59,58 @@ type Host interface {
 // View renders plugin contributions for one app.
 type View struct {
 	Host
+	rt      *pluginrt.Runtime
 	infoApp info.App
 }
 
-// New returns a plugin view backed by host.
-func New(host Host) *View { return &View{Host: host, infoApp: host.InfoApp()} }
+// New returns a plugin view backed by host and runtime rt.
+func New(host Host, rt *pluginrt.Runtime) *View {
+	return &View{Host: host, rt: rt, infoApp: host.InfoApp()}
+}
+
+func (a *View) coordinator() *uihost.Coordinator {
+	if a.rt == nil {
+		return nil
+	}
+	return a.rt.Plugins
+}
+
+func (a *View) locale() string {
+	if a.rt == nil {
+		return ""
+	}
+	return a.rt.LocaleValue()
+}
+
+func (a *View) hostKey(h *host.Host) string {
+	if a.rt == nil {
+		return "local"
+	}
+	return a.rt.HostKey(h)
+}
+
+func (a *View) hostSupportsPlugins(h *host.Host) bool {
+	return a.rt != nil && a.rt.HostSupportsPlugins(h)
+}
+
+func (a *View) daemonStatuses(hostKey string) []rpc.PluginStatus {
+	if a.rt == nil {
+		return nil
+	}
+	return a.rt.DaemonStatuses(hostKey)
+}
 
 // infoPluginCards renders enabled info.card slots contributed by plugins.
 func (a *View) InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		return
 	}
 	h := a.pluginHostForSession(s)
-	hostKey := a.HostKey(h)
+	hostKey := a.hostKey(h)
 
 	for _, sl := range a.effectivePluginSlots(h, "info.card", s, p) {
-		if sl.Host == "daemon" && (a.Coordinator().DaemonFn == nil || a.Coordinator().DaemonFn(hostKey) == nil) {
+		if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn(hostKey) == nil) {
 			continue
 		}
 		var sessID, paneID, projID string
@@ -95,9 +127,9 @@ func (a *View) InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Sessi
 			PaneID:    paneID,
 			ProjectID: projID,
 			Dark:      pal.Dark,
-			Locale:    a.Locale(),
+			Locale:    a.locale(),
 		}
-		cr := a.Coordinator().RenderSlot(hostKey, sl, req)
+		cr := coord.RenderSlot(hostKey, sl, req)
 		// Skip slots that explicitly returned no UI tree (e.g., unconfigured optional plugin).
 		if !cr.Loading && cr.Error == "" && cr.Result != nil && cr.Result.Root == nil {
 			continue
@@ -135,7 +167,7 @@ func (a *View) InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Sessi
 				cr.Result = &unwrapped
 			}
 		}
-		svg, _ := a.Coordinator().IconForSlot(sl.PluginDir, sl.Slot.Icon)
+		svg, _ := coord.IconForSlot(sl.PluginDir, sl.Slot.Icon)
 		if svg == nil {
 			svg = glyph.Plugins
 		}
@@ -151,7 +183,8 @@ func (a *View) InfoPluginCards(c *ui.Context, pal *theme.Palette, s *proto.Sessi
 
 // PluginTabs returns custom side-panel tabs registered by enabled plugins.
 func (a *View) PluginTabs(s *proto.Session) []side.PluginTab {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		return nil
 	}
 	var p *proto.Pane
@@ -159,13 +192,13 @@ func (a *View) PluginTabs(s *proto.Session) []side.PluginTab {
 		p = s.FocusPane()
 	}
 	h := a.pluginHostForSession(s)
-	hostKey := a.HostKey(h)
+	hostKey := a.hostKey(h)
 	var tabs []side.PluginTab
 	for _, sl := range a.effectivePluginSlots(h, "side.tab", s, p) {
-		if sl.Host == "daemon" && (a.Coordinator().DaemonFn == nil || a.Coordinator().DaemonFn(hostKey) == nil) {
+		if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn(hostKey) == nil) {
 			continue
 		}
-		svg, _ := a.Coordinator().IconForSlot(sl.PluginDir, sl.Slot.Icon)
+		svg, _ := coord.IconForSlot(sl.PluginDir, sl.Slot.Icon)
 		tabs = append(tabs, side.PluginTab{
 			ID:    "plugin:" + sl.PluginID + ":" + sl.Slot.ID,
 			Title: sl.Slot.Title,
@@ -177,23 +210,24 @@ func (a *View) PluginTabs(s *proto.Session) []side.PluginTab {
 
 // PluginSide renders the body of a custom plugin side-panel tab.
 func (a *View) PluginSide(c *ui.Context, pal *theme.Palette, s *proto.Session, tabID string, width float32) {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		a.ChangesSide(c, pal, s, width)
 		return
 	}
-	pluginID, slotID, ok := parsePluginTabID(tabID)
+	pluginID, slotID, ok := ParseTabID(tabID)
 	if !ok {
 		a.ChangesSide(c, pal, s, width)
 		return
 	}
 	h := a.pluginHostForSession(s)
-	hostKey := a.HostKey(h)
+	hostKey := a.hostKey(h)
 	sl, found := a.FindEffectiveSlot(h, pluginID, slotID)
 	if !found || sl.Slot.Mount != "side.tab" {
 		a.ChangesSide(c, pal, s, width)
 		return
 	}
-	if sl.Host == "daemon" && (a.Coordinator().DaemonFn == nil || a.Coordinator().DaemonFn(hostKey) == nil) {
+	if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn(hostKey) == nil) {
 		a.SideMessage(c, pal, locales.PluginUnavailableTitle(), locales.PluginUnavailableDetail(pluginID))
 		return
 	}
@@ -209,10 +243,10 @@ func (a *View) PluginSide(c *ui.Context, pal *theme.Palette, s *proto.Session, t
 		PaneID:    paneID,
 		ProjectID: projID,
 		Dark:      pal.Dark,
-		Locale:    a.Locale(),
+		Locale:    a.locale(),
 		Width:     width,
 	}
-	cr := a.Coordinator().RenderSlot(hostKey, sl, req)
+	cr := coord.RenderSlot(hostKey, sl, req)
 	ui.Scroll(c.Key("plg-side-" + tabID)).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		ui.Column(c.Key("plg-side-col-"+tabID)).Padding(8, 12, 12, 12).Gap(8).AlignItems(ui.Stretch).Children(func() {
 			a.RenderPluginSlot(c, pal, hostKey, sl, sessID, paneID, cr, false)
@@ -220,7 +254,8 @@ func (a *View) PluginSide(c *ui.Context, pal *theme.Palette, s *proto.Session, t
 	})
 }
 
-func parsePluginTabID(tabID string) (pluginID, slotID string, ok bool) {
+// ParseTabID splits "plugin:<pluginID>:<slotID>" into its parts.
+func ParseTabID(tabID string) (pluginID, slotID string, ok bool) {
 	rest, has := strings.CutPrefix(tabID, "plugin:")
 	if !has {
 		return "", "", false
@@ -272,9 +307,10 @@ func (a *View) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Sessio
 			}
 		})
 	}
+	coord := a.coordinator()
 	h := a.pluginHostForSession(s)
-	hostKey := a.HostKey(h)
-	if a.Coordinator() == nil || !a.isEffectivePluginEnabled(h, p.Plugin) {
+	hostKey := a.hostKey(h)
+	if coord == nil || !a.isEffectivePluginEnabled(h, p.Plugin) {
 		closeFallback()
 		return
 	}
@@ -284,11 +320,11 @@ func (a *View) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Sessio
 		return
 	}
 	// Remote hosts require local plugin static assets for webview panes and daemon support.
-	if h.Remote() && sl.Slot.Mode == "webview" && (!a.HostSupportsPlugins(h) || sl.PluginDir == "") {
+	if h.Remote() && sl.Slot.Mode == "webview" && (!a.hostSupportsPlugins(h) || sl.PluginDir == "") {
 		closeFallback()
 		return
 	}
-	if sl.Host == "daemon" && (a.Coordinator().DaemonFn == nil || a.Coordinator().DaemonFn(hostKey) == nil) {
+	if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn(hostKey) == nil) {
 		closeFallback()
 		return
 	}
@@ -299,7 +335,7 @@ func (a *View) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Sessio
 	}
 
 	if sl.Slot.Mode == "webview" {
-		entry := a.Coordinator().Web.EnsurePaneWebView(a.Window(), sessID, p, sl.Slot)
+		entry := coord.Web.EnsurePaneWebView(a.Window(), sessID, p, sl.Slot)
 		if entry.Err != "" {
 			a.PaneMessage(c, pal, locales.PluginUnavailableTitle(), entry.Err, locales.PluginClosePane(), func() {
 				if s != nil {
@@ -331,10 +367,10 @@ func (a *View) PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Sessio
 		PaneID:    p.ID,
 		ProjectID: projID,
 		Dark:      pal.Dark,
-		Locale:    a.Locale(),
+		Locale:    a.locale(),
 		Args:      p.PluginArgs,
 	}
-	cr := a.Coordinator().RenderSlot(hostKey, sl, req)
+	cr := coord.RenderSlot(hostKey, sl, req)
 	ui.Scroll(c.Key("plg-pane-" + p.ID)).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		ui.Column(c.Key("plg-pane-col-"+p.ID)).Padding(12, 16, 16, 16).Gap(8).AlignItems(ui.Stretch).Children(func() {
 			a.RenderPluginSlot(c, pal, hostKey, sl, sessID, p.ID, cr, false)
@@ -363,22 +399,26 @@ func (a *View) RenderPluginSlot(c *ui.Context, pal *theme.Palette, hostKey strin
 		}
 		c.After(due)
 	}
+	coord := a.coordinator()
+	if coord == nil {
+		return
+	}
 	uihost.Render(c, uihost.RenderContext{
 		PluginID:       sl.PluginID,
 		SlotID:         sl.Slot.ID,
 		PluginDir:      sl.PluginDir,
 		Palette:        pal,
-		State:          a.Coordinator().State,
+		State:          coord.State,
 		SettingsSearch: settingsSearch,
 		OnEvent: func(componentID, eventType string, value any) {
-			a.Coordinator().DispatchEvent(hostKey, sl, rpc.UIEventParams{
+			coord.DispatchEvent(hostKey, sl, rpc.UIEventParams{
 				SlotID:      sl.Slot.ID,
 				ComponentID: componentID,
 				EventType:   eventType,
 				Value:       value,
 				SessionID:   sessID,
 				PaneID:      paneID,
-				Locale:      a.Locale(),
+				Locale:      a.locale(),
 			})
 		},
 	}, cr.Result.Root)
@@ -470,19 +510,20 @@ type renderedFooterSlot struct {
 }
 
 func (a *View) activeSidebarFooterSlots(pal *theme.Palette) []renderedFooterSlot {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		return nil
 	}
 	var out []renderedFooterSlot
 	for _, sl := range a.effectivePluginSlots(a.Local(), manifest.MountSidebarFooter, nil, nil) {
-		if sl.Host == "daemon" && (a.Coordinator().DaemonFn == nil || a.Coordinator().DaemonFn("local") == nil) {
+		if sl.Host == "daemon" && (coord.DaemonFn == nil || coord.DaemonFn("local") == nil) {
 			continue
 		}
-		cr := a.Coordinator().RenderSlot("local", sl, rpc.UIRenderParams{
+		cr := coord.RenderSlot("local", sl, rpc.UIRenderParams{
 			SlotID: sl.Slot.ID,
 			Mount:  manifest.MountSidebarFooter,
 			Dark:   pal.Dark,
-			Locale: a.Locale(),
+			Locale: a.locale(),
 		})
 		if cr.Loading || cr.Error != "" || cr.Result == nil || cr.Result.Root == nil {
 			continue
@@ -548,7 +589,8 @@ func (a *View) PluginFileMenu(m *ui.Menu, s *proto.Session, pane string, it file
 }
 
 func (a *View) appendPluginMountMenuItems(m *ui.Menu, mount string, s *proto.Session, p *proto.Pane, args map[string]string) bool {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		return false
 	}
 	h := a.pluginHostForSession(s)
@@ -563,7 +605,7 @@ func (a *View) appendPluginMountMenuItems(m *ui.Menu, mount string, s *proto.Ses
 	if p != nil {
 		paneID = p.ID
 	}
-	hostKey := a.HostKey(h)
+	hostKey := a.hostKey(h)
 	m.Separator()
 	for _, sl := range slots {
 		slot := sl
@@ -592,7 +634,7 @@ func (a *View) appendPluginMountMenuItems(m *ui.Menu, mount string, s *proto.Ses
 				}
 				// Dispatch direct action.invoke to plugin host.
 				var actSpec manifest.ActionSpec
-				if snap := a.Coordinator().Snapshot(); snap != nil {
+				if snap := coord.Snapshot(); snap != nil {
 					if mSpec, ok := snap.ActionTargets[fullID]; ok {
 						actSpec = mSpec.Action
 					}
@@ -609,15 +651,16 @@ func (a *View) appendPluginMountMenuItems(m *ui.Menu, mount string, s *proto.Ses
 					FullID:   fullID,
 					Action:   actSpec,
 				}
+				locale := a.locale()
 				go func() {
-					res, err := a.Coordinator().CallAction(hostKey, meta, rpc.ActionInvokeParams{
+					res, err := coord.CallAction(hostKey, meta, rpc.ActionInvokeParams{
 						ActionID:  actionID,
 						Args:      args,
 						SessionID: sessID,
 						PaneID:    paneID,
 						ProjectID: projID,
 						Host:      hostKey,
-						Locale:    a.Locale(),
+						Locale:    locale,
 					})
 					a.Main(func() {
 						if err != nil {
@@ -644,33 +687,34 @@ func (a *View) pluginHostForSession(s *proto.Session) *host.Host {
 }
 
 func (a *View) effectivePluginSlots(h *host.Host, mount string, s *proto.Session, p *proto.Pane) []uihost.SlotEntry {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		return nil
 	}
 	if h == nil || !h.Remote() {
-		return a.Coordinator().Slots(mount, s, p)
+		return coord.Slots(mount, s, p)
 	}
 	var out []uihost.SlotEntry
 	seen := map[string]bool{}
-	for _, sl := range a.Coordinator().Slots(mount, s, p) {
+	for _, sl := range coord.Slots(mount, s, p) {
 		if sl.Host == "app" {
 			key := sl.PluginID + ":" + sl.Slot.ID
 			seen[key] = true
 			out = append(out, sl)
 		}
 	}
-	if a.HostSupportsPlugins(h) {
-		hostKey := a.HostKey(h)
-		for _, st := range a.DaemonStatuses(hostKey) {
+	if a.hostSupportsPlugins(h) {
+		hostKey := a.hostKey(h)
+		for _, st := range a.daemonStatuses(hostKey) {
 			if !st.Enabled || st.PendingInstall {
 				continue
 			}
 			hasSlot := slices.Contains(st.GrantedPermissions, manifest.PermUISlot)
 			hasWeb := slices.Contains(st.GrantedPermissions, manifest.PermUIWebView)
 			localDir := ""
-			if localSl, ok := a.Coordinator().FindSlot(st.ID, ""); ok {
+			if localSl, ok := coord.FindSlot(st.ID, ""); ok {
 				localDir = localSl.PluginDir
-			} else if snap := a.Coordinator().Snapshot(); snap != nil {
+			} else if snap := coord.Snapshot(); snap != nil {
 				for _, ip := range snap.Plugins {
 					if ip.Entry.ID == st.ID {
 						localDir = ip.RootDir
@@ -725,19 +769,20 @@ func (a *View) effectivePluginSlots(h *host.Host, mount string, s *proto.Session
 }
 
 func (a *View) FindEffectiveSlot(h *host.Host, pluginID, slotID string) (uihost.SlotEntry, bool) {
-	if a.Coordinator() == nil {
+	coord := a.coordinator()
+	if coord == nil {
 		return uihost.SlotEntry{}, false
 	}
 	if h == nil || !h.Remote() {
-		return a.Coordinator().FindSlot(pluginID, slotID)
+		return coord.FindSlot(pluginID, slotID)
 	}
-	if localSl, ok := a.Coordinator().FindSlot(pluginID, slotID); ok && localSl.Host == "app" {
+	if localSl, ok := coord.FindSlot(pluginID, slotID); ok && localSl.Host == "app" {
 		return localSl, true
 	}
-	if a.HostSupportsPlugins(h) {
-		hostKey := a.HostKey(h)
+	if a.hostSupportsPlugins(h) {
+		hostKey := a.hostKey(h)
 		localDir := ""
-		if snap := a.Coordinator().Snapshot(); snap != nil {
+		if snap := coord.Snapshot(); snap != nil {
 			for _, ip := range snap.Plugins {
 				if ip.Entry.ID == pluginID {
 					localDir = ip.RootDir
@@ -745,7 +790,7 @@ func (a *View) FindEffectiveSlot(h *host.Host, pluginID, slotID string) (uihost.
 				}
 			}
 		}
-		for _, st := range a.DaemonStatuses(hostKey) {
+		for _, st := range a.daemonStatuses(hostKey) {
 			if st.ID != pluginID || !st.Enabled || st.PendingInstall {
 				continue
 			}
@@ -769,18 +814,19 @@ func (a *View) FindEffectiveSlot(h *host.Host, pluginID, slotID string) (uihost.
 }
 
 func (a *View) isEffectivePluginEnabled(h *host.Host, pluginID string) bool {
-	if a.Coordinator() == nil || pluginID == "" {
+	coord := a.coordinator()
+	if coord == nil || pluginID == "" {
 		return false
 	}
 	if h == nil || !h.Remote() {
-		return a.Coordinator().IsPluginEnabled(pluginID)
+		return coord.IsPluginEnabled(pluginID)
 	}
-	if a.HostSupportsPlugins(h) {
-		for _, st := range a.DaemonStatuses(a.HostKey(h)) {
+	if a.hostSupportsPlugins(h) {
+		for _, st := range a.daemonStatuses(a.hostKey(h)) {
 			if st.ID == pluginID && st.Enabled && !st.PendingInstall {
 				return true
 			}
 		}
 	}
-	return a.Coordinator().IsPluginEnabled(pluginID)
+	return coord.IsPluginEnabled(pluginID)
 }

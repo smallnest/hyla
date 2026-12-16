@@ -3,8 +3,6 @@
 package modals
 
 import (
-	"reflect"
-
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/checkpointdialog"
 	"hyla/internal/ui/confirm"
@@ -35,32 +33,18 @@ type Stack struct {
 }
 
 // AnyOpen reports whether any modal overlay or dialog in the stack is open.
-//
-// A value-typed dialog with an Open bool is open when that bool is true; a
-// pointer-typed dialog with an Open bool is open when non-nil and Open is
-// true; any other non-nil pointer (a dialog whose presence is its state) is
-// open. New modal fields are therefore covered without editing this switch.
 func (s *Stack) AnyOpen() bool {
-	v := reflect.ValueOf(s).Elem()
-	for i := 0; i < v.NumField(); i++ {
-		f := v.Field(i)
-		if f.Kind() == reflect.Pointer {
-			if f.IsNil() {
-				continue
-			}
-			if op := f.Elem().FieldByName("Open"); op.IsValid() && op.Kind() == reflect.Bool {
-				if op.Bool() {
-					return true
-				}
-				continue
-			}
-			return true
-		}
-		if op := f.FieldByName("Open"); op.IsValid() && op.Kind() == reflect.Bool && op.Bool() {
-			return true
-		}
-	}
-	return false
+	return s.Pal.Open ||
+		s.Picker.Open ||
+		(s.Confirm != nil && s.Confirm.Open) ||
+		(s.WtAsk != nil && s.WtAsk.Open) ||
+		(s.SshAsk != nil && s.SshAsk.Open) ||
+		(s.K8sAsk != nil && s.K8sAsk.Open) ||
+		(s.ArenaAsk != nil && s.ArenaAsk.Open) ||
+		(s.MQAsk != nil && s.MQAsk.Open) ||
+		(s.CheckpointAsk != nil && s.CheckpointAsk.Open) ||
+		(s.HandoffAsk != nil && s.HandoffAsk.Open) ||
+		(s.ReplayAsk != nil && s.ReplayAsk.Open)
 }
 
 // HasModalOpen reports whether a modal or inline confirmation owns the window.

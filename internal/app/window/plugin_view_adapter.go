@@ -5,8 +5,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
-	"hyla/internal/plugins/rpc"
-	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/ui/files"
 	"hyla/internal/ui/info"
@@ -18,22 +16,15 @@ import (
 // the app's internals.
 type pluginViewHost struct{ a *App }
 
-func (v pluginViewHost) Coordinator() *uihost.Coordinator      { return v.a.Plugins }
-func (v pluginViewHost) Local() *host.Host                     { return v.a.Local() }
-func (v pluginViewHost) HostOf(id string) *host.Host           { return v.a.HostOf(id) }
-func (v pluginViewHost) Session(id string) *proto.Session      { return v.a.session(id) }
-func (v pluginViewHost) FocusOf(s *proto.Session) string       { return v.a.focusOf(s) }
-func (v pluginViewHost) SetFocus(s *proto.Session, p string)   { v.a.setFocus(s, p) }
-func (v pluginViewHost) RunLater(fn func())                    { v.a.RunLater(fn) }
-func (v pluginViewHost) Main(fn func())                        { v.a.main(fn) }
-func (v pluginViewHost) Toast(msg string)                      { v.a.toast(msg) }
-func (v pluginViewHost) Locale() string                        { return v.a.pluginLocaleValue() }
-func (v pluginViewHost) HostKey(h *host.Host) string           { return v.a.pluginHostKey(h) }
-func (v pluginViewHost) HostSupportsPlugins(h *host.Host) bool { return v.a.hostSupportsPlugins(h) }
-func (v pluginViewHost) DaemonStatuses(key string) []rpc.PluginStatus {
-	return v.a.daemonPluginStatuses(key)
-}
-func (v pluginViewHost) Window() *mygo.Window { return v.a.Win }
+func (v pluginViewHost) Local() *host.Host                   { return v.a.Local() }
+func (v pluginViewHost) HostOf(id string) *host.Host         { return v.a.HostOf(id) }
+func (v pluginViewHost) Session(id string) *proto.Session    { return v.a.session(id) }
+func (v pluginViewHost) FocusOf(s *proto.Session) string     { return v.a.focusOf(s) }
+func (v pluginViewHost) SetFocus(s *proto.Session, p string) { v.a.setFocus(s, p) }
+func (v pluginViewHost) RunLater(fn func())                  { v.a.RunLater(fn) }
+func (v pluginViewHost) Main(fn func())                      { v.a.main(fn) }
+func (v pluginViewHost) Toast(msg string)                    { v.a.toast(msg) }
+func (v pluginViewHost) Window() *mygo.Window              { return v.a.Win }
 func (v pluginViewHost) Run(id string, args map[string]string) {
 	v.a.run(id, args)
 }

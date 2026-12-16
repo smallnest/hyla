@@ -1,6 +1,7 @@
 package modals
 
 import (
+	"reflect"
 	"testing"
 
 	"hyla/internal/ui/arenadialog"
@@ -32,6 +33,9 @@ func TestHasModalOpenCoversEveryDialog(t *testing.T) {
 		{"checkpoint", func(s *Stack) { s.CheckpointAsk = &checkpointdialog.Ask{Open: true} }},
 		{"handoff", func(s *Stack) { s.HandoffAsk = &handoffdialog.Ask{Open: true} }},
 		{"replay", func(s *Stack) { s.ReplayAsk = &webpane.ReplayAsk{Open: true} }},
+	}
+	if n := reflect.TypeOf(Stack{}).NumField(); len(openers) != n {
+		t.Fatalf("openers covers %d Stack fields, Stack has %d — update AnyOpen and this test", len(openers), n)
 	}
 	for _, tc := range openers {
 		t.Run(tc.name, func(t *testing.T) {

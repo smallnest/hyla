@@ -190,8 +190,8 @@ func newApp() *App {
 	a.loop = windowLoop{a}
 	a.Terms = terms.NewManager(termsHost{a: a})
 	a.Runtime = pluginrt.New(pluginRuntimeHost{a: a})
-	a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a})
-	a.pluginViewer = pluginview.New(pluginViewHost{a: a})
+	a.pluginViewer = pluginview.New(pluginViewHost{a: a}, a.Runtime)
+	a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a}, a.Runtime, a.pluginViewer)
 	a.loadPrefs()
 	// The logos the user gave the agents Hyla has none for, as the
 	// sidebar draws them.
