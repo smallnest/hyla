@@ -88,9 +88,11 @@ These are tracked here because they are still true; they are not hidden in a
   `*pluginview.View`), and the runtime lifecycle in `internal/plugins/runtime`.
 - `internal/daemon/rpc.go` is now split into domain RPC handler files
   (`rpc_pane.go`, `rpc_orchestration.go`, `rpc_project_fs.go`,
-  `rpc_integrations.go`). Other large single files (`internal/ui/settings/window.go`,
-  `internal/daemon/session.go`, `internal/daemon/daemon.go`, `internal/feishu/`)
-  still need similar domain decomposition.
+  `rpc_integrations.go`), `internal/daemon/session.go` into `session.go`,
+  `pane_detect.go`, and `pane_stream.go`, and `internal/ui/settings/window.go`
+  into `window.go`, `pages_general.go`, `pages_terminal.go`, and
+  `pages_system.go`. Remaining large files/packages (`internal/daemon/daemon.go`,
+  `internal/feishu/`) still need similar domain decomposition.
 - `internal/app/window/config_apply.go` and `session_actions.go` are the
   remaining cross-cutting coordinators: applying settings fans out to
   terminals, windows, plugins, pet and daemon; session actions mutate the
