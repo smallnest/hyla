@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -216,6 +217,23 @@ type pluginThemeSnap struct {
 	appearance string
 	background string
 	dark       bool
+}
+
+// pluginHostState groups the app's plugin runtime, caches, market state, and shutdown coordination.
+type pluginHostState struct {
+	Plugins                  *uihost.Coordinator
+	DaemonPluginStatuses     map[string][]rpc.PluginStatus
+	daemonStatusMu           sync.RWMutex
+	localDaemonReloadPending atomic.Int32
+	pluginTheme              atomic.Pointer[pluginThemeSnap]
+	quitOnce                 sync.Once
+	shuttingDown             atomic.Bool
+	quitCh                   chan struct{}
+	pluginCache              pluginUICache
+	pluginMarket             pluginMarketState
+	lastPluginState          proto.State
+	lastPluginDark           bool
+	themeOff                 func()
 }
 
 func (a *App) loadPluginTheme() pluginThemeSnap {

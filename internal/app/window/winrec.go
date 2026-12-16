@@ -19,9 +19,20 @@ type windowRecorder interface {
 	OutputPath() string
 }
 
+type winRecState struct {
+	recorder    windowRecorder
+	barOpen     bool
+	starting    bool
+	stopping    bool
+	stopTick    chan struct{}
+	hud         *mygo.Window
+	hudOff      []func()
+	startFn     func(winrec.Options) (windowRecorder, error)
+}
+
 // WindowRecording reports whether window recording is active or starting.
 func (a *App) WindowRecording() bool {
-	return a != nil && (a.winRec != nil || a.winRecStarting)
+	return a != nil && (a.rec.recorder != nil || a.rec.starting)
 }
 
 func (a *App) refreshWindowMenu() {
@@ -31,18 +42,18 @@ func (a *App) refreshWindowMenu() {
 }
 
 func (a *App) toggleWindowRecord() {
-	if a.winRecStopping || a.winRecStarting {
+	if a.rec.stopping || a.rec.starting {
 		return
 	}
-	if a.winRec != nil {
+	if a.rec.recorder != nil {
 		a.stopWindowRecord()
 		return
 	}
-	if a.winRecBarOpen {
+	if a.rec.barOpen {
 		a.dismissWinRecBar()
 		return
 	}
-	if a.startWinRecFn == nil && !winrec.Supported() {
+	if a.rec.startFn == nil && !winrec.Supported() {
 		a.toast(locales.WinRecUnsupported())
 		return
 	}
@@ -50,24 +61,24 @@ func (a *App) toggleWindowRecord() {
 }
 
 func (a *App) dismissWinRecBar() {
-	if a.winRec != nil || a.winRecStarting || a.winRecStopping {
+	if a.rec.recorder != nil || a.rec.starting || a.rec.stopping {
 		return
 	}
 	a.closeWinRecHUD()
 }
 
 func (a *App) startWindowRecord() {
-	if a.winRec != nil || a.winRecStarting || a.winRecStopping {
+	if a.rec.recorder != nil || a.rec.starting || a.rec.stopping {
 		return
 	}
-	if a.startWinRecFn == nil && !winrec.Supported() {
+	if a.rec.startFn == nil && !winrec.Supported() {
 		a.toast(locales.WinRecUnsupported())
 		return
 	}
 
 	var windowID uint32
 	scale := 2.0
-	if a.startWinRecFn == nil {
+	if a.rec.startFn == nil {
 		if !winrec.HasPermission() {
 			if !winrec.RequestPermission() {
 				a.toast(locales.WinRecNeedPermission())
@@ -88,17 +99,17 @@ func (a *App) startWindowRecord() {
 		windowID = 1
 	}
 
-	if a.winRecHUD == nil {
+	if a.rec.hud == nil {
 		a.openWinRecHUD()
 	}
-	a.winRecBarOpen = true
-	a.winRecStarting = true
+	a.rec.barOpen = true
+	a.rec.starting = true
 	a.refreshWindowMenu()
-	if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
-		a.winRecHUD.Invalidate()
+	if a.rec.hud != nil && !a.rec.hud.IsDestroyed() {
+		a.rec.hud.Invalidate()
 	}
 
-	startFn := a.startWinRecFn
+	startFn := a.rec.startFn
 	if startFn == nil {
 		startFn = func(opts winrec.Options) (windowRecorder, error) {
 			return winrec.Start(opts)
@@ -116,11 +127,11 @@ func (a *App) startWindowRecord() {
 			a.main(func() {
 				a.stopWinRecTicker()
 				a.closeWinRecHUD()
-				if a.winRec == nil {
+				if a.rec.recorder == nil {
 					return
 				}
-				a.winRec = nil
-				a.winRecStopping = false
+				a.rec.recorder = nil
+				a.rec.stopping = false
 				a.refreshWindowMenu()
 				if err != nil {
 					a.toast(locales.WinRecFailed(err.Error()))
@@ -135,54 +146,54 @@ func (a *App) startWindowRecord() {
 	go func() {
 		rec, err := startFn(opts)
 		a.main(func() {
-			a.winRecStarting = false
+			a.rec.starting = false
 			if err != nil {
 				a.refreshWindowMenu()
 				a.toast(locales.WinRecFailed(err.Error()))
-				if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
-					a.winRecHUD.Invalidate()
+				if a.rec.hud != nil && !a.rec.hud.IsDestroyed() {
+					a.rec.hud.Invalidate()
 				}
 				if a.Win != nil {
 					a.Win.Invalidate()
 				}
 				return
 			}
-			if a.shuttingDown.Load() || (a.Win == nil && a.startWinRecFn == nil) {
+			if a.shuttingDown.Load() || (a.Win == nil && a.rec.startFn == nil) {
 				if rec != nil {
 					go func() { _, _ = rec.Stop() }()
 				}
 				return
 			}
-			a.winRec = rec
-			if a.winRecHUD == nil {
+			a.rec.recorder = rec
+			if a.rec.hud == nil {
 				a.openWinRecHUD()
 			}
 			a.startWinRecTicker()
 			a.refreshWindowMenu()
-			if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
-				a.winRecHUD.Invalidate()
+			if a.rec.hud != nil && !a.rec.hud.IsDestroyed() {
+				a.rec.hud.Invalidate()
 			}
 		})
 	}()
 }
 
 func (a *App) stopWindowRecord() {
-	if a.winRec == nil || a.winRecStopping {
+	if a.rec.recorder == nil || a.rec.stopping {
 		return
 	}
-	rec := a.winRec
-	a.winRecStopping = true
+	rec := a.rec.recorder
+	a.rec.stopping = true
 	a.stopWinRecTicker()
-	if a.winRecHUD != nil && !a.winRecHUD.IsDestroyed() {
-		a.winRecHUD.Invalidate()
+	if a.rec.hud != nil && !a.rec.hud.IsDestroyed() {
+		a.rec.hud.Invalidate()
 	}
 
 	go func() {
 		path, err := rec.Stop()
 		a.main(func() {
 			a.closeWinRecHUD()
-			a.winRec = nil
-			a.winRecStopping = false
+			a.rec.recorder = nil
+			a.rec.stopping = false
 			a.refreshWindowMenu()
 			if err != nil {
 				a.toast(locales.WinRecFailed(err.Error()))
@@ -199,21 +210,21 @@ func (a *App) stopWindowRecord() {
 func (a *App) shutdownWindowRecord() {
 	a.stopWinRecTicker()
 	a.closeWinRecHUD()
-	a.winRecStarting = false
-	if a.winRec == nil {
+	a.rec.starting = false
+	if a.rec.recorder == nil {
 		return
 	}
-	rec := a.winRec
-	a.winRec = nil
-	a.winRecStopping = false
+	rec := a.rec.recorder
+	a.rec.recorder = nil
+	a.rec.stopping = false
 	_, _ = rec.Stop()
 }
 
 func (a *App) startWinRecTicker() {
 	a.stopWinRecTicker()
 	stopCh := make(chan struct{})
-	a.winRecStopTick = stopCh
-	hud := a.winRecHUD
+	a.rec.stopTick = stopCh
+	hud := a.rec.hud
 	go func() {
 		tk := time.NewTicker(500 * time.Millisecond)
 		defer tk.Stop()
@@ -231,9 +242,9 @@ func (a *App) startWinRecTicker() {
 }
 
 func (a *App) stopWinRecTicker() {
-	if a.winRecStopTick != nil {
-		close(a.winRecStopTick)
-		a.winRecStopTick = nil
+	if a.rec.stopTick != nil {
+		close(a.rec.stopTick)
+		a.rec.stopTick = nil
 	}
 }
 
@@ -252,7 +263,7 @@ func winRecHUDPosition(b mygo.Rectangle) (int, int) {
 // recording pill stays visible on screen without appearing in the recorded video.
 func (a *App) openWinRecHUD() {
 	a.closeWinRecHUD()
-	a.winRecBarOpen = true
+	a.rec.barOpen = true
 	if a.Win == nil || a.Win.IsDestroyed() {
 		return
 	}
@@ -273,29 +284,29 @@ func (a *App) openWinRecHUD() {
 	})
 	hud.SetContentProtection(true)
 	hud.ShowInactive()
-	a.winRecHUD = hud
-	a.winRecHUDOff = []func(){
+	a.rec.hud = hud
+	a.rec.hudOff = []func(){
 		a.Win.OnMove(a.placeWinRecHUD),
 		a.Win.OnResize(a.placeWinRecHUD),
 	}
 }
 
 func (a *App) placeWinRecHUD() {
-	if a.Win == nil || a.Win.IsDestroyed() || a.winRecHUD == nil || a.winRecHUD.IsDestroyed() {
+	if a.Win == nil || a.Win.IsDestroyed() || a.rec.hud == nil || a.rec.hud.IsDestroyed() {
 		return
 	}
 	x, y := winRecHUDPosition(a.Win.Bounds())
-	a.winRecHUD.SetPosition(x, y)
+	a.rec.hud.SetPosition(x, y)
 }
 
 func (a *App) closeWinRecHUD() {
-	a.winRecBarOpen = false
-	for _, off := range a.winRecHUDOff {
+	a.rec.barOpen = false
+	for _, off := range a.rec.hudOff {
 		off()
 	}
-	a.winRecHUDOff = nil
-	hud := a.winRecHUD
-	a.winRecHUD = nil
+	a.rec.hudOff = nil
+	hud := a.rec.hud
+	a.rec.hud = nil
 	if hud != nil && !hud.IsDestroyed() {
 		hud.Destroy()
 	}
@@ -305,7 +316,7 @@ func (a *App) closeWinRecHUD() {
 func (a *App) winRecHUDView(c *ui.Context) {
 	pal := theme.For(c)
 	c.Root().Background(pal.Popover)
-	if !a.winRecBarOpen && a.winRec == nil {
+	if !a.rec.barOpen && a.rec.recorder == nil {
 		return
 	}
 	red := ui.Hex("#ef4444")
@@ -317,10 +328,10 @@ func (a *App) winRecHUDView(c *ui.Context) {
 		Padding(0, 8, 0, 10).Gap(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).
 		Background(pal.Popover).Border(1, borderColor).DragWindow()
 	pill.Children(func() {
-		if a.winRec == nil {
+		if a.rec.recorder == nil {
 			startBtn := ui.Row(c.Key("winrec-start")).Radius(999).Padding(4, 10).Gap(6).
 				AlignItems(ui.Center).Background(red)
-			if !a.winRecStarting {
+			if !a.rec.starting {
 				if startBtn.Hovered() {
 					startBtn.Background(red.Alpha(0.88))
 				}
@@ -332,13 +343,13 @@ func (a *App) winRecHUDView(c *ui.Context) {
 				ui.Box(c).Size(7, 7).Radius(4).Background(ui.Hex("#ffffff"))
 				ui.Text(c, locales.WinRecStart()).FontSize(style.T(12)).FontWeight(600).TextColor(ui.Hex("#ffffff"))
 			})
-			if !a.winRecStarting && startBtn.Clicked() {
+			if !a.rec.starting && startBtn.Clicked() {
 				a.main(a.startWindowRecord)
 			}
 
 			closeBtn := ui.Row(c.Key("winrec-close")).Size(22, 22).Radius(11).
 				AlignItems(ui.Center).Justify(ui.Center)
-			if !a.winRecStarting {
+			if !a.rec.starting {
 				if closeBtn.Hovered() {
 					closeBtn.Background(pal.Text.Alpha(0.1))
 				}
@@ -349,7 +360,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 			closeBtn.Children(func() {
 				ui.Text(c, "×").FontSize(style.T(14)).TextColor(pal.Text.Alpha(0.75))
 			})
-			if !a.winRecStarting && closeBtn.Clicked() {
+			if !a.rec.starting && closeBtn.Clicked() {
 				a.main(a.dismissWinRecBar)
 			}
 			return
@@ -357,12 +368,12 @@ func (a *App) winRecHUDView(c *ui.Context) {
 
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(8, 8).Radius(4).Background(red)
-			ui.Text(c, winrec.FormatElapsed(a.winRec.Elapsed())).
+			ui.Text(c, winrec.FormatElapsed(a.rec.recorder.Elapsed())).
 				Font("monospace").FontSize(style.T(12)).FontWeight(600).TextColor(pal.Text)
 		})
 		btnBg := red.Alpha(0.14)
 		stopBtn := ui.Box(c.Key("winrec-stop")).Radius(999).Padding(3, 10).Background(btnBg)
-		if !a.winRecStopping {
+		if !a.rec.stopping {
 			if stopBtn.Hovered() {
 				stopBtn.Background(red.Alpha(0.24))
 			}
@@ -373,7 +384,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 		stopBtn.Children(func() {
 			ui.Text(c, locales.WinRecStop()).FontSize(style.T(12)).FontWeight(600).TextColor(red)
 		})
-		if !a.winRecStopping && stopBtn.Clicked() {
+		if !a.rec.stopping && stopBtn.Clicked() {
 			a.main(a.stopWindowRecord)
 		}
 	})

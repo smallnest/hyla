@@ -59,15 +59,6 @@ func (a *App) SideCrowded() bool { return a.Side.Crowded }
 
 func (a *App) UnforcePanel() { a.Side.Forced = false }
 
-// hasModalOpen reports whether any modal overlay, prompt dialog, or inline
-// confirmation is active in the main window.
-func (a *App) hasModalOpen() bool {
-	return a.Pal.Open || a.Picker.Open || (a.Confirm != nil && a.Confirm.Open) ||
-		a.WtAsk != nil || a.SshAsk != nil || a.K8sAsk != nil ||
-		a.ArenaAsk != nil || a.MQAsk != nil || a.CheckpointAsk != nil ||
-		a.HandoffAsk != nil || a.ReplayAsk != nil || a.Side.Changes.Deny != nil
-}
-
 func (a *App) SidebarTakesFiles() bool {
 	h := a.Local()
 	return h.Conn == host.StateReady && h.Client != nil && !a.Prefs.SidebarHidden && !a.hasModalOpen()

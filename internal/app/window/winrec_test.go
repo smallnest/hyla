@@ -77,7 +77,7 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	}
 	var startCalls int
 	var gotOpts winrec.Options
-	a.startWinRecFn = func(opts winrec.Options) (windowRecorder, error) {
+	a.rec.startFn = func(opts winrec.Options) (windowRecorder, error) {
 		startCalls++
 		gotOpts = opts
 		return fakeRec, nil
@@ -89,8 +89,8 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 
 	// 1. Trigger window.record: opens the control bar without starting recording yet.
 	a.run("window.record", nil)
-	if !a.winRecBarOpen {
-		t.Fatal("expected winRecBarOpen == true after window.record")
+	if !a.rec.barOpen {
+		t.Fatal("expected winRec barOpen == true after window.record")
 	}
 	if a.WindowRecording() {
 		t.Fatal("expected WindowRecording() == false before clicking Start Recording")
@@ -172,8 +172,8 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	if a.WindowRecording() {
 		t.Fatal("expected WindowRecording() == false after stop")
 	}
-	if a.winRecBarOpen {
-		t.Fatal("expected winRecBarOpen == false after stop")
+	if a.rec.barOpen {
+		t.Fatal("expected winRec barOpen == false after stop")
 	}
 	if got := menus.Title(a, "window.record"); got != locales.ActionRecordWindow() {
 		t.Fatalf("menu title after stop = %q, want %q", got, locales.ActionRecordWindow())
@@ -185,16 +185,16 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 
 	// 4. Verify dismissing the armed control bar via × without starting recording.
 	a.run("window.record", nil)
-	if !a.winRecBarOpen {
-		t.Fatal("expected winRecBarOpen == true after window.record")
+	if !a.rec.barOpen {
+		t.Fatal("expected winRec barOpen == true after window.record")
 	}
 	hudTT.Frame()
 	if err := hudTT.Click("×"); err != nil {
 		t.Fatalf("click HUD close button: %v", err)
 	}
 	pumpMain() // runs a.dismissWinRecBar queued by closeBtn.Clicked()
-	if a.winRecBarOpen {
-		t.Fatal("expected winRecBarOpen == false after clicking ×")
+	if a.rec.barOpen {
+		t.Fatal("expected winRec barOpen == false after clicking ×")
 	}
 	if startCalls != 1 {
 		t.Fatalf("expected startFn not to run on close, got %d total calls", startCalls)
@@ -206,7 +206,7 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		elapsed: 2 * time.Second,
 		stopCh:  make(chan struct{}),
 	}
-	a.startWinRecFn = func(opts winrec.Options) (windowRecorder, error) {
+	a.rec.startFn = func(opts winrec.Options) (windowRecorder, error) {
 		return fakeRec2, nil
 	}
 	a.run("window.record", nil)
@@ -220,7 +220,7 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		t.Fatal("expected second recording active")
 	}
 	a.windowClosed()
-	if a.WindowRecording() || a.winRecBarOpen {
+	if a.WindowRecording() || a.rec.barOpen {
 		t.Fatal("expected windowClosed() to stop active recording and close bar")
 	}
 	fakeRec2.mu.Lock()

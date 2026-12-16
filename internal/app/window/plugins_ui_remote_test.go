@@ -124,10 +124,12 @@ func TestInfoCardUnwrapSkipEmptyAndRemoteSlots(t *testing.T) {
 			"rem-sess": remoteH,
 			"rem-pane": remoteH,
 		},
-		St:      proto.State{Sessions: []proto.Session{remoteSess}},
-		Plugins: coord,
-		DaemonPluginStatuses: map[string][]rpc.PluginStatus{
-			"remote:prod-box": remoteCaller.statuses,
+		St: proto.State{Sessions: []proto.Session{remoteSess}},
+		pluginHostState: pluginHostState{
+			Plugins: coord,
+			DaemonPluginStatuses: map[string][]rpc.PluginStatus{
+				"remote:prod-box": remoteCaller.statuses,
+			},
 		},
 	}
 	coord.DaemonFn = func(hostKey string) uihost.DaemonCaller {
