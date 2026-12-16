@@ -67,6 +67,9 @@ func testApp(t *testing.T) *App {
 		}},
 	}
 	a.Loaded, a.Selected = true, "s1"
+	// No hylad runs: the panes already have their terminals, so drawing
+	// them never dials one and shows its failure in the pane.
+	a.Terms["a"], a.Terms["b"] = &termEntry{}, &termEntry{}
 	a.Local().Loaded = true
 	return a
 }
@@ -741,6 +744,7 @@ func TestBrowserPane(t *testing.T) {
 	a := testApp(t)
 	s := &a.St.Sessions[0]
 	s.Panes[1] = proto.Pane{ID: "b", Dir: "/tmp", URL: proto.BlankURL, Status: proto.Idle, Progress: -1}
+	delete(a.Terms, "b")
 	tt := ui.NewTester(a.view, 1100, 640)
 	tt.Frame()
 	tt.Frame()
