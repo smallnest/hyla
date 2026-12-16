@@ -147,7 +147,12 @@ func (a *App) EndFrame(c *ui.Context) {
 	}
 }
 
-func (a *App) view(c *ui.Context) { root.View(a, c) }
+func (a *App) view(c *ui.Context) {
+	if a.testPump != nil {
+		a.testPump.drain()
+	}
+	root.View(a, c)
+}
 
 // Create starts a session, as the worktree dialog's.
 func (a *App) Create(h *host.Host, p proto.CreateParams, project string) { a.create(h, p, project) }

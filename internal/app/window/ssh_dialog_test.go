@@ -7,6 +7,7 @@ import (
 	"hyla/internal/app/host"
 	"reflect"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -92,6 +93,9 @@ func TestAddSSHHostFromSidebar(t *testing.T) {
 	if p.Project != "ssh-p" || p.Name != "example.com" || p.Dir != proto.Home() {
 		t.Errorf("the session is %+v", p)
 	}
+	a.waitPump(t, 2*time.Second, func() bool {
+		return a.Prefs.SSHProject == "ssh-p" && len(a.Prefs.SSHHosts) == 1 && a.Prefs.SSHHosts[0].Session == "ssh-s"
+	})
 	if a.Prefs.SSHProject != "ssh-p" || len(a.Prefs.SSHHosts) != 1 {
 		t.Fatalf("the sidebar records %q and %+v", a.Prefs.SSHProject, a.Prefs.SSHHosts)
 	}
@@ -111,19 +115,19 @@ func TestAddSSHHostFromSidebar(t *testing.T) {
 func TestAddSSHHostOnce(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	projects, creates := 0, 0
+	var projects, creates atomic.Int32
 	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
 		switch method {
 		case "project.create":
-			projects++
-			return proto.Project{ID: fmt.Sprintf("ssh-p%d", projects), Name: "ssh"}, nil
+			n := projects.Add(1)
+			return proto.Project{ID: fmt.Sprintf("ssh-p%d", n), Name: "ssh"}, nil
 		case "create":
-			creates++
+			n := creates.Add(1)
 			var p proto.CreateParams
 			if err := json.Unmarshal(raw, &p); err != nil {
 				return nil, err
 			}
-			return proto.Session{ID: fmt.Sprintf("ssh-s%d", creates), Project: p.Project}, nil
+			return proto.Session{ID: fmt.Sprintf("ssh-s%d", n), Project: p.Project}, nil
 		default:
 			return nil, errors.New("unexpected method " + method)
 		}
@@ -131,19 +135,15 @@ func TestAddSSHHostOnce(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	for i := range 2 {
+	for range 2 {
 		a.SshAsk = &sshdialog.Ask{Open: true, Addr: "root@example.com:2222", Name: "buildbox"}
 		sshdialog.Add(a)
-		deadline := time.Now().Add(2 * time.Second)
-		for len(a.Prefs.SSHHosts) == 0 || a.Prefs.SSHHosts[0].Session == "" {
-			if time.Now().After(deadline) {
-				t.Fatalf("terminal %d started none", i+1)
-			}
-			time.Sleep(2 * time.Millisecond)
-		}
+		a.waitPump(t, 2*time.Second, func() bool {
+			return len(a.Prefs.SSHHosts) > 0 && a.Prefs.SSHHosts[0].Session != ""
+		})
 	}
-	if projects != 1 || creates != 1 || len(a.Prefs.SSHHosts) != 1 {
-		t.Errorf("%d projects, %d terminals, %+v", projects, creates, a.Prefs.SSHHosts)
+	if projects.Load() != 1 || creates.Load() != 1 || len(a.Prefs.SSHHosts) != 1 {
+		t.Errorf("%d projects, %d terminals, %+v", projects.Load(), creates.Load(), a.Prefs.SSHHosts)
 	}
 }
 
@@ -230,13 +230,9 @@ func TestSidebarSSHHost(t *testing.T) {
 		t.Fatal("clicking the machine started no terminal")
 	}
 	// The terminal is the machine's row, not a session of its own.
-	deadline := time.Now().Add(2 * time.Second)
-	for a.Prefs.SSHHosts[0].Session == "" {
-		if time.Now().After(deadline) {
-			t.Fatal("the row kept no terminal")
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	a.waitPump(t, 2*time.Second, func() bool {
+		return a.Prefs.SSHHosts[0].Session != ""
+	})
 	tt.Frame()
 	if n := countText(tt.Texts(), "example.com"); n != 1 {
 		t.Errorf("the machine shows %d times: %q", n, tt.Texts())
@@ -314,13 +310,9 @@ func TestSSHHostReconnect(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("Reconnect Host started no terminal")
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for a.Prefs.SSHHosts[0].Session != "ssh-s2" {
-		if time.Now().After(deadline) {
-			t.Fatalf("the row kept %q", a.Prefs.SSHHosts[0].Session)
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	a.waitPump(t, 2*time.Second, func() bool {
+		return a.Prefs.SSHHosts[0].Session == "ssh-s2"
+	})
 }
 
 // A machine's menu is the same whether its terminal is open or not: a
@@ -372,13 +364,9 @@ func TestSSHHostReconnectOpen(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("Reconnect Host started no terminal")
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for len(a.Prefs.SSHHosts) == 0 || a.Prefs.SSHHosts[0].Session != "ssh-s2" {
-		if time.Now().After(deadline) {
-			t.Fatalf("the hosts kept %+v", a.Prefs.SSHHosts)
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	a.waitPump(t, 2*time.Second, func() bool {
+		return len(a.Prefs.SSHHosts) > 0 && a.Prefs.SSHHosts[0].Session == "ssh-s2"
+	})
 }
 
 // A machine's menu offers to disconnect it: its terminal ends, and ssh

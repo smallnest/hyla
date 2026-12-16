@@ -21,6 +21,7 @@ func TestWatchTerm(t *testing.T) {
 	e := &termEntry{started: time.Now().Add(-time.Second)}
 	a.Terms[p.ID] = e
 	a.watchTerm(p.ID, e, ended)
+	a.drainPump()
 	again := a.Terms[p.ID]
 	if again == nil || again == e {
 		t.Fatalf("the pane's terminal is %v, want one attached again", again)
@@ -31,6 +32,7 @@ func TestWatchTerm(t *testing.T) {
 	other := &termEntry{started: time.Now()}
 	a.Terms[p.ID] = other
 	a.watchTerm(p.ID, e, ended)
+	a.drainPump()
 	if a.Terms[p.ID] != other {
 		t.Error("a stale terminal's end dropped the one that replaced it")
 	}
@@ -40,6 +42,7 @@ func TestWatchTerm(t *testing.T) {
 	young := &termEntry{started: time.Now()}
 	a.Terms[p.ID] = young
 	a.watchTerm(p.ID, young, ended)
+	a.drainPump()
 	if a.Terms[p.ID] != nil {
 		t.Error("a terminal that ended at once left a new one behind")
 	}
@@ -48,6 +51,7 @@ func TestWatchTerm(t *testing.T) {
 	a.Terms[p.ID] = e
 	s.Panes = nil
 	a.watchTerm(p.ID, e, ended)
+	a.drainPump()
 	if a.Terms[p.ID] != nil {
 		t.Error("a terminal of a gone pane stayed")
 	}

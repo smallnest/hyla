@@ -25,7 +25,7 @@ go test -v ./internal/arch
 
 echo "==> [5/9] Running -race tests on concurrent subsystems"
 go test -race ./internal/daemon ./internal/sck ./internal/winrec ./internal/remotedesktop
-go test -race -run 'TestPluginPaletteRaceFree|TestWheelClaimsWhenRest|TestHasModalOpenAndSidebarTakesFilesExclusivity|TestFeishuSettingsChangedGate|TestFeishuRestartNotCalledOnUnrelatedApply' ./internal/app/window
+go test -race -run 'TestEventPump|TestPluginPaletteRaceFree|TestWheelClaimsWhenRest|TestHasModalOpenAndSidebarTakesFilesExclusivity|TestFeishuSettingsChangedGate|TestFeishuRestartNotCalledOnUnrelatedApply|TestChat|TestAddK8s|TestSidebarK8s|TestAddSSH|TestSidebarSSH|TestViewerImageAndOpen|TestInfoCardUnwrap|TestWatchTerm|TestPluginSettingsPageLifecycleEventsAndFallback|TestRemoteHostSidebarStatusAndMenu|TestAdsCompileAgainAfterAFailure|TestAdsWaitAfterAFailure' ./internal/app/window
 
 echo "==> [6/9] Running full ./internal/... test suite"
 go test ./internal/...

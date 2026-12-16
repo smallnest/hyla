@@ -897,7 +897,7 @@ func TestRemoteHostSidebarStatusAndMenu(t *testing.T) {
 	}
 	tt.Frame()
 	tt.Frame()
-	if h.Conn != host.StateConnecting || a.Prefs.RemoteHosts[0].Disconnected {
+	if (h.Conn != host.StateConnecting && h.Conn != host.StateReady) || a.Prefs.RemoteHosts[0].Disconnected {
 		t.Fatalf("hover Connect did not reconnect: conn=%v prefsDisconnected=%v", h.Conn, a.Prefs.RemoteHosts[0].Disconnected)
 	}
 
@@ -917,12 +917,13 @@ func TestRemoteHostSidebarStatusAndMenu(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if h.Conn != host.StateConnecting {
+	if h.Conn != host.StateConnecting && h.Conn != host.StateReady {
 		t.Fatalf("menu Connect did not start connecting: conn=%v", h.Conn)
 	}
 
 	// Failed host shows status & error when not hovered, Connect when hovered,
 	// and offers Connect + Disconnect in menu.
+	hosts.Disconnect(a, h)
 	h.Conn = host.StateFailed
 	h.Err = "connection timed out"
 	tt.Move(0, 0)

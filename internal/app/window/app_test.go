@@ -272,14 +272,12 @@ func TestWheelClaimsWhenRest(t *testing.T) {
 	for range 50 {
 		a.claimWhenRest(id, w)
 	}
-	time.Sleep(claimRest * 3)
-	if n := w.claims.Load(); n != 1 {
-		t.Errorf("50 scrolls made %d claims, want 1", n)
-	}
+	a.waitPump(t, 2*time.Second, func() bool { return w.claims.Load() == 1 })
 	// The pane gone, its claim goes with it.
 	a.dropTerm(id)
 	a.claimWhenRest(id, w)
-	time.Sleep(claimRest * 3)
+	time.Sleep(claimRest * 2)
+	a.drainPump()
 	if n := w.claims.Load(); n != 1 {
 		t.Errorf("a dropped pane claimed %d times, want 1", n)
 	}

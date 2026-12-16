@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/png"
 	"reflect"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -116,6 +117,7 @@ func TestIsBinary(t *testing.T) {
 func TestViewerImageAndOpen(t *testing.T) {
 	a := testApp(t)
 	s := &a.St.Sessions[0]
+	var splitsMu sync.Mutex
 	var splits []proto.CreateParams
 	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
 		if method != "split" {
@@ -125,7 +127,9 @@ func TestViewerImageAndOpen(t *testing.T) {
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return nil, err
 		}
+		splitsMu.Lock()
 		splits = append(splits, p)
+		splitsMu.Unlock()
 		return s, nil
 	})
 	defer stop()
@@ -159,16 +163,26 @@ func TestViewerImageAndOpen(t *testing.T) {
 			t.Fatalf("click %s: %v", id, err)
 		}
 	}
-	for i := 0; i < 100 && len(splits) < 2; i++ {
+	for i := 0; i < 100; i++ {
+		splitsMu.Lock()
+		n := len(splits)
+		splitsMu.Unlock()
+		if n >= 2 {
+			break
+		}
 		tt.Frame()
+		time.Sleep(time.Millisecond)
 	}
-	if len(splits) != 2 {
-		t.Fatalf("the header split %d times, want 2", len(splits))
+	splitsMu.Lock()
+	gotSplits := slices.Clone(splits)
+	splitsMu.Unlock()
+	if len(gotSplits) != 2 {
+		t.Fatalf("the header split %d times, want 2", len(gotSplits))
 	}
-	if p := splits[0]; p.Split != pane || p.File != "/tmp/demo/logo.png" || p.Direction != "right" {
+	if p := gotSplits[0]; p.Split != pane || p.File != "/tmp/demo/logo.png" || p.Direction != "right" {
 		t.Errorf("a file pane split %+v", p)
 	}
-	if p := splits[1]; p.Split != pane || len(p.Command) == 0 || p.File != "" {
+	if p := gotSplits[1]; p.Split != pane || len(p.Command) == 0 || p.File != "" {
 		t.Errorf("an editor split %+v", p)
 	}
 }

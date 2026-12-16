@@ -943,11 +943,14 @@ func TestAdsCompileAgainAfterAFailure(t *testing.T) {
 	// compiled, with its answer taken.
 	page := func() int32 {
 		a.main(func() { a.adRules() })
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("a page's load gets no answer")
-		}
+		a.waitPump(t, 5*time.Second, func() bool {
+			select {
+			case <-done:
+				return true
+			default:
+				return false
+			}
+		})
 		return calls.Load()
 	}
 	if n := page(); n != 1 {
@@ -988,11 +991,14 @@ func TestAdsWaitAfterAFailure(t *testing.T) {
 	}, func() { done <- struct{}{} }, func() time.Time { return time.Unix(0, now.Load()) }))
 	page := func() int32 {
 		a.main(func() { a.adRules() })
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("a page's load gets no answer")
-		}
+		a.waitPump(t, 5*time.Second, func() bool {
+			select {
+			case <-done:
+				return true
+			default:
+				return false
+			}
+		})
 		return calls.Load()
 	}
 	if n := page(); n != 1 {

@@ -7,6 +7,7 @@ import (
 	"hyla/internal/app/host"
 	"reflect"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -85,6 +86,9 @@ func TestAddK8sPodFromSidebar(t *testing.T) {
 	if p.Project != "k8s-p" || p.Name != "web-0" || p.Dir != proto.Home() {
 		t.Errorf("the session is %+v", p)
 	}
+	a.waitPump(t, 2*time.Second, func() bool {
+		return a.Prefs.K8sProject == "k8s-p" && len(a.Prefs.K8sPods) == 1 && a.Prefs.K8sPods[0].Session == "k8s-s"
+	})
 	if a.Prefs.K8sProject != "k8s-p" || len(a.Prefs.K8sPods) != 1 {
 		t.Fatalf("the sidebar records %q and %+v", a.Prefs.K8sProject, a.Prefs.K8sPods)
 	}
@@ -103,19 +107,19 @@ func TestAddK8sPodFromSidebar(t *testing.T) {
 func TestAddK8sPodOnce(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	projects, creates := 0, 0
+	var projects, creates atomic.Int32
 	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
 		switch method {
 		case "project.create":
-			projects++
-			return proto.Project{ID: fmt.Sprintf("k8s-p%d", projects), Name: "k8s"}, nil
+			n := projects.Add(1)
+			return proto.Project{ID: fmt.Sprintf("k8s-p%d", n), Name: "k8s"}, nil
 		case "create":
-			creates++
+			n := creates.Add(1)
 			var p proto.CreateParams
 			if err := json.Unmarshal(raw, &p); err != nil {
 				return nil, err
 			}
-			return proto.Session{ID: fmt.Sprintf("k8s-s%d", creates), Project: p.Project}, nil
+			return proto.Session{ID: fmt.Sprintf("k8s-s%d", n), Project: p.Project}, nil
 		default:
 			return nil, errors.New("unexpected method " + method)
 		}
@@ -123,19 +127,15 @@ func TestAddK8sPodOnce(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	for i := range 2 {
+	for range 2 {
 		a.K8sAsk = &k8sdialog.Ask{Open: true, Cmd: "kubectl exec -it web-0 -n prod -- /bin/bash"}
 		k8sdialog.Add(a)
-		deadline := time.Now().Add(2 * time.Second)
-		for len(a.Prefs.K8sPods) == 0 || a.Prefs.K8sPods[0].Session == "" {
-			if time.Now().After(deadline) {
-				t.Fatalf("terminal %d started none", i+1)
-			}
-			time.Sleep(2 * time.Millisecond)
-		}
+		a.waitPump(t, 2*time.Second, func() bool {
+			return len(a.Prefs.K8sPods) > 0 && a.Prefs.K8sPods[0].Session != ""
+		})
 	}
-	if projects != 1 || creates != 1 || len(a.Prefs.K8sPods) != 1 {
-		t.Errorf("%d projects, %d terminals, %+v", projects, creates, a.Prefs.K8sPods)
+	if projects.Load() != 1 || creates.Load() != 1 || len(a.Prefs.K8sPods) != 1 {
+		t.Errorf("%d projects, %d terminals, %+v", projects.Load(), creates.Load(), a.Prefs.K8sPods)
 	}
 }
 
@@ -241,13 +241,9 @@ func TestSidebarK8sPod(t *testing.T) {
 		t.Fatal("clicking the pod started no terminal")
 	}
 	// The terminal is the pod's row, not a session of its own.
-	deadline := time.Now().Add(2 * time.Second)
-	for a.Prefs.K8sPods[0].Session == "" {
-		if time.Now().After(deadline) {
-			t.Fatal("the row kept no terminal")
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	a.waitPump(t, 2*time.Second, func() bool {
+		return a.Prefs.K8sPods[0].Session != ""
+	})
 	tt.Frame()
 	if n := countText(tt.Texts(), "web-0"); n != 1 {
 		t.Errorf("the pod shows %d times: %q", n, tt.Texts())
@@ -354,14 +350,9 @@ func TestK8sPodReconnect(t *testing.T) {
 			stop()
 			t.Fatalf("open %v: Reconnect Host started no terminal", open)
 		}
-		deadline := time.Now().Add(2 * time.Second)
-		for len(a.Prefs.K8sPods) == 0 || a.Prefs.K8sPods[0].Session != "k8s-s2" {
-			if time.Now().After(deadline) {
-				stop()
-				t.Fatalf("open %v: the pods kept %+v", open, a.Prefs.K8sPods)
-			}
-			time.Sleep(2 * time.Millisecond)
-		}
+		a.waitPump(t, 2*time.Second, func() bool {
+			return len(a.Prefs.K8sPods) > 0 && a.Prefs.K8sPods[0].Session == "k8s-s2"
+		})
 		stop()
 	}
 }

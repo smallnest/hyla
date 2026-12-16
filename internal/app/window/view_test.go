@@ -50,6 +50,8 @@ func testApp(t *testing.T) *App {
 	t.Setenv("HYLA_CONFIG", filepath.Join(home, "config"))
 	t.Setenv("HYLA_NO_KEYCHAIN", "1")
 	a := newApp()
+	a.testPump = newEventPump()
+	t.Cleanup(func() { a.testPump.close() })
 	t.Cleanup(a.shutdownPlugins)
 	var l *proto.Layout
 	a.St = proto.State{

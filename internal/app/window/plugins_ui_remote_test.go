@@ -12,18 +12,22 @@ import (
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/ui/theme"
+	"sync"
 	"testing"
 	"time"
 )
 
 type fakeRemoteCaller struct {
+	mu       sync.Mutex
 	statuses []rpc.PluginStatus
 	calls    []string
 	renderFn func(pluginID, method string, params any) any
 }
 
 func (f *fakeRemoteCaller) CallPlugin(pluginID, method string, params any, out any) error {
+	f.mu.Lock()
 	f.calls = append(f.calls, pluginID+":"+method)
+	f.mu.Unlock()
 	if f.renderFn != nil && out != nil {
 		res := f.renderFn(pluginID, method, params)
 		b, _ := json.Marshal(res)

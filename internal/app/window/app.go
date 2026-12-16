@@ -158,7 +158,8 @@ type App struct {
 	mainHook func(func()) // test-only hook to pump Main(fn) callbacks without a window
 	// updHook is a test's window: it keeps Update's callbacks, which the
 	// test runs and draws after, as a window's loop does.
-	updHook *updQueue
+	updHook  *updQueue
+	testPump *eventPump
 	Side    side.State // the side panel, beside a session's panes
 	// info is what the Info views read, by pane (info.go).
 	Info paneinfo.Panes
@@ -228,6 +229,75 @@ func (q *updQueue) settle() []func() {
 	return fns
 }
 
+// eventPump serializes Update/UpdateNow/main callbacks onto the test goroutine
+// in headless tests that have no native mygo.Window event loop.
+type eventPump struct {
+	mu      sync.Mutex
+	queue   []func()
+	notify  chan struct{}
+	closed  bool
+	running bool
+}
+
+func newEventPump() *eventPump {
+	return &eventPump{notify: make(chan struct{}, 1)}
+}
+
+func (p *eventPump) enqueue(fn func()) {
+	if fn == nil {
+		return
+	}
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return
+	}
+	p.queue = append(p.queue, fn)
+	p.mu.Unlock()
+	select {
+	case p.notify <- struct{}{}:
+	default:
+	}
+}
+
+func (p *eventPump) drain() int {
+	p.mu.Lock()
+	if p.running || p.closed {
+		p.mu.Unlock()
+		return 0
+	}
+	p.running = true
+	p.mu.Unlock()
+	defer func() {
+		p.mu.Lock()
+		p.running = false
+		p.mu.Unlock()
+	}()
+
+	ran := 0
+	for {
+		p.mu.Lock()
+		if p.closed || len(p.queue) == 0 {
+			p.mu.Unlock()
+			return ran
+		}
+		batch := p.queue
+		p.queue = nil
+		p.mu.Unlock()
+		for _, fn := range batch {
+			fn()
+			ran++
+		}
+	}
+}
+
+func (p *eventPump) close() {
+	p.mu.Lock()
+	p.closed = true
+	p.queue = nil
+	p.mu.Unlock()
+}
+
 func newApp() *App {
 	a := &App{
 		Terms:            map[string]*termEntry{},
@@ -275,6 +345,10 @@ func (a *App) Update(fn func()) {
 	}
 	if a.SetWin != nil {
 		a.SetWin.Update(fn)
+		return
+	}
+	if a.testPump != nil {
+		a.testPump.enqueue(fn)
 	}
 }
 
@@ -295,6 +369,10 @@ func (a *App) main(fn func()) {
 	}
 	if a.SetWin != nil {
 		a.SetWin.Update(fn)
+		return
+	}
+	if a.testPump != nil {
+		a.testPump.enqueue(fn)
 		return
 	}
 	fn()

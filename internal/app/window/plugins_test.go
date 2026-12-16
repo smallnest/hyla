@@ -688,9 +688,9 @@ default = 30
 	if updateCount.Load() <= prevUpdates {
 		t.Fatal("expected OnUpdate callback after async ui.event")
 	}
-	if a.PendingToast != "Scan complete" {
-		t.Fatalf("expected PendingToast='Scan complete', got %q", a.PendingToast)
-	}
+	a.waitPump(t, time.Second, func() bool {
+		return a.PendingToast == "Scan complete"
+	})
 
 	// Verify ui.invalidate RPC triggers OnUpdate & marks slot invalid.
 	prevUpdates = updateCount.Load()
