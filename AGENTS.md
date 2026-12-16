@@ -126,6 +126,23 @@ app trusts only that public key.
 No release is stranded by it, because a 2.x app does not update from this
 repository anyway. From here on the pair stays as it is.
 
+## Engineering guardrails and decomposition rules
+
+### Guardrails (machine-enforced)
+
+- **Single-source layering**: `internal/arch/arch.go` (`base -> wire -> engine -> daemon -> ui -> cli`) owns `layerNames`. Register every new package there (`TestListed`), and keep `internal/proto` free of `mygo` and Feishu SDK imports (`TestProtoNoHeavyDeps`).
+- **Pure rendering & serialized UI loop**: view construction must never dial hosts or attach terminals (`TestRenderDoesNotAttachTerminals`). Production callbacks serialize through `mainLoop` (`internal/app/window/events.go`, falling back to `mygo.RunOnMain` when no window is open); headless tests use the serial event pump (`testApp`).
+- **Compile-time checks over runtime reflection**: avoid reflection in production state checks (e.g. `modals.Stack.AnyOpen` uses explicit typed checks paired with a `NumField` exhaustiveness test in `stack_test.go`).
+- **Non-window `-race` by default**: both `./scripts/prepush-check.sh` and `.github/workflows/ci.yml` run `go test -race` across every non-window package under `./internal/...` plus the async/concurrency `./internal/app/window` subset — no hand-maintained package allowlist.
+
+### Decomposition rules
+
+- **Extract by state ownership**: new domain state goes into its own package alongside the methods that mutate it (e.g. `internal/app/hosts`, `prefs`, `terms`, `internal/plugins/runtime`, `internal/ui/modals`), rather than adding fields directly to `window.App`. External callers should use owner methods (`DropAll`, `DropWhere`) rather than ranging over raw maps.
+- **Inject collaborators instead of mirror interfaces**: when layering allows direct dependency on a domain owner (e.g. `*pluginrt.Runtime`, `*pluginview.View`), pass it into `New(...)` directly instead of wrapping its methods into a 20+ method `Host` interface and pass-through adapter.
+- **Single implementation for platform FFI & shared helpers**: consolidate duplicated OS bindings (`internal/sck`) and shared parsers (`pluginview.ParseTabID`) in one package; do not copy-paste across packages.
+- **Split 1,000+ line files by domain with 100% parity**: decompose monoliths into focused ~150–500 line files in the same package (like `internal/daemon/rpc*.go`), verifying exact behavior/case parity and zero wire-protocol drift.
+- **Test extracted packages directly & commit in small units**: every extracted package must carry its own `-race`-clean unit tests using a narrow fake `Host`; ship refactors in small, reviewable commits (typically 4–15 files) and keep `plans/architecture.md` factual (current state + remaining debt only).
+
 ## Checks before a push
 
 The app's tests are `./internal/app/window`'s: the root is `cmd/hyla`, with
