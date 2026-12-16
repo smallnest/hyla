@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.49.0
+
+- **First-party plugins come from their own repository**: the bundled plugins (web games, camera, pomodoro, music, timeline, k8s and others) are now published and updated from `smallnest/hyla-plugins`. The plugin market points at it, so the plugins you have keep updating; the release no longer builds them itself.
+- **The hyla command installs where you can write**: on macOS, setup uses the existing link or the first writable directory (Homebrew's bin on Apple Silicon) and asks for an administrator's password only when none is writable.
+
 ## 3.48.0
 
 - **Remote Desktop can be refused**: **Settings › Remote Connection › BeaconTower** has an **Allow Remote Desktop** switch, on by default, and `remote-desktop = false` in the configuration turns it off. A host with it off closes remote desktop streams at once, and Hyla Pocket neither offers the desktop nor opens `/pocket/desktop` (hosts get this with their next update).
