@@ -24,7 +24,7 @@ echo "==> [4/9] Checking architecture layers and dependency boundaries"
 go test -v ./internal/arch
 
 echo "==> [5/9] Running -race tests on concurrent subsystems"
-go test -race ./internal/daemon ./internal/sck ./internal/winrec ./internal/remotedesktop ./internal/app/terms ./internal/plugins/runtime
+go test -race $(go list ./internal/... | grep -v '^hyla/internal/app/window$')
 go test -race -run 'TestEventPump|TestPluginPaletteRaceFree|TestWheelClaimsWhenRest|TestHasModalOpenAndSidebarTakesFilesExclusivity|TestFeishuSettingsChangedGate|TestFeishuRestartNotCalledOnUnrelatedApply|TestChat|TestAddK8s|TestSidebarK8s|TestAddSSH|TestSidebarSSH|TestViewerImageAndOpen|TestInfoCardUnwrap|TestWatchTerm|TestPluginSettingsPageLifecycleEventsAndFallback|TestRemoteHostSidebarStatusAndMenu|TestAdsCompileAgainAfterAFailure|TestAdsWaitAfterAFailure' ./internal/app/window
 
 echo "==> [6/9] Running full ./internal/... test suite"

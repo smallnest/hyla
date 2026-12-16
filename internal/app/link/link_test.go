@@ -17,6 +17,7 @@ import (
 type stubApp struct {
 	mu         sync.Mutex
 	machines   []*host.Host
+	pump       chan func()
 	dropped    int
 	forgotten  int
 	invalid    int
@@ -24,8 +25,27 @@ type stubApp struct {
 	reselected int
 }
 
-func (s *stubApp) MachinesNow() []*host.Host           { return s.machines }
-func (s *stubApp) UpdateNow(fn func())                 { fn() }
+func newStubApp(h *host.Host) *stubApp {
+	return &stubApp{machines: []*host.Host{h}, pump: make(chan func(), 64)}
+}
+
+func (s *stubApp) drain() {
+	for {
+		select {
+		case fn := <-s.pump:
+			fn()
+		default:
+			return
+		}
+	}
+}
+
+func (s *stubApp) MachinesNow() []*host.Host { return s.machines }
+func (s *stubApp) UpdateNow(fn func()) {
+	if fn != nil {
+		s.pump <- fn
+	}
+}
 func (s *stubApp) HostOf(string) *host.Host            { return s.machines[0] }
 func (s *stubApp) Local() *host.Host                   { return s.machines[0] }
 func (s *stubApp) ReportViewNow()                      { s.mu.Lock(); s.reported++; s.mu.Unlock() }
@@ -70,11 +90,12 @@ func connectStubClient(t *testing.T, started int64) *client.Client {
 
 func TestDisconnectedDuringInFlightDialDoesNotDeadlock(t *testing.T) {
 	h := &host.Host{Conn: host.StateConnecting}
-	a := &stubApp{machines: []*host.Host{h}}
+	a := newStubApp(h)
 
 	cl1 := connectStubClient(t, 1)
 	h.Gen++
 	Connected(a, h, h.Gen, cl1, nil)
+	a.drain()
 	if h.Conn != host.StateReady || h.Client != cl1 {
 		t.Fatalf("initial connect: conn=%v client=%v", h.Conn, h.Client)
 	}
@@ -99,6 +120,7 @@ func TestDisconnectedDuringInFlightDialDoesNotDeadlock(t *testing.T) {
 	// In-flight dial completes with cl2 and must be accepted, not discarded.
 	cl2 := connectStubClient(t, 2)
 	Connected(a, h, dialGen, cl2, nil)
+	a.drain()
 	if h.Conn != host.StateReady || h.Client != cl2 || h.Dialing {
 		t.Fatalf("after dial complete: conn=%v client=%v dialing=%v", h.Conn, h.Client, h.Dialing)
 	}
@@ -107,15 +129,17 @@ func TestDisconnectedDuringInFlightDialDoesNotDeadlock(t *testing.T) {
 		t.Fatal("cl2 was unexpectedly closed")
 	case <-time.After(50 * time.Millisecond):
 	}
+	a.drain()
 }
 
 func TestResetDetachesAndIgnoresStaleDisconnect(t *testing.T) {
 	h := &host.Host{Conn: host.StateConnecting}
-	a := &stubApp{machines: []*host.Host{h}}
+	a := newStubApp(h)
 
 	cl1 := connectStubClient(t, 1)
 	h.Gen++
 	Connected(a, h, h.Gen, cl1, nil)
+	a.drain()
 
 	Reset(a, h)
 	if h.Client != nil || h.Conn != host.StateConnecting || h.Dialing {
@@ -129,6 +153,7 @@ func TestResetDetachesAndIgnoresStaleDisconnect(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("cl1 was not closed by Reset")
 	}
+	a.drain()
 
 	genAfterReset := h.Gen
 	// Late disconnect for cl1 must be ignored because Reset already cleared h.Client.
@@ -143,6 +168,7 @@ func TestResetDetachesAndIgnoresStaleDisconnect(t *testing.T) {
 	h.Dialing = true
 	cl2 := connectStubClient(t, 2)
 	Connected(a, h, dialGen, cl2, nil)
+	a.drain()
 	if h.Conn != host.StateReady || h.Client != cl2 || h.Dialing {
 		t.Fatalf("after reconnect: conn=%v client=%v dialing=%v", h.Conn, h.Client, h.Dialing)
 	}
