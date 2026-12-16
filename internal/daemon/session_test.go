@@ -4,11 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"hyla/internal/proto"
+	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -358,5 +362,119 @@ func TestEnded(t *testing.T) {
 	}
 	if len(d.ended) != endedCap+1 || !d.ended[endedCap].Archived || d.ended[0].ID != fmt.Sprint("n", endedCap+4) {
 		t.Fatalf("capped to %d, last %+v", len(d.ended), d.ended[len(d.ended)-1])
+	}
+}
+
+// Invariant 1e07c35: an ended session can be resumed at most once under
+// concurrent callers, and failed resume restores the entry without loss.
+func TestInvariantEndedResumeAtMostOnce(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script fake agent binary uses POSIX sh")
+	}
+	home := t.TempDir()
+	binDir := t.TempDir()
+	workDir := t.TempDir()
+	t.Setenv("HYLA_HOME", home)
+	t.Setenv("HYLA_CONFIG", filepath.Join(t.TempDir(), "config"))
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	claudeBin := filepath.Join(binDir, "claude")
+	if err := os.WriteFile(claudeBin, []byte("#!/bin/sh\nsleep 2\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	d := &Daemon{
+		log:      log.New(io.Discard, "", 0),
+		changeCh: make(chan struct{}, 1),
+		saveCh:   make(chan struct{}, 1),
+		panes:    map[string]*pane{},
+	}
+	d.viewed.Store(new(string))
+	d.ended = []proto.EndedSession{
+		{AgentSession: proto.AgentSession{Agent: "claude", ID: "conv-once"}, Dir: workDir, Name: "once"},
+		{AgentSession: proto.AgentSession{Agent: "claude", ID: "conv-fail"}, Dir: filepath.Join(workDir, "missing"), Name: "fail"},
+	}
+
+	const callers = 2
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	errs := make([]error, callers)
+	sessions := make([]proto.Session, callers)
+	for i := range callers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			v, err := d.endedCall("ended.resume", "conv-once")
+			errs[idx] = err
+			if err == nil {
+				sessions[idx] = v.(proto.Session)
+			}
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	var okCount int
+	var createdID string
+	for i := range callers {
+		if errs[i] == nil {
+			okCount++
+			createdID = sessions[i].ID
+		}
+	}
+	if okCount != 1 {
+		t.Fatalf("concurrent ended.resume succeeded %d times, want 1 (errs=%v)", okCount, errs)
+	}
+	t.Cleanup(func() {
+		if createdID != "" {
+			_ = d.removeSession(createdID)
+		}
+	})
+
+	d.mu.Lock()
+	hasOnce := slices.ContainsFunc(d.ended, func(e proto.EndedSession) bool { return e.ID == "conv-once" })
+	d.mu.Unlock()
+	if hasOnce {
+		t.Fatal("conv-once still present in d.ended after successful resume")
+	}
+
+	// Failure path must restore the ended entry so history is not lost.
+	if _, err := d.endedCall("ended.resume", "conv-fail"); err == nil {
+		t.Fatal("expected ended.resume in missing dir to fail")
+	}
+	d.mu.Lock()
+	hasFail := slices.ContainsFunc(d.ended, func(e proto.EndedSession) bool { return e.ID == "conv-fail" })
+	d.mu.Unlock()
+	if !hasFail {
+		t.Fatal("conv-fail was dropped instead of restored on resume error")
+	}
+}
+
+// Invariant cc15c7d: when SessionHistory is false, endedLocked never records
+// ended sessions regardless of input metadata.
+func TestInvariantSessionHistoryOffNeverRecords(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "config")
+	t.Setenv("HYLA_CONFIG", cfg)
+	if err := os.WriteFile(cfg, []byte("session-history = false\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d := &Daemon{}
+	inputs := []struct {
+		agent *proto.AgentSession
+		dir   string
+		name  string
+		title string
+		at    int64
+	}{
+		{&proto.AgentSession{Agent: "claude", ID: "sess-1"}, "/repo", "one", "", 1},
+		{&proto.AgentSession{Agent: "codex", ID: "sess-2"}, "/repo", "", "Fix title", 2},
+		{&proto.AgentSession{Agent: "opencode", ID: "sess-3"}, "/wt", "two", "Title", 3},
+	}
+	for _, in := range inputs {
+		d.endedLocked(in.agent, in.dir, in.name, in.title, in.at)
+		if len(d.ended) != 0 {
+			t.Fatalf("SessionHistory=false recorded ended session %+v", d.ended)
+		}
 	}
 }

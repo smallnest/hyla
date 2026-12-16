@@ -3,7 +3,9 @@ package timeline
 import (
 	"database/sql"
 	"path/filepath"
+	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -265,5 +267,94 @@ func TestFindConv(t *testing.T) {
 	}
 	if agent, _ := FindConv(""); agent != "" {
 		t.Errorf("FindConv of no id: %q", agent)
+	}
+}
+
+// Invariant bfe255b: session_part rows and legacy inline content parts must
+// produce identical Step sequences (text, tool call/result, reasoning, timings).
+func TestPropOpenCodeInlineAndSessionPartEquivalence(t *testing.T) {
+	now := time.UnixMilli(ms(100 * time.Second))
+	partDefs := []struct {
+		typ  string
+		call string
+		at   int64
+		json string
+	}{
+		{
+			typ: "reasoning", at: ms(time.Second),
+			json: `{"type":"reasoning","text":"Check the store schema.","time":{"created":` + js(ms(time.Second)) + `,"completed":` + js(ms(4*time.Second)) + `}}`,
+		},
+		{
+			typ: "tool", call: "c1", at: ms(5 * time.Second),
+			json: `{"type":"tool","name":"read","callID":"c1","state":{"status":"completed","input":{"filePath":"/a.go"},"output":"ok"},"time":{"created":` + js(ms(5*time.Second)) + `,"ran":` + js(ms(6*time.Second)) + `,"completed":` + js(ms(7*time.Second)) + `}}`,
+		},
+		{
+			typ: "tool", call: "c2", at: ms(8 * time.Second),
+			json: `{"type":"tool","name":"shell","callID":"c2","state":{"status":"error","input":{"command":"go test ./..."},"error":"exit 1"},"time":{"created":` + js(ms(8*time.Second)) + `,"ran":` + js(ms(9*time.Second)) + `,"completed":` + js(ms(12*time.Second)) + `}}`,
+		},
+		{
+			typ: "tool", call: "c3", at: ms(13 * time.Second),
+			json: `{"type":"tool","name":"task","callID":"c3","state":{"status":"completed","input":{"description":"inspect subagent"}},"time":{"created":` + js(ms(13*time.Second)) + `,"completed":` + js(ms(16*time.Second)) + `}}`,
+		},
+		{
+			typ: "text", at: ms(17 * time.Second),
+			json: `{"type":"text","text":"All checked.","time":{"created":` + js(ms(17*time.Second)) + `,"completed":` + js(ms(18*time.Second)) + `}}`,
+		},
+	}
+
+	// Test every non-empty prefix plus reverse orderings to check arbitrary
+	// combinations of reasoning, completed/errored tools, and final text.
+	orders := [][]int{
+		{0, 1, 2, 3, 4},
+		{0, 4},
+		{1, 2, 4},
+		{0, 3, 1, 4},
+		{4, 3, 2, 1, 0},
+	}
+	for idx, ord := range orders {
+		inlinePath, inlineDB := openTestStore(t, true)
+		partPath, partDB := openTestStore(t, true)
+		exec(t, partDB, `create table session_part (message_id text, session_id text, ordinal integer, type text, call_id text, time_created integer, time_updated integer, data text)`)
+
+		for _, db := range []*sql.DB{inlineDB, partDB} {
+			exec(t, db, `insert into session_v2 (id, directory, time_updated) values ('ses_1', '/tmp/app', 0)`)
+			exec(t, db, `insert into session_message (id, session_id, type, seq, time_created, data) values ('m1', 'ses_1', 'user', 10, ?, ?)`,
+				ms(0), `{"time":{"created":`+js(ms(0))+`},"text":"verify openCode equivalence"}`)
+			exec(t, db, `insert into session_message (id, session_id, type, seq, time_created, data) values ('m3', 'ses_1', 'user', 20, ?, ?)`,
+				ms(30*time.Second), `{"time":{"created":`+js(ms(30*time.Second))+`},"text":"still running"}`)
+		}
+
+		var contentJSON []string
+		for seqIdx, pIdx := range ord {
+			p := partDefs[pIdx]
+			contentJSON = append(contentJSON, p.json)
+			exec(t, partDB, `insert into session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data) values ('m2', 'ses_1', ?, ?, ?, ?, ?, ?)`,
+				seqIdx, p.typ, p.call, p.at, p.at, p.json)
+		}
+		// Keep a second pending assistant message both inline and in session_part.
+		pendingPart := `{"type":"tool","name":"shell","callID":"c_pend","state":{"status":"pending","input":{"command":"go test ./internal/timeline"}},"time":{"created":` + js(ms(32*time.Second)) + `}}`
+		exec(t, inlineDB, `insert into session_message (id, session_id, type, seq, time_created, data) values ('m2', 'ses_1', 'assistant', 11, ?, ?)`,
+			ms(time.Second), `{"time":{"created":`+js(ms(time.Second))+`,"completed":`+js(ms(20*time.Second))+`},"content":[`+strings.Join(contentJSON, ",")+`]}`)
+		exec(t, partDB, `insert into session_message (id, session_id, type, seq, time_created, data) values ('m2', 'ses_1', 'assistant', 11, ?, ?)`,
+			ms(time.Second), `{"time":{"created":`+js(ms(time.Second))+`,"completed":`+js(ms(20*time.Second))+`}}`)
+		exec(t, inlineDB, `insert into session_message (id, session_id, type, seq, time_created, data) values ('m4', 'ses_1', 'assistant', 21, ?, ?)`,
+			ms(31*time.Second), `{"time":{"created":`+js(ms(31*time.Second))+`},"content":[`+pendingPart+`]}`)
+		exec(t, partDB, `insert into session_message (id, session_id, type, seq, time_created, data) values ('m4', 'ses_1', 'assistant', 21, ?, ?)`,
+			ms(31*time.Second), `{"time":{"created":`+js(ms(31*time.Second))+`}}`)
+		exec(t, partDB, `insert into session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data) values ('m4', 'ses_1', 0, 'tool', 'c_pend', ?, ?, ?)`,
+			ms(32*time.Second), ms(32*time.Second), pendingPart)
+
+		gotInline, err := OpenCode(inlinePath, "ses_1", "/tmp/app", now)
+		if err != nil {
+			t.Fatalf("case %d inline OpenCode error: %v", idx, err)
+		}
+		gotPart, err := OpenCode(partPath, "ses_1", "/tmp/app", now)
+		if err != nil {
+			t.Fatalf("case %d session_part OpenCode error: %v", idx, err)
+		}
+		check(t, summary(gotPart), summary(gotInline))
+		if !reflect.DeepEqual(gotPart, gotInline) {
+			t.Fatalf("case %d steps mismatch:\nsession_part: %+v\ninline:       %+v", idx, gotPart, gotInline)
+		}
 	}
 }

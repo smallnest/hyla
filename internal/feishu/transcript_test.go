@@ -1,6 +1,7 @@
 package feishu
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -275,5 +276,43 @@ func TestFeedShowsFirstCodexTurn(t *testing.T) {
 	}
 	if len(f.Lines) != 2 || f.Lines[0].Text != "1+1=?" || f.Lines[1].Text != "2" {
 		t.Fatalf("the lines are %+v", f.Lines)
+	}
+}
+
+// Invariant e756650+832e269: Pi and Codex Feishu feeds keep N user+assistant
+// turns in exact chronological order (2*N entries, no drops or duplicates).
+func TestInvariantCodexAndPiTurnCountAndOrder(t *testing.T) {
+	const numTurns = 5
+	for _, agent := range []string{"codex", "pi"} {
+		b, luna, _ := newBot(t)
+		conv := "conv-" + agent + "-1"
+		bindChat(b, "c1", binding{Session: "s1", Agent: agent, Conversation: conv})
+		luna.sessions[0].Panes[0].AgentSessionID = conv
+
+		var wantKinds, wantTexts []string
+		for i := 1; i <= numTurns; i++ {
+			prompt := fmt.Sprintf("prompt-%s-%d", agent, i)
+			answer := fmt.Sprintf("answer-%s-%d", agent, i)
+			b.keepTurn(agent, conv, prompt, answer)
+			wantKinds = append(wantKinds, "user", "agent")
+			wantTexts = append(wantTexts, prompt, answer)
+		}
+
+		f, err := b.Feed(proto.FeishuFeedParams{Session: "s1", Chat: "c1"})
+		if err != nil {
+			t.Fatalf("%s Feed error: %v", agent, err)
+		}
+		if len(f.Lines) != 2*numTurns {
+			t.Fatalf("%s Feed got %d lines, want %d: %+v", agent, len(f.Lines), 2*numTurns, f.Lines)
+		}
+		var gotKinds, gotTexts []string
+		for _, line := range f.Lines {
+			gotKinds = append(gotKinds, line.Kind)
+			gotTexts = append(gotTexts, line.Text)
+		}
+		if !slices.Equal(gotKinds, wantKinds) || !slices.Equal(gotTexts, wantTexts) {
+			t.Fatalf("%s order mismatch:\ngot kinds=%v texts=%v\nwant kinds=%v texts=%v",
+				agent, gotKinds, gotTexts, wantKinds, wantTexts)
+		}
 	}
 }

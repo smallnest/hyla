@@ -1295,3 +1295,44 @@ func TestFeishuSecretKeptShowsDots(t *testing.T) {
 		t.Errorf("no kept secret, and the field says %q", field.Placeholder)
 	}
 }
+
+// Invariant cfe66ae: quick sub-frame taps on Settings sidebar items must
+// always switch pages and must not drop clicks when Pressed and Released occur
+// in the same frame.
+func TestInvariantSettingsSidebarQuickTapNotDropped(t *testing.T) {
+	a := testApp(t)
+	a.Ss.Page = "general"
+	tt := ui.NewTester(uisettings.View(a), 820, 720)
+	tt.Frame()
+
+	tabs := []struct {
+		id    string
+		label string
+	}{
+		{"appearance", locales.PageAppearance()},
+		{"terminal", locales.PageTerminal()},
+		{"shell", locales.PageShell()},
+		{"keyboard", locales.PageKeyboard()},
+		{"hosts", locales.PageHosts()},
+		{"advanced", locales.PageAdvanced()},
+		{"general", locales.PageGeneral()},
+	}
+	for _, tab := range tabs {
+		a.Ss.Recording = "pane.split.right"
+		r, ok := tt.Find(tab.label)
+		if !ok {
+			t.Fatalf("sidebar item %q not found; texts=%q", tab.label, tt.Texts())
+		}
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		// Sub-frame quick tap: press and release before advancing a frame.
+		tt.Press(cx, cy)
+		tt.Release(cx, cy)
+		tt.Frame()
+		if a.Ss.Page != tab.id {
+			t.Fatalf("quick tap on %q selected page %q, want %q", tab.label, a.Ss.Page, tab.id)
+		}
+		if a.Ss.Recording != "" {
+			t.Fatalf("quick tap on %q did not clear shortcut recording", tab.label)
+		}
+	}
+}

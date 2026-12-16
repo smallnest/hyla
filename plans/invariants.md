@@ -15,16 +15,15 @@
 | `f1a26f2` beacontower 协议/配置加固 | 配置里的 listener 读出来再写回去必须不变（重写配置不能改变监听目标），且端口总是可 bind 的 | `remote.TestPropParseListenIsStable`、`TestPropParseListenTakesABindablePort`、`TestPropParseListenReadsWhatIsWritten` |
 | `a3e3588` OSC 7577 恢复命令 | 终端输出被任意切分成若干次读取，扫到的 OSC 序列与一次性读完完全一致；任意字节不得 panic；序列在流里出现几次就报几次 | `daemon.TestPropOSCScannerIgnoresReadBoundaries`、`TestPropOSCScannerTakesAnyBytes`、`TestPropOSCFindsEverySequenceItKeeps`、`TestPropOSCBodiesOutliveTheRead` |
 | `4b39c21` 抢走正在应答的 socket | 一条 socket 路径上，有 daemon 应答就不得被替换 | `daemon.TestAnswered`（+ 双 daemon 手工验证） |
+| `bfe255b` OpenCode 2.4 的会话读不到回答 | 同一段对话，无论 store 用哪种形状存（parts 内嵌 / `session_part`），读出来的 timeline 相同 | `timeline.TestPropOpenCodeInlineAndSessionPartEquivalence` |
+| `e756650`、`832e269` Codex/Pi 的 chat 少轮次 | chat 视图里的轮次数与 agent 记录的轮次一致 | `feishu.TestInvariantCodexAndPiTurnCountAndOrder` |
+| `1e07c35` 结束的会话恢复两次 | 一个会话最多被恢复一次（原子出队，失败回滚不丢记录） | `daemon.TestInvariantEndedResumeAtMostOnce` |
+| `cc15c7d` 关闭历史时仍记录 | 只有开着 session history 才写历史 | `daemon.TestInvariantSessionHistoryOffNeverRecords` |
+| `cfe66ae` 快速点击丢失 | 任意时长的点击都恰好派发一次，切换页签不丢响应 | `window.TestInvariantSettingsSidebarQuickTapNotDropped` |
 
 ## 2. 还没有测试守着的（下一步的原料）
 
-| bug 提交 | 不变式 | 怎么测 |
-|---|---|---|
-| `bfe255b` OpenCode 2.4 的会话读不到回答 | 同一段对话，无论 store 用哪种形状存（parts 内嵌 / `session_part`），读出来的 timeline 相同 | 两份 fixture 跑同一断言（差一个 store 形状） |
-| `e756650`、`832e269` Codex/Pi 的 chat 少轮次 | chat 视图里的轮次数与 agent 记录的轮次一致 | 用真实 transcript 造 fixture，断言首/末轮与数量 |
-| `1e07c35` 结束的会话恢复两次 | 一个会话最多被恢复一次（幂等） | 两次调用 `restore` 后状态相同；形式化见第 3 节 |
-| `cc15c7d` 关闭历史时仍记录 | 只有开着 session history 才写历史 | 属性：写历史 ⇒ 开关为真 |
-| `cfe66ae` 快速点击丢失 | 任意时长的点击都恰好派发一次 | 在 `ui.NewTester` 里注入极短 press/release |
+目前本表所列回归不变式均已由测试守护；后续新增高价值 bug 修复时按同样格式补充。
 
 ## 3. 形式化清单（并发与生命周期，property 说不清）
 
