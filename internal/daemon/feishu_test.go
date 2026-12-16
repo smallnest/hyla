@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"encoding/json"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
@@ -277,7 +279,7 @@ func TestFeishuDirectAndPaneAnswer(t *testing.T) {
 		if d.plugins != nil {
 			d.plugins.ShutdownAll()
 		}
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 	})
 	for _, st := range d.pluginList() {
 		if st.ID == "hyla.feishu" {

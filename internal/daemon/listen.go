@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/appdir"
+
 	"bufio"
 	"context"
 	"crypto/subtle"
@@ -239,7 +241,7 @@ func (l *listeners) joinTailcat(lis *listener) error {
 		mux.Handle(l.pocket.PocketPath(), l.pocket)
 		remote.ServePocket(lis.spec.PocketPort, mux)
 	}
-	r, err := remote.ListenTailcat(ctx, filepath.Join(proto.Dir(), "tailcat.json"), lis.spec.Port)
+	r, err := remote.ListenTailcat(ctx, filepath.Join(appdir.Dir(), "tailcat.json"), lis.spec.Port)
 	if err != nil {
 		return err
 	}

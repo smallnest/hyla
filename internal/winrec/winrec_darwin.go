@@ -28,21 +28,18 @@ const (
 	writerStatusFailed  int = 3
 )
 
+var _ sck.StreamTarget = (*Recorder)(nil)
+
 var (
 	sckOnce sync.Once
 	sckErr  error
-
-	delegateOnce sync.Once
-	delegateErr  error
-	delegateCls  objc.Class
 
 	msgStartSession       func(obj objc.ID, s objc.SEL, t sck.CMTime)
 	msgAppendSampleBuffer func(obj objc.ID, s objc.SEL, sb uintptr) bool
 	msgAuthStatus         func(cls objc.ID, s objc.SEL, mediaType objc.ID) int
 	msgRequestAuth        func(cls objc.ID, s objc.SEL, mediaType objc.ID, block objc.Block)
 
-	avKeys          = map[string]uintptr{}
-	activeDelegates sync.Map // objc.ID -> *Recorder
+	avKeys = map[string]uintptr{}
 )
 
 func loadSCK() error {
@@ -92,30 +89,6 @@ func loadSCK() error {
 		}
 	})
 	return sckErr
-}
-
-func loadDelegateClass() error {
-	delegateOnce.Do(func() {
-		cls, err := sck.RegisterDelegateClass(
-			"HylaSCStreamOutput",
-			func(self objc.ID, sb uintptr, outputType int64) {
-				if v, ok := activeDelegates.Load(self); ok {
-					v.(*Recorder).handleSample(sb, outputType)
-				}
-			},
-			func(self objc.ID, nserr objc.ID) {
-				if v, ok := activeDelegates.Load(self); ok {
-					v.(*Recorder).handleStreamStopped(nserr)
-				}
-			},
-		)
-		if err != nil {
-			delegateErr = fmt.Errorf("winrec: register delegate class: %w", err)
-			return
-		}
-		delegateCls = cls
-	})
-	return delegateErr
 }
 
 func key(name string) objc.ID { return objc.ID(avKeys[name]) }
@@ -180,17 +153,12 @@ type Recorder struct {
 	startedAt time.Time
 	onStop    func(error)
 
-	stream     objc.ID
-	delegate   objc.ID
-	queue      uintptr
+	stream     *sck.Stream
 	writer     objc.ID
 	videoInput objc.ID
 	audioInput objc.ID
 
-	hasVideoStream bool
-	hasAudioStream bool
-	audioType      int64
-	hasMicActive   bool
+	hasMicActive bool
 
 	sessionStarted bool
 	firstPTS       sck.CMTime
@@ -205,9 +173,6 @@ type Recorder struct {
 
 func start(opts Options) (*Recorder, error) {
 	if err := loadSCK(); err != nil {
-		return nil, err
-	}
-	if err := loadDelegateClass(); err != nil {
 		return nil, err
 	}
 
@@ -262,25 +227,13 @@ func start(opts Options) (*Recorder, error) {
 	}
 	defer sck.Send(filter, "release")
 
-	cfg := sck.Send(sck.Send(sck.Class("SCStreamConfiguration"), "alloc"), "init")
-	if cfg == 0 {
-		return nil, errors.New("winrec: failed to create SCStreamConfiguration")
+	cfg, err := sck.NewStreamConfiguration(sck.StreamConfig{
+		Width: width, Height: height, FPS: fps, QueueDepth: 6, ShowCursor: opts.ShowCursor,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("winrec: %w", err)
 	}
 	defer sck.Send(cfg, "release")
-
-	sck.MsgSetUint(cfg, sck.Sel("setWidth:"), uint(width))
-	sck.MsgSetUint(cfg, sck.Sel("setHeight:"), uint(height))
-	sck.MsgSetCMTime(cfg, sck.Sel("setMinimumFrameInterval:"), sck.CMTime{Value: 1, Timescale: int32(fps), Flags: sck.CMTimeValid})
-	sck.MsgSetU32(cfg, sck.Sel("setPixelFormat:"), sck.PixelFormatBGRA)
-	sck.MsgSetInt(cfg, sck.Sel("setQueueDepth:"), 6)
-	sck.MsgSetBool(cfg, sck.Sel("setShowsCursor:"), opts.ShowCursor)
-	sck.MsgSetBool(cfg, sck.Sel("setScalesToFit:"), true)
-
-	for _, selName := range []string{"setPreservesAspectRatio:", "setIgnoreShadowsSingleWindow:", "setIncludeChildWindows:"} {
-		if sck.MsgResponds(cfg, sck.Sel("respondsToSelector:"), sck.Sel(selName)) {
-			sck.MsgSetBool(cfg, sck.Sel(selName), true)
-		}
-	}
 
 	useMic := false
 	useAppAudio := false
@@ -385,42 +338,33 @@ func start(opts Options) (*Recorder, error) {
 		hasMicActive: useMic,
 	}
 
-	r.queue = sck.DispatchQueueCreate("sh.hyla.winrec", 0)
-	r.delegate = sck.Send(sck.Send(objc.ID(delegateCls), "alloc"), "init")
-	activeDelegates.Store(r.delegate, r)
-
-	r.stream = sck.Send(sck.Send(sck.Class("SCStream"), "alloc"), "initWithFilter:configuration:delegate:",
-		filter, cfg, r.delegate)
-	if r.stream == 0 {
+	stream, err := sck.NewStream(filter, cfg, "HylaSCStreamOutput", "sh.hyla.winrec", r)
+	if err != nil {
 		r.cleanupUnlocked()
 		_ = os.Remove(outPath)
-		return nil, errors.New("winrec: failed to create SCStream")
+		return nil, fmt.Errorf("winrec: %w", err)
 	}
+	r.stream = stream
 
-	var addErr objc.ID
-	if !sck.MsgAddStreamOutput(r.stream, sck.Sel("addStreamOutput:type:sampleHandlerQueue:error:"),
-		r.delegate, sck.OutputTypeScreen, r.queue, unsafe.Pointer(&addErr)) {
-		msg := sck.DescribeNSError(addErr)
+	if err := stream.AddOutput(sck.OutputTypeScreen); err != nil {
 		r.cleanupUnlocked()
 		_ = os.Remove(outPath)
-		return nil, fmt.Errorf("winrec: add screen output: %s", msg)
+		return nil, fmt.Errorf("winrec: add screen output: %w", err)
 	}
-	r.hasVideoStream = true
-
 	if audioInput != 0 {
-		aType := sck.OutputTypeAudio
+		aType := int64(sck.OutputTypeAudio)
 		if useMic {
 			aType = sck.OutputTypeMicrophone
 		}
-		var aErr objc.ID
-		if sck.MsgAddStreamOutput(r.stream, sck.Sel("addStreamOutput:type:sampleHandlerQueue:error:"),
-			r.delegate, aType, r.queue, unsafe.Pointer(&aErr)) {
-			r.hasAudioStream = true
-			r.audioType = aType
+		if err := stream.AddOutput(aType); err != nil {
+			// Audio output is optional: keep recording video alone.
+			sck.Send(audioInput, "release")
+			audioInput = 0
+			useMic, useAppAudio = false, false
 		}
 	}
 
-	if err := sck.StartStream(r.stream, 10*time.Second); err != nil {
+	if err := stream.Start(10 * time.Second); err != nil {
 		r.cleanupUnlocked()
 		_ = os.Remove(outPath)
 		return nil, fmt.Errorf("winrec: startCapture: %w", err)
@@ -449,6 +393,9 @@ func findSCWindow(windowID uint32) (objc.ID, sck.CGRect, error) {
 	}
 	return 0, sck.CGRect{}, fmt.Errorf("winrec: window %d not found in shareable content", windowID)
 }
+
+func (r *Recorder) StreamSample(sb uintptr, outputType int64) { r.handleSample(sb, outputType) }
+func (r *Recorder) StreamStopped(nserr objc.ID)               { r.handleStreamStopped(nserr) }
 
 func (r *Recorder) handleSample(sb uintptr, outputType int64) {
 	if sb == 0 || !sck.SampleBufferIsValid(sb) || !sck.SampleBufferDataIsReady(sb) {
@@ -533,32 +480,16 @@ func (r *Recorder) stop() (string, error) {
 		r.mu.Lock()
 		r.stopping = true
 		stream := r.stream
-		delegate := r.delegate
-		hasVideo := r.hasVideoStream
-		hasAudio := r.hasAudioStream
-		audioType := r.audioType
+		r.stream = nil
 		r.mu.Unlock()
 
-		if stream != 0 {
-			sck.StopStream(stream, 5*time.Second)
-
-			if delegate != 0 {
-				var rmErr objc.ID
-				if hasVideo {
-					_ = sck.MsgRemoveStreamOutput(stream, sck.Sel("removeStreamOutput:type:error:"), delegate, sck.OutputTypeScreen, unsafe.Pointer(&rmErr))
-				}
-				if hasAudio {
-					_ = sck.MsgRemoveStreamOutput(stream, sck.Sel("removeStreamOutput:type:error:"), delegate, audioType, unsafe.Pointer(&rmErr))
-				}
-			}
+		if stream != nil {
+			stream.Close()
 		}
 
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.closed = true
-		if delegate != 0 {
-			activeDelegates.Delete(delegate)
-		}
 
 		var finishErr error
 		if r.writer != 0 {
@@ -604,9 +535,6 @@ func (r *Recorder) cleanupUnlocked() {
 	defer r.mu.Unlock()
 	r.stopping = true
 	r.closed = true
-	if r.delegate != 0 {
-		activeDelegates.Delete(r.delegate)
-	}
 	if r.writer != 0 && sck.MsgInt(r.writer, sck.Sel("status")) == writerStatusWriting {
 		sck.Send(r.writer, "cancelWriting")
 	}
@@ -614,15 +542,15 @@ func (r *Recorder) cleanupUnlocked() {
 }
 
 func (r *Recorder) releaseObjCLocked() {
-	for _, o := range []*objc.ID{&r.stream, &r.delegate, &r.audioInput, &r.videoInput, &r.writer} {
+	if r.stream != nil {
+		r.stream.Close()
+		r.stream = nil
+	}
+	for _, o := range []*objc.ID{&r.audioInput, &r.videoInput, &r.writer} {
 		if *o != 0 {
 			sck.Send(*o, "release")
 			*o = 0
 		}
-	}
-	if r.queue != 0 {
-		sck.DispatchRelease(r.queue)
-		r.queue = 0
 	}
 }
 

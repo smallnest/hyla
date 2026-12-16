@@ -1,6 +1,8 @@
 package remote
 
 import (
+	"hyla/internal/paths"
+
 	"os"
 	"os/user"
 	"runtime"
@@ -12,7 +14,7 @@ import (
 
 // LocalInfo describes this machine to a remote client, which peer names.
 func LocalInfo(peer string) proto.HostInfo {
-	h := proto.HostInfo{OS: runtime.GOOS, Arch: runtime.GOARCH, Home: proto.Home(),
+	h := proto.HostInfo{OS: runtime.GOOS, Arch: runtime.GOARCH, Home: paths.Home(),
 		Hyla: build.Version(), Version: proto.Version, Server: build.Server, Peer: peer,
 		Updates: build.Server && update.Managed(update.InstallDir())}
 	h.Hostname, _ = os.Hostname()

@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -125,7 +127,7 @@ func (d *Daemon) pluginDetectAsync(pn *pane, agent, screen, title, progress, pro
 	if d.plugins == nil {
 		return
 	}
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	if !ok || meta.PluginID == "" {
 		return
 	}
@@ -183,7 +185,7 @@ func (d *Daemon) pluginTimeline(p proto.TimelineParams, agent, conv, dir string,
 	if d.plugins == nil {
 		return proto.Timeline{}, false, nil
 	}
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	if !ok || meta.PluginID == "" || !meta.Timeline {
 		return proto.Timeline{}, false, nil
 	}
@@ -223,7 +225,7 @@ func (d *Daemon) pluginChat(p proto.ChatParams, agent, conv, dir, paneID string,
 	if d.plugins == nil {
 		return proto.Chat{}, false, nil
 	}
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	if !ok || meta.PluginID == "" || !meta.Chat {
 		return proto.Chat{}, false, nil
 	}
@@ -257,7 +259,7 @@ func (d *Daemon) pluginChatSend(p proto.ChatSendParams, pn *pane, agent, conv, d
 	if d.plugins == nil {
 		return false, false, nil
 	}
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	if !ok || meta.PluginID == "" || !meta.Chat {
 		return false, false, nil
 	}
@@ -286,7 +288,7 @@ func (d *Daemon) pluginSubagents(pn *pane, agent, conv, dir string) (proto.PaneS
 	if d.plugins == nil {
 		return proto.PaneSubagents{}, false
 	}
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	if !ok || meta.PluginID == "" || !meta.Subagents {
 		return proto.PaneSubagents{}, false
 	}
@@ -322,7 +324,7 @@ func (d *Daemon) pluginResumeCommand(a *proto.AgentSession, dir string) []string
 	if d.plugins == nil {
 		return nil
 	}
-	meta, ok := proto.AgentProvider(a.Agent)
+	meta, ok := agentreg.Provider(a.Agent)
 	if !ok || meta.PluginID == "" {
 		return nil
 	}

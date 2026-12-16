@@ -1,13 +1,14 @@
 package manifest
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"fmt"
 	"os"
 	"strings"
 
 	"hyla/internal/actions"
 	"hyla/internal/detect"
-	"hyla/internal/proto"
 )
 
 type MarkAsset struct {
@@ -93,7 +94,7 @@ func ApplyBaseInLanguage(s *Store, locale string) (*Snapshot, error) {
 // the input slice and refreshes base-layer registries (actions, agents, detect rules).
 func ApplySnapshotInLanguage(plugins []InstalledPlugin, locale string) *Snapshot {
 	actions.ClearPluginActions()
-	proto.ClearPluginAgents()
+	agentreg.ClearPlugin()
 
 	localized := make([]InstalledPlugin, 0, len(plugins))
 	snap := &Snapshot{
@@ -143,9 +144,9 @@ func ApplySnapshotInLanguage(plugins []InstalledPlugin, locale string) *Snapshot
 		actions.SetPluginActions(m.ID, acts)
 
 		// Agents, detect rules, marks
-		var agentMetas []proto.AgentMeta
+		var agentMetas []agentreg.Meta
 		for _, ag := range m.Agents {
-			agentMetas = append(agentMetas, proto.AgentMeta{
+			agentMetas = append(agentMetas, agentreg.Meta{
 				ID:         ag.ID,
 				Name:       ag.Name,
 				PluginID:   m.ID,
@@ -185,7 +186,7 @@ func ApplySnapshotInLanguage(plugins []InstalledPlugin, locale string) *Snapshot
 			}
 		}
 		if len(agentMetas) > 0 {
-			proto.SetPluginAgents(m.ID, agentMetas)
+			agentreg.SetPlugin(m.ID, agentMetas)
 		}
 
 		// Themes, washes, pets, hooks, skills

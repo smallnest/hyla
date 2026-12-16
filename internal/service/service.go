@@ -9,19 +9,19 @@
 package service
 
 import (
+	"hyla/internal/appdir"
+
 	"errors"
 	"os"
 	"strings"
-
-	"hyla/internal/proto"
 )
 
 // ErrUnsupported: the system runs no services of a user's that Hyla knows.
 var ErrUnsupported = errors.New("hyla runs hylad as a service with systemd (Linux), launchd (macOS) or Task Scheduler (Windows)")
 
 // Name is the service's name: hylad, or hylad-dev for a development
-// build (proto.Name), whose hylad is of its own.
-func Name() string { return strings.Replace(proto.Name(), "hyla", "hylad", 1) }
+// build (appdir.Name), whose hylad is of its own.
+func Name() string { return strings.Replace(appdir.Name(), "hyla", "hylad", 1) }
 
 // Status is how the service stands.
 type Status struct {

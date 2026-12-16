@@ -30,7 +30,7 @@ func TestCheckpointAndDenyTeachUI(t *testing.T) {
 
 	a.Local().Conn = host.StateReady
 	mainQ := make(chan func(), 32)
-	a.mainHook = func(fn func()) { mainQ <- fn }
+	a.loop = newChannelLoop(mainQ)
 
 	a.St.Sessions = append(a.St.Sessions, proto.Session{
 		ID:    "sess-cp-1",
@@ -90,7 +90,7 @@ func TestCheckpointAndDenyTeachUI(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := ui.NewTester(a.testView, 1180, 760)
 	a.run("checkpoint.open", nil)
 	drainTestMain(t, tt, mainQ, func() bool {
 		return a.CheckpointAsk != nil && a.CheckpointAsk.Loaded && tt.HasText("cp_turn_1")

@@ -52,22 +52,15 @@ func (f *fakeWindowRecorder) OutputPath() string {
 func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 	a := testApp(t)
 	mainCh := make(chan func(), 16)
-	a.mainHook = func(fn func()) {
-		mainCh <- fn
-	}
+	a.loop = newChannelLoop(mainCh)
 	pumpMain := func() {
 		t.Helper()
-		deadline := time.Now().Add(time.Second)
-		for time.Now().Before(deadline) {
-			select {
-			case fn := <-mainCh:
-				fn()
-				return
-			default:
-				time.Sleep(5 * time.Millisecond)
-			}
+		select {
+		case fn := <-mainCh:
+			fn()
+		case <-time.After(time.Second):
+			t.Fatal("timed out waiting for main callback")
 		}
-		t.Fatal("timed out waiting for main callback")
 	}
 
 	fakeRec := &fakeWindowRecorder{
@@ -102,7 +95,7 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		t.Fatalf("armed menu title = %q, want %q", got, locales.ActionRecordWindow())
 	}
 
-	mainTT := ui.NewTester(a.view, 1000, 680)
+	mainTT := ui.NewTester(a.testView, 1000, 680)
 	mainTT.Frame()
 	if mainTT.HasText(locales.WinRecStart()) || mainTT.HasText("00:05") || mainTT.HasText(locales.WinRecStop()) {
 		t.Fatalf("expected main window not to render recording HUD, got texts=%v", mainTT.Texts())

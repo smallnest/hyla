@@ -1,6 +1,8 @@
 package quick
 
 import (
+	"hyla/internal/paths"
+
 	"log"
 	"math"
 	"sync/atomic"
@@ -124,6 +126,9 @@ func Show(a App) {
 	q.Err, q.ErrAt = "", time.Time{}
 	if session(a) == nil {
 		makeSession(a)
+	}
+	for _, p := range session(a).Panes {
+		a.EnsureTerm(p.ID)
 	}
 	r := quickFrame(a)
 	q.Shown, q.WantFocus = true, true
@@ -304,7 +309,7 @@ func makeSession(a App) {
 	cl := h.Client
 	go func() {
 		var s proto.Session
-		err := cl.Call("create", proto.CreateParams{Dir: proto.Home(), Name: locales.ActionQuickTerminal()}, &s)
+		err := cl.Call("create", proto.CreateParams{Dir: paths.Home(), Name: locales.ActionQuickTerminal()}, &s)
 		q.Win.Update(func() {
 			q.Creating = false
 			if err != nil {

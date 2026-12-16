@@ -11,6 +11,9 @@
 package pets
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"archive/zip"
 	"bytes"
 	"encoding/json"
@@ -19,7 +22,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	_ "golang.org/x/image/webp" // spritesheets
 	pluginmanifest "hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 	"hyla/internal/settings"
 	"image"
 	_ "image/png" // previews, and hyla's own pet
@@ -247,10 +249,10 @@ func NameID(id string) (*Pet, error) {
 
 // Dir is where hyla installs its pets, and the packs the user installs:
 // one directory a pet.
-func Dir() string { return filepath.Join(proto.Dir(), "pets") }
+func Dir() string { return filepath.Join(appdir.Dir(), "pets") }
 
 // codexDir is where the Codex desktop app keeps its pets.
-func codexDir() string { return filepath.Join(proto.Home(), ".codex", "pets") }
+func codexDir() string { return filepath.Join(paths.Home(), ".codex", "pets") }
 
 var (
 	pluginPetsMu sync.RWMutex
@@ -309,7 +311,7 @@ func LoadID(id string) (*Pet, error) {
 //	[desktop]
 //	pets = { active = "doge" }
 func CodexActive() string {
-	b, err := os.ReadFile(filepath.Join(proto.Home(), ".codex", "config.toml"))
+	b, err := os.ReadFile(filepath.Join(paths.Home(), ".codex", "config.toml"))
 	if err != nil {
 		return ""
 	}

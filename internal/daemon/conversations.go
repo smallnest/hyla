@@ -1,6 +1,12 @@
 package daemon
 
 import (
+	"hyla/internal/labels"
+
+	agentreg "hyla/internal/agents"
+
+	"hyla/internal/paths"
+
 	"bufio"
 	"bytes"
 	"encoding/json"
@@ -198,7 +204,7 @@ func paneConversation(p *pane, project, name string) *proto.Conversation {
 	// agent's hook last said.
 	p.info.AgentSessionID = as.ID
 	c := &proto.Conversation{Agent: as.Agent, ID: as.ID, Dir: p.info.WorkDir(), Project: project, Name: name}
-	if t := proto.CleanTitle(p.info.Title); t != "" && !genericTitle(t, as.Agent) {
+	if t := labels.CleanTitle(p.info.Title); t != "" && !genericTitle(t, as.Agent) {
 		c.Title = t
 	}
 	return c
@@ -207,7 +213,7 @@ func paneConversation(p *pane, project, name string) *proto.Conversation {
 // genericTitle tells a title that says only which agent runs, as Claude
 // Code's before its conversation has one.
 func genericTitle(t, agent string) bool {
-	return strings.EqualFold(t, agent) || strings.EqualFold(t, proto.AgentDisplayName(agent))
+	return strings.EqualFold(t, agent) || strings.EqualFold(t, agentreg.DisplayName(agent))
 }
 
 // noteConversations remembers what the panes' agents run now, with their
@@ -333,7 +339,7 @@ func (d *Daemon) resumeConversation(p proto.ConversationParams) (proto.Session, 
 	d.mu.Unlock()
 	if c.Dir != "" {
 		if st, err := os.Stat(c.Dir); err != nil || !st.IsDir() {
-			return proto.Session{}, fmt.Errorf("the conversation's directory %s is gone", proto.ShortDir(c.Dir))
+			return proto.Session{}, fmt.Errorf("the conversation's directory %s is gone", paths.ShortDir(c.Dir))
 		}
 	}
 	cmd := d.pluginResumeCommand(&as, c.Dir)
@@ -396,7 +402,7 @@ func (cs *convStore) claudeTitle(id string) string {
 func claudeTranscript(id string) (string, time.Time, error) {
 	dir := os.Getenv("CLAUDE_CONFIG_DIR")
 	if dir == "" {
-		dir = filepath.Join(proto.Home(), ".claude")
+		dir = filepath.Join(paths.Home(), ".claude")
 	}
 	// id is a session's, as resumeCommand takes it: no pattern's letters.
 	if !agentSessionRe.MatchString(id) {

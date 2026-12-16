@@ -1,6 +1,10 @@
 package cli
 
 import (
+	agentreg "hyla/internal/agents"
+
+	"hyla/internal/appdir"
+
 	"bufio"
 	"encoding/json"
 	"hyla/internal/actions"
@@ -38,7 +42,7 @@ func TestCLIPreloadBaseActionsWashAndDo(t *testing.T) {
 	t.Setenv("HYLA_SOCKET", filepath.Join(sockDir, "h.sock"))
 	t.Cleanup(func() {
 		actions.ClearPluginActions()
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 		wash.ReloadPlugins(nil)
 		settings.SetPluginBackgrounds(nil)
 	})
@@ -118,7 +122,7 @@ remote = true
 	}
 
 	// 3. hyla do <plugin-action> dials socket and dispatches DoParams.
-	sockPath := proto.SocketPath()
+	sockPath := appdir.SocketPath()
 	_ = os.Remove(sockPath)
 	ln, err := net.Listen("unix", sockPath)
 	if err != nil {

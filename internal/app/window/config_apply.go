@@ -2,7 +2,6 @@ package window
 
 import (
 	"context"
-	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,111 +13,20 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
 
-	"hyla/internal/proto"
+	"hyla/internal/app/prefs"
 	"hyla/internal/remote"
 	"hyla/internal/settings"
-	"hyla/internal/ui/hosts"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/internal/ui/style"
 	"hyla/locales"
 )
 
-const (
-	defaultSidebar = 268
-	minSidebar     = 200
-	maxSidebar     = 440
-	defaultFont    = 13
-)
-
-// prefs are what the app remembers between runs; the sessions themselves
-// are hylad's.
-type prefs struct {
-	Selected       string          `json:"selected,omitempty"`
-	SidebarWidth   float32         `json:"sidebarWidth,omitempty"`
-	SidebarHidden  bool            `json:"sidebarHidden,omitempty"`
-	Collapsed      map[string]bool `json:"collapsed,omitempty"`
-	HiddenProjects map[string]bool `json:"hiddenProjects,omitempty"`
-	// HiddenOpen tells whether the sidebar's Hidden Projects section is
-	// unfolded; it starts folded.
-	HiddenOpen bool `json:"hiddenOpen,omitempty"`
-	// ProjectOrder is the order the user dragged projects into, by id,
-	// across every host; unlisted projects follow in the daemon's order.
-	ProjectOrder []string `json:"projectOrder,omitempty"`
-	// SessionOrder is the order the user dragged sessions into within
-	// their projects, by id, across every host; a session it does not
-	// name follows the ones it does, in the sidebar's order.
-	SessionOrder []string `json:"sessionOrder,omitempty"`
-	// SidebarGroup is how the sidebar groups sessions: "" or "project",
-	// "none" or "date"; SidebarOrder is "created" or "updated".
-	SidebarGroup string  `json:"sidebarGroup,omitempty"`
-	SidebarOrder string  `json:"sidebarOrder,omitempty"`
-	FontSize     float32 `json:"fontSize,omitempty"`
-	// Side is the view the side panel shows, "" while it is hidden, and
-	// SideTab the view it shows again; SideWidth is its width, and
-	// RightWidth the viewer's.
-	Side       string  `json:"side,omitempty"`
-	SideTab    string  `json:"sideTab,omitempty"`
-	RightWidth float32 `json:"rightWidth,omitempty"`
-	SideWidth  float32 `json:"sideWidth,omitempty"`
-	// FileOpen is what a click on a file of the Files view does:
-	// "preview" or "" shows it in the viewer, "pane" opens it in a file
-	// pane, and "editor" in the host's editor.
-	FileOpen string `json:"fileOpen,omitempty"`
-	// InfoFolded are the Info view's cards the user folded, by their key.
-	InfoFolded map[string]bool `json:"infoFolded,omitempty"`
-	// QuickSession is the session the quick terminal shows (quick.go), and
-	// QuickWidth, QuickHeight the size the user last gave its panel.
-	QuickSession string `json:"quickSession,omitempty"`
-	QuickWidth   int    `json:"quickWidth,omitempty"`
-	QuickHeight  int    `json:"quickHeight,omitempty"`
-	// RemoteHosts are the other machines Hyla shows the sessions of, each
-	// by the address and the password of its tcp:// listener.
-	RemoteHosts []hosts.Remote `json:"remoteHosts,omitempty"`
-	// SSHProject is the software project the sidebar's SSH terminals open
-	// in, "" until one is made; SSHHosts are the machines it lists.
-	SSHProject string    `json:"sshProject,omitempty"`
-	SSHHosts   []sshHost `json:"sshHostList,omitempty"`
-	// MovedSessions are the sessions the user moved among the ones of a
-	// project they moved the session to, as sidebar.Prefs.SessionProjects
-	// keeps them: the side of the session there before this move.
-	MovedSessions map[string]string `json:"movedSessions,omitempty"`
-	// K8sProject is the software project the sidebar's kubectl terminals
-	// open in, "" until one is made; K8sPods are the pods it lists.
-	K8sProject string   `json:"k8sProject,omitempty"`
-	K8sPods    []k8sPod `json:"k8sPodList,omitempty"`
-}
-
-func prefsPath() string { return filepath.Join(proto.Dir(), "app.json") }
-
-func (a *App) loadPrefs() {
-	if b, err := os.ReadFile(prefsPath()); err == nil {
-		json.Unmarshal(b, &a.Prefs)
-	}
-	if a.Prefs.SidebarWidth == 0 {
-		a.Prefs.SidebarWidth = defaultSidebar
-	}
-	a.Prefs.SidebarWidth = min(max(a.Prefs.SidebarWidth, minSidebar), maxSidebar)
-	if a.Prefs.FontSize == 0 {
-		a.Prefs.FontSize = defaultFont
-	}
-	if a.Prefs.Collapsed == nil {
-		a.Prefs.Collapsed = map[string]bool{}
-	}
-	if a.Prefs.HiddenProjects == nil {
-		a.Prefs.HiddenProjects = map[string]bool{}
-	}
-}
+func (a *App) loadPrefs() { a.Prefs = prefs.Load() }
 
 func (a *App) savePrefs() {
 	a.Prefs.Selected = a.Selected
-	b, err := json.MarshalIndent(a.Prefs, "", "  ")
-	if err != nil {
-		return
-	}
-	os.MkdirAll(proto.Dir(), 0o700)
-	tmp := prefsPath() + ".tmp"
-	if os.WriteFile(tmp, b, 0o600) == nil {
-		os.Rename(tmp, prefsPath())
+	if err := a.Prefs.Save(); err != nil {
+		appLog("prefs: %v", err)
 	}
 }
 
@@ -198,14 +106,14 @@ func (a *App) apply(s settings.Settings, save bool) {
 		}
 	}
 	for id, e := range a.Terms {
-		if e.term == nil {
+		if e.Term == nil {
 			continue
 		}
 		if anew {
 			a.dropTerm(id) // attached again as it shows
 			continue
 		}
-		retune(e.term)
+		retune(e.Term)
 	}
 	if old.Appearance != s.Appearance && a.Win != nil {
 		// Only in the running app: before it runs, the call waits for it.
@@ -254,7 +162,7 @@ func (a *App) apply(s settings.Settings, save bool) {
 	// The bot's commands run in this window's environment, which a token
 	// or a variable read at each login changes: restart when Feishu config
 	// changes, or when reloading an external config file with Feishu enabled.
-	if a.Win != nil && (feishuSettingsChanged(old, s) || (!save && settings.FeishuSet(s.Feishu))) {
+	if a.Win != nil && feishuRestartNeeded(old, s, save) {
 		a.restartFeishu()
 	}
 	if a.Win != nil {
@@ -275,6 +183,13 @@ func (a *App) apply(s settings.Settings, save bool) {
 // daemon's Feishu bot changed between old and cur.
 func feishuSettingsChanged(old, cur settings.Settings) bool {
 	return old.FeishuYolo != cur.FeishuYolo || !reflect.DeepEqual(old.Feishu, cur.Feishu)
+}
+
+// feishuRestartNeeded reports whether applying s must restart the daemon's
+// Feishu bot: its configuration changed, or an external configuration reload
+// found Feishu enabled.
+func feishuRestartNeeded(old, cur settings.Settings, save bool) bool {
+	return feishuSettingsChanged(old, cur) || (!save && settings.FeishuSet(cur.Feishu))
 }
 
 // watchConfig applies the configuration as the user saves it in an

@@ -1,6 +1,8 @@
 package settings
 
 import (
+	"hyla/internal/appdir"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,7 +25,7 @@ import (
 
 // ConfigPath returns the configuration file: $HYLA_CONFIG, else
 // $XDG_CONFIG_HOME/hyla/config, else ~/.config/hyla/config; hyla-dev in
-// place of hyla for a development build (proto.Name). It is Hyla's own,
+// place of hyla for a development build (appdir.Name). It is Hyla's own,
 // and a file of another program's is left where it is.
 func ConfigPath() string {
 	if p := os.Getenv("HYLA_CONFIG"); p != "" {
@@ -34,7 +36,7 @@ func ConfigPath() string {
 		home, _ := os.UserHomeDir()
 		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(base, proto.Name(), "config")
+	return filepath.Join(base, appdir.Name(), "config")
 }
 
 // key is a key of the configuration: how it reads and writes a setting.

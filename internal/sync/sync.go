@@ -22,10 +22,6 @@ import (
 	"time"
 )
 
-// OnPluginsApplied is invoked after remote plugin registry/config changes and
-// remote settings are applied on a sync pull.
-var OnPluginsApplied func(*manifest.Snapshot)
-
 // ErrNotFound is a server with no snapshot yet: the first sync makes one.
 var ErrNotFound = errors.New("no snapshot on the server")
 
@@ -186,6 +182,9 @@ type Result struct {
 	At   int64
 	// Backup is the file a conflict kept the other side's configuration in.
 	Backup string
+	// PluginsApplied is the refreshed plugin snapshot after a pull changed
+	// plugin state, nil when nothing was applied.
+	PluginsApplied *manifest.Snapshot
 }
 
 // Run syncs this machine's configuration with the server c names, and returns
@@ -289,9 +288,7 @@ func Run(ctx context.Context, c Config, dir, host string) (Result, Config, error
 		if err := writeSettings(remote.Content); err != nil {
 			return Result{}, c, err
 		}
-		if appliedSnap != nil && OnPluginsApplied != nil {
-			OnPluginsApplied(appliedSnap)
-		}
+		res.PluginsApplied = appliedSnap
 		res.Action, res.Host, res.At = "pulled", remote.Host, remote.UpdatedAt
 		c.Last = State{Hash: remote.Hash, Host: remote.Host, At: remote.UpdatedAt, Backup: res.Backup}
 		return res, c, nil

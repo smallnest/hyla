@@ -12,15 +12,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hash/fnv"
-	"os"
-	"path/filepath"
-	"regexp"
-	"runtime"
 	"strings"
-	"sync"
-	"time"
-	"unicode/utf8"
+
+	agentreg "hyla/internal/agents"
+	"hyla/internal/labels"
+	"hyla/internal/paths"
 )
 
 // Version changes whenever the protocol changes in a way the other side
@@ -329,40 +325,13 @@ type AgentSession struct {
 	ID    string `json:"id"`
 }
 
-var agentSessionIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
-
-// ValidAgentSessionID reports whether id is safe and well-formed for an agent
-// session CLI argument.
-func ValidAgentSessionID(id string) bool {
-	return agentSessionIDRe.MatchString(id)
-}
-
-// CanForkAgent reports whether agent supports forking an active session into a
-// new split pane.
-func CanForkAgent(agent string) bool {
-	switch agent {
-	case "claude", "codex", "pi", "opencode", "agy", "antigravity":
-		return true
-	}
-	if meta, ok := AgentProvider(agent); ok && len(meta.ForkArgv) > 0 {
-		return true
-	}
-	// procAgent recognizes any installed agent, but only these branch a
-	// session without the agent's own hook telling its ID.
-	switch agent {
-	case "gemini", "qwen":
-		return true
-	}
-	return false
-}
-
 // CanForkSession reports whether the pane is running a live coding agent
 // session that supports forking.
 func (p *Pane) CanForkSession() bool {
 	if p == nil || p.Shown() || p.Status == Exited || p.AgentSession == nil {
 		return false
 	}
-	return CanForkAgent(p.AgentSession.Agent) && ValidAgentSessionID(p.AgentSession.ID)
+	return agentreg.CanFork(p.AgentSession.Agent) && agentreg.ValidSessionID(p.AgentSession.ID)
 }
 
 // Conversation is a coding agent's conversation that ran in one of
@@ -397,7 +366,7 @@ func (c *Conversation) Label() string {
 	case c.Title != "":
 		return c.Title
 	case c.Dir != "":
-		return DirName(c.Dir)
+		return labels.DirName(c.Dir)
 	}
 	return c.Agent
 }
@@ -414,138 +383,6 @@ type EndedSession struct {
 }
 
 // AgentNames are the coding agents' names as they show them.
-var AgentNames = map[string]string{"claude": "Claude Code", "codex": "Codex", "pi": "Pi", "opencode": "OpenCode", "agy": "Antigravity", "antigravity": "Antigravity"}
-
-// AgentMeta describes a plugin-contributed coding agent.
-type AgentMeta struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	PluginID   string   `json:"pluginId,omitempty"`
-	Timeline   bool     `json:"timeline,omitempty"`
-	Subagents  bool     `json:"subagents,omitempty"`
-	Chat       bool     `json:"chat,omitempty"`
-	ResumeArgv []string `json:"resumeArgv,omitempty"`
-	ForkArgv   []string `json:"forkArgv,omitempty"`
-	Processes  []string `json:"processes,omitempty"`
-}
-
-var (
-	agentRegMu       sync.RWMutex
-	pluginAgentsByID = make(map[string]AgentMeta)
-)
-
-// SetPluginAgents replaces all agent definitions registered by pluginID.
-func SetPluginAgents(pluginID string, metas []AgentMeta) {
-	if pluginID == "" {
-		return
-	}
-	agentRegMu.Lock()
-	defer agentRegMu.Unlock()
-	for id, m := range pluginAgentsByID {
-		if m.PluginID == pluginID {
-			delete(pluginAgentsByID, id)
-		}
-	}
-	for _, m := range metas {
-		if m.ID == "" {
-			continue
-		}
-		m.PluginID = pluginID
-		if m.Name == "" {
-			m.Name = m.ID
-		}
-		pluginAgentsByID[m.ID] = m
-	}
-}
-
-// RemovePluginAgents unregisters all agent definitions owned by pluginID.
-func RemovePluginAgents(pluginID string) {
-	agentRegMu.Lock()
-	defer agentRegMu.Unlock()
-	for id, m := range pluginAgentsByID {
-		if m.PluginID == pluginID {
-			delete(pluginAgentsByID, id)
-		}
-	}
-}
-
-// ClearPluginAgents removes all plugin-contributed agent definitions.
-func ClearPluginAgents() {
-	agentRegMu.Lock()
-	clear(pluginAgentsByID)
-	agentRegMu.Unlock()
-}
-
-// AgentDisplayName returns the human-readable name for a built-in or plugin agent.
-func AgentDisplayName(agent string) string {
-	if agent == "" {
-		return ""
-	}
-	agentRegMu.RLock()
-	if m, ok := pluginAgentsByID[agent]; ok && m.Name != "" {
-		agentRegMu.RUnlock()
-		return m.Name
-	}
-	agentRegMu.RUnlock()
-	if n, ok := AgentNames[agent]; ok {
-		return n
-	}
-	return agent
-}
-
-// AgentProvider returns the plugin metadata for agent if registered by a plugin.
-func AgentProvider(agent string) (AgentMeta, bool) {
-	if agent == "" {
-		return AgentMeta{}, false
-	}
-	agentRegMu.RLock()
-	m, ok := pluginAgentsByID[agent]
-	agentRegMu.RUnlock()
-	return m, ok
-}
-
-// AllAgentNames returns a snapshot map of built-in and plugin agent display names.
-func AllAgentNames() map[string]string {
-	out := make(map[string]string, len(AgentNames))
-	for k, v := range AgentNames {
-		out[k] = v
-	}
-	agentRegMu.RLock()
-	for k, m := range pluginAgentsByID {
-		if _, builtin := out[k]; !builtin || m.Name != "" {
-			out[k] = m.Name
-		}
-	}
-	agentRegMu.RUnlock()
-	return out
-}
-
-// MatchPluginAgentProcess checks whether process/arg basename proc matches any
-// plugin-registered agent ID or Processes list.
-func MatchPluginAgentProcess(proc string) string {
-	if proc == "" {
-		return ""
-	}
-	low := strings.ToLower(proc)
-	agentRegMu.RLock()
-	defer agentRegMu.RUnlock()
-	if _, ok := pluginAgentsByID[low]; ok {
-		return low
-	}
-	for id, m := range pluginAgentsByID {
-		for _, p := range m.Processes {
-			pl := strings.ToLower(p)
-			if pl == "" {
-				continue
-			}
-			if low == pl || strings.HasPrefix(low, pl+"-") {
-				return id
-			}
-		}
-	}
-	return ""
-}
-
 // Session is a row of the sidebar: one task, with its terminals, its
 // panes, side by side. Its Pane fields are those of its lead pane, the
 // one that most needs the user (see Lead), so that a session reads as one.
@@ -799,7 +636,7 @@ func Lead(panes []Pane, focus string) int {
 // name.
 func (p *Pane) PaneName() string {
 	if p.FilePane() {
-		return DirName(p.File)
+		return labels.DirName(p.File)
 	}
 	if p.TimelinePane() {
 		// The agent's name, where the pane it shows runs one, is the app's
@@ -834,7 +671,7 @@ func (p *Pane) PaneName() string {
 		return URLHost(p.URL)
 	}
 	if p.Process != "" {
-		if t := CleanTitle(p.Title); t != "" && !looksLikePath(t) {
+		if t := labels.CleanTitle(p.Title); t != "" && !labels.LooksLikePath(t) {
 			return t
 		}
 		return p.Process
@@ -843,10 +680,10 @@ func (p *Pane) PaneName() string {
 		return p.Shell
 	}
 	if p.Dir != "" {
-		if p.Dir == Home() {
+		if p.Dir == paths.Home() {
 			return "~"
 		}
-		return DirName(p.Dir)
+		return labels.DirName(p.Dir)
 	}
 	return "shell"
 }
@@ -894,20 +731,6 @@ func (p *Pane) WorkDir() string {
 	return p.Dir
 }
 
-// StartsTimeline tells whether the agent's name is one the timeline reads
-// the records of: Claude Code's, Codex's, DeepSeek Harness's, OpenCode's,
-// Antigravity's (`agy`), or a registered plugin agent with timeline capability.
-func StartsTimeline(agent string) bool {
-	switch agent {
-	case "claude", "codex", "dsh", "opencode", "agy", "antigravity":
-		return true
-	}
-	agentRegMu.RLock()
-	m, ok := pluginAgentsByID[agent]
-	agentRegMu.RUnlock()
-	return ok && m.Timeline
-}
-
 // What names a session the user or an agent didn't (settings'
 // session-name).
 const (
@@ -939,7 +762,7 @@ func (s *Session) DisplayName(from string) string {
 		}
 	}
 	if p.Process != "" {
-		if t := CleanTitle(p.Title); t != "" && !looksLikePath(t) {
+		if t := labels.CleanTitle(p.Title); t != "" && !labels.LooksLikePath(t) {
 			return t
 		}
 		if p.Agent != "" {
@@ -952,10 +775,10 @@ func (s *Session) DisplayName(from string) string {
 		return p.PaneName()
 	}
 	if p.Dir != "" {
-		if p.Dir == Home() {
+		if p.Dir == paths.Home() {
 			return "~"
 		}
-		return DirName(p.Dir)
+		return labels.DirName(p.Dir)
 	}
 	return "shell"
 }
@@ -967,224 +790,6 @@ func (s *Session) hasTerminal() bool {
 		}
 	}
 	return false
-}
-
-// CleanTitle strips the status glyphs agents put before their titles:
-// spinners (braille, stars) and bullets.
-func CleanTitle(t string) string {
-	t = strings.TrimSpace(t)
-	for {
-		r, size := firstRune(t)
-		if size == 0 || !isTitleGlyph(r) {
-			break
-		}
-		t = strings.TrimSpace(t[size:])
-	}
-	return t
-}
-
-// TitleBusy reports whether a title shows a spinner, as agents' titles do
-// while they work: a braille pattern, or a spinner's star.
-func TitleBusy(t string) bool {
-	r, _ := firstRune(strings.TrimSpace(t))
-	return r > 0x2800 && r <= 0x28FF || strings.ContainsRune("◐◓◑◒", r)
-}
-
-func firstRune(s string) (rune, int) {
-	return utf8.DecodeRuneInString(s)
-}
-
-func isTitleGlyph(r rune) bool {
-	switch {
-	case r >= 0x2800 && r <= 0x28FF: // braille spinners
-		return true
-	case r >= 0x2700 && r <= 0x27BF: // dingbats: ✳ ✶ ✻ ✽ ✓ ✗
-		return true
-	case r >= 0x25A0 && r <= 0x25FF: // geometric shapes: ◇ ◆ ● ◐
-		return true
-	case r >= 0x2600 && r <= 0x26FF: // misc symbols: ⚡ ☐
-		return true
-	case strings.ContainsRune("·•*✦✧⏺⏵>»", r):
-		return true
-	}
-	return false
-}
-
-// DirName is a directory's last element, whichever system's it is: the
-// app shows a Windows host's C:\src\hyla as hyla on a Mac, where
-// filepath.Base doesn't split at a backslash.
-func DirName(dir string) string {
-	t := strings.TrimRight(dir, `/\`)
-	if i := strings.LastIndexAny(t, `/\`); i >= 0 && i < len(t)-1 && !strings.HasSuffix(t, ":") {
-		return t[i+1:]
-	}
-	if t != "" && !strings.HasSuffix(t, ":") {
-		return t
-	}
-	return dir
-}
-
-// ProgramTitle is a pane title a program set, or "" for one that is
-// only a path.
-func ProgramTitle(t string) string {
-	if t = CleanTitle(t); !looksLikePath(t) {
-		return t
-	}
-	return ""
-}
-
-func looksLikePath(t string) bool {
-	return strings.HasPrefix(t, "/") || strings.HasPrefix(t, "~") || strings.Contains(t, "@") && strings.Contains(t, ":") ||
-		windowsPath(t) || consoleTitle(t)
-}
-
-// windowsPath tells a path of a drive: C:\Users.
-func windowsPath(t string) bool {
-	return len(t) > 2 && t[1] == ':' && (t[2] == '\\' || t[2] == '/')
-}
-
-// consoleTitle tells the title Windows gives a console, its program's
-// path, after "Administrator: " in the user's language when it is
-// elevated, and before " - ping" while cmd.exe runs a command:
-// "管理员: C:\Program Files\PowerShell\7\pwsh.exe".
-func consoleTitle(t string) bool {
-	i := strings.Index(t, `:\`)
-	if i < 1 || !windowsPath(t[i-1:]) {
-		return false
-	}
-	if prefix := strings.TrimSpace(t[:i-1]); prefix != "" && !strings.HasSuffix(prefix, ":") {
-		return false
-	}
-	exe, _, _ := strings.Cut(t[i-1:], " - ")
-	return strings.HasSuffix(strings.ToLower(exe), ".exe")
-}
-
-// ShortDir writes a directory with ~ for the home directory.
-func ShortDir(dir string) string {
-	home := Home()
-	if home != "" && Within(dir, home) {
-		return "~" + dir[len(home):]
-	}
-	return dir
-}
-
-// Within reports whether path is dir or in it. Windows' paths are of any
-// case.
-func Within(path, dir string) bool {
-	if len(path) < len(dir) || dir == "" {
-		return false
-	}
-	head := path[:len(dir)]
-	if runtime.GOOS == "windows" {
-		if !strings.EqualFold(head, dir) {
-			return false
-		}
-	} else if head != dir {
-		return false
-	}
-	rest := path[len(dir):]
-	return rest == "" || os.IsPathSeparator(rest[0]) || os.IsPathSeparator(dir[len(dir)-1])
-}
-
-// Home returns the user's home directory.
-func Home() string {
-	h, _ := os.UserHomeDir()
-	return h
-}
-
-var isDevFn func() bool
-
-// SetDevFunc configures how IsDev and Name detect development builds.
-// Entrypoints built with mygo register mygo.IsDev so internal/proto
-// stays free of GUI framework dependencies.
-func SetDevFunc(fn func() bool) { isDevFn = fn }
-
-// IsDev reports whether the process runs as a development build.
-func IsDev() bool {
-	if isDevFn != nil {
-		return isDevFn()
-	}
-	return os.Getenv("MYGO_ENV") != "production"
-}
-
-// Name names hyla's directories: "hyla", or "hyla-dev" for a development
-// build, so that it runs a daemon, sessions and settings of its own beside
-// the installed Hyla.
-func Name() string {
-	if IsDev() {
-		return "hyla-dev"
-	}
-	return "hyla"
-}
-
-// Dir returns hyla's directory: $HYLA_HOME, else
-// ~/Library/Application Support/hyla (~/.config/hyla on Linux,
-// %AppData%\hyla on Windows), of Name. The app, the daemon and the CLI of
-// a build share it, and nothing else of a machine it runs on.
-func Dir() string {
-	if d := os.Getenv("HYLA_HOME"); d != "" {
-		return d
-	}
-	base, err := os.UserConfigDir()
-	if err != nil {
-		base = filepath.Join(Home(), ".config")
-	}
-	return filepath.Join(base, Name())
-}
-
-// SocketPath returns the daemon's socket: $HYLA_SOCKET, else hylad.sock in
-// Dir.
-func SocketPath() string {
-	if s := os.Getenv("HYLA_SOCKET"); s != "" {
-		return s
-	}
-	p := filepath.Join(Dir(), "hylad.sock")
-	if len(p) > 100 {
-		// Past what a Unix socket's address holds (104 bytes on macOS):
-		// a short path of the user's, named after the directory.
-		h := fnv.New32a()
-		h.Write([]byte(Dir()))
-		if runtime.GOOS == "windows" {
-			// Its temporary directory is the user's.
-			return filepath.Join(os.TempDir(), fmt.Sprintf("hyla-%08x.sock", h.Sum32()))
-		}
-		p = fmt.Sprintf("/tmp/hyla-%d-%08x.sock", os.Getuid(), h.Sum32())
-	}
-	return p
-}
-
-// Ago writes how long ago a time was, as the sidebar shows it: "now",
-// "4m", "2h", "3d".
-func Ago(ms int64, now time.Time) string {
-	if ms == 0 {
-		return ""
-	}
-	d := now.Sub(time.UnixMilli(ms))
-	switch {
-	case d < time.Minute:
-		return "now"
-	case d < time.Hour:
-		return itoa(int(d/time.Minute)) + "m"
-	case d < 24*time.Hour:
-		return itoa(int(d/time.Hour)) + "h"
-	case d < 7*24*time.Hour:
-		return itoa(int(d/(24*time.Hour))) + "d"
-	}
-	return itoa(int(d/(7*24*time.Hour))) + "w"
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var b [20]byte
-	i := len(b)
-	for n > 0 {
-		i--
-		b[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(b[i:])
 }
 
 // Params of the control methods.

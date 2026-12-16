@@ -35,9 +35,9 @@ func TestProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.Terms["a"] = &termEntry{term: term}
+	a.Terms["a"] = &termEntry{Term: term}
 	t.Cleanup(func() { term.Close() })
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := ui.NewTester(a.testView, 1180, 760)
 	tt.Frame()
 
 	// A shell's output, as an agent's: colored lines, a growing screen.

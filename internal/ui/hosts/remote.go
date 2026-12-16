@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
+	"hyla/internal/app/prefs"
 	"hyla/internal/proto"
 	"hyla/internal/remote"
 	"hyla/internal/settings"
@@ -27,20 +28,7 @@ import (
 // the address and the password of that listener, or by a tailcat pair
 // code, which is the address and the secret both. The sidebar shows its
 // sessions beside this machine's.
-type Remote struct {
-	Name         string `json:"name"`
-	Addr         string `json:"addr"`            // host:port, or tailcat://tc…
-	Token        string `json:"token,omitempty"` // a tcp listener's password
-	Port         string `json:"port,omitempty"`  // a tailcat listener's
-	Disconnected bool   `json:"disconnected,omitempty"`
-}
-
-// Tailcat reports whether the machine is reached by a pair code.
-func (r Remote) Tailcat() bool { return strings.HasPrefix(r.Addr, "tailcat://") }
-
-// BeaconTower reports whether the machine is reached through a BeaconTower
-// encrypted relay pair code.
-func (r Remote) BeaconTower() bool { return strings.HasPrefix(r.Addr, "beacontower://") }
+type Remote = prefs.Remote
 
 // RowInset is how far a row starts from the sidebar's edge.
 const RowInset = 12

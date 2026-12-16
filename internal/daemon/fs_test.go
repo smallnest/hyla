@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,7 +15,7 @@ import (
 )
 
 func TestHostPath(t *testing.T) {
-	home := proto.Home()
+	home := paths.Home()
 	abs := filepath.Join(home, "x")
 	for in, want := range map[[2]string]string{
 		{"", ""}:             home,
@@ -161,7 +163,7 @@ func TestFSEdit(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "c", "d.go")); err != nil {
 		t.Error("renamed:", err)
 	}
-	if err := d.fsRename(proto.FSRenameParams{From: filepath.Join(dir, "c"), To: proto.Home()}); err == nil {
+	if err := d.fsRename(proto.FSRenameParams{From: filepath.Join(dir, "c"), To: paths.Home()}); err == nil {
 		t.Error("moved a folder over the home")
 	}
 	if err := d.fsDelete(proto.FSDeleteParams{Path: filepath.Join(dir, "c")}); err != nil {

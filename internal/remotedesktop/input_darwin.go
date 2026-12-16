@@ -15,26 +15,26 @@ import (
 )
 
 const (
-	cgEventLeftMouseDown      uint32 = 1
-	cgEventLeftMouseUp        uint32 = 2
-	cgEventRightMouseDown     uint32 = 3
-	cgEventRightMouseUp       uint32 = 4
-	cgEventMouseMoved         uint32 = 5
-	cgEventLeftMouseDragged   uint32 = 6
-	cgEventRightMouseDragged  uint32 = 7
-	cgEventOtherMouseDown     uint32 = 25
-	cgEventOtherMouseUp       uint32 = 26
-	cgEventOtherMouseDragged  uint32 = 27
-	cgMouseButtonLeft         uint32 = 0
-	cgMouseButtonRight        uint32 = 1
-	cgMouseButtonCenter       uint32 = 2
-	cgScrollEventUnitPixel    uint32 = 0
-	cgHIDEventTap             uint32 = 0
-	cgMouseEventClickState    uint32 = 1
-	cgEventFlagMaskShift      uint64 = 1 << 17
-	cgEventFlagMaskControl    uint64 = 1 << 18
-	cgEventFlagMaskAlternate  uint64 = 1 << 19
-	cgEventFlagMaskCommand    uint64 = 1 << 20
+	cgEventLeftMouseDown     uint32 = 1
+	cgEventLeftMouseUp       uint32 = 2
+	cgEventRightMouseDown    uint32 = 3
+	cgEventRightMouseUp      uint32 = 4
+	cgEventMouseMoved        uint32 = 5
+	cgEventLeftMouseDragged  uint32 = 6
+	cgEventRightMouseDragged uint32 = 7
+	cgEventOtherMouseDown    uint32 = 25
+	cgEventOtherMouseUp      uint32 = 26
+	cgEventOtherMouseDragged uint32 = 27
+	cgMouseButtonLeft        uint32 = 0
+	cgMouseButtonRight       uint32 = 1
+	cgMouseButtonCenter      uint32 = 2
+	cgScrollEventUnitPixel   uint32 = 0
+	cgHIDEventTap            uint32 = 0
+	cgMouseEventClickState   uint32 = 1
+	cgEventFlagMaskShift     uint64 = 1 << 17
+	cgEventFlagMaskControl   uint64 = 1 << 18
+	cgEventFlagMaskAlternate uint64 = 1 << 19
+	cgEventFlagMaskCommand   uint64 = 1 << 20
 )
 
 var (
@@ -52,10 +52,10 @@ var (
 	inputCFRelease           func(obj uintptr)
 	inputCGDisplayBounds     func(displayID uint32) sck.CGRect
 
-	mouseStateMu  sync.Mutex
-	leftDown      bool
-	rightDown     bool
-	middleDown    bool
+	mouseStateMu sync.Mutex
+	leftDown     bool
+	rightDown    bool
+	middleDown   bool
 )
 
 func loadInputLibs() error {
@@ -291,7 +291,7 @@ var domCodeToMacKeyCode = map[string]uint16{
 	"MetaRight": 0x36, "MetaLeft": 0x37, "ShiftLeft": 0x38, "CapsLock": 0x39,
 	"AltLeft": 0x3A, "ControlLeft": 0x3B, "ShiftRight": 0x3C, "AltRight": 0x3D,
 	"ControlRight": 0x3E,
-	"F1": 0x7A, "F2": 0x78, "F3": 0x63, "F4": 0x76, "F5": 0x60, "F6": 0x61,
+	"F1":           0x7A, "F2": 0x78, "F3": 0x63, "F4": 0x76, "F5": 0x60, "F6": 0x61,
 	"F7": 0x62, "F8": 0x64, "F9": 0x65, "F10": 0x6D, "F11": 0x67, "F12": 0x6F,
 	"Delete": 0x75, "Home": 0x73, "End": 0x77, "PageUp": 0x74, "PageDown": 0x79,
 	"ArrowLeft": 0x7B, "ArrowRight": 0x7C, "ArrowDown": 0x7D, "ArrowUp": 0x7E,

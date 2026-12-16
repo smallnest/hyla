@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,11 +15,11 @@ import (
 )
 
 func TestCanForkSession(t *testing.T) {
-	proto.SetPluginAgents("com.example.forker", []proto.AgentMeta{
+	agentreg.SetPlugin("com.example.forker", []agentreg.Meta{
 		{ID: "forker", Name: "Forker", PluginID: "com.example.forker", ForkArgv: []string{"forker", "clone", "{session_id}"}},
 		{ID: "plainagent", Name: "Plain", PluginID: "com.example.forker", ResumeArgv: []string{"plainagent", "--resume", "{session_id}"}},
 	})
-	t.Cleanup(func() { proto.SetPluginAgents("com.example.forker", nil) })
+	t.Cleanup(func() { agentreg.SetPlugin("com.example.forker", nil) })
 
 	cases := []struct {
 		name string
@@ -78,13 +80,13 @@ func TestResolveForkCommand(t *testing.T) {
 	}
 
 	// A plugin agent with a fork argv of its own.
-	proto.SetPluginAgents("com.example.forker", []proto.AgentMeta{{
+	agentreg.SetPlugin("com.example.forker", []agentreg.Meta{{
 		ID:       "forker",
 		Name:     "Forker",
 		PluginID: "com.example.forker",
 		ForkArgv: []string{"forker", "clone", "{session_id}"},
 	}})
-	t.Cleanup(func() { proto.SetPluginAgents("com.example.forker", nil) })
+	t.Cleanup(func() { agentreg.SetPlugin("com.example.forker", nil) })
 	gotPl, err := resolveForkCommand(context.Background(), &proto.AgentSession{Agent: "forker", ID: "abc-123"}, "/repo")
 	if err != nil {
 		t.Fatalf("forker: unexpected error: %v", err)

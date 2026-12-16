@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"context"
 	"errors"
 	"fmt"
@@ -28,7 +30,7 @@ func (d *Daemon) pokeAt(path string) {
 	d.mu.Lock()
 	for _, o := range d.panes {
 		o.mu.Lock()
-		if dir := o.info.WorkDir(); dir != "" && (proto.Within(dir, root) || proto.Within(path, dir)) {
+		if dir := o.info.WorkDir(); dir != "" && (paths.Within(dir, root) || paths.Within(path, dir)) {
 			dirs = append(dirs, dir)
 		}
 		o.mu.Unlock()
@@ -46,7 +48,7 @@ func changeable(p string) (string, error) {
 		return "", fmt.Errorf("%s is not an absolute path", p)
 	}
 	p = filepath.Clean(p)
-	if filepath.Dir(p) == p || p == filepath.Clean(proto.Home()) {
+	if filepath.Dir(p) == p || p == filepath.Clean(paths.Home()) {
 		return "", fmt.Errorf("%s can't change", p)
 	}
 	return p, nil

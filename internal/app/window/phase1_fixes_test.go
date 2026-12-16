@@ -1,12 +1,9 @@
 package window
 
 import (
-	"encoding/json"
 	"sync"
-	"sync/atomic"
 	"testing"
 
-	"hyla/internal/app/host"
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/changesview"
@@ -70,14 +67,14 @@ func TestHasModalOpenAndSidebarTakesFilesExclusivity(t *testing.T) {
 		{"palette", func(a *App) { a.Pal.Open = true }},
 		{"picker", func(a *App) { a.Picker = picker.State{Open: true} }},
 		{"confirm", func(a *App) { a.Confirm = &confirm.Ask{Open: true} }},
-		{"worktree", func(a *App) { a.WtAsk = &worktree.Ask{} }},
-		{"ssh", func(a *App) { a.SshAsk = &sshdialog.Ask{} }},
-		{"k8s", func(a *App) { a.K8sAsk = &k8sdialog.Ask{} }},
-		{"arena", func(a *App) { a.ArenaAsk = &arenadialog.Ask{} }},
-		{"mq", func(a *App) { a.MQAsk = &mqdialog.Ask{} }},
-		{"checkpoint", func(a *App) { a.CheckpointAsk = &checkpointdialog.Ask{} }},
-		{"handoff", func(a *App) { a.HandoffAsk = &handoffdialog.Ask{} }},
-		{"replay", func(a *App) { a.ReplayAsk = &webpane.ReplayAsk{} }},
+		{"worktree", func(a *App) { a.WtAsk = &worktree.Ask{Open: true} }},
+		{"ssh", func(a *App) { a.SshAsk = &sshdialog.Ask{Open: true} }},
+		{"k8s", func(a *App) { a.K8sAsk = &k8sdialog.Ask{Open: true} }},
+		{"arena", func(a *App) { a.ArenaAsk = &arenadialog.Ask{Open: true} }},
+		{"mq", func(a *App) { a.MQAsk = &mqdialog.Ask{Open: true} }},
+		{"checkpoint", func(a *App) { a.CheckpointAsk = &checkpointdialog.Ask{Open: true} }},
+		{"handoff", func(a *App) { a.HandoffAsk = &handoffdialog.Ask{Open: true} }},
+		{"replay", func(a *App) { a.ReplayAsk = &webpane.ReplayAsk{Open: true} }},
 		{"deny", func(a *App) { a.Side.Changes.Deny = &changesview.DenyAsk{} }},
 	}
 
@@ -132,31 +129,41 @@ func TestFeishuSettingsChangedGate(t *testing.T) {
 	}
 }
 
-func TestFeishuRestartNotCalledOnUnrelatedApply(t *testing.T) {
-	a := testApp(t)
-	a.Local().Conn = host.StateReady
-
-	var restarts atomic.Int32
-	cl, stop := projectClient(t, func(method string, _ json.RawMessage) (any, error) {
-		if method == "feishu.restart" {
-			restarts.Add(1)
-		}
-		return true, nil
-	})
-	a.Local().Client = cl
-	defer stop()
-
-	base := settings.Default()
-	base.Feishu = &settings.Feishu{App: "cli_123"}
-	a.Applied = base.Clone()
-	a.settingsIn = base.Clone()
-
-	// Note: a.Win is nil in headless unit tests, so we also exercise the helper logic directly above;
-	// verify apply(save=true) with unchanged Feishu fields does not error or mutate unrelated state.
+func TestFeishuRestartNeeded(t *testing.T) {
+	base := settings.Settings{
+		FontSize:   13,
+		FeishuYolo: false,
+		Feishu:     &settings.Feishu{App: "cli_123"},
+	}
 	uiOnly := base.Clone()
-	uiOnly.FontSize = 15
-	a.apply(uiOnly, false)
-	if restarts.Load() != 0 {
-		t.Fatalf("got %d restarts, want 0", restarts.Load())
+	uiOnly.FontSize = 16
+	uiOnly.Language = "zh-Hans"
+	if feishuRestartNeeded(base, uiOnly, true) {
+		t.Fatal("unrelated saved setting change restarted Feishu")
+	}
+	if !feishuRestartNeeded(base, uiOnly, false) {
+		t.Fatal("external reload with Feishu enabled did not restart Feishu")
+	}
+	noFeishu := base.Clone()
+	noFeishu.Feishu = nil
+	noFeishuChanged := noFeishu.Clone()
+	noFeishuChanged.FontSize = 17
+	if feishuRestartNeeded(noFeishu, noFeishuChanged, false) {
+		t.Fatal("external reload without Feishu restarted Feishu")
+	}
+	yolo := base.Clone()
+	yolo.FeishuYolo = true
+	if !feishuRestartNeeded(base, yolo, true) {
+		t.Fatal("FeishuYolo change did not need a restart")
+	}
+	app := base.Clone()
+	app.Feishu.App = "cli_456"
+	if !feishuRestartNeeded(base, app, true) {
+		t.Fatal("Feishu config change did not need a restart")
+	}
+	disabled := base.Clone()
+	disabled.Feishu = nil
+	if !feishuRestartNeeded(base, disabled, false) {
+		t.Fatal("clearing Feishu config did not need a restart")
 	}
 }

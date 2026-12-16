@@ -1,6 +1,8 @@
 package proto
 
 import (
+	"hyla/internal/labels"
+	"hyla/internal/paths"
 	"path/filepath"
 	"testing"
 )
@@ -16,8 +18,8 @@ func TestConsoleTitle(t *testing.T) {
 		`Fix the build`:                                                                              false,
 		`Deploying: C:\deploy.ps1 running`:                                                           false,
 	} {
-		if got := looksLikePath(title); got != want {
-			t.Errorf("looksLikePath(%q) = %v", title, got)
+		if got := labels.LooksLikePath(title); got != want {
+			t.Errorf("labels.LooksLikePath(%q) = %v", title, got)
 		}
 	}
 	p := Pane{Process: "node", Title: `管理员: C:\Program Files\PowerShell\7\pwsh.exe`}
@@ -30,8 +32,8 @@ func TestWithin(t *testing.T) {
 	sep := string(filepath.Separator)
 	home := sep + "home" + sep + "me"
 	for path, want := range map[string]bool{home: true, home + sep + "src": true, home + "2": false, sep + "home": false} {
-		if got := Within(path, home); got != want {
-			t.Errorf("Within(%q, %q) = %v", path, home, got)
+		if got := paths.Within(path, home); got != want {
+			t.Errorf("paths.Within(%q, %q) = %v", path, home, got)
 		}
 	}
 }
@@ -46,8 +48,8 @@ func TestDirName(t *testing.T) {
 		"/home/me/src":             "src",
 		"/":                        "/",
 	} {
-		if got := DirName(dir); got != want {
-			t.Errorf("DirName(%q) = %q", dir, got)
+		if got := labels.DirName(dir); got != want {
+			t.Errorf("labels.DirName(%q) = %q", dir, got)
 		}
 	}
 	p := Pane{Dir: `C:\Users\egoist\dev\mygo`}
@@ -79,25 +81,5 @@ func TestTurnEdges(t *testing.T) {
 		if started != tc.started || ended != tc.ended {
 			t.Errorf("%s → %s: started %v ended %v, want %v %v", tc.prev, tc.next, started, ended, tc.started, tc.ended)
 		}
-	}
-}
-
-func TestSetDevFuncAndName(t *testing.T) {
-	t.Cleanup(func() { SetDevFunc(nil) })
-
-	SetDevFunc(func() bool { return true })
-	if !IsDev() || Name() != "hyla-dev" {
-		t.Fatalf("dev mode: IsDev=%v Name=%q, want true / hyla-dev", IsDev(), Name())
-	}
-
-	SetDevFunc(func() bool { return false })
-	if IsDev() || Name() != "hyla" {
-		t.Fatalf("prod mode: IsDev=%v Name=%q, want false / hyla", IsDev(), Name())
-	}
-
-	SetDevFunc(nil)
-	t.Setenv("MYGO_ENV", "production")
-	if IsDev() || Name() != "hyla" {
-		t.Fatalf("MYGO_ENV=production fallback: IsDev=%v Name=%q, want false / hyla", IsDev(), Name())
 	}
 }

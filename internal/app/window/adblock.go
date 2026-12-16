@@ -1,9 +1,9 @@
 package window
 
 import (
-	"github.com/egoist/mygo"
+	"hyla/internal/appdir"
 
-	"hyla/internal/proto"
+	"github.com/egoist/mygo"
 )
 
 // adRules returns the rules browser panes' pages apply: none while the
@@ -12,7 +12,7 @@ func (a *App) adRules() []*mygo.ContentRules {
 	if !a.settingsIn.BlockAds {
 		return nil
 	}
-	return a.Ads.Rules(a.settingsIn.BlockAds, a.settingsIn.AdLists, proto.Dir(), a.main, a.showAdBlock)
+	return a.Ads.Rules(a.settingsIn.BlockAds, a.settingsIn.AdLists, appdir.Dir(), a.main, a.showAdBlock)
 }
 
 // applyAdBlock gives the open browser panes' pages the rules, or takes

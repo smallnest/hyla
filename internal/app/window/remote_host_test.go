@@ -111,7 +111,7 @@ func TestRemoteHost(t *testing.T) {
 	if err := hosts.Add(a, "studio", "tcp://"+addr, "s3cret-pass", ""); err != nil {
 		t.Fatal(err)
 	}
-	h := a.hostNamed("studio")
+	h := a.HostNamed("studio")
 	if h == nil || len(a.Machines) != 2 {
 		t.Fatalf("hosts %+v", a.Machines)
 	}
@@ -129,16 +129,16 @@ func TestRemoteHost(t *testing.T) {
 	// As setState does, without the badge the app's own loop takes: a test
 	// has none.
 	h.Loaded = true
-	a.mergeState(h, st)
+	a.MergeState(h, st)
 	if got := a.SessionsOf(h); len(got) != 1 || got[0].ID != "rs" {
 		t.Fatalf("the machine holds %+v", got)
 	}
 	// Its session is the machine's, not this one's: what the app sends it
 	// goes there, and its panes attach there.
-	if a.hostOf("rs") != h || a.hostOf("rpp") != h || a.hostOf("rp") != h {
+	if a.HostOf("rs") != h || a.HostOf("rpp") != h || a.HostOf("rp") != h {
 		t.Error("the session is not the machine's")
 	}
-	if a.hostOf("s1") == h {
+	if a.HostOf("s1") == h {
 		t.Error("a session of this machine is the machine's")
 	}
 	stream, err := client.AttachVia(h.Dialer(), "rpp")
@@ -148,7 +148,7 @@ func TestRemoteHost(t *testing.T) {
 	stream.Close()
 
 	// The sidebar shows it under the machine's name.
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	for _, want := range []string{"studio", "remote app", "remote shell"} {
 		if !tt.HasText(want) {
@@ -157,10 +157,10 @@ func TestRemoteHost(t *testing.T) {
 	}
 	// It goes as the user removes it.
 	hosts.Remove(a, "studio")
-	if len(a.Machines) != 1 || a.hostNamed("studio") != nil {
+	if len(a.Machines) != 1 || a.HostNamed("studio") != nil {
 		t.Errorf("hosts %+v", a.Machines)
 	}
-	if a.hostOf("rs") != a.Local() {
+	if a.HostOf("rs") != a.Local() {
 		t.Error("a session of the machine stayed")
 	}
 }
@@ -173,7 +173,7 @@ func TestRemoteHostWrongPassword(t *testing.T) {
 	if err := hosts.Add(a, "studio", addr, "wrong", ""); err != nil {
 		t.Fatal(err)
 	}
-	h := a.hostNamed("studio")
+	h := a.HostNamed("studio")
 	if _, err := client.ConnectVia(h.Dialer()); err == nil {
 		t.Fatal("a wrong password connected")
 	}
@@ -204,7 +204,7 @@ func TestAddRemoteHost(t *testing.T) {
 	if err := hosts.Add(a, "", "192.168.1.5:7297", "s3cret-pass", ""); err != nil {
 		t.Fatal(err)
 	}
-	if h := a.hostNamed("192.168.1.5"); h == nil {
+	if h := a.HostNamed("192.168.1.5"); h == nil {
 		t.Fatalf("hosts %+v", a.Prefs.RemoteHosts)
 	}
 	// A Tailcat machine comes as its pair code, or as the code a phone
@@ -224,20 +224,20 @@ func TestAddRemoteHost(t *testing.T) {
 	if err := hosts.Add(a, "relay", code, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	if h := a.hostNamed("relay"); h == nil || !h.TC || h.Code != code || h.Port == "" || h.Addr != "tailcat://"+code {
+	if h := a.HostNamed("relay"); h == nil || !h.TC || h.Code != code || h.Port == "" || h.Addr != "tailcat://"+code {
 		t.Errorf("the pair code is %+v", h)
 	}
 	if err := hosts.Add(a, "", "hyla://pair?code="+code+"&name=scanned", "", "7400"); err != nil {
 		t.Fatal(err)
 	}
-	if h := a.hostNamed("scanned"); h == nil || h.Code != code || h.Port != "7400" {
+	if h := a.HostNamed("scanned"); h == nil || h.Code != code || h.Port != "7400" {
 		t.Errorf("the scanned code is %+v", h)
 	}
 	// A whole code pasted in the address field takes its password.
 	if err := hosts.Add(a, "code", "tcp://192.168.1.7:7297?token=s3cret-pass", "", ""); err != nil {
 		t.Fatal(err)
 	}
-	if h := a.hostNamed("code"); h == nil || h.Addr != "192.168.1.7:7297" || h.Token != "s3cret-pass" {
+	if h := a.HostNamed("code"); h == nil || h.Addr != "192.168.1.7:7297" || h.Token != "s3cret-pass" {
 		t.Errorf("the code is %+v", h)
 	}
 	for _, c := range []struct{ name, addr, token string }{
@@ -482,7 +482,7 @@ func TestBeaconTowerRemoteHostEndToEnd(t *testing.T) {
 	if err := hosts.Add(a, "beacon-box", btRelay.PairCode, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	h := a.hostNamed("beacon-box")
+	h := a.HostNamed("beacon-box")
 	if h == nil || !h.BT || h.TC || h.Code == "" {
 		t.Fatalf("unexpected host %+v", h)
 	}
@@ -498,7 +498,7 @@ func TestBeaconTowerRemoteHostEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.Loaded = true
-	a.mergeState(h, st)
+	a.MergeState(h, st)
 	if got := a.SessionsOf(h); len(got) != 1 || got[0].ID != "rs" {
 		t.Fatalf("remote sessions = %+v", got)
 	}
@@ -559,7 +559,7 @@ func TestBeaconTowerRemoteHostEndToEnd(t *testing.T) {
 	if err := hosts.Add(a, "", pocketURL, "", ""); err != nil {
 		t.Fatalf("hosts.Add(%q): %v", pocketURL, err)
 	}
-	if ph := a.hostNamed("phone-box"); ph == nil || !ph.BT || ph.Code != rawBT {
+	if ph := a.HostNamed("phone-box"); ph == nil || !ph.BT || ph.Code != rawBT {
 		t.Fatalf("phone-box host = %+v; want BT=true code=%q", ph, rawBT)
 	}
 	hosts.Remove(a, "phone-box")
@@ -571,7 +571,7 @@ func TestBeaconTowerRemoteHostEndToEnd(t *testing.T) {
 	}
 
 	hosts.Remove(a, "beacon-box")
-	if a.hostNamed("beacon-box") != nil {
+	if a.HostNamed("beacon-box") != nil {
 		t.Fatal("beacon-box was not removed")
 	}
 }
@@ -690,7 +690,7 @@ func TestRemoteHostStatusAndActionsInSettings(t *testing.T) {
 	if err := hosts.Add(a2, "studio", "tcp://"+addr, "s3cret-pass", ""); err != nil {
 		t.Fatal(err)
 	}
-	h := a2.hostNamed("studio")
+	h := a2.HostNamed("studio")
 	cl, err := client.ConnectVia(h.Dialer())
 	if err != nil {
 		t.Fatal(err)
@@ -698,7 +698,7 @@ func TestRemoteHostStatusAndActionsInSettings(t *testing.T) {
 	t.Cleanup(func() { cl.Close() })
 	link.Connected(a2, h, h.Gen, cl, nil)
 	h.Loaded = true
-	a2.mergeState(h, remoteState())
+	a2.MergeState(h, remoteState())
 
 	kit.Reset()
 	tt2 := ui.NewTester(uisettings.View(a2), 820, 2600)
@@ -743,7 +743,7 @@ func TestRemoteHostStatusAndActionsInSettings(t *testing.T) {
 	a3 := testApp(t)
 	a3.Prefs.RemoteHosts = []hosts.Remote{{Name: "pre", Addr: closedTCPAddr(t), Token: "p", Disconnected: true}}
 	hosts.ConnectName(a3, "pre")
-	if h3 := a3.hostNamed("pre"); h3 == nil || h3.Conn != host.StateConnecting {
+	if h3 := a3.HostNamed("pre"); h3 == nil || h3.Conn != host.StateConnecting {
 		t.Fatalf("ConnectName before Sync = %+v; want StateConnecting", h3)
 	}
 	if a3.Prefs.RemoteHosts[0].Disconnected {
@@ -759,7 +759,7 @@ func TestRemoteHostDisconnectPersistenceAndStaleConnect(t *testing.T) {
 	if err := hosts.Add(a, "studio", "tcp://"+addr, "s3cret-pass", ""); err != nil {
 		t.Fatal(err)
 	}
-	h := a.hostNamed("studio")
+	h := a.HostNamed("studio")
 	oldGen := h.Gen
 
 	// Dial a client that simulates an in-flight connection attempt from before Disconnect.
@@ -777,7 +777,7 @@ func TestRemoteHostDisconnectPersistenceAndStaleConnect(t *testing.T) {
 	defer cl.Close()
 	link.Connected(a, h, h.Gen, cl, nil)
 	h.Loaded = true
-	a.mergeState(h, remoteState())
+	a.MergeState(h, remoteState())
 	a.Statuses["rs"] = proto.Working
 
 	// Disconnect clears sessions, statuses, and client, and persists Disconnected=true.
@@ -809,7 +809,7 @@ func TestRemoteHostDisconnectPersistenceAndStaleConnect(t *testing.T) {
 	// Simulated app restart: Sync recreates studio in StateDisconnected without dialing.
 	a.Machines = []*host.Host{a.Local()}
 	hosts.Sync(a)
-	h = a.hostNamed("studio")
+	h = a.HostNamed("studio")
 	if h == nil || h.Conn != host.StateDisconnected || h.Dialing {
 		t.Fatalf("after Sync restart: host = %+v; want StateDisconnected and Dialing=false", h)
 	}
@@ -838,7 +838,7 @@ func TestRemoteHostSidebarStatusAndMenu(t *testing.T) {
 	if err := hosts.Add(a, "studio", "tcp://"+addr, "s3cret-pass", ""); err != nil {
 		t.Fatal(err)
 	}
-	h := a.hostNamed("studio")
+	h := a.HostNamed("studio")
 	cl, err := client.ConnectVia(h.Dialer())
 	if err != nil {
 		t.Fatal(err)
@@ -846,9 +846,9 @@ func TestRemoteHostSidebarStatusAndMenu(t *testing.T) {
 	t.Cleanup(func() { cl.Close() })
 	link.Connected(a, h, h.Gen, cl, nil)
 	h.Loaded = true
-	a.mergeState(h, remoteState())
+	a.MergeState(h, remoteState())
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if !tt.HasText("studio") || !tt.HasText("remote shell") {
 		t.Fatalf("sidebar missing connected remote host; texts %q", tt.Texts())

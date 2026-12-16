@@ -1,36 +1,37 @@
 package manifest
 
 import (
+	"hyla/internal/appdir"
+
 	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/egoist/mygo"
-	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"sync"
 )
 
 // Store manages plugin paths, registry persistence, per-plugin JSON configs,
-// and isolated secrets under BaseDir (which defaults to proto.Dir()).
+// and isolated secrets under BaseDir (which defaults to appdir.Dir()).
 type Store struct {
 	BaseDir string
 	// UseKeychain selects mygo.Secrets.Service("hyla-plugin:"+id) before
 	// falling back to 0600 JSON files. Defaults to true when BaseDir == "" or
-	// BaseDir == proto.Dir(), and false when isolated to a custom/temp directory.
+	// BaseDir == appdir.Dir(), and false when isolated to a custom/temp directory.
 	UseKeychain *bool
 }
 
-// DefaultStore returns the default store backed by proto.Dir().
+// DefaultStore returns the default store backed by appdir.Dir().
 func DefaultStore() *Store {
-	return &Store{BaseDir: proto.Dir()}
+	return &Store{BaseDir: appdir.Dir()}
 }
 
 func (s *Store) base() string {
 	if s != nil && s.BaseDir != "" {
 		return s.BaseDir
 	}
-	return proto.Dir()
+	return appdir.Dir()
 }
 
 func (s *Store) useKeychain() bool {
@@ -40,7 +41,7 @@ func (s *Store) useKeychain() bool {
 	if s != nil && s.UseKeychain != nil {
 		return *s.UseKeychain
 	}
-	return s == nil || s.BaseDir == "" || s.BaseDir == proto.Dir()
+	return s == nil || s.BaseDir == "" || s.BaseDir == appdir.Dir()
 }
 
 func (s *Store) PluginsDir() string   { return filepath.Join(s.base(), "plugins") }

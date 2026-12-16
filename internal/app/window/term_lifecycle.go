@@ -1,6 +1,9 @@
 package window
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +17,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
+	"hyla/internal/app/terms"
 	"hyla/internal/client"
 	"hyla/internal/platform"
 	"hyla/internal/proto"
@@ -27,12 +31,7 @@ const maxTerms = 12 // terminals kept attached, most recently shown
 
 // termEntry is a session's terminal in the app: attached to hylad, which
 // streams the session to it.
-type termEntry struct {
-	term    *terminal.Terminal
-	stream  *client.Stream
-	err     string
-	started time.Time
-}
+type termEntry = terms.Entry
 
 // Touch moves a terminal to the front of those kept attached, dropping
 // the one shown longest ago past the limit.
@@ -53,11 +52,11 @@ func (a *App) dropTerm(id string) {
 		cw.t.Stop()
 	}
 	if e := a.Terms[id]; e != nil {
-		if e.term != nil {
-			e.term.Close()
+		if e.Term != nil {
+			e.Term.Close()
 		}
-		if e.stream != nil {
-			e.stream.Close()
+		if e.Stream != nil {
+			e.Stream.Close()
 		}
 		delete(a.Terms, id)
 	}
@@ -69,11 +68,11 @@ func (a *App) dropTerm(id string) {
 
 // EnsureTerm attaches a terminal to a session, unless one is.
 func (a *App) EnsureTerm(id string) {
-	h := a.hostOf(id)
+	h := a.HostOf(id)
 	if a.Terms[id] != nil || h.Conn != host.StateReady || a.Shows(id) {
 		return
 	}
-	e := &termEntry{started: time.Now()}
+	e := &termEntry{Started: time.Now()}
 	a.Terms[id] = e
 	dialer := h.Dialer()
 	go func() {
@@ -82,7 +81,7 @@ func (a *App) EnsureTerm(id string) {
 			appLog("pane %s: attach failed: %v", id, err)
 			a.UpdateNow(func() {
 				if a.Terms[id] == e {
-					e.err = err.Error()
+					e.Err = err.Error()
 				}
 			})
 			return
@@ -101,7 +100,7 @@ func (a *App) EnsureTerm(id string) {
 			stream.Close()
 			a.UpdateNow(func() {
 				if a.Terms[id] == e {
-					e.err = err.Error()
+					e.Err = err.Error()
 				}
 			})
 			return
@@ -115,7 +114,7 @@ func (a *App) EnsureTerm(id string) {
 				stream.Close()
 				return
 			}
-			e.term, e.stream = term, stream
+			e.Term, e.Stream = term, stream
 			// Shown, it takes the size of the view that shows it: the
 			// window's (claimShown), or the quick terminal's panel.
 			if a.quickShowsPane(id) {
@@ -168,9 +167,9 @@ func (a *App) watchTerm(id string, e *termEntry, ended <-chan struct{}) {
 		there := a.termPane(id) != nil
 		// A stream that ended at once ended for a reason attaching again
 		// would meet again: the pane's going, or the daemon's.
-		again := there && time.Since(e.started) >= reattachFloor
+		again := there && time.Since(e.Started) >= reattachFloor
 		appLog("pane %s: its stream ended after %s; the pane is %v, attach again %v",
-			id, time.Since(e.started).Round(time.Millisecond), there, again)
+			id, time.Since(e.Started).Round(time.Millisecond), there, again)
 		a.dropTerm(id)
 		if again {
 			a.EnsureTerm(id)
@@ -182,7 +181,7 @@ func (a *App) watchTerm(id string, e *termEntry, ended <-chan struct{}) {
 // the code cannot see otherwise, as a pane's terminal that ended: it never
 // fails, and says nothing where the log cannot be written.
 func appLog(format string, args ...any) {
-	path := filepath.Join(proto.Dir(), "hyla-app.log")
+	path := filepath.Join(appdir.Dir(), "hyla-app.log")
 	if st, err := os.Stat(path); err == nil && st.Size() > 1<<20 {
 		os.Remove(path)
 	}
@@ -233,8 +232,8 @@ func (a *App) claimShown() {
 	// panel's size as the window's do.
 	if q := a.session(a.Prefs.QuickSession); a.quick.Shown && q != nil {
 		for _, id := range shownPanes(q) {
-			if e := a.Terms[id]; e != nil && e.stream != nil {
-				go e.stream.Claim()
+			if e := a.Terms[id]; e != nil && e.Stream != nil {
+				go e.Stream.Claim()
 			}
 		}
 	}
@@ -243,8 +242,8 @@ func (a *App) claimShown() {
 		return
 	}
 	for _, id := range shownPanes(s) {
-		if e := a.Terms[id]; e != nil && e.stream != nil {
-			go e.stream.Claim()
+		if e := a.Terms[id]; e != nil && e.Stream != nil {
+			go e.Stream.Claim()
 		}
 	}
 }
@@ -501,7 +500,7 @@ func (a *App) openLink(id, link string) bool {
 func (a *App) resolvePath(id, link string) string {
 	path := panes.Path(link)
 	if strings.HasPrefix(path, "~/") || runtime.GOOS == "windows" && strings.HasPrefix(path, `~`) {
-		path = filepath.Join(proto.Home(), path[2:])
+		path = filepath.Join(paths.Home(), path[2:])
 	}
 	if !filepath.IsAbs(path) {
 		if dir := a.workDir(id); dir != "" {

@@ -8,6 +8,8 @@
 package main
 
 import (
+	"hyla/internal/appdir"
+
 	"fmt"
 	"log"
 	"os"
@@ -27,11 +29,8 @@ import (
 	"hyla/internal/netproxy"
 	_ "hyla/internal/pocket"
 	"hyla/internal/profiling"
-	"hyla/internal/proto"
 	"hyla/internal/settings"
 )
-
-func init() { proto.SetDevFunc(mygo.IsDev) }
 
 func main() {
 	// The proxy the settings name, or else the environment's, or else the
@@ -75,7 +74,7 @@ func main() {
 				}
 				// On Windows the command is a copy of the app's executable
 				// (package clilink), which knows what it is a copy of.
-				if bin := filepath.Dir(real); runtime.GOOS == "windows" && strings.EqualFold(bin, filepath.Join(proto.Dir(), "bin")) {
+				if bin := filepath.Dir(real); runtime.GOOS == "windows" && strings.EqualFold(bin, filepath.Join(appdir.Dir(), "bin")) {
 					if app := clilink.Target(bin); app != "" && exec.Command(app).Start() == nil {
 						return
 					}

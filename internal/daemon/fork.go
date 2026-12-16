@@ -1,6 +1,10 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
+	"hyla/internal/paths"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -20,7 +24,7 @@ var errOpenCodeLegacyCLI = errors.New("opencode cli lacks api subcommand")
 // terminal pane, or nil when the agent is unsupported, the ID is invalid,
 // or the agent requires a pre-fork step (opencode v2).
 func forkCommand(a *proto.AgentSession) []string {
-	if a == nil || !proto.ValidAgentSessionID(a.ID) {
+	if a == nil || !agentreg.ValidSessionID(a.ID) {
 		return nil
 	}
 	switch a.Agent {
@@ -33,7 +37,7 @@ func forkCommand(a *proto.AgentSession) []string {
 	case "agy", "antigravity":
 		return []string{"agy", "--resume", a.ID}
 	}
-	if meta, ok := proto.AgentProvider(a.Agent); ok && len(meta.ForkArgv) > 0 {
+	if meta, ok := agentreg.Provider(a.Agent); ok && len(meta.ForkArgv) > 0 {
 		return fillArgv(meta.ForkArgv, a.ID)
 	}
 	if len(a.ID) == 0 {
@@ -69,13 +73,13 @@ func agyConversationFromPath(path string) (string, int) {
 	p := filepath.ToSlash(path)
 	if strings.Contains(p, "/presence/") && strings.HasSuffix(p, ".lock") {
 		id := strings.TrimSuffix(filepath.Base(p), ".lock")
-		if proto.ValidAgentSessionID(id) {
+		if agentreg.ValidSessionID(id) {
 			return id, 2
 		}
 	}
 	if strings.Contains(p, "/conversations/") && strings.HasSuffix(p, ".db") {
 		id := strings.TrimSuffix(filepath.Base(p), ".db")
-		if proto.ValidAgentSessionID(id) {
+		if agentreg.ValidSessionID(id) {
 			return id, 1
 		}
 	}
@@ -165,7 +169,7 @@ func findOpenCodeExe() (string, error) {
 	if exe, err := exec.LookPath("opencode"); err == nil {
 		return exe, nil
 	}
-	candidate := filepath.Join(proto.Home(), ".opencode", "bin", "opencode")
+	candidate := filepath.Join(paths.Home(), ".opencode", "bin", "opencode")
 	if st, err := os.Stat(candidate); err == nil && !st.IsDir() {
 		return candidate, nil
 	}
@@ -223,7 +227,7 @@ func defaultOpenCodeFork(ctx context.Context, id, dir string) (string, error) {
 	if newID == "" {
 		newID = payload.ID
 	}
-	if !proto.ValidAgentSessionID(newID) {
+	if !agentreg.ValidSessionID(newID) {
 		return "", fmt.Errorf("opencode fork returned invalid session id %q", newID)
 	}
 	return newID, nil
@@ -257,8 +261,8 @@ func resolveForkCommand(ctx context.Context, a *proto.AgentSession, dir string) 
 	// agy's conversations are the IDs Hyla reads from its files, not
 	// ones a hook reported: they need no check.
 	ident := a != nil && (a.Agent == "agy" || a.Agent == "antigravity" ||
-		proto.ValidAgentSessionID(a.ID))
-	if a == nil || !ident || !proto.CanForkAgent(a.Agent) {
+		agentreg.ValidSessionID(a.ID))
+	if a == nil || !ident || !agentreg.CanFork(a.Agent) {
 		return nil, errors.New("agent session is not forkable")
 	}
 	if a.Agent == "opencode" {

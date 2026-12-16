@@ -1,5 +1,12 @@
 # Implicit state machines
 
+> Historical audit snapshot (written before the 2026-12-16 package split).
+> The `file:line` references below describe the tree at that time; many
+> files have since moved (for example `hosts_settings.go` and
+> `settings_view.go` no longer exist). Use it as a catalogue of failure
+> patterns, not as a current line map; the current layout is in
+> `plans/architecture.md`.
+
 A survey of Hyla for state that behaves like a state machine but is not
 written as one. Each entry lists the fields that hold the state, the
 states seen in practice, the transitions that nothing prevents, and what

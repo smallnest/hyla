@@ -5,6 +5,8 @@
 package host
 
 import (
+	"hyla/internal/paths"
+
 	"context"
 	"fmt"
 	"net"
@@ -65,9 +67,9 @@ type Host struct {
 	Retries   int
 	Gen       int  // connection attempts: the results of one another followed are dropped
 	Dialing   bool // a connection attempt is under way
-	Hylad    string
-	Loaded   bool // a state came
-	ViewSent *string
+	Hylad     string
+	Loaded    bool // a state came
+	ViewSent  *string
 }
 
 // relaunchedEnv is the environment a relaunched app finds, which says it
@@ -108,7 +110,7 @@ func (h *Host) ShortDir(dir string) string {
 	if h.Remote() {
 		return dir
 	}
-	return proto.ShortDir(dir)
+	return paths.ShortDir(dir)
 }
 
 // JoinPath makes a path of this machine, whose separator is its own.

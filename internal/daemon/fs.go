@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"errors"
 	"fmt"
 	"io"
@@ -29,14 +31,14 @@ func hostPath(p, base string) string {
 	p = strings.TrimSpace(p)
 	switch {
 	case p == "" || p == "~":
-		return proto.Home()
+		return paths.Home()
 	case strings.HasPrefix(p, "~/") || runtime.GOOS == "windows" && strings.HasPrefix(p, `~\`):
-		return filepath.Join(proto.Home(), p[2:])
+		return filepath.Join(paths.Home(), p[2:])
 	case filepath.IsAbs(p):
 		return filepath.Clean(p)
 	}
 	if base == "" {
-		base = proto.Home()
+		base = paths.Home()
 	}
 	return filepath.Join(hostPath(base, ""), p)
 }
@@ -47,7 +49,7 @@ func fsList(p proto.FSListParams) (proto.FSList, error) {
 	if err != nil {
 		return proto.FSList{}, err
 	}
-	out := proto.FSList{Dir: dir, Home: proto.Home(), Entries: []proto.FSEntry{}}
+	out := proto.FSList{Dir: dir, Home: paths.Home(), Entries: []proto.FSEntry{}}
 	if parent := filepath.Dir(dir); parent != dir {
 		out.Parent = parent
 	}
@@ -210,4 +212,4 @@ func pasteFile(p proto.PasteFileParams) (proto.PasteFile, error) {
 }
 
 // fsHome returns a home directory, as the host's own.
-func fsHome() proto.FSHomeResult { return proto.FSHomeResult{Path: proto.Home()} }
+func fsHome() proto.FSHomeResult { return proto.FSHomeResult{Path: paths.Home()} }

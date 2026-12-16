@@ -44,7 +44,7 @@ func attachTerm(t *testing.T, a *App, id string) chan byte {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	a.Terms[id] = &termEntry{stream: s}
+	a.Terms[id] = &termEntry{Stream: s}
 	return d.frames
 }
 

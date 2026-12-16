@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"encoding/json"
 	"hyla/internal/proto"
 	"os"
@@ -289,7 +291,7 @@ func TestProjectCreatePersists(t *testing.T) {
 // nothing holds the home folder.
 func TestDefaultProject(t *testing.T) {
 	d := projectDaemon(t)
-	d.projects = []proto.Project{{ID: "a", Name: "atlas", Dir: filepath.Join(proto.Home(), "code")}}
+	d.projects = []proto.Project{{ID: "a", Name: "atlas", Dir: filepath.Join(paths.Home(), "code")}}
 	d.ensureDefaultProject()
 	var def *proto.Project
 	for i := range d.projects {
@@ -297,7 +299,7 @@ func TestDefaultProject(t *testing.T) {
 			def = &d.projects[i]
 		}
 	}
-	if def == nil || def.Dir != proto.Home() {
+	if def == nil || def.Dir != paths.Home() {
 		t.Fatalf("default project = %+v, want the home folder's", d.projects)
 	}
 	d.ensureDefaultProject()
@@ -313,7 +315,7 @@ func TestDefaultProject(t *testing.T) {
 
 	// A machine that already had a project for the home folder keeps it.
 	d2 := projectDaemon(t)
-	d2.projects = []proto.Project{{ID: "h", Name: "Home", Dir: proto.Home()}}
+	d2.projects = []proto.Project{{ID: "h", Name: "Home", Dir: paths.Home()}}
 	d2.ensureDefaultProject()
 	if len(d2.projects) != 1 || !d2.projects[0].Default {
 		t.Errorf("projects = %+v, want the home one marked", d2.projects)

@@ -24,7 +24,7 @@ func TestInfoDemo(t *testing.T) {
 	st.ProcsAt, st.ListedAt = true, time.Now()
 	st.Ports = 3
 	a.showSide(sideInfo)
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := ui.NewTester(a.testView, 1100, 720)
 	tt.Frame()
 	shot(t, tt, "info-demo")
 }

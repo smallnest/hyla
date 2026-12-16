@@ -27,8 +27,13 @@ func (a *App) LocalHost() *host.Host { return a.Local() }
 
 // QuickSession is the session the quick terminal shows, which
 // SetQuickSession keeps.
-func (a *App) QuickSession() string      { return a.Prefs.QuickSession }
-func (a *App) SetQuickSession(id string) { a.Prefs.QuickSession = id }
+func (a *App) QuickSession() string { return a.Prefs.QuickSession }
+func (a *App) SetQuickSession(id string) {
+	a.Prefs.QuickSession = id
+	if a.quick.Shown {
+		a.ensureTermsOf(a.session(id))
+	}
+}
 
 // QuickSize is the size the user last gave the quick terminal's panel, 0 by 0
 // while none, and SetQuickSize keeps it.
@@ -86,7 +91,7 @@ func (a *App) HideQuick() { quick.Hide(a) }
 // TermFor returns the terminal of a pane, else nil.
 func (a *App) TermFor(id string) *terminal.Terminal {
 	if e := a.Terms[id]; e != nil {
-		return e.term
+		return e.Term
 	}
 	return nil
 }

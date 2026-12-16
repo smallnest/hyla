@@ -49,7 +49,7 @@ func chatDemo(t *testing.T) *App {
 // that runs now with its stop, and the composer under it.
 func TestChatBody(t *testing.T) {
 	a := chatDemo(t)
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := ui.NewTester(a.testView, 1280, 760)
 	for i := 0; i < 30 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -91,7 +91,7 @@ func TestChatComposerSends(t *testing.T) {
 	a, f := chatApp(t)
 	// The pane alone, so the composer is under the conversation it sends to.
 	a.session("s1").Zoomed = "a"
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := ui.NewTester(a.testView, 1200, 800)
 	tt.Frame()
 	chatSettle(tt, func() bool { return tt.HasText("Fix the build") })
 	// The composer is at the foot of the pane: a click gives it the keys.
@@ -116,7 +116,7 @@ func TestChatNoInput(t *testing.T) {
 	a := chatDemo(t)
 	f := a.Side.Chat.Feeds["s1"]
 	f.Chat.Input = false
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := ui.NewTester(a.testView, 1280, 760)
 	for i := 0; i < 20 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -144,7 +144,7 @@ func TestChatSendFails(t *testing.T) {
 	if f.Draft != "hello" {
 		t.Errorf("the prompt went with the failure: draft %q", f.Draft)
 	}
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := ui.NewTester(a.testView, 1280, 760)
 	tt.Frame()
 	tt.Frame()
 	if _, ok := tt.Find(locales.ChatSendFailed(f.SendErr)); !ok {
@@ -172,7 +172,7 @@ func TestChatTimelineRail(t *testing.T) {
 
 	var railBox ui.Rect
 	tt := ui.NewTester(func(c *ui.Context) {
-		a.view(c)
+		a.testView(c)
 		railBox = f.Rail.Bounds(c)
 	}, 1280, 760)
 	for i := 0; i < 30 && tt.FramePending(); i++ {

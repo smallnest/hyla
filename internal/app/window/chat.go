@@ -75,7 +75,7 @@ func (a *App) ChatBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 // into its terminal where it runs one, else a turn of the chat that drives
 // it. A prompt that did not go says why, under the box it was written in.
 func (a *App) SendPane(session, pane, text string) {
-	h := a.hostOf(pane)
+	h := a.HostOf(pane)
 	if h == nil || h.Client == nil {
 		a.sendFailed(session, text, "no host is connected for the pane")
 		return
@@ -113,7 +113,7 @@ func (a *App) sendFailed(session, text, why string) {
 // StopPane stops the turn a pane runs: the program in its terminal, as its
 // interrupt key does, or the chat's turn, which runs without one.
 func (a *App) StopPane(pane string) {
-	h := a.hostOf(pane)
+	h := a.HostOf(pane)
 	if h == nil || h.Client == nil {
 		return
 	}

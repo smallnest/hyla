@@ -9,11 +9,9 @@ import (
 	"hyla/internal/app/host"
 	"hyla/internal/app/link"
 	"hyla/internal/cli"
-	"hyla/internal/proto"
 	"hyla/internal/remote"
 	"hyla/internal/remotedesktop"
 	"hyla/internal/ui/confirm"
-	"hyla/internal/ui/hostlink"
 	"hyla/internal/ui/hosts"
 	"hyla/internal/ui/settings/draft"
 	"hyla/internal/ui/theme"
@@ -38,12 +36,6 @@ func (a *App) PaletteLocal() *host.Host { return a.Local() }
 
 func (a *App) PaletteSelectSession(id string) { a.selectSession(id) }
 
-func (a *App) HostNamed(name string) *host.Host { return a.hostNamed(name) }
-
-func (a *App) SessionsOf(h *host.Host) []proto.Session { return a.sessionsOn(h) }
-
-func (a *App) ProjectsOf(h *host.Host) []proto.Project { return a.projectsOn(h) }
-
 func (a *App) Connect(h *host.Host) { link.ConnectHost(a, h) }
 
 func (a *App) InvalidateHosts() {
@@ -53,10 +45,6 @@ func (a *App) InvalidateHosts() {
 	if a.SetWin != nil {
 		a.SetWin.Invalidate()
 	}
-}
-
-func (a *App) MergeState(h *host.Host, st proto.State) {
-	a.St.Projects, a.St.Sessions, a.Owner = hostlink.Merge(a, h, st)
 }
 
 // StopDaemon stops this machine's hylad.

@@ -107,7 +107,7 @@ func (a *App) notify(first bool) {
 		case s.Status == proto.Idle && prev == proto.Working && s.Unread && a.settingsIn.NotifyDone && (s.Agent != "" || s.Message != ""):
 			title, body = locales.NotifyDoneTitle(name), s.Message
 			if body == "" {
-				body = locales.NotifyDoneBody(s.Agent, a.hostOf(s.ID).ShortDir(s.WorkDir()))
+				body = locales.NotifyDoneBody(s.Agent, a.HostOf(s.ID).ShortDir(s.WorkDir()))
 			}
 		default:
 			continue

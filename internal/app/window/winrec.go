@@ -20,14 +20,14 @@ type windowRecorder interface {
 }
 
 type winRecState struct {
-	recorder    windowRecorder
-	barOpen     bool
-	starting    bool
-	stopping    bool
-	stopTick    chan struct{}
-	hud         *mygo.Window
-	hudOff      []func()
-	startFn     func(winrec.Options) (windowRecorder, error)
+	recorder windowRecorder
+	barOpen  bool
+	starting bool
+	stopping bool
+	stopTick chan struct{}
+	hud      *mygo.Window
+	hudOff   []func()
+	startFn  func(winrec.Options) (windowRecorder, error)
 }
 
 // WindowRecording reports whether window recording is active or starting.

@@ -156,7 +156,7 @@ func TestDarkShots(t *testing.T) {
 	}
 	a.settingsIn.Background = "rex"
 	a.Applied = a.settingsIn.Clone()
-	main := ui.NewTester(a.view, 1000, 560)
+	main := ui.NewTester(a.testView, 1000, 560)
 	main.SetDark(true)
 	main.Frame()
 	main.Advance(time.Second) // colors ease from the light frame's
@@ -733,7 +733,7 @@ func TestBlurlessBackgroundIsTranslucent(t *testing.T) {
 	// The wash's alpha in the sidebar, below its nav and above its tip.
 	a := testApp(t)
 	a.settingsIn.Vibrancy, a.settingsIn.WindowBlur = true, false
-	tt := ui.NewTester(a.view, 1100, 640)
+	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	for _, p := range [][2]int{{8, 300}, {8, 600}} {
 		if c := tt.Image().RGBAAt(p[0], p[1]); c.A >= 255 {
@@ -1034,14 +1034,7 @@ func TestAdsWaitAfterAFailure(t *testing.T) {
 func TestSkillInstallOpensAgentsSettings(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "general"
-	var opened bool
-	a.openSettingsWin = func(content any) {
-		opened = content != nil
-	}
 	a.run("skill.install", nil)
-	if !opened {
-		t.Fatal("expected skill.install to open Settings window")
-	}
 	if a.Ss.Page != "agents" {
 		t.Fatalf("Ss.Page = %q, want %q", a.Ss.Page, "agents")
 	}

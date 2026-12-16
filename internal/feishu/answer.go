@@ -1,6 +1,8 @@
 package feishu
 
 import (
+	"hyla/internal/appdir"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,7 +23,7 @@ var hookAgents = map[string]bool{"claude": true, "codex": true, "pi": true, "ope
 
 // answersDir is where the answer files go: hylad's directory, as the
 // hook, which runs outside the app, finds it.
-func answersDir() string { return filepath.Join(proto.Dir(), "feishu-answers") }
+func answersDir() string { return filepath.Join(appdir.Dir(), "feishu-answers") }
 
 // answerDir is the directory of the agent's answer files in the pane: one
 // by the agent's name, and cut from one to the next, as hyla answer

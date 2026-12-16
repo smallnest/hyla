@@ -1,13 +1,14 @@
 package remote
 
 import (
+	"hyla/internal/appdir"
+
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"hyla/internal/beacontower"
-	"hyla/internal/proto"
 	"net"
 	"os"
 	"path/filepath"
@@ -24,7 +25,7 @@ type BeaconTowerKey struct {
 
 // BeaconTowerKeyPath returns where hylad persists its BeaconTower keypair:
 // "beacontower.json" inside Hyla's data directory.
-func BeaconTowerKeyPath() string { return filepath.Join(proto.Dir(), "beacontower.json") }
+func BeaconTowerKeyPath() string { return filepath.Join(appdir.Dir(), "beacontower.json") }
 
 var beaconKeyMu sync.Mutex
 

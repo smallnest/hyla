@@ -1,6 +1,8 @@
 package feishu
 
 import (
+	"hyla/internal/appdir"
+
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
@@ -1005,7 +1007,7 @@ func (b *Bot) hasBackground(id string) (bool, error) {
 }
 
 func (b *Bot) outFile(session string) string {
-	return filepath.Join(proto.Dir(), "feishu-run", session+".out")
+	return filepath.Join(appdir.Dir(), "feishu-run", session+".out")
 }
 
 // newUUID is a version 4 UUID, as the agents take a session's ID.

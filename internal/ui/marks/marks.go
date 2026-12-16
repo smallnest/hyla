@@ -6,6 +6,8 @@
 package marks
 
 import (
+	"hyla/internal/appdir"
+
 	"embed"
 	"errors"
 	"os"
@@ -17,7 +19,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 )
 
 // Size is how large a mark is, and the slot every session row keeps for
@@ -328,7 +329,7 @@ func LogoOf(agent string) (src ui.ImageSource, known bool) {
 }
 
 // MarksDir is where the user's marks are: "marks" in the app's directory.
-func MarksDir() string { return filepath.Join(proto.Dir(), "marks") }
+func MarksDir() string { return filepath.Join(appdir.Dir(), "marks") }
 
 // LoadUserMarks reads the user's marks in dir into the cache, replacing
 // those it read before: the window calls it as it starts, and a mark the

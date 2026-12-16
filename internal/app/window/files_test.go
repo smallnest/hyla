@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/png"
 	"reflect"
+	"runtime"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -33,7 +34,7 @@ func TestFilesTab(t *testing.T) {
 	g := &proto.GitInfo{Root: "/tmp/demo", Branch: "main", Default: "main"}
 	s.Panes[0].Git, s.Panes[1].Git = g, g
 	a.Prefs.Side = sideFiles
-	h := a.hostOf(s.ID)
+	h := a.HostOf(s.ID)
 	fs := &a.Side.Files
 	fs.Dirs = map[string]*files.DirList{
 		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{
@@ -41,7 +42,7 @@ func TestFilesTab(t *testing.T) {
 		}},
 		filesKeyShim(h, "/tmp/demo/internal"): {Entries: []proto.FSEntry{{Name: "auth.go"}}},
 	}
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 	for _, want := range []string{"internal", "main.go"} {
 		if _, ok := tt.Find(want); !ok {
@@ -150,7 +151,7 @@ func TestViewerImageAndOpen(t *testing.T) {
 	pane := s.Panes[0].ID
 	fv := &files.View{Pane: pane, Path: "/tmp/demo/logo.png", Rel: "logo.png", BM: bm, Open: true, Fetched: time.Now()}
 	a.Side.Files.Views = map[string]*files.View{s.ID: fv}
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 	if !tt.HasText("logo.png") {
 		t.Fatalf("no image in the viewer; texts %q", tt.Texts())
@@ -163,16 +164,11 @@ func TestViewerImageAndOpen(t *testing.T) {
 			t.Fatalf("click %s: %v", id, err)
 		}
 	}
-	for i := 0; i < 100; i++ {
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool {
 		splitsMu.Lock()
-		n := len(splits)
-		splitsMu.Unlock()
-		if n >= 2 {
-			break
-		}
-		tt.Frame()
-		time.Sleep(time.Millisecond)
-	}
+		defer splitsMu.Unlock()
+		return len(splits) >= 2
+	})
 	splitsMu.Lock()
 	gotSplits := slices.Clone(splits)
 	splitsMu.Unlock()
@@ -197,11 +193,11 @@ func TestFilesIconsAndMenu(t *testing.T) {
 	s.Panes[0].Dir = "/tmp/demo"
 	s.Panes[1].Git = g
 	a.Prefs.Side = sideFiles
-	h := a.hostOf(s.ID)
+	h := a.HostOf(s.ID)
 	a.Side.Files.Dirs = map[string]*files.DirList{
 		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{{Name: "src", Dir: true}, {Name: "main.go"}}},
 	}
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 	// The root's menu has none of the header's: the menu's name shows
 	// first, in the root's header.
@@ -240,7 +236,8 @@ func TestFilesIconsAndMenu(t *testing.T) {
 		}
 		// The field takes the focus, which settles in a frame or two,
 		// and typing comes after.
-		time.Sleep(20 * time.Millisecond)
+		tt.Frame()
+		tt.Advance(20 * time.Millisecond)
 		tt.TypeKey(0, ui.Key(c.name[0]), c.name)
 		tt.Frame()
 		if e := a.Side.Files.Edit; e == nil || e.Name != c.name {
@@ -252,9 +249,10 @@ func TestFilesIconsAndMenu(t *testing.T) {
 			t.Fatalf("%s: Enter left %+v", c.label, e)
 		}
 	}
-	for i := 0; i < 100 && len(made) < 2; i++ {
-		time.Sleep(10 * time.Millisecond)
+	deadline := time.Now().Add(2 * time.Second)
+	for len(made) < 2 && time.Now().Before(deadline) {
 		tt.Frame()
+		runtime.Gosched()
 	}
 	if len(made) != 2 {
 		t.Fatalf("the buttons made %v", made)
@@ -319,7 +317,7 @@ func TestFilesIconsAndMenu(t *testing.T) {
 func TestPanelMakesRoom(t *testing.T) {
 	a := testApp(t)
 	a.Prefs.Side = sideFiles
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	settle := func() {
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -362,7 +360,7 @@ func TestPanelMakesRoom(t *testing.T) {
 // host that records the saves, which it refuses once blocked. The window
 // takes the app's updates as they come, and draws after them, as its loop
 // does.
-func filePaneApp(t *testing.T, text string) (*App, *proto.Pane, *updQueue, *ui.Tester, *atomic.Bool, func() []proto.FSWriteParams) {
+func filePaneApp(t *testing.T, text string) (*App, *proto.Pane, *queueLoop, *ui.Tester, *atomic.Bool, func() []proto.FSWriteParams) {
 	t.Helper()
 	a := testApp(t)
 	s := &a.St.Sessions[0]
@@ -387,9 +385,9 @@ func filePaneApp(t *testing.T, text string) (*App, *proto.Pane, *updQueue, *ui.T
 	})
 	t.Cleanup(stop)
 	a.Local().Client = cl
-	q := &updQueue{}
-	a.updHook = q
-	tt := ui.NewTester(a.view, 1280, 720)
+	q := newQueueLoop()
+	a.loop = q
+	tt := ui.NewTester(a.testView, 1280, 720)
 
 	// The file pane alone, as the session's only pane.
 	p := &proto.Pane{ID: "f", Dir: "/tmp", Status: proto.Idle, Progress: -1, File: "/tmp/demo/notes.md"}
@@ -418,7 +416,7 @@ func filePaneApp(t *testing.T, text string) (*App, *proto.Pane, *updQueue, *ui.T
 }
 
 // pump draws a frame, then runs and draws each update that is due.
-func pump(q *updQueue, tt *ui.Tester) {
+func pump(q *queueLoop, tt *ui.Tester) {
 	tt.Frame()
 	for i := 0; i < 200; i++ {
 		fn, ok := q.take(5 * time.Millisecond)
@@ -431,7 +429,7 @@ func pump(q *updQueue, tt *ui.Tester) {
 }
 
 // waitFrames draws frames and runs their updates until cond holds.
-func waitFrames(q *updQueue, tt *ui.Tester, cond func() bool) {
+func waitFrames(q *queueLoop, tt *ui.Tester, cond func() bool) {
 	for i := 0; i < 100 && !cond(); i++ {
 		pump(q, tt)
 	}
@@ -502,17 +500,17 @@ func TestFilesMarkdownView(t *testing.T) {
 	})
 	defer stop()
 	a.Local().Client = cl
-	q := &updQueue{}
-	a.updHook = q
+	q := newQueueLoop()
+	a.loop = q
 
-	h := a.hostOf(s.ID)
+	h := a.HostOf(s.ID)
 	fs := &a.Side.Files
 	fs.Dirs = map[string]*files.DirList{
 		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{
 			{Name: "README.md"}, {Name: "main.go"},
 		}},
 	}
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 
 	// Clicking README.md shows read-only source code in the Files panel.
@@ -599,10 +597,10 @@ func TestFilesMarkdownEditor(t *testing.T) {
 	})
 	defer stop()
 	a.Local().Client = cl
-	q := &updQueue{}
-	a.updHook = q
+	q := newQueueLoop()
+	a.loop = q
 
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 	f := a.filePaneFor(&s.Panes[0])
 	waitFrames(q, tt, func() bool { return f.St != nil })
@@ -682,17 +680,17 @@ func TestFilesHTMLPreviewInBrowser(t *testing.T) {
 	})
 	defer stop()
 	a.Local().Client = cl
-	q := &updQueue{}
-	a.updHook = q
+	q := newQueueLoop()
+	a.loop = q
 
-	h := a.hostOf(s.ID)
+	h := a.HostOf(s.ID)
 	fs := &a.Side.Files
 	fs.Dirs = map[string]*files.DirList{
 		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{
 			{Name: "index.html"}, {Name: "main.go"},
 		}},
 	}
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 
 	// Clicking index.html shows read-only source code and "Preview in Browser".

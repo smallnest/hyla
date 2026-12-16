@@ -15,9 +15,12 @@ import (
 	"hyla/internal/app/favicon"
 	"hyla/internal/app/filepane"
 	"hyla/internal/app/host"
+	apphosts "hyla/internal/app/hosts"
 	"hyla/internal/app/paneinfo"
+	"hyla/internal/app/prefs"
 	"hyla/internal/app/quit"
 	configsync "hyla/internal/app/sync"
+	"hyla/internal/app/terms"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 	"hyla/internal/remote"
@@ -27,6 +30,7 @@ import (
 	"hyla/internal/ui/layout"
 	"hyla/internal/ui/marks"
 	"hyla/internal/ui/mdeditor"
+	"hyla/internal/ui/modals"
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/petme"
 	uisettings "hyla/internal/ui/settings"
@@ -38,8 +42,6 @@ import (
 	"hyla/internal/ui/webpane"
 	"hyla/locales"
 )
-
-func init() { proto.SetDevFunc(mygo.IsDev) }
 
 // interactionState groups pointer hover, drag-and-drop, wheel claim, peek,
 // and session-switch animation state owned by the main window.
@@ -93,31 +95,24 @@ type App struct {
 	WinOpen bool
 	Tray    *mygo.Tray // the icon in the menu bar or notification area, while it shows
 
-	// hosts are the hylads the app shows, this machine's first; st is
-	// what they hold, each host's sessions and projects after the one's
-	// before, and owner the host of each session, pane and project.
-	Machines []*host.Host // this machine and the others
-	Owner    map[string]*host.Host
-	St       proto.State
-	Loaded   bool // a state came
+	apphosts.Set // the hylads the app shows and their merged state
 
-	Prefs           prefs
-	settingsIn      settings.Settings // the user's settings: Settings' controls edit it
-	Applied         settings.Settings // set, as last applied and saved
-	SetWin          *mygo.Window      // the Settings window, while open
-	openSettingsWin func(content any) // test hook replacing mygo.NewWindow in openSettings
-	Ss              uisettings.State
-	Selected        string
-	Terms           map[string]*termEntry
-	Webs            map[string]*webpane.Entry             // browser panes' pages, by pane
-	Files           filepane.Panes                        // file panes' files, by pane
-	mdPanes         map[string]*mdeditor.State            // Markdown editor state for Markdown file panes, by pane
-	rdBridges       map[string]*remotedesktop.LocalBridge // BeaconTower remote desktop local bridges, by host name
-	Ads             adblock.State                         // what their pages block
-	IconsCache      favicon.Cache                         // and the icons they show
-	Lru             []string
-	Refs            map[string]*ui.Handle // panes' terminals, and splits, by id
-	Focus           map[string]string     // the pane the user is in, by session
+	Prefs      prefs.Prefs
+	settingsIn settings.Settings // the user's settings: Settings' controls edit it
+	Applied    settings.Settings // set, as last applied and saved
+	SetWin     *mygo.Window      // the Settings window, while open
+	Ss         uisettings.State
+	Selected   string
+	Terms      terms.Registry
+	Webs       map[string]*webpane.Entry             // browser panes' pages, by pane
+	Files      filepane.Panes                        // file panes' files, by pane
+	mdPanes    map[string]*mdeditor.State            // Markdown editor state for Markdown file panes, by pane
+	rdBridges  map[string]*remotedesktop.LocalBridge // BeaconTower remote desktop local bridges, by host name
+	Ads        adblock.State                         // what their pages block
+	IconsCache favicon.Cache                         // and the icons they show
+	Lru        []string
+	Refs       map[string]*ui.Handle // panes' terminals, and splits, by id
+	Focus      map[string]string     // the pane the user is in, by session
 	// PaneChatMap are the panes the palette gave their session's chat in
 	// their terminal's place (toggleChat).
 	PaneChatMap map[string]bool
@@ -154,13 +149,10 @@ type App struct {
 
 	// from is the host whose program asked for the action being run (hyla
 	// do), nil for the user's.
-	From     *host.Host
-	mainHook func(func()) // test-only hook to pump Main(fn) callbacks without a window
-	// updHook is a test's window: it keeps Update's callbacks, which the
-	// test runs and draws after, as a window's loop does.
-	updHook  *updQueue
-	testPump *eventPump
-	Side    side.State // the side panel, beside a session's panes
+	From *host.Host
+	// loop delivers callbacks to the app's main thread.
+	loop mainLoop
+	Side side.State // the side panel, beside a session's panes
 	// info is what the Info views read, by pane (info.go).
 	Info paneinfo.Panes
 	// Subagents is what the side panel's Subagents view shows, of the
@@ -180,127 +172,16 @@ type App struct {
 
 	CopyText string
 
-	modalState
+	modals.Stack
 	renameState
 	interactionState
 	pluginHostState
 	rec winRecState
 }
 
-// updQueue is a test window's queue of updates.
-type updQueue struct {
-	mu sync.Mutex
-	fn []func()
-}
-
-func (q *updQueue) push(fn func()) {
-	q.mu.Lock()
-	q.fn = append(q.fn, fn)
-	q.mu.Unlock()
-}
-
-// take is the next update, if one is due within d.
-func (q *updQueue) take(d time.Duration) (func(), bool) {
-	deadline := time.Now().Add(d)
-	for {
-		q.mu.Lock()
-		if len(q.fn) > 0 {
-			fn := q.fn[0]
-			q.fn = q.fn[1:]
-			q.mu.Unlock()
-			return fn, true
-		}
-		q.mu.Unlock()
-		if time.Now().After(deadline) {
-			return nil, false
-		}
-		time.Sleep(time.Millisecond)
-	}
-}
-
-// settle runs and drops the updates due now, as a window's loop runs them in
-// the frame that comes, for a test's host, whose answers land when they
-// come, before its frames.
-func (q *updQueue) settle() []func() {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	fns := q.fn
-	q.fn = nil
-	return fns
-}
-
-// eventPump serializes Update/UpdateNow/main callbacks onto the test goroutine
-// in headless tests that have no native mygo.Window event loop.
-type eventPump struct {
-	mu      sync.Mutex
-	queue   []func()
-	notify  chan struct{}
-	closed  bool
-	running bool
-}
-
-func newEventPump() *eventPump {
-	return &eventPump{notify: make(chan struct{}, 1)}
-}
-
-func (p *eventPump) enqueue(fn func()) {
-	if fn == nil {
-		return
-	}
-	p.mu.Lock()
-	if p.closed {
-		p.mu.Unlock()
-		return
-	}
-	p.queue = append(p.queue, fn)
-	p.mu.Unlock()
-	select {
-	case p.notify <- struct{}{}:
-	default:
-	}
-}
-
-func (p *eventPump) drain() int {
-	p.mu.Lock()
-	if p.running || p.closed {
-		p.mu.Unlock()
-		return 0
-	}
-	p.running = true
-	p.mu.Unlock()
-	defer func() {
-		p.mu.Lock()
-		p.running = false
-		p.mu.Unlock()
-	}()
-
-	ran := 0
-	for {
-		p.mu.Lock()
-		if p.closed || len(p.queue) == 0 {
-			p.mu.Unlock()
-			return ran
-		}
-		batch := p.queue
-		p.queue = nil
-		p.mu.Unlock()
-		for _, fn := range batch {
-			fn()
-			ran++
-		}
-	}
-}
-
-func (p *eventPump) close() {
-	p.mu.Lock()
-	p.closed = true
-	p.queue = nil
-	p.mu.Unlock()
-}
-
 func newApp() *App {
 	a := &App{
-		Terms:            map[string]*termEntry{},
+		Terms:            terms.New(),
 		Webs:             map[string]*webpane.Entry{},
 		Statuses:         map[string]proto.Status{},
 		Agents:           map[string]string{},
@@ -312,6 +193,7 @@ func newApp() *App {
 		interactionState: interactionState{ArrivedPanes: map[string]bool{}},
 		pluginHostState:  pluginHostState{quitCh: make(chan struct{})},
 	}
+	a.loop = windowLoop{a}
 	a.loadPrefs()
 	// The logos the user gave the agents Hyla has none for, as the
 	// sidebar draws them.
@@ -335,20 +217,8 @@ func newApp() *App {
 
 // Update runs fn on the main thread, and draws.
 func (a *App) Update(fn func()) {
-	if a.updHook != nil {
-		a.updHook.push(fn)
-		return
-	}
-	if a.Win != nil {
-		a.Win.Update(fn)
-		return
-	}
-	if a.SetWin != nil {
-		a.SetWin.Update(fn)
-		return
-	}
-	if a.testPump != nil {
-		a.testPump.enqueue(fn)
+	if a.loop != nil {
+		a.loop.Update(fn)
 	}
 }
 
@@ -356,23 +226,10 @@ func (a *App) Update(fn func()) {
 // the name the host link asks: its App names a session's Update too.
 func (a *App) UpdateNow(fn func()) { a.Update(fn) }
 
-// main runs fn on the main thread, and draws: a test's app, which has no
-// window's loop, runs it as it comes.
+// main runs fn on the main thread, and draws.
 func (a *App) main(fn func()) {
-	if a.mainHook != nil {
-		a.mainHook(fn)
-		return
-	}
-	if a.Win != nil {
-		a.UpdateNow(fn)
-		return
-	}
-	if a.SetWin != nil {
-		a.SetWin.Update(fn)
-		return
-	}
-	if a.testPump != nil {
-		a.testPump.enqueue(fn)
+	if a.loop != nil {
+		a.loop.Main(fn)
 		return
 	}
 	fn()
@@ -393,7 +250,7 @@ func (a *App) EventOf(h *host.Host, cl *client.Client, m proto.Message) {
 		}
 	case "select":
 		// A host shows its own sessions, none of another machine.
-		if !a.remoteControl(h) || a.hostOf(m.Select) != h {
+		if !a.remoteControl(h) || a.HostOf(m.Select) != h {
 			return
 		}
 		// In the pane hylad has it focus, as hyla focus <pane> asks: the
@@ -469,7 +326,7 @@ func (a *App) EventOf(h *host.Host, cl *client.Client, m proto.Message) {
 
 // TakeStateOf takes a host's state.
 func (a *App) TakeStateOf(h *host.Host, st proto.State) {
-	first, hostFirst := !a.Loaded, !h.Loaded
+	first, hostFirst := !a.StateLoaded, !h.Loaded
 	h.Loaded = true
 	// A divider dragged keeps the ratios it set, which the daemon hears of
 	// only once it is let go.
@@ -477,8 +334,8 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 	if s := a.session(a.SplitDrag.session); s != nil {
 		dragged = s.Layout
 	}
-	a.mergeState(h, st)
-	a.Loaded = true
+	a.MergeState(h, st)
+	a.StateLoaded = true
 	if s := a.session(a.SplitDrag.session); s != nil && s.Layout.SameShape(dragged) {
 		s.Layout = dragged
 	}
@@ -535,9 +392,10 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 	}
 	if a.session(a.Selected) == nil {
 		a.ReselectNow()
-	} else if first || hostFirst && a.hostOf(a.Selected) == h {
+	} else if first || hostFirst && a.HostOf(a.Selected) == h {
 		a.selectSession(a.Selected)
 	}
+	a.ensureVisibleTerms()
 	a.notify(first)
 	a.UpdateTitle()
 	if h.Remote() && a.SetWin != nil {
@@ -566,6 +424,25 @@ func (a *App) project(id string) *proto.Project {
 	return nil
 }
 
+// ensureVisibleTerms attaches the terminals of the sessions the window and
+// the quick panel show, as those sessions become visible without a user
+// action selecting them.
+func (a *App) ensureVisibleTerms() {
+	a.ensureTermsOf(a.session(a.Selected))
+	if a.quick.Shown {
+		a.ensureTermsOf(a.session(a.Prefs.QuickSession))
+	}
+}
+
+func (a *App) ensureTermsOf(s *proto.Session) {
+	if s == nil {
+		return
+	}
+	for _, p := range s.Panes {
+		a.EnsureTerm(p.ID)
+	}
+}
+
 func (a *App) selectSession(id string) {
 	if a.session(id) == nil {
 		return
@@ -578,9 +455,7 @@ func (a *App) selectSession(id string) {
 	if s.Project != "" {
 		delete(a.Prefs.Collapsed, s.Project)
 	}
-	for _, p := range s.Panes {
-		a.EnsureTerm(p.ID)
-	}
+	a.ensureTermsOf(s)
 	if pane := a.focusOf(s); pane != "" {
 		a.Touch(pane)
 	}
@@ -628,7 +503,7 @@ func (a *App) ReportViewNow() {
 // CallPane calls a method of the hylad that has id: a session's, a pane's
 // or a project's, toasting a failure unless done takes it.
 func (a *App) CallPane(id, method string, params any, done func(err error)) {
-	a.callOn(a.hostOf(id), method, params, done)
+	a.callOn(a.HostOf(id), method, params, done)
 }
 
 // Call calls a method of the hylad that has id, toasting a failure unless
@@ -765,9 +640,9 @@ func (a *App) ProjectsNow() []proto.Project { return a.St.Projects }
 func (a *App) PrefsNowAll() sidebarview.Prefs {
 	return sidebarview.Prefs{
 		Prefs: sidebar.Prefs{
-			Collapsed:    a.Prefs.Collapsed,
-			ProjectOrder: a.Prefs.ProjectOrder,
-			SessionOrder: a.Prefs.SessionOrder,
+			Collapsed:       a.Prefs.Collapsed,
+			ProjectOrder:    a.Prefs.ProjectOrder,
+			SessionOrder:    a.Prefs.SessionOrder,
 			SessionProjects: a.movedSessions(),
 			FixedProjects: map[string]bool{
 				a.Prefs.SSHProject: true,

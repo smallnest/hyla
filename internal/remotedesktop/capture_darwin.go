@@ -41,13 +41,11 @@ type CaptureConfig struct {
 	OnError      func(err error)
 }
 
+var _ sck.StreamTarget = (*Session)(nil)
+
 var (
 	rdLibOnce sync.Once
 	rdLibErr  error
-
-	rdDelegateOnce sync.Once
-	rdDelegateErr  error
-	rdDelegateCls  objc.Class
 
 	rdCFBooleanGetValue         func(b uintptr) bool
 	rdCFNumberCreate            func(alloc uintptr, typ int64, valPtr unsafe.Pointer) uintptr
@@ -71,7 +69,6 @@ var (
 	rdVTInvalidate     func(session uintptr)
 
 	rdSyms       = map[string]uintptr{}
-	rdDelegates  sync.Map // objc.ID -> *Session
 	rdVTSessions sync.Map // uintptr(id) -> *Session
 	rdVTNextID   atomic.Uintptr
 	rdVTCBOnce   sync.Once
@@ -147,30 +144,6 @@ func loadCaptureLibs() error {
 	return rdLibErr
 }
 
-func loadRDDelegateClass() error {
-	rdDelegateOnce.Do(func() {
-		cls, err := sck.RegisterDelegateClass(
-			"HylaRDStreamOutput",
-			func(self objc.ID, sb uintptr, outputType int64) {
-				if v, ok := rdDelegates.Load(self); ok {
-					v.(*Session).handleSample(sb, outputType)
-				}
-			},
-			func(self objc.ID, nserr objc.ID) {
-				if v, ok := rdDelegates.Load(self); ok {
-					v.(*Session).handleStopped(nserr)
-				}
-			},
-		)
-		if err != nil {
-			rdDelegateErr = fmt.Errorf("remotedesktop: register delegate: %w", err)
-			return
-		}
-		rdDelegateCls = cls
-	})
-	return rdDelegateErr
-}
-
 func vtOutputCallbackPtr() uintptr {
 	rdVTCBOnce.Do(func() {
 		rdVTCBPtr = purego.NewCallback(func(refCon, srcRefCon uintptr, status int32, infoFlags uint32, sb uintptr) uintptr {
@@ -239,16 +212,14 @@ func readDisplays(displaysObj objc.ID) []DisplayInfo {
 
 // Session represents an active macOS screen capture and encoding session.
 type Session struct {
-	mu       sync.Mutex
-	cfg      CaptureConfig
-	codec    string
-	width    int
-	height   int
-	fps      int
-	display  DisplayInfo
-	stream   objc.ID
-	delegate objc.ID
-	queue    uintptr
+	mu      sync.Mutex
+	cfg     CaptureConfig
+	codec   string
+	width   int
+	height  int
+	fps     int
+	display DisplayInfo
+	stream  *sck.Stream
 
 	vtSession uintptr
 	vtRefID   uintptr
@@ -264,9 +235,6 @@ type Session struct {
 // StartCapture begins capturing the requested display and encoding frames.
 func StartCapture(cfg CaptureConfig) (*Session, HelloPayload, error) {
 	if err := loadCaptureLibs(); err != nil {
-		return nil, HelloPayload{}, err
-	}
-	if err := loadRDDelegateClass(); err != nil {
 		return nil, HelloPayload{}, err
 	}
 	if !HasScreenPermission() {
@@ -330,22 +298,13 @@ func StartCapture(cfg CaptureConfig) (*Session, HelloPayload, error) {
 	}
 	defer sck.Send(filter, "release")
 
-	scCfg := sck.Send(sck.Send(sck.Class("SCStreamConfiguration"), "alloc"), "init")
-	if scCfg == 0 {
-		return nil, HelloPayload{}, errors.New("remotedesktop: failed to create SCStreamConfiguration")
+	scCfg, err := sck.NewStreamConfiguration(sck.StreamConfig{
+		Width: capW, Height: capH, FPS: fps, QueueDepth: 3, ShowCursor: true,
+	})
+	if err != nil {
+		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: %w", err)
 	}
 	defer sck.Send(scCfg, "release")
-
-	sck.MsgSetUint(scCfg, sck.Sel("setWidth:"), uint(capW))
-	sck.MsgSetUint(scCfg, sck.Sel("setHeight:"), uint(capH))
-	sck.MsgSetCMTime(scCfg, sck.Sel("setMinimumFrameInterval:"), sck.CMTime{Value: 1, Timescale: int32(fps), Flags: sck.CMTimeValid})
-	sck.MsgSetU32(scCfg, sck.Sel("setPixelFormat:"), sck.PixelFormatBGRA)
-	sck.MsgSetInt(scCfg, sck.Sel("setQueueDepth:"), 3)
-	sck.MsgSetBool(scCfg, sck.Sel("setShowsCursor:"), true)
-	sck.MsgSetBool(scCfg, sck.Sel("setScalesToFit:"), true)
-	if sck.MsgResponds(scCfg, sck.Sel("respondsToSelector:"), sck.Sel("setPreservesAspectRatio:")) {
-		sck.MsgSetBool(scCfg, sck.Sel("setPreservesAspectRatio:"), true)
-	}
 
 	codec := cfg.Codec
 	if codec == "" {
@@ -370,25 +329,17 @@ func StartCapture(cfg CaptureConfig) (*Session, HelloPayload, error) {
 		}
 	}
 
-	s.queue = sck.DispatchQueueCreate("sh.hyla.remotedesktop", 0)
-	s.delegate = sck.Send(sck.Send(objc.ID(rdDelegateCls), "alloc"), "init")
-	rdDelegates.Store(s.delegate, s)
-
-	s.stream = sck.Send(sck.Send(sck.Class("SCStream"), "alloc"), "initWithFilter:configuration:delegate:", filter, scCfg, s.delegate)
-	if s.stream == 0 {
+	stream, err := sck.NewStream(filter, scCfg, "HylaRDStreamOutput", "sh.hyla.remotedesktop", s)
+	if err != nil {
 		s.Close()
-		return nil, HelloPayload{}, errors.New("remotedesktop: failed to create SCStream")
+		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: %w", err)
 	}
-
-	var addErr objc.ID
-	if !sck.MsgAddStreamOutput(s.stream, sck.Sel("addStreamOutput:type:sampleHandlerQueue:error:"),
-		s.delegate, sck.OutputTypeScreen, s.queue, unsafe.Pointer(&addErr)) {
-		msg := sck.DescribeNSError(addErr)
+	s.stream = stream
+	if err := stream.AddOutput(sck.OutputTypeScreen); err != nil {
 		s.Close()
-		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: addStreamOutput: %s", msg)
+		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: %w", err)
 	}
-
-	if err := sck.StartStream(s.stream, 10*time.Second); err != nil {
+	if err := stream.Start(10 * time.Second); err != nil {
 		s.Close()
 		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: startCapture: %w", err)
 	}
@@ -471,6 +422,9 @@ func (s *Session) RequestKeyFrame() {
 		s.forceKF.Store(true)
 	}
 }
+
+func (s *Session) StreamSample(sb uintptr, outputType int64) { s.handleSample(sb, outputType) }
+func (s *Session) StreamStopped(nserr objc.ID)               { s.handleStopped(nserr) }
 
 func (s *Session) handleSample(sb uintptr, outputType int64) {
 	if outputType != sck.OutputTypeScreen || sb == 0 || !sck.SampleBufferIsValid(sb) || !sck.SampleBufferDataIsReady(sb) {
@@ -689,35 +643,19 @@ func (s *Session) Close() {
 		s.mu.Lock()
 		s.closed = true
 		stream := s.stream
-		delegate := s.delegate
 		vt := s.vtSession
 		refID := s.vtRefID
-		queue := s.queue
-		s.stream = 0
-		s.delegate = 0
+		s.stream = nil
 		s.vtSession = 0
-		s.queue = 0
 		s.mu.Unlock()
 
-		if stream != 0 {
-			sck.StopStream(stream, 3*time.Second)
-			if delegate != 0 {
-				var rmErr objc.ID
-				_ = sck.MsgRemoveStreamOutput(stream, sck.Sel("removeStreamOutput:type:error:"), delegate, sck.OutputTypeScreen, unsafe.Pointer(&rmErr))
-			}
-			sck.Send(stream, "release")
-		}
-		if delegate != 0 {
-			rdDelegates.Delete(delegate)
-			sck.Send(delegate, "release")
+		if stream != nil {
+			stream.Close()
 		}
 		if vt != 0 {
 			rdVTSessions.Delete(refID)
 			rdVTInvalidate(vt)
 			sck.CFRelease(vt)
-		}
-		if queue != 0 {
-			sck.DispatchRelease(queue)
 		}
 	})
 }

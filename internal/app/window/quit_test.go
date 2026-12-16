@@ -35,7 +35,7 @@ func TestQuitEndsSessions(t *testing.T) {
 	if a.Confirm == nil || !a.Confirm.Ends {
 		t.Fatalf("no question that ends programs before the quit: %+v", a.Confirm)
 	}
-	tt := ui.NewTester(a.view, 1100, 640)
+	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	// Return may be a program's to read: only a click answers it.
 	tt.Key(0, ui.KeyEnter)
@@ -69,7 +69,7 @@ func TestQuitAllQuestionCancel(t *testing.T) {
 		if a.quitRequested() || a.Confirm == nil {
 			t.Fatalf("%s: the quit did not ask: %+v", answer, a.Confirm)
 		}
-		tt := ui.NewTester(a.view, 1100, 640)
+		tt := ui.NewTester(a.testView, 1100, 640)
 		tt.Frame()
 		if answer == "click" {
 			if err := tt.Click(locales.CommonCancel()); err != nil {

@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -127,7 +129,7 @@ func TestDaemonPluginListCallAndPluginPanePersistence(t *testing.T) {
 		if d.plugins != nil {
 			d.plugins.ShutdownAll()
 		}
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 	})
 
 	list := d.pluginList()
@@ -193,7 +195,7 @@ func TestDaemonPluginListCallAndPluginPanePersistence(t *testing.T) {
 	}
 
 	// Plugin agent process detection & resumeCommand
-	proto.SetPluginAgents("com.example.myagent", []proto.AgentMeta{{
+	agentreg.SetPlugin("com.example.myagent", []agentreg.Meta{{
 		ID:         "myagent",
 		Name:       "My Agent",
 		Processes:  []string{"myagent-cli"},
@@ -231,7 +233,7 @@ func TestDaemonPluginStartupAndToggleLifecycle(t *testing.T) {
 		if d.plugins != nil {
 			d.plugins.ShutdownAll()
 		}
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 	})
 
 	waitPluginState := func(want string) rpc.PluginStatus {

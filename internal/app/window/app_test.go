@@ -267,7 +267,7 @@ func (w *wheelClaimer) Claim() error { w.claims.Add(1); return nil }
 func TestWheelClaimsWhenRest(t *testing.T) {
 	a := testApp(t)
 	id := a.St.Sessions[0].ID
-	a.Terms[id] = &termEntry{started: time.Now()}
+	a.Terms[id] = &termEntry{Started: time.Now()}
 	w := &wheelClaimer{}
 	for range 50 {
 		a.claimWhenRest(id, w)

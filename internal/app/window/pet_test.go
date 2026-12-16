@@ -290,7 +290,7 @@ func TestPetToggleAction(t *testing.T) {
 // The action is in the command palette, found by what it does.
 func TestPetToggleInPalette(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.view, 1100, 640)
+	tt := ui.NewTester(a.testView, 1100, 640)
 	a.OpenPalette()
 	tt.Frame()
 	tt.Type("frog")

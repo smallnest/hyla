@@ -30,7 +30,7 @@ func TestHandoffDialogAndContext(t *testing.T) {
 
 	a.Local().Conn = host.StateReady
 	mainQ := make(chan func(), 32)
-	a.mainHook = func(fn func()) { mainQ <- fn }
+	a.loop = newChannelLoop(mainQ)
 
 	a.St.Sessions = append(a.St.Sessions, proto.Session{
 		ID:   "sess-ho-1",
@@ -97,7 +97,7 @@ func TestHandoffDialogAndContext(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := ui.NewTester(a.testView, 1180, 760)
 	// Open handoff dialog and verify target agent default differs from source "claude".
 	a.run("pane.handoff", nil)
 	tt.Frame()
@@ -125,7 +125,7 @@ func TestPaneContextMenuIncludesHandoffForTerminalOnly(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
 	mainQ := make(chan func(), 16)
-	a.mainHook = func(fn func()) { mainQ <- fn }
+	a.loop = newChannelLoop(mainQ)
 
 	cl, stop := projectClient(t, func(method string, raw json.RawMessage) (any, error) {
 		return nil, nil
@@ -148,7 +148,7 @@ func TestPaneContextMenuIncludesHandoffForTerminalOnly(t *testing.T) {
 	})
 	a.Selected = "sess-menu-1"
 
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := ui.NewTester(a.testView, 1180, 760)
 	tt.Frame()
 
 	// Right-clicking an unfocused terminal pane's header shows Handoff and focuses that pane when chosen.

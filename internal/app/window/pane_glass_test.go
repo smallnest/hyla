@@ -54,9 +54,9 @@ func TestPaneGlassKeepsTheTerminal(t *testing.T) {
 			t.Fatal(err)
 		}
 		term.Feed([]byte("ready\r\n"))
-		a.Terms["a"], a.Terms["b"] = &termEntry{term: term}, &termEntry{}
+		a.Terms["a"], a.Terms["b"] = &termEntry{Term: term}, &termEntry{}
 		a.settingsIn.PaneOpacity = opacity
-		tt := ui.NewTester(a.view, 1100, 640)
+		tt := ui.NewTester(a.testView, 1100, 640)
 		tt.Advance(time.Second)
 		tt.Frame()
 		b, ok := tt.Find("Terminal")

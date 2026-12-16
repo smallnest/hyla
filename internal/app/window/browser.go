@@ -97,7 +97,7 @@ func (a *App) ToggleBrowserRecord(paneID string) {
 	if e == nil {
 		return
 	}
-	h := a.hostOf(paneID)
+	h := a.HostOf(paneID)
 	if h == nil || h.Client == nil {
 		a.toast(locales.HostNotConnected(a.selectedHost().Label()))
 		return
@@ -134,7 +134,7 @@ func (a *App) ToggleBrowserRecord(paneID string) {
 }
 
 func (a *App) OpenBrowserReplay(paneID string) {
-	h := a.hostOf(paneID)
+	h := a.HostOf(paneID)
 	workDir, lastFlow := "", ""
 	if s := a.sessionOfPane(paneID); s != nil {
 		if p := s.PaneByID(paneID); p != nil {
@@ -148,7 +148,7 @@ func (a *App) OpenBrowserReplay(paneID string) {
 }
 
 func (a *App) RecordBrowserNav(paneID, op, url string) {
-	h := a.hostOf(paneID)
+	h := a.HostOf(paneID)
 	if h == nil || h.Client == nil {
 		return
 	}

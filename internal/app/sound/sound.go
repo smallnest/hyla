@@ -5,6 +5,8 @@
 package sound
 
 import (
+	"hyla/internal/appdir"
+
 	"embed"
 	"math"
 	"os"
@@ -16,8 +18,6 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/audio"
-
-	"hyla/internal/proto"
 )
 
 // Choice is the sound Hyla rings: the name of a sound to pick in Settings.
@@ -89,7 +89,7 @@ func UserSounds() []string {
 }
 
 // Dir is the folder of the user's sounds.
-func Dir() string { return filepath.Join(proto.Dir(), "sounds") }
+func Dir() string { return filepath.Join(appdir.Dir(), "sounds") }
 
 // userFile is the file of a user's sound.
 func userFile(name string) string {

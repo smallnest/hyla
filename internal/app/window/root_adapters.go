@@ -147,12 +147,7 @@ func (a *App) EndFrame(c *ui.Context) {
 	}
 }
 
-func (a *App) view(c *ui.Context) {
-	if a.testPump != nil {
-		a.testPump.drain()
-	}
-	root.View(a, c)
-}
+func (a *App) view(c *ui.Context) { root.View(a, c) }
 
 // Create starts a session, as the worktree dialog's.
 func (a *App) Create(h *host.Host, p proto.CreateParams, project string) { a.create(h, p, project) }
@@ -168,9 +163,8 @@ func (a *App) Seen(h *host.Host) bool { return h.Loaded }
 
 func (a *App) Busy(h *host.Host) int { return a.busyCount(h) }
 
-func (a *App) Hosts() []*host.Host                     { return a.Machines }
-func (a *App) Leaving()                                { a.quittingApp = true }
-func (a *App) SessionsOn(h *host.Host) []proto.Session { return a.sessionsOn(h) }
+func (a *App) Hosts() []*host.Host { return a.Machines }
+func (a *App) Leaving()            { a.quittingApp = true }
 
 // The restart's steps, as a quit's restart asks them.
 func (a *App) Restarting() { link.Reset(a, a.Local()) }

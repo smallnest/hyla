@@ -359,34 +359,21 @@ func TestServeWebSocketDirect(t *testing.T) {
 }
 
 // TestServeWebSocketDirectIgnoresStoppedCaptureFrame checks that a frame from
-// a capture that a CtrlConfig restart stopped does not replace the frame the
-// new capture sent. If it does, the viewer never gets the new codec's frame.
+// a capture that a CtrlConfig restart stopped cannot replace or follow the
+// frame of the new capture. The first capture's frame is held in flight until
+// the viewer has received the new JPEG frame, then released; the viewer must
+// not receive that stale keyframe.
 func TestServeWebSocketDirectIgnoresStoppedCaptureFrame(t *testing.T) {
-	for range 30 {
-		if !testServeWebSocketDirectIgnoresStoppedCaptureFrame(t) {
-			return
-		}
-	}
-}
-
-// testServeWebSocketDirectIgnoresStoppedCaptureFrame runs one iteration. It
-// returns false when the h264 capture's frame hook did not fire before the
-// JPEG capture replaced it, which means the iteration did not test the race.
-func testServeWebSocketDirectIgnoresStoppedCaptureFrame(t *testing.T) bool {
-	t.Helper()
-	var (
-		newFramed = make(chan struct{})
-		oldGens   atomic.Int32
-	)
+	h264Held := make(chan struct{})
+	newDelivered := make(chan struct{})
+	var oldGens atomic.Int32
 	_, _, _, b := makeFakeBackendWith(func(cfg CaptureConfig, _ *fakeCapture) {
 		switch cfg.Codec {
 		case "h264":
-			// The old capture's frame is in flight when the restart
-			// closes it: hold it until the new capture sent its frame.
-			oldGens.Add(1)
-			<-newFramed
-		case "jpeg":
-			close(newFramed)
+			if oldGens.Add(1) == 1 {
+				close(h264Held)
+			}
+			<-newDelivered
 		}
 	})
 	ln := newPipeListener()
@@ -405,6 +392,12 @@ func testServeWebSocketDirectIgnoresStoppedCaptureFrame(t *testing.T) bool {
 	}
 	defer ws.CloseNow()
 
+	// Wait until the initial h264 capture's callback is in flight.
+	select {
+	case <-h264Held:
+	case <-ctx.Done():
+		t.Fatal("initial h264 capture frame did not start")
+	}
 	if err := ws.Write(ctx, websocket.MessageBinary, EncodeFrame(CtrlConfig, MarshalJSONFrame(ClientConfig{Codec: "jpeg", FPS: 15}))); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
@@ -418,7 +411,25 @@ func testServeWebSocketDirectIgnoresStoppedCaptureFrame(t *testing.T) bool {
 			t.Fatalf("DecodeFrame: %v", err)
 		}
 		if f.Type == FrameVideoJPEG {
-			return oldGens.Load() == 1
+			break
+		}
+	}
+	// Release the stopped capture's in-flight frame and verify it never
+	// reaches the viewer.
+	close(newDelivered)
+	waitCtx, stop := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer stop()
+	for {
+		_, raw, err := ws.Read(waitCtx)
+		if err != nil {
+			break
+		}
+		f, err := DecodeFrame(raw)
+		if err != nil {
+			t.Fatalf("DecodeFrame: %v", err)
+		}
+		if f.Type == FrameVideoKeyframe || f.Type == FrameVideoDelta {
+			t.Fatalf("received stale video frame type 0x%x after the new capture's JPEG", f.Type)
 		}
 	}
 }

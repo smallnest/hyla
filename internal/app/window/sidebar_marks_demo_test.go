@@ -28,7 +28,7 @@ func TestSidebarMarks(t *testing.T) {
 	}
 	a.St.Projects = []proto.Project{{ID: "p1", Name: "hyla", Dir: "/Users/smallnest/ai/hyla"}}
 	a.St.Sessions = ss
-	a.Loaded, a.Selected = true, "s0"
+	a.StateLoaded, a.Selected = true, "s0"
 	for i, c := range []struct {
 		dark    bool
 		compact bool
@@ -39,7 +39,7 @@ func TestSidebarMarks(t *testing.T) {
 		if c.compact {
 			a.settingsIn.SidebarRows = "compact"
 		}
-		tt := ui.NewTesterWith(a.view, 420, 620, ui.TesterOptions{Dark: dark})
+		tt := ui.NewTesterWith(a.testView, 420, 620, ui.TesterOptions{Dark: dark})
 		for i := 0; i < 60 && tt.FramePending(); i++ {
 			tt.Frame()
 			tt.Advance(time.Second)

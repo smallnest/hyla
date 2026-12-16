@@ -25,9 +25,9 @@ func TestExitedPaneBar(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { trm.Close() })
-	a.Terms[p.ID] = &termEntry{term: trm, started: time.Now()}
+	a.Terms[p.ID] = &termEntry{Term: trm, Started: time.Now()}
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	for i := 0; i < 20 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)

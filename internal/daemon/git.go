@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"context"
 	"errors"
 	"fmt"
@@ -349,7 +351,7 @@ func (d *Daemon) gitRevert(p proto.GitWriteParams) (string, error) {
 	d.mu.Lock()
 	for _, o := range d.panes {
 		o.mu.Lock()
-		busy := o.info.Status == proto.Working && proto.Within(o.info.WorkDir(), r.Root)
+		busy := o.info.Status == proto.Working && paths.Within(o.info.WorkDir(), r.Root)
 		o.mu.Unlock()
 		if busy {
 			d.mu.Unlock()

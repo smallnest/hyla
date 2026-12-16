@@ -25,10 +25,11 @@ import (
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
-	hylasync "hyla/internal/sync"
 	"hyla/internal/ui/marks"
 	"hyla/internal/ui/mdeditor"
 	"hyla/internal/ui/menus"
+	"hyla/internal/ui/pluginsettings"
+	"hyla/internal/ui/pluginview"
 	"hyla/internal/ui/theme"
 	"hyla/internal/ui/wash"
 )
@@ -127,10 +128,10 @@ func (a *App) initPlugins(snap *manifest.Snapshot) {
 	coord.RemoteRef = a.pluginRemoteRef
 	coord.PaneHostFn = func(sessionID, paneID string) string {
 		if sessionID != "" {
-			return a.pluginHostKey(a.hostOf(sessionID))
+			return a.pluginHostKey(a.HostOf(sessionID))
 		}
 		if paneID != "" {
-			return a.pluginHostKey(a.hostOf(paneID))
+			return a.pluginHostKey(a.HostOf(paneID))
 		}
 		return "local"
 	}
@@ -146,14 +147,6 @@ func (a *App) initPlugins(snap *manifest.Snapshot) {
 	})
 	_ = uihost.RegisterProtocol(coord.Web)
 	a.Plugins = coord
-	hylasync.OnPluginsApplied = func(appliedSnap *manifest.Snapshot) {
-		if a.shuttingDown.Load() {
-			return
-		}
-		a.main(func() {
-			_ = a.reloadPluginsWithSnap(true, appliedSnap)
-		})
-	}
 	_ = a.reloadPluginsWithSnap(false, snap)
 }
 
@@ -229,8 +222,8 @@ type pluginHostState struct {
 	quitOnce                 sync.Once
 	shuttingDown             atomic.Bool
 	quitCh                   chan struct{}
-	pluginCache              pluginUICache
-	pluginMarket             pluginMarketState
+	pluginSettings           *pluginsettings.Settings
+	pluginViewer             *pluginview.View
 	lastPluginState          proto.State
 	lastPluginDark           bool
 	themeOff                 func()
@@ -539,7 +532,7 @@ func (a *App) runPluginAction(id string, args map[string]string) bool {
 	if s != nil {
 		sessID = s.ID
 		projectID = s.Project
-		h = a.hostOf(s.ID)
+		h = a.HostOf(s.ID)
 		paneID = a.focusOf(s)
 	}
 
@@ -587,7 +580,7 @@ func (a *App) runPluginAction(id string, args map[string]string) bool {
 // pluginSlotTitle returns the localized title of a declared plugin slot,
 // falling back to the plugin's localized display name and then fallback.
 func (a *App) pluginSlotTitle(h *host.Host, pluginID, slotID, fallback string) string {
-	if sl, ok := a.findEffectiveSlot(h, pluginID, slotID); ok {
+	if sl, ok := a.pluginView().FindEffectiveSlot(h, pluginID, slotID); ok {
 		if t := strings.TrimSpace(sl.Slot.Title); t != "" {
 			return t
 		}
@@ -628,7 +621,7 @@ func (a *App) openPluginPaneWithOptions(s *proto.Session, pluginID, slotID, titl
 		}, "")
 		return
 	}
-	h := a.hostOf(s.ID)
+	h := a.HostOf(s.ID)
 	if a.remoteControl(h) == false && h.Remote() {
 		return
 	}
@@ -890,7 +883,7 @@ func (b *appPluginBridge) OpenPane(ctx context.Context, pluginID string, p rpc.U
 		} else {
 			s = b.a.session(b.a.Selected)
 		}
-		if s != nil && b.a.hostOf(s.ID).Remote() && !b.a.remoteControl(b.a.hostOf(s.ID)) {
+		if s != nil && b.a.HostOf(s.ID).Remote() && !b.a.remoteControl(b.a.HostOf(s.ID)) {
 			openErr = rpc.NewError(rpc.ErrCodeRemoteControlDisabled, "remote control is disabled for remote host")
 			return
 		}

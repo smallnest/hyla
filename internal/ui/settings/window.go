@@ -1,6 +1,9 @@
 package settings
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"math"
 	"os"
 	"path/filepath"
@@ -359,7 +362,7 @@ func view(x App, c *ui.Context) {
 				fg = pal.Text
 				link.Background(pal.RowHover)
 			}
-			link.TextColor(fg).Tooltip(proto.ShortDir(settings.Path())).Children(func() {
+			link.TextColor(fg).Tooltip(paths.ShortDir(settings.Path())).Children(func() {
 				ui.Icon(c, glyph.Of("f7-chevron-left-slash-chevron-right")).Size(13, 13)
 				ui.Text(c, locales.SettingsOpenConfig()).FontSize(style.T(12.5)).SingleLine()
 			})
@@ -1428,11 +1431,11 @@ func shellPage(x App, c *ui.Context, pal *theme.Palette) {
 		note += " " + locales.SetShellThisComputer()
 	}
 	kit.Group(c, pal, locales.SetShellGroup(), note, func() {
-		kit.Row(c, pal, locales.SetShell(), locales.SetShellDetail(proto.ShortDir(login)), func() {
+		kit.Row(c, pal, locales.SetShell(), locales.SetShellDetail(paths.ShortDir(login)), func() {
 			if !ss.ShellEditing {
 				ss.ShellDraft = s.Shell
 			}
-			in := controls.TextField(c, "shell", &ss.ShellDraft, proto.ShortDir(login), 220, pal)
+			in := controls.TextField(c, "shell", &ss.ShellDraft, paths.ShortDir(login), 220, pal)
 			ss.ShellEditing = in.Focused()
 			// Kept as it is submitted, or as the field loses the focus.
 			in.OnSubmit(func() { s.Shell = strings.TrimSpace(ss.ShellDraft) })
@@ -1573,7 +1576,7 @@ func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
 		}
 		for _, st := range states {
 			name := map[string]string{"claude": "Claude Code", "agents": "Codex, OpenCode, Pi"}[st.Agent]
-			detail := map[string]string{"current": locales.SetSkillInstalled(), "outdated": locales.SetSkillOutdated(), "missing": locales.SetSkillMissing()}[st.State] + " · " + proto.ShortDir(st.Dir)
+			detail := map[string]string{"current": locales.SetSkillInstalled(), "outdated": locales.SetSkillOutdated(), "missing": locales.SetSkillMissing()}[st.State] + " · " + paths.ShortDir(st.Dir)
 			kit.Row(c, pal, name, detail, func() {
 				agent := st.Agent
 				if st.State != "missing" && style.Button(c, "rm-"+agent, locales.CommonRemove(), "", false, pal) {
@@ -1607,7 +1610,7 @@ func codeBlock(c *ui.Context, pal *theme.Palette, code string) {
 func advancedPage(x App, c *ui.Context, pal *theme.Palette) {
 	ss, s := x.SettingsState(), x.Settings()
 	kit.Group(c, pal, locales.SetConfiguration(), locales.SetConfigurationDetail(), func() {
-		kit.Row(c, pal, locales.SetConfigFile(), proto.ShortDir(settings.Path()), func() {
+		kit.Row(c, pal, locales.SetConfigFile(), paths.ShortDir(settings.Path()), func() {
 			if style.Button(c, "reveal-config", locales.CommonShowIn(platform.FileManager()), "", false, pal) {
 				ensureConfig(x)
 				platform.RevealPath(settings.Path())
@@ -1648,16 +1651,16 @@ func advancedPage(x App, c *ui.Context, pal *theme.Palette) {
 				}
 			}
 		})
-		kit.Row(c, pal, locales.SetLog(), proto.ShortDir(filepath.Join(proto.Dir(), "hylad.log")), func() {
+		kit.Row(c, pal, locales.SetLog(), paths.ShortDir(filepath.Join(appdir.Dir(), "hylad.log")), func() {
 			if style.Button(c, "log", locales.CommonShow(), "", false, pal) {
-				platform.RevealPath(filepath.Join(proto.Dir(), "hylad.log"))
+				platform.RevealPath(filepath.Join(appdir.Dir(), "hylad.log"))
 			}
 		})
 	})
 	kit.Group(c, pal, locales.SetData(), locales.SetDataDetail(), func() {
-		kit.Row(c, pal, locales.SetFolder(), proto.ShortDir(proto.Dir()), func() {
+		kit.Row(c, pal, locales.SetFolder(), paths.ShortDir(appdir.Dir()), func() {
 			if style.Button(c, "reveal", locales.CommonShowIn(platform.FileManager()), "", false, pal) {
-				platform.OpenPath(proto.Dir())
+				platform.OpenPath(appdir.Dir())
 			}
 		})
 		kit.Row(c, pal, locales.SetReset(), locales.SetResetDetail(), func() {

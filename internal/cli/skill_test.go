@@ -1,13 +1,14 @@
 package cli
 
 import (
+	"hyla/internal/paths"
+
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 
 	"hyla/internal/agenthooks"
-	"hyla/internal/proto"
 )
 
 func TestSkillLinks(t *testing.T) {
@@ -94,7 +95,7 @@ func TestSkillLinks(t *testing.T) {
 	}
 	os.WriteFile(ts, append([]byte("// older\nrun("), append(agenthooks.Marshal(agenthooks.Hyla()), ')')...), 0o644)
 	SyncSkill()
-	for _, it := range agenthooks.Hooks(proto.Home(), "pi") {
+	for _, it := range agenthooks.Hooks(paths.Home(), "pi") {
 		if it.State() != "current" {
 			t.Errorf("%s: %s", it.Name(), it.State())
 		}

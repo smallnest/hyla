@@ -18,7 +18,7 @@ func TestWatchTerm(t *testing.T) {
 	ended := make(chan struct{})
 	close(ended)
 
-	e := &termEntry{started: time.Now().Add(-time.Second)}
+	e := &termEntry{Started: time.Now().Add(-time.Second)}
 	a.Terms[p.ID] = e
 	a.watchTerm(p.ID, e, ended)
 	a.drainPump()
@@ -29,7 +29,7 @@ func TestWatchTerm(t *testing.T) {
 
 	// The entry that replaced it attached on its own: its end is not this
 	// one's.
-	other := &termEntry{started: time.Now()}
+	other := &termEntry{Started: time.Now()}
 	a.Terms[p.ID] = other
 	a.watchTerm(p.ID, e, ended)
 	a.drainPump()
@@ -39,7 +39,7 @@ func TestWatchTerm(t *testing.T) {
 
 	// A stream that ended at once is no reason to attach again: it would
 	// end as quickly.
-	young := &termEntry{started: time.Now()}
+	young := &termEntry{Started: time.Now()}
 	a.Terms[p.ID] = young
 	a.watchTerm(p.ID, young, ended)
 	a.drainPump()

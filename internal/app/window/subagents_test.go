@@ -136,7 +136,7 @@ func TestSubagentsPaneDemo(t *testing.T) {
 	s.Panes = append(s.Panes, proto.Pane{ID: "sub", Subagents: true, Dir: "/tmp", Status: proto.Idle, Progress: -1})
 	s.Layout = s.Layout.Split("a", "sub", "right", 0)
 	s.Focus = "a"
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	for i := 0; i < 30 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)

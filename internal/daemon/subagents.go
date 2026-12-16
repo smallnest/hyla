@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"os"
 	"sort"
 	"time"
@@ -109,7 +111,7 @@ func (d *Daemon) paneSubagents(pn *pane, now time.Time) proto.PaneSubagents {
 	switch {
 	case agent == "":
 		return out
-	case !proto.StartsTimeline(agent) && !pluginHasSubagents(agent):
+	case !agentreg.StartsTimeline(agent) && !pluginHasSubagents(agent):
 		out.Note = locales.InfoTimelineUnread(agent)
 		return out
 	case len(live) > 0:
@@ -132,7 +134,7 @@ func (d *Daemon) paneSubagents(pn *pane, now time.Time) proto.PaneSubagents {
 }
 
 func pluginHasSubagents(agent string) bool {
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	return ok && meta.PluginID != "" && meta.Subagents
 }
 

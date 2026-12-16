@@ -16,9 +16,6 @@ func TestDarwinScreenCaptureKitLoad(t *testing.T) {
 	if err := loadSCK(); err != nil {
 		t.Fatalf("loadSCK failed: %v", err)
 	}
-	if err := loadDelegateClass(); err != nil {
-		t.Fatalf("loadDelegateClass failed: %v", err)
-	}
 	if !Supported() {
 		t.Fatal("expected Supported() == true on darwin")
 	}

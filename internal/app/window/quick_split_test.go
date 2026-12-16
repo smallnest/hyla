@@ -29,9 +29,9 @@ func TestQuickPanelPanesKeepTheirHandles(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { trm.Close() })
-	a.Terms[p.ID] = &termEntry{term: trm, started: time.Now()}
+	a.Terms[p.ID] = &termEntry{Term: trm, Started: time.Now()}
 
-	w := ui.NewTester(a.view, 1100, 700)
+	w := ui.NewTester(a.testView, 1100, 700)
 	w.Frame()
 	tt := ui.NewTester(quick.Panel(a), 640, 600)
 	tt.Frame()

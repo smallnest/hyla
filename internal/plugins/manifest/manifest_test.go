@@ -1,6 +1,8 @@
 package manifest
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"archive/zip"
 	"bytes"
 	"io/fs"
@@ -12,7 +14,6 @@ import (
 
 	"hyla/internal/actions"
 	"hyla/internal/detect"
-	"hyla/internal/proto"
 )
 
 func boolPtr(b bool) *bool { return &b }
@@ -292,7 +293,7 @@ type = "secret"
 func TestPackInstallAndSecurityChecks(t *testing.T) {
 	t.Cleanup(func() {
 		actions.ClearPluginActions()
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 		detect.ClearPlugins()
 	})
 
@@ -364,8 +365,8 @@ title = "Aider Status"
 	if len(snap.Errors) != 0 {
 		t.Fatalf("unexpected snap errors: %v", snap.Errors)
 	}
-	if proto.AgentDisplayName("aider") != "Aider" {
-		t.Fatalf("expected aider registered in proto, got %q", proto.AgentDisplayName("aider"))
+	if agentreg.DisplayName("aider") != "Aider" {
+		t.Fatalf("expected aider registered in proto, got %q", agentreg.DisplayName("aider"))
 	}
 	if res := detect.Detect("aider", detect.Input{Screen: "Thinking now"}); res.State != detect.Working {
 		t.Fatalf("expected aider working, got %+v", res)

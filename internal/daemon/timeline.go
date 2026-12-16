@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"os"
 	"time"
 
@@ -44,7 +46,7 @@ func (d *Daemon) timelineOf(p proto.TimelineParams) (proto.Timeline, error) {
 	switch {
 	case pn == nil:
 		t.Note = words.InfoTimelineNoPane()
-	case !proto.StartsTimeline(agent):
+	case !agentreg.StartsTimeline(agent):
 		if agent == "" {
 			t.Note = words.InfoTimelineNoAgent()
 		} else {

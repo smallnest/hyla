@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Registry is persisted at <proto.Dir()>/plugins.json.
+// Registry is persisted at <appdir.Dir()>/plugins.json.
 type Registry struct {
 	Version int                      `json:"version"`
 	Plugins map[string]RegistryEntry `json:"plugins"`
@@ -506,7 +506,7 @@ func (s *Store) Discover() ([]InstalledPlugin, error) {
 		}
 	}
 
-	// 3. Also discover unpacked folders placed directly in <proto.Dir()>/plugins/<id>/
+	// 3. Also discover unpacked folders placed directly in <appdir.Dir()>/plugins/<id>/
 	// even before a registry write (useful for manual copies in development).
 	if dirs, err := os.ReadDir(s.PluginsDir()); err == nil {
 		for _, de := range dirs {

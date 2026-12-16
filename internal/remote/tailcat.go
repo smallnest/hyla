@@ -1,12 +1,13 @@
 package remote
 
 import (
+	"hyla/internal/appdir"
+
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/tailscale/tailcat"
-	"hyla/internal/proto"
 	"net"
 	"os"
 	"path/filepath"
@@ -63,7 +64,7 @@ type TailcatKey struct {
 
 // TailcatKeyPath is where hylad keeps its tailcat key: "tailcat.json" in
 // Hyla's data folder.
-func TailcatKeyPath() string { return filepath.Join(proto.Dir(), "tailcat.json") }
+func TailcatKeyPath() string { return filepath.Join(appdir.Dir(), "tailcat.json") }
 
 // LocalTailcatAddress is this machine's tailcat address, as hylad's key
 // makes it: the pair code alone, which TailcatCode takes with or without

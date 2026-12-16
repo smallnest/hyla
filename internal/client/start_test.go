@@ -3,6 +3,8 @@
 package client
 
 import (
+	"hyla/internal/appdir"
+
 	"errors"
 	"net"
 	"os"
@@ -34,7 +36,7 @@ func (h *hyladOfTest) start(t *testing.T) {
 		if h.ln != nil {
 			return nil
 		}
-		ln, err := net.Listen("unix", proto.SocketPath())
+		ln, err := net.Listen("unix", appdir.SocketPath())
 		if err != nil {
 			return err
 		}
@@ -103,8 +105,8 @@ func TestDialStopsAHyladWhoseSocketWent(t *testing.T) {
 
 	// Its socket went: the app finds no one to connect to, and the lock
 	// still names it.
-	d.ln.Close()                  // its socket goes with it
-	os.Remove(proto.SocketPath()) // when it did not
+	d.ln.Close()                   // its socket goes with it
+	os.Remove(appdir.SocketPath()) // when it did not
 	cl, err := Connect(false)
 	if err != nil {
 		t.Fatalf("connecting past a hylad whose socket went: %v", err)
@@ -172,7 +174,7 @@ func TestDialLeavesAProcessThatIsNotHylad(t *testing.T) {
 
 	// This test process holds the lock, as a process the lock names that
 	// is not hylad.
-	f, err := os.OpenFile(filepath.Join(proto.Dir(), "hylad.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(appdir.Dir(), "hylad.lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}

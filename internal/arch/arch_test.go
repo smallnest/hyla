@@ -12,36 +12,10 @@ func TestLayersNamed(t *testing.T) {
 			t.Fatalf("layer %q is empty or named twice", l.Name)
 		}
 		seen[l.Name] = true
-		if len(l.Package) == 0 {
-			t.Errorf("layer %s names no imports", l.Name)
-		}
 	}
-}
-
-// TestLayerAbove checks that no layer names a package of a layer above
-// it: a list that does names what a package may not import anyway.
-func TestLayerAbove(t *testing.T) {
-	at := map[string]int{}
-	for i, l := range Layers {
-		at[l.Name] = i
-	}
-	for i, l := range Layers {
-		if l.Name == "root" {
-			continue
-		}
-		for _, p := range l.Package {
-			if p == "*" {
-				t.Errorf("layer %s names every package", l.Name)
-				continue
-			}
-			l2, ok := LayerOf(p)
-			if !ok || l2.Name == "root" {
-				t.Errorf("%s: %s is not a package of internal/", l.Name, p)
-				continue
-			}
-			if at[l2.Name] > i {
-				t.Errorf("%s names %s, of the layer above it", l.Name, p)
-			}
+	for name := range layerNames {
+		if !seen[layerNames[name]] {
+			t.Errorf("package %s names unknown layer %q", name, layerNames[name])
 		}
 	}
 }
@@ -53,6 +27,9 @@ func TestLayerOf(t *testing.T) {
 	}{
 		{"hyla", "root"},
 		{"hyla/locales", "root"},
+		{"hyla/internal/actions", "base"},
+		{"hyla/internal/paths", "base"},
+		{"hyla/internal/appdir", "base"},
 		{"hyla/internal/proto", "base"},
 		{"hyla/internal/arch", "base"},
 		{"hyla/internal/settings", "wire"},
@@ -88,10 +65,11 @@ func TestCheck(t *testing.T) {
 		// Above is not.
 		{"hyla/internal/proto", []string{"hyla/internal/daemon"}, []string{"hyla/internal/daemon"}},
 		{"hyla/internal/settings", []string{"hyla/internal/cli"}, []string{"hyla/internal/cli"}},
+		// Views may depend on daemon and client packages.
+		{"hyla/internal/ui/files", []string{"hyla/internal/client"}, nil},
 		// The root is a package of its own.
 		{"hyla/internal/service", []string{"hyla"}, []string{"hyla"}},
-		// locales, and what internal/ gains before it is listed, are
-		// below every layer.
+		// locales, and what internal/ gains before it is listed, are free.
 		{"hyla/internal/proto", []string{"hyla/locales", "hyla/internal/newpkg"}, nil},
 		// What is not of this module is outside the rules.
 		{"hyla/internal/proto", []string{"github.com/egoist/mygo"}, nil},

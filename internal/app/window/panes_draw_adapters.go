@@ -28,7 +28,7 @@ func (a *App) Term(pane string) *panes.TermEntry {
 	if e == nil {
 		return nil
 	}
-	return &panes.TermEntry{Term: e.term, Err: e.err, Started: e.started}
+	return &panes.TermEntry{Term: e.Term, Err: e.Err, Started: e.Started}
 }
 func (a *App) FindPane() string                            { return a.Find.Pane }
 func (a *App) PaneArt() panes.Art                          { return panes.Art{Path: a.PaneArtimage.Path, BM: a.PaneArtimage.BM} }

@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"cmp"
 	"encoding/json"
 	"hyla/internal/proto"
@@ -455,7 +457,7 @@ func resumeCommand(a *proto.AgentSession) []string {
 		// DSH needs.
 		return []string{"dsh", "headless", "--session-id", a.ID}
 	}
-	if meta, ok := proto.AgentProvider(a.Agent); ok && len(meta.ResumeArgv) > 0 {
+	if meta, ok := agentreg.Provider(a.Agent); ok && len(meta.ResumeArgv) > 0 {
 		out := make([]string, 0, len(meta.ResumeArgv)+1)
 		replaced := false
 		for _, tok := range meta.ResumeArgv {
@@ -483,7 +485,7 @@ func canResumeAgentSession(a *proto.AgentSession) bool {
 	if a == nil || !agentSessionRe.MatchString(a.ID) {
 		return false
 	}
-	meta, ok := proto.AgentProvider(a.Agent)
+	meta, ok := agentreg.Provider(a.Agent)
 	return ok && meta.PluginID != ""
 }
 

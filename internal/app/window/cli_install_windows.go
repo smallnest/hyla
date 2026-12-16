@@ -1,6 +1,9 @@
 package window
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,14 +13,13 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"hyla/internal/clilink"
-	"hyla/internal/proto"
 
 	"hyla/locales"
 )
 
 // cliBin is the directory of the hyla command, which hylad keeps and
 // sessions have on their PATH.
-func cliBin() string { return filepath.Join(proto.Dir(), "bin") }
+func cliBin() string { return filepath.Join(appdir.Dir(), "bin") }
 
 // installCLI puts the hyla command on the user's PATH, for terminals
 // started from now on.
@@ -50,9 +52,9 @@ func cliInstalled() string {
 	}
 	cmd := filepath.Join(cliBin(), "hyla.exe")
 	if t := clilink.Target(cliBin()); t != "" {
-		return proto.ShortDir(cmd) + " → " + proto.ShortDir(t)
+		return paths.ShortDir(cmd) + " → " + paths.ShortDir(t)
 	}
-	return proto.ShortDir(cmd)
+	return paths.ShortDir(cmd)
 }
 
 func userPath() (registry.Key, string, uint32, error) {

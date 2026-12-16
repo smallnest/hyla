@@ -1,6 +1,8 @@
 package daemonhost
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -1168,7 +1170,7 @@ func (m *Manager) Logs(pluginID string, lines int) (rpc.PluginLogsResult, error)
 
 // RunningForAgent returns the plugin ID providing agent if any active plugin matches.
 func (m *Manager) PluginForAgent(agent string) (string, bool) {
-	if meta, ok := proto.AgentProvider(agent); ok && meta.PluginID != "" {
+	if meta, ok := agentreg.Provider(agent); ok && meta.PluginID != "" {
 		return meta.PluginID, true
 	}
 	return "", false

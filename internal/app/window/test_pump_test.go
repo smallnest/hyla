@@ -1,119 +1,216 @@
 package window
 
 import (
-	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"hyla/internal/app/host"
 )
 
-func (a *App) drainPump() int {
-	if a == nil || a.testPump == nil {
+// queueLoop is a mainLoop for headless tests: callbacks wait in a queue and
+// run when the test pumps them, as a window's loop runs them between frames.
+type queueLoop struct {
+	mu      sync.Mutex
+	queue   []func()
+	notify  chan struct{}
+	closed  bool
+	running bool
+	mainCh  chan func()
+}
+
+func newQueueLoop() *queueLoop { return &queueLoop{notify: make(chan struct{}, 1)} }
+
+func newChannelLoop(ch chan func()) *queueLoop { return &queueLoop{mainCh: ch} }
+
+func (l *queueLoop) Update(fn func()) { l.post(fn) }
+func (l *queueLoop) Main(fn func())   { l.post(fn) }
+
+func (l *queueLoop) post(fn func()) {
+	if fn == nil {
+		return
+	}
+	if l.mainCh != nil {
+		l.mainCh <- fn
+		return
+	}
+	if l.notify == nil {
+		l.notify = make(chan struct{}, 1)
+	}
+	l.mu.Lock()
+	if l.closed {
+		l.mu.Unlock()
+		return
+	}
+	l.queue = append(l.queue, fn)
+	l.mu.Unlock()
+	select {
+	case l.notify <- struct{}{}:
+	default:
+	}
+}
+
+func (l *queueLoop) enqueue(fn func()) { l.post(fn) }
+
+func (l *queueLoop) drain() int {
+	l.mu.Lock()
+	if l.running || l.closed {
+		l.mu.Unlock()
 		return 0
 	}
-	return a.testPump.drain()
+	l.running = true
+	l.mu.Unlock()
+	defer func() {
+		l.mu.Lock()
+		l.running = false
+		l.mu.Unlock()
+	}()
+
+	ran := 0
+	for {
+		l.mu.Lock()
+		if l.closed || len(l.queue) == 0 {
+			l.mu.Unlock()
+			return ran
+		}
+		batch := l.queue
+		l.queue = nil
+		l.mu.Unlock()
+		for _, fn := range batch {
+			fn()
+			ran++
+		}
+	}
+}
+
+// take is the next queued callback if one is due within d.
+func (l *queueLoop) take(d time.Duration) (func(), bool) {
+	deadline := time.NewTimer(d)
+	defer deadline.Stop()
+	for {
+		l.mu.Lock()
+		if len(l.queue) > 0 {
+			fn := l.queue[0]
+			l.queue = l.queue[1:]
+			l.mu.Unlock()
+			return fn, true
+		}
+		l.mu.Unlock()
+		select {
+		case <-l.notify:
+		case <-deadline.C:
+			l.mu.Lock()
+			defer l.mu.Unlock()
+			if len(l.queue) > 0 {
+				fn := l.queue[0]
+				l.queue = l.queue[1:]
+				return fn, true
+			}
+			return nil, false
+		}
+	}
+}
+
+func (l *queueLoop) close() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	l.closed = true
+	l.queue = nil
+	l.mu.Unlock()
+}
+
+// testView drains the test loop before building a frame, as a window's event
+// loop runs callbacks between frames.
+func (a *App) testView(c *ui.Context) {
+	if l := a.loopQueue(); l != nil {
+		l.drain()
+	}
+	a.view(c)
+}
+
+func (a *App) loopQueue() *queueLoop {
+	if l, ok := a.loop.(*queueLoop); ok && l != nil && l.mainCh == nil {
+		return l
+	}
+	return nil
+}
+
+func (a *App) drainPump() int {
+	if l := a.loopQueue(); l != nil {
+		return l.drain()
+	}
+	return 0
 }
 
 func (a *App) waitPump(t *testing.T, timeout time.Duration, cond func() bool) {
 	t.Helper()
+	l := a.loopQueue()
+	if l == nil {
+		t.Fatal("waitPump needs a queue loop")
+	}
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	for {
-		a.drainPump()
+		l.drain()
 		if cond() {
 			return
 		}
 		select {
-		case <-a.testPump.notify:
+		case <-l.notify:
 		case <-time.After(5 * time.Millisecond):
 		case <-timer.C:
-			a.drainPump()
+			l.drain()
 			if cond() {
 				return
 			}
-			t.Fatalf("timed out after %s waiting on test event pump condition", timeout)
+			t.Fatalf("timed out after %s waiting on test loop condition", timeout)
 		}
 	}
 }
 
 func (a *App) waitPumpFrame(t *testing.T, tt *ui.Tester, timeout time.Duration, cond func() bool) {
 	t.Helper()
+	l := a.loopQueue()
+	if l == nil {
+		t.Fatal("waitPumpFrame needs a queue loop")
+	}
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	for {
-		a.drainPump()
+		l.drain()
 		tt.Frame()
 		if cond() {
 			return
 		}
 		select {
-		case <-a.testPump.notify:
+		case <-l.notify:
 		case <-time.After(5 * time.Millisecond):
 		case <-timer.C:
-			a.drainPump()
+			l.drain()
 			tt.Frame()
 			if cond() {
 				return
 			}
-			t.Fatalf("timed out after %s waiting on test event pump frame condition", timeout)
+			t.Fatalf("timed out after %s waiting on test loop frame condition", timeout)
 		}
 	}
 }
 
-func TestEventPumpSerializesConcurrentCallbacks(t *testing.T) {
+// Rendering must not open a terminal or dial a host: attaching belongs to
+// the lifecycle that makes a session visible, not to a frame.
+func TestRenderDoesNotAttachTerminals(t *testing.T) {
 	a := testApp(t)
-	var events []int
-	var wg sync.WaitGroup
-	const workers = 16
-	for i := range workers {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
-			a.main(func() {
-				events = append(events, id)
-			})
-			a.Update(func() {
-				events = append(events, id+100)
-			})
-		}(i)
+	a.Local().Conn = host.StateReady
+	if len(a.Terms) != 0 {
+		t.Fatalf("testApp started with terminals: %d", len(a.Terms))
 	}
-	wg.Wait()
-	a.waitPump(t, time.Second, func() bool { return len(events) == workers*2 })
-	if len(events) != workers*2 {
-		t.Fatalf("got %d events, want %d", len(events), workers*2)
-	}
-}
-
-func TestEventPumpReentrantAndClose(t *testing.T) {
-	a := testApp(t)
-	var order []string
-	a.main(func() {
-		order = append(order, "first")
-		a.Update(func() {
-			order = append(order, "nested")
-		})
-	})
-	a.main(func() {
-		order = append(order, "second")
-	})
-
-	if ran := a.drainPump(); ran != 3 {
-		t.Fatalf("drainPump ran %d callbacks, want 3", ran)
-	}
-	if !slices.Equal(order, []string{"first", "second", "nested"}) {
-		t.Fatalf("callback order = %v, want [first second nested]", order)
-	}
-
-	a.testPump.close()
-	a.main(func() {
-		order = append(order, "after-close")
-	})
-	if ran := a.drainPump(); ran != 0 {
-		t.Fatalf("drainPump after close ran %d callbacks, want 0", ran)
-	}
-	if slices.Contains(order, "after-close") {
-		t.Fatal("callback queued after close executed")
+	tt := ui.NewTester(a.testView, 1100, 640)
+	tt.Frame()
+	if len(a.Terms) != 0 {
+		t.Fatalf("render attached terminals: %d", len(a.Terms))
 	}
 }

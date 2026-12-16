@@ -28,3 +28,18 @@ func TestDarwinLoadAndHelpers(t *testing.T) {
 		t.Fatal("NSDict returned nil ID")
 	}
 }
+
+func TestStreamConfiguration(t *testing.T) {
+	if err := Load(); err != nil {
+		t.Fatalf("sck.Load failed: %v", err)
+	}
+	defer EnterAutoreleasePool()()
+	cfg, err := NewStreamConfiguration(StreamConfig{Width: 640, Height: 360, FPS: 30, QueueDepth: 3, ShowCursor: true})
+	if err != nil {
+		t.Fatalf("NewStreamConfiguration: %v", err)
+	}
+	if cfg == 0 {
+		t.Fatal("NewStreamConfiguration returned nil")
+	}
+	Send(cfg, "release")
+}

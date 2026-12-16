@@ -3,6 +3,11 @@
 package cli
 
 import (
+	"hyla/internal/labels"
+
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -268,7 +273,7 @@ func run(args []string) error {
 					n++
 				}
 			}
-			fmt.Fprintf(w, "%s\t%s\t%d\t%s\n", p.ID, p.Name, n, proto.ShortDir(p.Dir))
+			fmt.Fprintf(w, "%s\t%s\t%d\t%s\n", p.ID, p.Name, n, paths.ShortDir(p.Dir))
 		}
 		return w.Flush()
 
@@ -848,7 +853,7 @@ func repoPath(root, p string, remote bool) (string, error) {
 	}
 	rel, err := filepath.Rel(root, abs)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("%s is not in the worktree %s", p, proto.ShortDir(root))
+		return "", fmt.Errorf("%s is not in the worktree %s", p, paths.ShortDir(root))
 	}
 	if rel == "." {
 		return "", nil
@@ -899,7 +904,7 @@ func daemonCmd(args []string) error {
 				fmt.Println("  an older Hyla's hylad runs too: the app stops it as it connects, so that the two do not stop each other")
 			}
 		}
-		fmt.Println("socket:", proto.SocketPath())
+		fmt.Println("socket:", appdir.SocketPath())
 		if svc.Installed {
 			fmt.Printf("service: %s (%s)\n", orDash(svc.Detail), svc.File)
 			if !svc.Linger {
@@ -1122,11 +1127,11 @@ func listConversations(st proto.State, list []proto.Conversation) {
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	fmt.Fprintln(w, "ID\tAGENT\tPROJECT\tNAME\tLAST RAN\tDIR")
 	for _, cv := range list {
-		when := proto.Ago(cv.Updated, now)
+		when := labels.Ago(cv.Updated, now)
 		if cv.Session != "" {
 			when = "running in " + cv.Session
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", cv.ID, cv.Agent, orDash(names[cv.Project]), cv.Label(), when, proto.ShortDir(cv.Dir))
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", cv.ID, cv.Agent, orDash(names[cv.Project]), cv.Label(), when, paths.ShortDir(cv.Dir))
 	}
 	w.Flush()
 }
@@ -1164,11 +1169,11 @@ func listSessions(st proto.State) {
 		if p.Browser() {
 			return p.URL
 		}
-		return proto.ShortDir(p.WorkDir())
+		return paths.ShortDir(p.WorkDir())
 	}
 	for _, s := range st.Sessions {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", s.ID, names[s.Project], s.DisplayName(settings.Load().SessionName), status(s.Pane),
-			program(s.Pane), proto.Ago(s.Since, now), where(s.Pane))
+			program(s.Pane), labels.Ago(s.Since, now), where(s.Pane))
 		if len(s.Panes) > 1 {
 			for _, p := range s.Panes {
 				mark := " "
@@ -1176,7 +1181,7 @@ func listSessions(st proto.State) {
 					mark = "›"
 				}
 				fmt.Fprintf(w, "  %s %s\t\t%s\t%s\t%s\t%s\t%s\n", mark, p.ID, p.PaneName(), status(p),
-					program(p), proto.Ago(p.Since, now), where(p))
+					program(p), labels.Ago(p.Since, now), where(p))
 			}
 		}
 	}

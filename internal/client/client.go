@@ -2,6 +2,9 @@
 package client
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"bufio"
 	"encoding/json"
 	"errors"
@@ -47,7 +50,7 @@ var startWait = 5 * time.Second
 // dial connects to the daemon, starting it unless noStart: as a client of
 // hylad 3 does when v3, which a daemon forces answers as it listens.
 func dial(noStart, v3 bool) (net.Conn, error) {
-	sock := proto.SocketPath()
+	sock := appdir.SocketPath()
 	conn, err := net.Dial("unix", sock)
 	if err == nil {
 		return conn, nil
@@ -76,7 +79,7 @@ func dial(noStart, v3 bool) (net.Conn, error) {
 	}
 	conn, err = waitDial(sock, startWait)
 	if err != nil {
-		return nil, fmt.Errorf("hylad did not start: %w (see %s)", err, filepath.Join(proto.Dir(), "hylad.log"))
+		return nil, fmt.Errorf("hylad did not start: %w (see %s)", err, filepath.Join(appdir.Dir(), "hylad.log"))
 	}
 	return conn, nil
 }
@@ -166,16 +169,16 @@ func startHylad() error {
 			return err
 		}
 	}
-	if err := os.MkdirAll(proto.Dir(), 0o700); err != nil {
+	if err := os.MkdirAll(appdir.Dir(), 0o700); err != nil {
 		return err
 	}
-	logf, err := os.OpenFile(filepath.Join(proto.Dir(), "hylad.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	logf, err := os.OpenFile(filepath.Join(appdir.Dir(), "hylad.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
 	defer logf.Close()
 	cmd := exec.Command(exe, "__hylad")
-	cmd.Dir = proto.Home()
+	cmd.Dir = paths.Home()
 	cmd.Stdout, cmd.Stderr = logf, logf
 	cmd, err = detach.Start(cmd)
 	if err != nil {
@@ -335,7 +338,7 @@ func SettleStop(pid int) error {
 // the daemon writes it as it starts (daemon.Run). A free lock names none,
 // whoever holds it, as one released writes it empty.
 func LockedPID() (int, error) {
-	f, err := os.OpenFile(filepath.Join(proto.Dir(), "hylad.lock"), os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(appdir.Dir(), "hylad.lock"), os.O_RDWR, 0o600)
 	if errors.Is(err, os.ErrNotExist) {
 		return 0, nil
 	}
@@ -363,8 +366,8 @@ func LockedPID() (int, error) {
 // ClearDaemon removes the socket of a daemon that is gone, and empties
 // its lock.
 func ClearDaemon() {
-	os.Remove(proto.SocketPath())
-	if f, err := os.OpenFile(filepath.Join(proto.Dir(), "hylad.lock"), os.O_RDWR, 0o600); err == nil {
+	os.Remove(appdir.SocketPath())
+	if f, err := os.OpenFile(filepath.Join(appdir.Dir(), "hylad.lock"), os.O_RDWR, 0o600); err == nil {
 		f.Truncate(0)
 		f.Close()
 	}

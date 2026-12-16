@@ -42,23 +42,23 @@ var (
 	MsgAddStreamOutput    func(obj objc.ID, s objc.SEL, output objc.ID, typ int64, queue uintptr, errOut unsafe.Pointer) bool
 	MsgRemoveStreamOutput func(obj objc.ID, s objc.SEL, output objc.ID, typ int64, errOut unsafe.Pointer) bool
 
-	poolPush                  func() uintptr
-	poolPop                   func(pool uintptr)
-	DispatchQueueCreate       func(label string, attr uintptr) uintptr
-	DispatchRelease           func(obj uintptr)
-	CFRelease                 func(obj uintptr)
-	CFRetain                  func(obj uintptr) uintptr
-	CFArrayGetCount           func(arr uintptr) int
-	CFArrayGetValueAtIndex    func(arr uintptr, idx int) uintptr
-	CFDictionaryGetValue      func(dict, key uintptr) uintptr
-	PreflightScreenCapture    func() bool
-	RequestScreenCapture      func() bool
-	SampleBufferIsValid       func(sb uintptr) bool
-	SampleBufferDataIsReady   func(sb uintptr) bool
-	SampleBufferGetPTS        func(sb uintptr) CMTime
-	SampleBufferAttachments   func(sb uintptr, createIfNecessary bool) uintptr
-	SampleBufferGetImageBuf   func(sb uintptr) uintptr
-	CMTimeCompare             func(t1, t2 CMTime) int32
+	poolPush                func() uintptr
+	poolPop                 func(pool uintptr)
+	DispatchQueueCreate     func(label string, attr uintptr) uintptr
+	DispatchRelease         func(obj uintptr)
+	CFRelease               func(obj uintptr)
+	CFRetain                func(obj uintptr) uintptr
+	CFArrayGetCount         func(arr uintptr) int
+	CFArrayGetValueAtIndex  func(arr uintptr, idx int) uintptr
+	CFDictionaryGetValue    func(dict, key uintptr) uintptr
+	PreflightScreenCapture  func() bool
+	RequestScreenCapture    func() bool
+	SampleBufferIsValid     func(sb uintptr) bool
+	SampleBufferDataIsReady func(sb uintptr) bool
+	SampleBufferGetPTS      func(sb uintptr) CMTime
+	SampleBufferAttachments func(sb uintptr, createIfNecessary bool) uintptr
+	SampleBufferGetImageBuf func(sb uintptr) uintptr
+	CMTimeCompare           func(t1, t2 CMTime) int32
 
 	scFrameInfoStatusSym uintptr
 	selCache             sync.Map

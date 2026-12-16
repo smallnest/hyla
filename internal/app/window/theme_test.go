@@ -65,7 +65,7 @@ func TestBackgroundTiles(t *testing.T) {
 	}
 	// A window of it, either theme, draws without a panic.
 	for _, dark := range []bool{false, true} {
-		main := ui.NewTester(a.view, 1000, 600)
+		main := ui.NewTester(a.testView, 1000, 600)
 		main.SetDark(dark)
 		main.Frame()
 		main.Advance(50 * time.Millisecond)
@@ -85,7 +85,7 @@ func TestWashShots(t *testing.T) {
 				a.settingsIn.Appearance = "dark"
 			}
 			a.Applied = a.settingsIn.Clone()
-			tt := ui.NewTester(a.view, 1000, 600)
+			tt := ui.NewTester(a.testView, 1000, 600)
 			tt.SetDark(dark)
 			tt.Frame()
 			tt.Advance(50 * time.Millisecond)

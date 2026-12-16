@@ -3,6 +3,8 @@
 package panes
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
@@ -209,8 +211,8 @@ func ForkPane(x App, s *proto.Session, at, direction string) {
 	}
 	pane := s.PaneByID(at)
 	if pane == nil || !pane.CanForkSession() {
-		if pane != nil && pane.Agent != "" && !proto.CanForkAgent(pane.Agent) {
-			x.Toast(locales.ToastForkUnsupportedAgent(proto.AgentDisplayName(pane.Agent)))
+		if pane != nil && pane.Agent != "" && !agentreg.CanFork(pane.Agent) {
+			x.Toast(locales.ToastForkUnsupportedAgent(agentreg.DisplayName(pane.Agent)))
 		} else {
 			x.Toast(locales.ToastForkNoAgentSession())
 		}

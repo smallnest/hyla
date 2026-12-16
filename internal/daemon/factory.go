@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -63,7 +65,7 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 
 	repo := strings.TrimSpace(p.Repo)
 	if repo == "" {
-		repo = proto.Home()
+		repo = paths.Home()
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

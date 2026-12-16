@@ -3,6 +3,10 @@
 package palette
 
 import (
+	"hyla/internal/labels"
+
+	agentreg "hyla/internal/agents"
+
 	"cmp"
 	"math"
 	"slices"
@@ -172,7 +176,7 @@ func conversationItems(st *State, app App) []item {
 		if cv.Session != "" && !st.only {
 			continue
 		}
-		detail := proto.AgentDisplayName(cv.Agent)
+		detail := agentreg.DisplayName(cv.Agent)
 		if cv.Name != "" && cv.Title != "" {
 			detail = cv.Title + " · " + detail
 		}
@@ -182,7 +186,7 @@ func conversationItems(st *State, app App) []item {
 		if cv.Session != "" {
 			detail += " · " + locales.PaletteConversationRunning()
 		} else {
-			detail += " · " + proto.Ago(cv.Updated, now)
+			detail += " · " + labels.Ago(cv.Updated, now)
 		}
 		h, conv := cv.host, cv.Conversation
 		items = append(items, item{conv: &st.convs[i], title: conv.Label(), detail: detail,

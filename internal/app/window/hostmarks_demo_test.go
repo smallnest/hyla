@@ -23,13 +23,13 @@ func TestSidebarHostMarks(t *testing.T) {
 	a.Prefs.SSHProject, a.Prefs.K8sProject = "p-ssh", "p-k8s"
 	a.Prefs.SSHHosts = []sshdialog.Host{{Name: "example.com", Addr: "root@example.com:2222"}, {Name: "devbox", Addr: "me@devbox"}}
 	a.Prefs.K8sPods = []k8sPod{{Name: "api-7d9f", Command: "kubectl exec -it api-7d9f -n prod -- bash"}}
-	a.Loaded = true
+	a.StateLoaded = true
 	for _, dark := range []bool{false, true} {
 		name := "sidebar-host-marks"
 		if dark {
 			name = "sidebar-host-marks-dark"
 		}
-		tt := ui.NewTesterWith(a.view, 420, 480, ui.TesterOptions{Dark: dark})
+		tt := ui.NewTesterWith(a.testView, 420, 480, ui.TesterOptions{Dark: dark})
 		for i := 0; i < 60 && tt.FramePending(); i++ {
 			tt.Frame()
 			tt.Advance(time.Second)

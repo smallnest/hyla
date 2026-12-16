@@ -1,16 +1,7 @@
-// Package arch holds the rules that keep Hyla's packages in layers, so
-// that its root, one package main, can move into internal/ a piece at a
-// time without a piece taking another with it.
-//
-// Each layer names the packages it may import, and the rule is one
-// direction: a package imports only from its own layer's list and
-// below it. The layers begin with the packages that import nothing of
-// Hyla's and rise with what runs on them, to hylad and the hyla CLI, and
-// at the top the root package main, which imports every layer.
-//
-// A list names every package of its layer and below that the packages
-// there import, so a package that moves down a layer leaves the list
-// that names it stale, and one that imports above itself fails.
+// Package arch holds the dependency rules that keep Hyla's internal
+// packages acyclic across layers. Each package belongs to exactly one layer
+// (layerNames), and a package may import only packages of its own layer or
+// lower layers. The guard test checks this for every supported GOOS.
 package arch
 
 import (
@@ -18,375 +9,20 @@ import (
 	"strings"
 )
 
-// Layer is a rank of packages, from the bottom up.
+// Layer is one rank of packages, from the lowest (base) to the top (cli).
 type Layer struct {
-	// Name names the layer in a failure.
 	Name string
-	// Package is what a package of the layer may import, as import
-	// paths of this module, a path ending in a star matching its
-	// prefix. The standard library and the modules others own are
-	// outside these rules.
-	Package []string
 }
 
-// Layers are the layers of Hyla's own packages, from the bottom up.
-// They name the packages of internal/ as they stand; a package that
-// moves into one goes into its layer's list, and its users keep the
-// imports they had.
+// Layers are Hyla's layers in dependency order, bottom to top. The root
+// package main is above every internal layer.
 var Layers = []Layer{
-	// The root, package main: it may import every layer, so its list
-	// names them all.
-	{
-		Name: "root",
-		Package: []string{
-			"*",
-		},
-	},
-	{
-		// The bottom: what has no dependence on the others.
-		Name: "base",
-		Package: []string{
-			"hyla/internal/actions",
-			"hyla/internal/adblock",
-			"hyla/internal/beacontower",
-			"hyla/internal/build",
-			"hyla/internal/buildinfo",
-			"hyla/internal/claude",
-			"hyla/internal/clilink",
-			"hyla/internal/detach",
-			"hyla/internal/detect",
-			"hyla/internal/fileicons",
-			"hyla/internal/git",
-			"hyla/internal/platform",
-			"hyla/internal/netproxy",
-			"hyla/internal/plugins/manifest",
-			"hyla/internal/plugins/market",
-			"hyla/internal/profiling",
-			"hyla/internal/netproxy",
-			"hyla/internal/proto",
-			"hyla/internal/remotedesktop",
-			"hyla/internal/sck",
-			"hyla/internal/shell",
-			"hyla/internal/timeline",
-			"hyla/internal/update",
-			"hyla/internal/winrec",
-		},
-	},
-	{
-		// What the wire and the settings carry, on the base.
-		Name: "wire",
-		Package: []string{
-			"hyla/internal/actions",
-			"hyla/internal/adblock",
-			"hyla/internal/beacontower",
-			"hyla/internal/build",
-			"hyla/internal/buildinfo",
-			"hyla/internal/claude",
-			"hyla/internal/clilink",
-			"hyla/internal/detach",
-			"hyla/internal/detect",
-			"hyla/internal/fileicons",
-			"hyla/internal/git",
-			"hyla/internal/platform",
-			"hyla/internal/plugins/manifest",
-			"hyla/internal/plugins/market",
-			"hyla/internal/plugins/rpc",
-			"hyla/internal/profiling",
-			"hyla/internal/netproxy",
-			"hyla/internal/proto",
-			"hyla/internal/remote",
-			"hyla/internal/remotedesktop",
-			"hyla/internal/sck",
-			"hyla/internal/service",
-			"hyla/internal/settings",
-			"hyla/internal/shell",
-			"hyla/internal/timeline",
-			"hyla/internal/update",
-			"hyla/internal/winrec",
-		},
-	},
-	{
-		// What hylad runs, and what groups its sessions.
-		Name: "engine",
-		Package: []string{
-			"hyla/internal/actions",
-			"hyla/internal/adblock",
-			"hyla/internal/app/gitinfo",
-			"hyla/internal/app/petspot",
-			"hyla/internal/app/sync",
-			"hyla/internal/beacontower",
-			"hyla/internal/build",
-			"hyla/internal/buildinfo",
-			"hyla/internal/claude",
-			"hyla/internal/clilink",
-			"hyla/internal/detach",
-			"hyla/internal/detect",
-			"hyla/internal/feishu",
-			"hyla/internal/fileicons",
-			"hyla/internal/git",
-			"hyla/internal/pets",
-			"hyla/internal/platform",
-			"hyla/internal/plugins/manifest",
-			"hyla/internal/plugins/market",
-			"hyla/internal/plugins/rpc",
-			"hyla/internal/profiling",
-			"hyla/internal/netproxy",
-			"hyla/internal/proto",
-			"hyla/internal/remote",
-			"hyla/internal/remotedesktop",
-			"hyla/internal/sck",
-			"hyla/internal/service",
-			"hyla/internal/settings",
-			"hyla/internal/shell",
-			"hyla/internal/sync",
-			"hyla/internal/timeline",
-			"hyla/internal/update",
-			"hyla/internal/winrec",
-		},
-	},
-	{
-		// hylad, the daemon the sessions run in.
-		Name: "daemon",
-		Package: []string{
-			"hyla/internal/actions",
-			"hyla/internal/app/host",
-			"hyla/internal/adblock",
-			"hyla/internal/app/browse",
-			"hyla/internal/app/filepane",
-			"hyla/internal/app/paneinfo",
-			"hyla/internal/app/paste",
-			"hyla/internal/app/sync",
-			"hyla/internal/beacontower",
-			"hyla/internal/build",
-			"hyla/internal/buildinfo",
-			"hyla/internal/claude",
-			"hyla/internal/agenthooks",
-			"hyla/internal/client",
-			"hyla/internal/clilink",
-			"hyla/internal/detach",
-			"hyla/internal/detect",
-			"hyla/internal/feishu",
-			"hyla/internal/fileicons",
-			"hyla/internal/git",
-			"hyla/internal/pets",
-			"hyla/internal/platform",
-			"hyla/internal/plugins/daemonhost",
-			"hyla/internal/plugins/manifest",
-			"hyla/internal/plugins/market",
-			"hyla/internal/plugins/rpc",
-			"hyla/internal/pocket",
-			"hyla/internal/profiling",
-			"hyla/internal/netproxy",
-			"hyla/internal/proto",
-			"hyla/internal/remote",
-			"hyla/internal/remotedesktop",
-			"hyla/internal/sck",
-			"hyla/internal/service",
-			"hyla/internal/settings",
-			"hyla/internal/shell",
-			"hyla/internal/sync",
-			"hyla/internal/timeline",
-			"hyla/internal/update",
-			"hyla/internal/winrec",
-		},
-	},
-	{
-		// The views, which draw the app's windows.
-		Name: "ui",
-		Package: []string{
-			"hyla/internal/actions",
-			"hyla/internal/app/browse",
-			"hyla/internal/app/favicon",
-			"hyla/internal/app/gitinfo",
-			"hyla/internal/app/link",
-			"hyla/internal/app/shell",
-			"hyla/internal/app/host",
-			"hyla/internal/adblock",
-			"hyla/internal/app/filepane",
-			"hyla/internal/app/paneinfo",
-			"hyla/internal/app/paste",
-			"hyla/internal/app/sound",
-			"hyla/internal/app/petspot",
-			"hyla/internal/app/sync",
-			"hyla/internal/beacontower",
-			"hyla/internal/build",
-			"hyla/internal/buildinfo",
-			"hyla/internal/claude",
-			"hyla/internal/agenthooks",
-			"hyla/internal/client",
-			"hyla/internal/clilink",
-			"hyla/internal/daemon",
-			"hyla/internal/detach",
-			"hyla/internal/detect",
-			"hyla/internal/feishu",
-			"hyla/internal/fileicons",
-			"hyla/internal/git",
-			"hyla/internal/pets",
-			"hyla/internal/platform",
-			"hyla/internal/plugins/daemonhost",
-			"hyla/internal/plugins/manifest",
-			"hyla/internal/plugins/market",
-			"hyla/internal/plugins/rpc",
-			"hyla/internal/pocket",
-			"hyla/internal/profiling",
-			"hyla/internal/netproxy",
-			"hyla/internal/proto",
-			"hyla/internal/remote",
-			"hyla/internal/remotedesktop",
-			"hyla/internal/sck",
-			"hyla/internal/service",
-			"hyla/internal/settings",
-			"hyla/internal/shell",
-			"hyla/internal/sync",
-			"hyla/internal/ui/arenadialog",
-			"hyla/internal/ui/changesview",
-			"hyla/internal/ui/chat",
-			"hyla/internal/ui/checkpointdialog",
-			"hyla/internal/ui/handoffdialog",
-			"hyla/internal/ui/confirm",
-			"hyla/internal/ui/controls",
-			"hyla/internal/ui/fuzzy",
-			"hyla/internal/ui/k8sdialog",
-			"hyla/internal/ui/info",
-			"hyla/internal/ui/files",
-			"hyla/internal/ui/mdeditor",
-			"hyla/internal/ui/mqdialog",
-			"hyla/internal/ui/paints",
-			"hyla/internal/ui/art",
-			"hyla/internal/ui/layout",
-			"hyla/internal/ui/panes",
-			"hyla/internal/ui/petme",
-			"hyla/internal/ui/quick",
-			"hyla/internal/ui/root",
-			"hyla/internal/ui/webpane",
-			"hyla/internal/ui/findbar",
-			"hyla/internal/ui/hosts",
-			"hyla/internal/ui/picker",
-			"hyla/internal/ui/palette",
-			"hyla/internal/ui/glyph",
-			"hyla/internal/ui/hostlink",
-			"hyla/internal/ui/marks",
-			"hyla/internal/ui/settings/draft",
-			"hyla/internal/ui/settings/kit",
-			"hyla/internal/ui/settings/search",
-			"hyla/internal/ui/side",
-			"hyla/internal/ui/sidebar",
-			"hyla/internal/ui/sidebarview",
-			"hyla/internal/ui/sshdialog",
-			"hyla/internal/ui/style",
-			"hyla/internal/ui/subagentsview",
-			"hyla/internal/ui/syncedit",
-			"hyla/internal/plugins/uihost",
-			"hyla/internal/ui/theme",
-			"hyla/internal/ui/worktree",
-			"hyla/internal/ui/webicon",
-			"hyla/internal/ui/wash",
-			"hyla/internal/timeline",
-			"hyla/internal/update",
-			"hyla/internal/winrec",
-		},
-	},
-	{
-		// The hyla CLI, which drives hylad from a shell or an agent.
-		Name: "cli",
-		Package: []string{
-			"hyla/internal/actions",
-			"hyla/internal/adblock",
-			"hyla/internal/app/browse",
-			"hyla/internal/app/filepane",
-			"hyla/internal/app/host",
-			"hyla/internal/app/link",
-			"hyla/internal/app/paste",
-			"hyla/internal/app/quit",
-			"hyla/internal/app/shell",
-			"hyla/internal/app/sound",
-			"hyla/internal/app/sync",
-			"hyla/internal/app/window",
-			"hyla/internal/beacontower",
-			"hyla/internal/build",
-			"hyla/internal/buildinfo",
-			"hyla/internal/claude",
-			"hyla/internal/cli",
-			"hyla/internal/agenthooks",
-			"hyla/internal/client",
-			"hyla/internal/clilink",
-			"hyla/internal/daemon",
-			"hyla/internal/detach",
-			"hyla/internal/detect",
-			"hyla/internal/feishu",
-			"hyla/internal/fileicons",
-			"hyla/internal/git",
-			"hyla/internal/pets",
-			"hyla/internal/platform",
-			"hyla/internal/plugins/daemonhost",
-			"hyla/internal/plugins/manifest",
-			"hyla/internal/plugins/market",
-			"hyla/internal/plugins/rpc",
-			"hyla/internal/pocket",
-			"hyla/internal/profiling",
-			"hyla/internal/netproxy",
-			"hyla/internal/proto",
-			"hyla/internal/remote",
-			"hyla/internal/remotedesktop",
-			"hyla/internal/sck",
-			"hyla/internal/service",
-			"hyla/internal/settings",
-			"hyla/internal/shell",
-			"hyla/internal/sync",
-			"hyla/internal/ui/arenadialog",
-			"hyla/internal/ui/art",
-			"hyla/internal/ui/changesview",
-			"hyla/internal/ui/chat",
-			"hyla/internal/ui/checkpointdialog",
-			"hyla/internal/ui/handoffdialog",
-			"hyla/internal/ui/confirm",
-			"hyla/internal/ui/controls",
-			"hyla/internal/ui/files",
-			"hyla/internal/ui/mdeditor",
-			"hyla/internal/ui/findbar",
-			"hyla/internal/ui/glyph",
-			"hyla/internal/ui/hostlink",
-			"hyla/internal/ui/hosts",
-			"hyla/internal/ui/info",
-			"hyla/internal/ui/k8sdialog",
-			"hyla/internal/ui/layout",
-			"hyla/internal/ui/marks",
-			"hyla/internal/ui/menus",
-			"hyla/internal/ui/mqdialog",
-			"hyla/internal/ui/checkpointdialog",
-			"hyla/internal/ui/handoffdialog",
-			"hyla/internal/app/paneinfo",
-			"hyla/internal/app/favicon",
-			"hyla/internal/app/gitinfo",
-			"hyla/internal/ui/paints",
-			"hyla/internal/ui/palette",
-			"hyla/internal/ui/panes",
-			"hyla/internal/ui/petme",
-			"hyla/internal/ui/picker",
-			"hyla/internal/ui/quick",
-			"hyla/internal/ui/root",
-			"hyla/internal/ui/settings",
-			"hyla/internal/ui/settings/draft",
-			"hyla/internal/ui/settings/kit",
-			"hyla/internal/ui/settings/search",
-			"hyla/internal/ui/side",
-			"hyla/internal/ui/sidebar",
-			"hyla/internal/ui/sidebarview",
-			"hyla/internal/ui/sshdialog",
-			"hyla/internal/ui/style",
-			"hyla/internal/ui/subagentsview",
-			"hyla/internal/ui/syncedit",
-			"hyla/internal/plugins/uihost",
-			"hyla/internal/ui/theme",
-			"hyla/internal/ui/tray",
-			"hyla/internal/ui/wash",
-			"hyla/internal/ui/webpane",
-			"hyla/internal/ui/worktree",
-			"hyla/internal/timeline",
-			"hyla/internal/update",
-			"hyla/internal/winrec",
-		},
-	},
+	{Name: "base"},
+	{Name: "wire"},
+	{Name: "engine"},
+	{Name: "daemon"},
+	{Name: "ui"},
+	{Name: "cli"},
 }
 
 // Module is the import path of Hyla's own code.
@@ -400,6 +36,10 @@ func Imported(path string) bool {
 // layerNames are the packages of internal/ and the layer each is of.
 var layerNames = map[string]string{
 	"hyla/internal/actions":             "base",
+	"hyla/internal/agents":              "base",
+	"hyla/internal/labels":              "base",
+	"hyla/internal/appdir":              "base",
+	"hyla/internal/paths":               "base",
 	"hyla/internal/agenthooks":          "daemon",
 	"hyla/internal/adblock":             "base",
 	"hyla/internal/beacontower":         "base",
@@ -411,6 +51,8 @@ var layerNames = map[string]string{
 	"hyla/internal/app/host":            "daemon",
 	"hyla/internal/app/link":            "ui",
 	"hyla/internal/app/paneinfo":        "daemon",
+	"hyla/internal/app/hosts":           "daemon",
+	"hyla/internal/app/terms":           "daemon",
 	"hyla/internal/app/paste":           "daemon",
 	"hyla/internal/app/petspot":         "engine",
 	"hyla/internal/app/quit":            "cli",
@@ -496,6 +138,23 @@ var layerNames = map[string]string{
 	"hyla/internal/ui/worktree":         "ui",
 	"hyla/internal/update":              "base",
 	"hyla/internal/winrec":              "base",
+	"hyla/internal/app/prefs":           "wire",
+	"hyla/internal/ui/modals":           "ui",
+	"hyla/internal/ui/pluginview":       "ui",
+	"hyla/internal/ui/pluginsettings":   "cli"}
+
+// rank returns a layer's position in Layers; the root is above all internal
+// layers.
+func rank(name string) int {
+	if name == "root" {
+		return len(Layers)
+	}
+	for i, l := range Layers {
+		if l.Name == name {
+			return i
+		}
+	}
+	return -1
 }
 
 // LayerOf finds the layer of a package of this module.
@@ -503,50 +162,38 @@ func LayerOf(pkg string) (Layer, bool) {
 	if !Imported(pkg) {
 		return Layer{}, false
 	}
-	// locales, and the like, are the root's: the app and the daemon
-	// both read them, and neither is above the other for it.
 	if pkg == Module || !strings.HasPrefix(pkg, Module+"/internal/") {
-		return Layers[0], true
+		return Layer{Name: "root"}, true
 	}
-	// The longest name that holds the package, as one may hold another:
-	// "hyla/internal/cli" holds "hyla/internal/cli/agents".
 	name := ""
 	for p := range layerNames {
 		if (pkg == p || strings.HasPrefix(pkg, p+"/")) && len(p) > len(name) {
 			name = p
 		}
 	}
-	for _, l := range Layers {
-		if l.Name == layerNames[name] {
-			return l, true
-		}
+	if l, ok := layerNames[name]; ok {
+		return Layer{Name: l}, true
 	}
-	// A package internal/ gains, before it is listed, is below every
-	// layer, as locales is.
 	return Layer{}, false
 }
 
-// Allows reports whether a package of layer may import path, which a
-// star in its list matches as a prefix.
+// Allows reports whether a package of layer l may import path.
 func (l Layer) Allows(path string) bool {
-	for _, p := range l.Package {
-		if p == "*" {
-			return true
-		}
-		if strings.HasSuffix(p, "*") {
-			if strings.HasPrefix(path, strings.TrimSuffix(p, "*")) {
-				return true
-			}
-		} else if p == path {
-			return true
-		}
+	if l.Name == "root" {
+		return true
 	}
-	return false
+	to, ok := LayerOf(path)
+	if !ok {
+		return true
+	}
+	if to.Name == "root" {
+		return false
+	}
+	return rank(to.Name) <= rank(l.Name)
 }
 
 // Check reports the imports of a package of this module that its layer
-// does not allow, sorted. An import outside the module is never one: the
-// rules are Hyla's own.
+// does not allow, sorted. Imports outside the module are not Hyla's rules.
 func Check(pkg string, imports []string) []string {
 	from, ok := LayerOf(pkg)
 	if !ok {
@@ -557,19 +204,18 @@ func Check(pkg string, imports []string) []string {
 		if !Imported(imp) || imp == pkg {
 			continue
 		}
-		// The root is a package of its own: an import of it is a cycle.
 		if imp == Module {
 			bad = append(bad, imp)
 			continue
 		}
 		if !strings.HasPrefix(imp, Module+"/internal/") {
-			continue // locales, and the like, which every layer reads
+			continue // locales and other module-root packages are shared
 		}
 		to, ok := LayerOf(imp)
 		if !ok {
-			continue // a package internal/ gains, before it is listed
+			continue
 		}
-		if to.Name == from.Name {
+		if from.Name == to.Name {
 			continue
 		}
 		if !from.Allows(imp) {

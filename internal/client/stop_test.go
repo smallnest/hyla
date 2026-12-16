@@ -3,6 +3,8 @@
 package client
 
 import (
+	"hyla/internal/appdir"
+
 	"bufio"
 	"io"
 	"net"
@@ -52,7 +54,7 @@ func fakeDaemon(t *testing.T, command string) *daemon {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := &daemon{path: filepath.Join(proto.Dir(), "hylad.lock")}
+	d := &daemon{path: filepath.Join(appdir.Dir(), "hylad.lock")}
 	// A process named as hylad is, so that a stop that does not get an
 	// answer kills it.
 	d.cmd = exec.Command("/bin/bash", "-c", "exec -a 'hyla "+hyladCmd+"' /bin/sh -c '"+command+"'")
@@ -60,7 +62,7 @@ func fakeDaemon(t *testing.T, command string) *daemon {
 	if err := d.cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	if d.ln, err = net.Listen("unix", proto.SocketPath()); err != nil {
+	if d.ln, err = net.Listen("unix", appdir.SocketPath()); err != nil {
 		t.Fatal(err)
 	}
 	f, err := os.OpenFile(d.path, os.O_CREATE|os.O_RDWR, 0o600)
@@ -194,7 +196,7 @@ func TestStopKillsAStuckDaemon(t *testing.T) {
 	if took := time.Since(start); took > 2*StopTimeout() {
 		t.Errorf("stopping took %v", took)
 	}
-	if _, err := os.Stat(proto.SocketPath()); !os.IsNotExist(err) {
+	if _, err := os.Stat(appdir.SocketPath()); !os.IsNotExist(err) {
 		t.Errorf("socket left: %v", err)
 	}
 	if b, _ := os.ReadFile(d.path); len(strings.TrimSpace(string(b))) != 0 {

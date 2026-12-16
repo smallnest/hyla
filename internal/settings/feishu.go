@@ -1,11 +1,12 @@
 package settings
 
 import (
+	"hyla/internal/appdir"
+
 	"encoding/json"
 	"errors"
 	"fmt"
 	"hyla/internal/detect"
-	"hyla/internal/proto"
 	"maps"
 	"os"
 	"path/filepath"
@@ -66,7 +67,7 @@ func loadMachines() {
 		return
 	}
 	appMachines.m = map[string]machine{}
-	if b, err := os.ReadFile(filepath.Join(proto.Dir(), "feishu-env.json")); err == nil {
+	if b, err := os.ReadFile(filepath.Join(appdir.Dir(), "feishu-env.json")); err == nil {
 		json.Unmarshal(b, &appMachines.m)
 	}
 }
@@ -92,7 +93,7 @@ func SetAppEnv(host string, env []string, at time.Time) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(proto.Dir(), "feishu-env.json"), b, 0o600)
+	return os.WriteFile(filepath.Join(appdir.Dir(), "feishu-env.json"), b, 0o600)
 }
 
 // The ways a prompt runs its agent.
@@ -296,7 +297,7 @@ type FeishuSecret struct {
 
 // FeishuSecretPath is where the App Secret goes: next to hylad's lock and
 // log, readable by this account only.
-func FeishuSecretPath() string { return filepath.Join(proto.Dir(), "feishu.json") }
+func FeishuSecretPath() string { return filepath.Join(appdir.Dir(), "feishu.json") }
 
 // LoadFeishuSecret reads the App Secret; errNotConfigured when there is
 // none.

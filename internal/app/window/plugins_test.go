@@ -175,11 +175,8 @@ palette = true
 	a.Plugins.DaemonFn = func(hostKey string) uihost.DaemonCaller { return mockDC }
 
 	a.showSide(sideInfo)
-	tt := ui.NewTester(a.view, 1200, 760)
-	for i := 0; i < 15 && !tt.HasText("Build Status: Green"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	tt := ui.NewTester(a.testView, 1200, 760)
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Build Status: Green") })
 	if !tt.HasText("Build Info") || !tt.HasText("Build Status: Green") {
 		t.Fatalf("expected Info card Build Info/Build Status: Green, got texts: %v", tt.Texts())
 	}
@@ -190,11 +187,7 @@ palette = true
 		tt.Frame()
 		tt.Advance(time.Second)
 	}
-	for i := 0; i < 20 && !tt.HasText("Inspector Ready"); i++ {
-		tt.Frame()
-		tt.Advance(50 * time.Millisecond)
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Inspector Ready") })
 	if !tt.HasText("Inspector Ready") {
 		t.Fatalf("expected custom side tab body, got: %v", tt.Texts())
 	}
@@ -206,10 +199,7 @@ palette = true
 		t.Fatalf("click Increment: %v", err)
 	}
 	tt.Frame()
-	for i := 0; i < 25 && !tt.HasText("Inspector Updated"); i++ {
-		tt.Frame()
-		time.Sleep(15 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Inspector Updated") })
 	if !tt.HasText("Inspector Updated") {
 		mockDC.mu.Lock()
 		calls := slices.Clone(mockDC.calls)
@@ -220,16 +210,11 @@ palette = true
 	// Non-menubar shortcut should invoke plugin action.
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyU)
 	tt.Frame()
-	deadline := time.Now().Add(time.Second)
-	for time.Now().Before(deadline) {
+	a.waitPump(t, time.Second, func() bool {
 		mu.Lock()
-		hasAction := slices.Contains(invoked, "action.invoke")
-		mu.Unlock()
-		if hasAction {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+		defer mu.Unlock()
+		return slices.Contains(invoked, "action.invoke")
+	})
 	mu.Lock()
 	hasAction := slices.Contains(invoked, "action.invoke")
 	mu.Unlock()
@@ -315,11 +300,8 @@ view = "board"
 	a.St.Sessions[0].Layout = nil
 	a.St.Sessions[0].Focus = "plg-1"
 
-	tt := ui.NewTester(a.view, 1000, 680)
-	for i := 0; i < 15 && !tt.HasText("Kanban Column Alpha"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	tt := ui.NewTester(a.testView, 1000, 680)
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Kanban Column Alpha") })
 	if !tt.HasText("Kanban Column Alpha") {
 		t.Fatalf("expected declarative plugin pane content, got %v", tt.Texts())
 	}
@@ -662,10 +644,7 @@ default = 30
 	if a.Ss.Page != "plugin:com.example.radar:radar" {
 		t.Fatalf("expected Ss.Page=plugin:com.example.radar:radar, got %q", a.Ss.Page)
 	}
-	for i := 0; i < 25 && !tt.HasText("Radar Status: Ready"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Radar Status: Ready") })
 	if !tt.HasText("Radar Status: Ready") || !tt.HasText("Scan Interval") {
 		t.Fatalf("expected Declarative UI + [[settings]] on standalone page, texts=%v", tt.Texts())
 	}
@@ -678,10 +657,7 @@ default = 30
 	if err := tt.Click("Run Scan"); err != nil {
 		t.Fatalf("click Run Scan: %v", err)
 	}
-	for i := 0; i < 25 && !tt.HasText("Radar Status: Scanned"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Radar Status: Scanned") })
 	if !tt.HasText("Radar Status: Scanned") {
 		t.Fatalf("expected updated Declarative UI after ui.event, texts=%v", tt.Texts())
 	}
@@ -704,10 +680,7 @@ default = 30
 
 	// Verify second settings.page of the same plugin does NOT duplicate [[settings]], and still renders Declarative UI.
 	a.Ss.Page = "plugin:com.example.radar:extra"
-	for i := 0; i < 25 && !tt.HasText("Radar Status: Ready"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Radar Status: Ready") })
 	if tt.HasText("Scan Interval") {
 		t.Fatal("expected [[settings]] rendered only on plugin's first settings.page")
 	}
@@ -984,20 +957,14 @@ mode = "declarative"
 		t.Fatalf("expected Settings button on Drawer Ext row, access=%+v", tt.AccessAll())
 	}
 	tt.ClickAt(drawerBtn.Bounds.X+drawerBtn.Bounds.W/2, drawerBtn.Bounds.Y+drawerBtn.Bounds.H/2)
-	for i := 0; i < 25 && !tt.HasText("Connection Idle"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Connection Idle") })
 	if a.Ss.PluginDetail != "com.example.drawer" || !tt.HasText("Connection Idle") {
 		t.Fatalf("expected Drawer Ext settings.plugins slot rendered, detail=%q texts=%v", a.Ss.PluginDetail, tt.Texts())
 	}
 	if err := tt.Click("Ping Host"); err != nil {
 		t.Fatalf("click Ping Host inside drawer: %v", err)
 	}
-	for i := 0; i < 25 && !tt.HasText("Connection Healthy"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Connection Healthy") })
 	if !tt.HasText("Connection Healthy") {
 		t.Fatalf("expected Connection Healthy after drawer button click, texts=%v", tt.Texts())
 	}
@@ -1024,10 +991,7 @@ mode = "declarative"
 
 	// 2. Built-in General page appends settings.general section and handles events.
 	a.Ss.Page = "general"
-	for i := 0; i < 25 && !tt.HasText("Sync Mode"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Sync Mode") })
 	if !tt.HasText("General Addon") || !tt.HasText("Sync Mode") {
 		t.Fatalf("expected settings.general section on General page, texts=%v", tt.Texts())
 	}
@@ -1036,20 +1000,14 @@ mode = "declarative"
 	if err := tt.Click("Sync Now"); err != nil {
 		t.Fatalf("click Sync Now on General page: %v", err)
 	}
-	for i := 0; i < 25 && !tt.HasText("Synced Just Now"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Synced Just Now") })
 	if !tt.HasText("Synced Just Now") {
 		t.Fatalf("expected Synced Just Now after General section button click, texts=%v", tt.Texts())
 	}
 
 	// 3. Built-in Appearance page wraps plain column section in kit.Group with slot title.
 	a.Ss.Page = "appearance"
-	for i := 0; i < 25 && !tt.HasText("Appearance Addon Active"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Appearance Addon Active") })
 	if !tt.HasText("Plain Addon") || !tt.HasText("Appearance Addon Active") {
 		t.Fatalf("expected settings.appearance section on Appearance page, texts=%v", tt.Texts())
 	}
@@ -1333,10 +1291,7 @@ default = "https://helper.local/0"
 
 	a.Ss.Page = "plugin:com.example.appproc:app-page"
 	tt := ui.NewTester(uisettings.View(a), 860, 720)
-	for i := 0; i < 60 && !tt.HasText("App Mount settings.page Count 0"); i++ {
-		tt.Frame()
-		time.Sleep(15 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("App Mount settings.page Count 0") })
 	if !tt.HasText("App Mount settings.page Count 0") {
 		t.Fatalf("expected live [app] subprocess ui.render in Settings, texts=%v", tt.Texts())
 	}
@@ -1350,11 +1305,10 @@ default = "https://helper.local/0"
 	if err := tt.Click("Bump & Save"); err != nil {
 		t.Fatalf("click Bump & Save: %v", err)
 	}
-	for i := 0; i < 60 && !tt.HasText("App Mount settings.page Count 1") && !tt.HasText("App Mount Updated 1"); i++ {
-		tt.Frame()
-		time.Sleep(15 * time.Millisecond)
-	}
-	if !tt.HasText("App Mount Updated 1") && !tt.HasText("App Mount settings.page Count 1") {
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool {
+		return tt.HasText("App Mount settings.page Count 1") || tt.HasText("App Mount Updated 1")
+	})
+	if !tt.HasText("App Mount settings.page Count 1") && !tt.HasText("App Mount Updated 1") {
 		t.Fatalf("expected updated text from real [app] subprocess ui.event, texts=%v", tt.Texts())
 	}
 	if a.PendingToast != "Helper: Updated 1" {
@@ -1488,10 +1442,7 @@ command = ["echo"]
 	if err := tt.Click("Plugin Page 10"); err != nil {
 		t.Fatalf("click scrolled Plugin Page 10 at 700x480: %v", err)
 	}
-	for i := 0; i < 20 && !tt.HasText("Rendered p10"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Rendered p10") })
 	if a.Ss.Page != "plugin:com.example.overflow:p10" || !tt.HasText("Rendered p10") {
 		t.Fatalf("expected Plugin Page 10 active and rendered, page=%q texts=%v", a.Ss.Page, tt.Texts())
 	}
@@ -1515,10 +1466,7 @@ command = ["echo"]
 	// 4. All built-in settings.<page> mounts render cleanly.
 	for _, pg := range builtinMounts {
 		a.Ss.Page = pg
-		for i := 0; i < 20 && !tt.HasText("Rendered sec-"+pg); i++ {
-			tt.Frame()
-			time.Sleep(10 * time.Millisecond)
-		}
+		a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Rendered sec-" + pg) })
 		if !tt.HasText("Addon "+pg) || !tt.HasText("Rendered sec-"+pg) {
 			t.Fatalf("built-in page %q missing plugin section, texts=%v", pg, tt.Texts())
 		}
@@ -1725,7 +1673,7 @@ host = "daemon"
 	a.Plugins.DaemonFn = func(hostKey string) uihost.DaemonCaller { return mockDC }
 
 	// 1. When active is false (Root == nil), nothing renders in the open sidebar footer.
-	tt := ui.NewTester(a.view, 1100, 640)
+	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	if tt.HasText("Playing Demo Track") {
 		t.Fatalf("expected idle sidebar.footer slot with Root=nil to stay hidden, texts=%v", tt.Texts())
@@ -1734,10 +1682,7 @@ host = "daemon"
 	// 2. When active is true and sidebar is open, miniplayer renders docked in the sidebar footer.
 	active.Store(true)
 	a.Plugins.Invalidate("com.example.miniplayer", []string{"mini"})
-	for i := 0; i < 25 && !tt.HasText("Playing Demo Track"); i++ {
-		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
-	}
+	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Playing Demo Track") })
 	rectOpen, ok := tt.Find("Playing Demo Track")
 	if !ok {
 		t.Fatalf("expected docked sidebar.footer slot visible when active, texts=%v", tt.Texts())
@@ -1750,7 +1695,7 @@ host = "daemon"
 	a.Prefs.SidebarHidden = true
 	for i := 0; i < 30; i++ {
 		tt.Frame()
-		time.Sleep(10 * time.Millisecond)
+		tt.Advance(10 * time.Millisecond)
 	}
 	rectCollapsed, ok := tt.Find("Playing Demo Track")
 	if !ok {

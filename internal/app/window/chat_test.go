@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -197,7 +198,7 @@ func chatApp(t *testing.T) (*App, *fakeHylad) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { trm.Close() })
-	a.Terms["a"] = &termEntry{term: trm, started: time.Now()}
+	a.Terms["a"] = &termEntry{Term: trm, Started: time.Now()}
 	return a, f
 }
 
@@ -208,12 +209,13 @@ func (d dialer) Dial() (net.Conn, error) { return net.Dial("unix", string(d)) }
 
 // chatSettle shows the view until the reads answer.
 func chatSettle(tt *ui.Tester, done func() bool) {
-	for i := 0; i < 50; i++ {
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
 		tt.Frame()
 		if done() {
 			return
 		}
-		time.Sleep(10 * time.Millisecond)
+		runtime.Gosched()
 	}
 }
 
@@ -222,7 +224,7 @@ func chatSettle(tt *ui.Tester, done func() bool) {
 func TestChatView(t *testing.T) {
 	a, f := chatApp(t)
 	a.session("s1").Zoomed = "a"
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := ui.NewTester(a.testView, 1600, 800)
 	tt.Frame()
 	chatSettle(tt, func() bool { return tt.HasText("Fix the build") })
 	// The agent's Markdown reads as it is written: no ** or ` about.
@@ -256,7 +258,7 @@ func (f *fakeHylad) typed() string {
 func TestChatNarrow(t *testing.T) {
 	a, _ := chatApp(t)
 	a.session("s1").Zoomed = "a"
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := ui.NewTester(a.testView, 1600, 800)
 	tt.Frame()
 	chatSettle(tt, func() bool { return tt.HasText("Fix the build") })
 	shot(t, tt, "chat-wide")

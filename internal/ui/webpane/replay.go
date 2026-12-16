@@ -1,6 +1,8 @@
 package webpane
 
 import (
+	"hyla/internal/paths"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -70,7 +72,7 @@ func discoverFlows(workDir string) []string {
 	if workDir != "" {
 		dirs = append(dirs, filepath.Join(workDir, ".hyla", "flows"))
 	}
-	if home := proto.Home(); home != "" {
+	if home := paths.Home(); home != "" {
 		dirs = append(dirs, filepath.Join(home, ".hyla", "flows"))
 	}
 	seen := map[string]bool{}

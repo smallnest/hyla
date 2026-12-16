@@ -1,11 +1,11 @@
 package daemon
 
 import (
+	"hyla/internal/appdir"
+
 	"os"
 	"path/filepath"
 	"testing"
-
-	"hyla/internal/proto"
 )
 
 // hylad empties a lock it leaves as it exits, or before the hylad that
@@ -13,7 +13,7 @@ import (
 // hyla daemon stop kills the hylad a lock names when it does not answer.
 func TestClearLock(t *testing.T) {
 	t.Setenv("HYLA_HOME", t.TempDir())
-	lock := filepath.Join(proto.Dir(), "hylad.lock")
+	lock := filepath.Join(appdir.Dir(), "hylad.lock")
 	if err := os.WriteFile(lock, []byte("99999"), 0o600); err != nil {
 		t.Fatal(err)
 	}

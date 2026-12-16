@@ -18,7 +18,7 @@ import (
 )
 
 // Ago is how long ago a time in Unix milliseconds was, shortly, as
-// proto.Ago writes it, in the language the app shows.
+// labels.Ago writes it, in the language the app shows.
 func Ago(ms int64, now time.Time) string {
 	if ms == 0 {
 		return ""

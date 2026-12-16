@@ -1,10 +1,11 @@
 package feishu
 
 import (
+	"hyla/internal/appdir"
+
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hyla/internal/proto"
 	"os"
 	"path/filepath"
 	"time"
@@ -12,7 +13,7 @@ import (
 
 // downloads is where the messages' files go: hylad's directory, so that a
 // chat's session finds them after it restarts.
-func downloads() string { return filepath.Join(proto.Dir(), "feishu-files") }
+func downloads() string { return filepath.Join(appdir.Dir(), "feishu-files") }
 
 // media is a message's file or image, as Feishu gives it.
 type media struct {
@@ -126,7 +127,7 @@ type record struct {
 }
 
 // cardNotes is where the cards' records go, for the button's click.
-func cardNotes() string { return filepath.Join(proto.Dir(), "feishu-cards.json") }
+func cardNotes() string { return filepath.Join(appdir.Dir(), "feishu-cards.json") }
 
 func (b *Bot) remember(id string, r record) {
 	if id == "" {

@@ -1,6 +1,8 @@
 package window
 
 import (
+	"hyla/internal/paths"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,7 +54,7 @@ func TestAddSSHHostFromSidebar(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	// Add SSH Host is in the sidebar's New Session menu, where the app's
 	// ways of beginning work are.
@@ -90,7 +92,7 @@ func TestAddSSHHostFromSidebar(t *testing.T) {
 	if want := []string{"ssh", "-p", "2222", "root@example.com"}; !slices.Equal(p.Command, want) {
 		t.Errorf("the session runs %q, want %q", p.Command, want)
 	}
-	if p.Project != "ssh-p" || p.Name != "example.com" || p.Dir != proto.Home() {
+	if p.Project != "ssh-p" || p.Name != "example.com" || p.Dir != paths.Home() {
 		t.Errorf("the session is %+v", p)
 	}
 	a.waitPump(t, 2*time.Second, func() bool {
@@ -151,7 +153,7 @@ func TestAddSSHHostOnce(t *testing.T) {
 // machine, Hyla hosts among them, are Settings › Hyla Hosts.
 func TestAddSSHHostOnlySSH(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	for _, addr := range []string{"http://devbox:7473", "wsl://Ubuntu"} {
 		a.SshAsk = &sshdialog.Ask{Open: true, Addr: addr}
 		tt.Frame()
@@ -194,7 +196,7 @@ func TestSidebarSSHHost(t *testing.T) {
 	}
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	a.mergeState(a.Local(), proto.State{Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}}})
+	a.MergeState(a.Local(), proto.State{Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}}})
 	a.Prefs.SSHProject = "p-ssh"
 	a.Prefs.SSHHosts = []sshdialog.Host{{Name: "example.com", Addr: "root@example.com:2222"}}
 	creates := make(chan proto.CreateParams, 1)
@@ -212,7 +214,7 @@ func TestSidebarSSHHost(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if !tt.HasText(locales.SshHostsProject()) || !tt.HasText("example.com") || !tt.HasText("root@example.com:2222") {
 		t.Fatalf("the SSH project shows no machine; texts %q", tt.Texts())
@@ -247,7 +249,7 @@ func TestSSHHostDrag(t *testing.T) {
 	a.St.Projects = append(a.St.Projects, proto.Project{ID: "p-ssh", Name: locales.SshHostsProject()})
 	a.Prefs.SSHProject = "p-ssh"
 	a.Prefs.SSHHosts = []sshdialog.Host{{Name: "one", Addr: "me@one"}, {Name: "two", Addr: "me@two"}}
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	dragRow(t, tt, "two", "one", false)
 	var addrs []string
@@ -264,7 +266,7 @@ func TestSSHHostDrag(t *testing.T) {
 func TestSSHHostReconnect(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	a.mergeState(a.Local(), proto.State{
+	a.MergeState(a.Local(), proto.State{
 		Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}},
 		Sessions: []proto.Session{{
 			Pane: proto.Pane{Status: proto.Exited, Progress: -1},
@@ -289,7 +291,7 @@ func TestSSHHostReconnect(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.RightClick("root@example.com:2222"); err != nil {
 		t.Fatal(err)
@@ -321,7 +323,7 @@ func TestSSHHostReconnect(t *testing.T) {
 func TestSSHHostReconnectOpen(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	a.mergeState(a.Local(), proto.State{
+	a.MergeState(a.Local(), proto.State{
 		Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}},
 		Sessions: []proto.Session{{
 			Pane: proto.Pane{Status: proto.Idle, Progress: -1},
@@ -346,7 +348,7 @@ func TestSSHHostReconnectOpen(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.RightClick("root@example.com:2222"); err != nil {
 		t.Fatal(err)
@@ -374,7 +376,7 @@ func TestSSHHostReconnectOpen(t *testing.T) {
 func TestSSHHostDisconnect(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	a.mergeState(a.Local(), proto.State{
+	a.MergeState(a.Local(), proto.State{
 		Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}},
 		Sessions: []proto.Session{{
 			Pane: proto.Pane{Status: proto.Idle, Progress: -1},
@@ -399,7 +401,7 @@ func TestSSHHostDisconnect(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.RightClick("root@example.com:2222"); err != nil {
 		t.Fatal(err)
@@ -440,9 +442,9 @@ func TestSSHHostDisconnect(t *testing.T) {
 // An SSH project with no machine yet shows the row that adds one.
 func TestSidebarSSHProjectEmpty(t *testing.T) {
 	a := testApp(t)
-	a.mergeState(a.Local(), proto.State{Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}}})
+	a.MergeState(a.Local(), proto.State{Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}}})
 	a.Prefs.SSHProject = "p-ssh"
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if !tt.HasText(locales.ActionAddSSHHost()) {
 		t.Fatalf("no row adds a machine; texts %q", tt.Texts())
@@ -461,7 +463,7 @@ func TestSidebarSSHProjectEmpty(t *testing.T) {
 // folder it runs in, as its second line.
 func TestSSHSessionRowShowsAddress(t *testing.T) {
 	a := testApp(t)
-	a.mergeState(a.Local(), proto.State{
+	a.MergeState(a.Local(), proto.State{
 		Projects: []proto.Project{{ID: "p-ssh", Name: locales.SshHostsProject()}},
 		Sessions: []proto.Session{{
 			ID: "ssh-s", Project: "p-ssh", Name: "example.com",
@@ -471,7 +473,7 @@ func TestSSHSessionRowShowsAddress(t *testing.T) {
 	a.Prefs.SSHProject = "p-ssh"
 	a.Prefs.SSHHosts = []sshdialog.Host{{Name: "example.com", Addr: "root@example.com:2222", Session: "ssh-s"}}
 	a.Prefs.SidebarGroup = "none"
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := ui.NewTester(a.testView, 1100, 700)
 	tt.Frame()
 	if !tt.HasText("root@example.com:2222") {
 		t.Fatalf("the terminal shows no address; texts %q", tt.Texts())
@@ -494,7 +496,7 @@ func TestSSHHostHoverClose(t *testing.T) {
 	base.ID, base.Name, base.Project, base.Process, base.Status = "ssh-s", "box", "ssh-p", "ssh", proto.Working
 	a.St.Sessions = append(a.St.Sessions, base)
 	a.Prefs.SSHHosts[0].Session = "ssh-s"
-	tt := ui.NewTester(a.view, 1100, 640)
+	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()

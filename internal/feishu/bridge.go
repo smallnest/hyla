@@ -1,6 +1,8 @@
 package feishu
 
 import (
+	"hyla/internal/appdir"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -945,7 +947,7 @@ func sessionOf(l []*proto.Session, id string) *proto.Session {
 // bindFile is where the chats' bindings go: hylad's directory, kept with
 // its sessions, so that a chat finds its session again after hylad
 // restarts.
-func bindFile() string { return filepath.Join(proto.Dir(), "feishu-chats.json") }
+func bindFile() string { return filepath.Join(appdir.Dir(), "feishu-chats.json") }
 
 // legacyChat is what a chat went on with, as a file of before the
 // bindings kept it: read, and written no more.

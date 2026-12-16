@@ -31,10 +31,13 @@ var fakePNG = []byte("\x89PNG\r\n\x1a\nnot really a picture")
 type sinkConn struct {
 	mu     sync.Mutex
 	closed chan struct{}
+	wrote  chan struct{}
 	got    []byte
 }
 
-func newSink() *sinkConn { return &sinkConn{closed: make(chan struct{})} }
+func newSink() *sinkConn {
+	return &sinkConn{closed: make(chan struct{}), wrote: make(chan struct{}, 1)}
+}
 
 func (c *sinkConn) Read([]byte) (int, error) {
 	<-c.closed
@@ -45,6 +48,10 @@ func (c *sinkConn) Write(b []byte) (int, error) {
 	c.mu.Lock()
 	c.got = append(c.got, b...)
 	c.mu.Unlock()
+	select {
+	case c.wrote <- struct{}{}:
+	default:
+	}
 	return len(b), nil
 }
 
@@ -61,23 +68,28 @@ func (c *sinkConn) Close() error {
 // goroutine of its own, and returns all of it.
 func (c *sinkConn) written(t *testing.T) string {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		c.mu.Lock()
-		s := string(c.got)
-		c.mu.Unlock()
-		if s != "" {
-			return s
-		}
-		time.Sleep(10 * time.Millisecond)
+	select {
+	case <-c.wrote:
+	case <-time.After(5 * time.Second):
+		return ""
 	}
-	return ""
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return string(c.got)
 }
 
 // quiet returns what was written once no more comes: for a paste that
 // should write nothing.
 func (c *sinkConn) quiet() string {
-	time.Sleep(200 * time.Millisecond)
+	select {
+	case <-c.wrote:
+		// A write arrived: another may be in flight; wait a short drain.
+		select {
+		case <-c.wrote:
+		case <-time.After(20 * time.Millisecond):
+		}
+	case <-time.After(100 * time.Millisecond):
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return string(c.got)
@@ -108,7 +120,7 @@ func pasteApp(t *testing.T) (*App, *sinkConn, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { term.Close() })
-	a.Terms["a"] = &termEntry{term: term}
+	a.Terms["a"] = &termEntry{Term: term}
 	return a, sink, dir
 }
 
@@ -152,7 +164,7 @@ func TestPasteImageAsPath(t *testing.T) {
 // as a paste, which they take for a file dropped.
 func TestPasteImageBracketed(t *testing.T) {
 	a, sink, dir := pasteApp(t)
-	a.Terms["a"].term.Feed([]byte("\x1b[?2004h"))
+	a.Terms["a"].Term.Feed([]byte("\x1b[?2004h"))
 	if !a.PasteImage("a", imageData()) {
 		t.Fatal("the paste of an image was left to the terminal")
 	}
@@ -247,7 +259,7 @@ func TestPasteImageNoTerminal(t *testing.T) {
 	if a.PasteImage("b", imageData()) {
 		t.Error("a pane without a terminal took the paste")
 	}
-	a.Terms["b"] = &termEntry{err: "no session"}
+	a.Terms["b"] = &termEntry{Err: "no session"}
 	if a.PasteImage("b", imageData()) {
 		t.Error("a pane that failed to attach took the paste")
 	}
@@ -326,7 +338,7 @@ func TestPasteImageEachItsOwnFile(t *testing.T) {
 // image is not offered to the program, nor pasted as nothing.
 func TestPasteImageByKeys(t *testing.T) {
 	a, sink, dir := pasteApp(t)
-	term := a.Terms["a"].term
+	term := a.Terms["a"].Term
 	// A terminal of the app's options, as the app makes them.
 	term.Close()
 	sink = newSink()
@@ -339,7 +351,7 @@ func TestPasteImageByKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer term.Close()
-	a.Terms["a"] = &termEntry{term: term}
+	a.Terms["a"] = &termEntry{Term: term}
 	tt := ui.NewTester(func(c *ui.Context) { terminal.View(c, term).Fill().AutoFocus() }, 400, 200)
 	tt.Frame()
 	term.Feed([]byte("\x1b[?2004h"))

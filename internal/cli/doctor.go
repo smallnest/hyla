@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"errors"
 	"fmt"
 	"os"
@@ -167,7 +170,7 @@ func checkHylad() check {
 		lines := []string{
 			fmt.Sprintf("Hyla %s, pid %d, up %s", orDash(c.Welcome.App), c.Welcome.PID,
 				time.Since(time.UnixMilli(c.Welcome.Started)).Round(time.Second)),
-			"socket " + proto.SocketPath(),
+			"socket " + appdir.SocketPath(),
 		}
 		out := check{Status: checkOK}
 		if buildinfo.Stale(c.Welcome.App, c.Welcome.Build) {
@@ -181,7 +184,7 @@ func checkHylad() check {
 	if errors.Is(err, client.ErrVersion) {
 		return check{
 			Status: checkFail,
-			Detail: fmt.Sprintf("an hylad of another protocol answers at %s", proto.SocketPath()),
+			Detail: fmt.Sprintf("an hylad of another protocol answers at %s", appdir.SocketPath()),
 			Fix:    "hyla daemon restart (it restarts the sessions)",
 		}
 	}
@@ -199,7 +202,7 @@ func checkService() check {
 	if !svc.Installed {
 		return check{Status: checkOK, Detail: "not installed (the app starts hylad)"}
 	}
-	detail := "installed at " + proto.ShortDir(svc.File)
+	detail := "installed at " + paths.ShortDir(svc.File)
 	if svc.Detail != "" {
 		detail += "\n" + svc.Detail
 	}

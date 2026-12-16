@@ -20,7 +20,7 @@ func (a *App) FindState() *findbar.State { return &a.Find }
 // TermOf is a pane's terminal in the window.
 func (a *App) TermOf(pane string) *terminal.Terminal {
 	if e := a.Terms[pane]; e != nil {
-		return e.term
+		return e.Term
 	}
 	return nil
 }

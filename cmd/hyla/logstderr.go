@@ -1,18 +1,18 @@
 package main
 
 import (
+	"hyla/internal/appdir"
+
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
-
-	"hyla/internal/proto"
 )
 
 // logStderr appends what the program writes to its standard error, a panic's
 // trace among it, to the app's log, with the line that says it started.
 func logStderr() {
-	dir := proto.Dir()
+	dir := appdir.Dir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return
 	}

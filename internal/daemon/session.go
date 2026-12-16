@@ -1,6 +1,12 @@
 package daemon
 
 import (
+	"hyla/internal/labels"
+
+	agentreg "hyla/internal/agents"
+
+	"hyla/internal/paths"
+
 	"fmt"
 	"io"
 	"net"
@@ -203,7 +209,7 @@ func (s *pane) startFor(command []string, env []string, line bool) error {
 	}
 	dir := s.info.Dir
 	if st, err := os.Stat(dir); dir == "" || err != nil || !st.IsDir() {
-		dir = proto.Home()
+		dir = paths.Home()
 	}
 	proc, err := startPTY(ptyOptions{
 		Path: shell, Args: args, Dir: dir,
@@ -280,7 +286,7 @@ func (s *pane) onTitle(title string) {
 	// s.mu is held (see session.mu).
 	if s.info.Title != title {
 		s.info.Title = title
-		if t := proto.ProgramTitle(title); t != "" {
+		if t := labels.ProgramTitle(title); t != "" {
 			s.lastTitle = t
 		}
 		s.looked = false
@@ -574,11 +580,11 @@ func (s *pane) look(now time.Time) bool {
 			return false
 		}
 		st, visible = r.State, r.Visible
-	} else if meta, ok := proto.AgentProvider(s.info.Agent); ok && meta.PluginID != "" && s.d != nil {
+	} else if meta, ok := agentreg.Provider(s.info.Agent); ok && meta.PluginID != "" && s.d != nil {
 		// Delegate dynamic screen classification asynchronously outside s.mu.
 		s.d.pluginDetectAsync(s, s.info.Agent, s.screen(), s.info.Title, s.progress, s.info.Process, s.info.WorkDir())
 		return false
-	} else if proto.TitleBusy(s.info.Title) {
+	} else if labels.TitleBusy(s.info.Title) {
 		st = detect.Working
 	}
 	if st == s.seen {

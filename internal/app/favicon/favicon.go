@@ -1,6 +1,8 @@
 package favicon
 
 import (
+	"hyla/internal/appdir"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
@@ -19,8 +21,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-
-	"hyla/internal/proto"
 )
 
 // Cache are the icons browser panes show in their address bars. An icon
@@ -98,10 +98,10 @@ const faviconMaxAge = 7 * 24 * time.Hour
 func faviconDir() string {
 	if os.Getenv("HYLA_HOME") == "" {
 		if base, err := os.UserCacheDir(); err == nil {
-			return filepath.Join(base, proto.Name(), "favicons")
+			return filepath.Join(base, appdir.Name(), "favicons")
 		}
 	}
-	return filepath.Join(proto.Dir(), "favicons")
+	return filepath.Join(appdir.Dir(), "favicons")
 }
 
 // SiteOrigin returns the scheme and host of a page's URL: what its icon

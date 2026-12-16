@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"hyla/internal/plugins/manifest"
 	"hyla/internal/settings"
 	hylasync "hyla/internal/sync"
 )
@@ -60,6 +61,9 @@ type Hosts interface {
 	ToastSyncKept(path string)
 	// ApplySettings makes a pull's settings the app's.
 	ApplySettings(s settings.Settings)
+	// ApplyPlugins refreshes the app's plugin runtime with the snapshot a
+	// pull applied.
+	ApplyPlugins(snap *manifest.Snapshot)
 }
 
 // Ensure reads the configuration from the file, once.
@@ -124,6 +128,9 @@ func (st *State) Run(h Hosts, way string) {
 				st.Applied = true
 				h.ApplySettings(settings.Load())
 				st.Applied = false
+				if res.PluginsApplied != nil {
+					h.ApplyPlugins(res.PluginsApplied)
+				}
 			}
 			if res.Backup != "" {
 				h.ToastSyncKept(res.Backup)

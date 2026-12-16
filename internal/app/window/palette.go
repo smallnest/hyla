@@ -35,8 +35,6 @@ func (a *App) Groups() [][]*proto.Session {
 	return out
 }
 
-func (a *App) HostOf(id string) *host.Host { return a.hostOf(id) }
-
 func (a *App) Shown() string { return a.Selected }
 
 func (a *App) Session(id string) *proto.Session { return a.session(id) }
@@ -86,7 +84,7 @@ func (a *App) ResumeConversation(h *host.Host, cv proto.Conversation) {
 		return
 	}
 	p := proto.ConversationParams{Agent: cv.Agent, ID: cv.ID}
-	if cur := a.session(a.Selected); cur != nil && a.hostOf(cur.ID) == h {
+	if cur := a.session(a.Selected); cur != nil && a.HostOf(cur.ID) == h {
 		p.Cols, p.Rows = cur.Cols, cur.Rows
 		if cur.Project == cv.Project {
 			p.After = cur.ID

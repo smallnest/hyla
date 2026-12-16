@@ -26,9 +26,9 @@ const (
 type State struct {
 	Path string
 
-	Source     *editor.State
-	Mode       Mode
-	LastNonSrc Mode
+	Source      *editor.State
+	Mode        Mode
+	LastNonSrc  Mode
 	Frontmatter bool
 
 	ShowOutline bool

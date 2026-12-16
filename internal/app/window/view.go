@@ -8,6 +8,12 @@ import (
 )
 
 // ResizeHandle is the sidebar's edge, which a drag moves.
+const (
+	defaultSidebar = 268
+	minSidebar     = 200
+	maxSidebar     = 440
+)
+
 func (a *App) ResizeHandle(c *ui.Context, pal *theme.Palette) {
 	// A drag leaves the keyboard in the pane the user is in.
 	h := ui.Box(c.Key("resize")).Absolute().Left(-4).Top(0).Bottom(0).Width(9).Cursor(ui.CursorResizeColumn).KeepFocus()

@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -93,7 +96,7 @@ func answerCmd(args []string) error {
 
 // answers is where the bot keeps the panes' answer directories, hylad's
 // feishu-answers.
-var answers = filepath.Join(proto.Dir(), "feishu-answers")
+var answers = filepath.Join(appdir.Dir(), "feishu-answers")
 
 // answerPath is the answer file the bot gives: a file of its own, in
 // hylad's directory, and not one the bot gives another agent.
@@ -168,14 +171,14 @@ var answerTranscript = map[string]func(session string) string{
 	"claude": func(session string) string {
 		dir := os.Getenv("CLAUDE_CONFIG_DIR")
 		if dir == "" {
-			dir = filepath.Join(proto.Home(), ".claude")
+			dir = filepath.Join(paths.Home(), ".claude")
 		}
 		return findTranscript(filepath.Join(dir, "projects"), session)
 	},
 	"codex": func(session string) string {
 		dir := os.Getenv("CODEX_HOME")
 		if dir == "" {
-			dir = filepath.Join(proto.Home(), ".codex")
+			dir = filepath.Join(paths.Home(), ".codex")
 		}
 		return findTranscript(filepath.Join(dir, "sessions"), session)
 	},

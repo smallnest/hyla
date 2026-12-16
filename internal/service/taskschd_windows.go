@@ -1,6 +1,9 @@
 package service
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -16,8 +19,6 @@ import (
 	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
-
-	"hyla/internal/proto"
 )
 
 // On Windows hylad runs as a task of the user's in Task Scheduler,
@@ -30,7 +31,7 @@ func task() string { return `\Hyla\` + Name() }
 
 // file is the task as Install registered it, which tells it is installed
 // without asking Task Scheduler.
-func file() string { return filepath.Join(proto.Dir(), Name()+".task.xml") }
+func file() string { return filepath.Join(appdir.Dir(), Name()+".task.xml") }
 
 // definition is the task that runs exe's hylad. Task Scheduler starts it
 // again should it fail, never more than one.
@@ -85,7 +86,7 @@ func definition(exe, account string) string {
     </Exec>
   </Actions>
 </Task>
-`, html.EscapeString(account), html.EscapeString(conhost), html.EscapeString(exe), html.EscapeString(proto.Home()))
+`, html.EscapeString(account), html.EscapeString(conhost), html.EscapeString(exe), html.EscapeString(paths.Home()))
 }
 
 // utf16File is s as schtasks reads a task: UTF-16, with its mark.
@@ -169,7 +170,7 @@ func Start() error {
 }
 
 func running() bool {
-	c, err := net.DialTimeout("unix", proto.SocketPath(), time.Second)
+	c, err := net.DialTimeout("unix", appdir.SocketPath(), time.Second)
 	if err != nil {
 		return false
 	}

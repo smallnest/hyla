@@ -24,7 +24,7 @@ import (
 
 // filePaneFor returns a pane's file state, made as the pane first shows.
 func (a *App) filePaneFor(p *proto.Pane) *filepane.State {
-	return a.Files.Of(p.ID, a.hostOf(p.ID), p.File)
+	return a.Files.Of(p.ID, a.HostOf(p.ID), p.File)
 }
 
 // mdPaneFor returns the Markdown editor state attached to a Markdown file pane.
@@ -48,7 +48,7 @@ func (a *App) mdPaneFor(p *proto.Pane, f *filepane.State) *mdeditor.State {
 // or changes on disk.
 func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
 	f := a.filePaneFor(p)
-	filepane.Read(f, a.hostOf(p.ID).Client, a.Update, files.RemoteError)
+	filepane.Read(f, a.HostOf(p.ID).Client, a.Update, files.RemoteError)
 	ui.Box(c.Key("body")).Grow(1).MinHeight(0).Children(func() {
 		switch {
 		case f.Err != "":
@@ -73,7 +73,7 @@ func (a *App) FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *p
 			mdeditor.View(c, md, mdeditor.Options{
 				Key:        "file-" + p.ID,
 				Window:     a.Win,
-				Remote:     a.hostOf(p.ID).Remote(),
+				Remote:     a.HostOf(p.ID).Remote(),
 				Palette:    pal,
 				CodeTheme:  a.codeTheme(c, pal),
 				FontFamily: a.termFamily(),

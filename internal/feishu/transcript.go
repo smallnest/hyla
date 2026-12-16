@@ -1,6 +1,8 @@
 package feishu
 
 import (
+	"hyla/internal/appdir"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -489,7 +491,7 @@ func hylaTranscriptFile(agent, conversation string) string {
 		}
 		return r
 	}, conversation)
-	return filepath.Join(proto.Dir(), "feishu-transcripts", agent, name+".jsonl")
+	return filepath.Join(appdir.Dir(), "feishu-transcripts", agent, name+".jsonl")
 }
 
 // transcript is an agent's transcript from its file.

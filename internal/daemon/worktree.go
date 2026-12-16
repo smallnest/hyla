@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"context"
 	"errors"
 	"fmt"
@@ -33,7 +35,7 @@ func (d *Daemon) addWorktree(dir, branch, base string) (*proto.Worktree, error) 
 	defer cancel()
 	r, err := git.Open(ctx, dir)
 	if err != nil {
-		return nil, fmt.Errorf("%s is in no git repository", proto.ShortDir(dir))
+		return nil, fmt.Errorf("%s is in no git repository", paths.ShortDir(dir))
 	}
 	main := r.Main()
 	if main == "" {
@@ -45,7 +47,7 @@ func (d *Daemon) addWorktree(dir, branch, base string) (*proto.Worktree, error) 
 	}
 	path := worktreePath(main, branch, settings.Load().WorktreeDir)
 	if _, err := os.Lstat(path); err == nil {
-		return nil, fmt.Errorf("%s is there already", proto.ShortDir(path))
+		return nil, fmt.Errorf("%s is there already", paths.ShortDir(path))
 	}
 	from := ""
 	if !r.HasBranch(branch) {
@@ -72,7 +74,7 @@ func (d *Daemon) addWorktree(dir, branch, base string) (*proto.Worktree, error) 
 			from = base
 		}
 	}
-	if proto.Within(path, main) {
+	if paths.Within(path, main) {
 		if err := r.Exclude("/" + strings.SplitN(worktreeDir, "/", 2)[0] + "/"); err != nil {
 			d.log.Printf("excluding %s: %v", worktreeDir, err)
 		}
@@ -141,7 +143,7 @@ func (d *Daemon) worktreeSharedLocked(s *session, path string) bool {
 		}
 		for _, p := range o.panes {
 			p.mu.Lock()
-			in := proto.Within(p.info.WorkDir(), path)
+			in := paths.Within(p.info.WorkDir(), path)
 			p.mu.Unlock()
 			if in {
 				return true

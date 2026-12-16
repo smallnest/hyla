@@ -21,7 +21,7 @@ const (
 // pane, as its shell takes them: they are of this machine, where the
 // program runs too.
 func (a *App) PasteDrop(id string, dropped []string) {
-	h := a.hostOf(id)
+	h := a.HostOf(id)
 	cl := h.Client
 	if cl == nil {
 		a.toast(locales.HostNotConnected(h.Label()))

@@ -12,6 +12,7 @@ import (
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/ui/theme"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -145,9 +146,9 @@ func TestInfoCardUnwrapSkipEmptyAndRemoteSlots(t *testing.T) {
 	coord.RemoteRef = app.pluginRemoteRef
 	coord.PaneHostFn = func(sid, pid string) string {
 		if sid != "" {
-			return app.pluginHostKey(app.hostOf(sid))
+			return app.pluginHostKey(app.HostOf(sid))
 		}
-		return app.pluginHostKey(app.hostOf(pid))
+		return app.pluginHostKey(app.HostOf(pid))
 	}
 
 	// 1. Verify PluginTabs discovers remote side.tab slot.
@@ -168,8 +169,9 @@ func TestInfoCardUnwrapSkipEmptyAndRemoteSlots(t *testing.T) {
 	// First frame kicks async render, settle brief wait, second frame draws result.
 	coord.OnUpdate = func() {}
 	tt.Frame()
-	// Call synchronous RenderSlot until fetched cleanly (tiny poll loop).
-	for range 40 {
+	// Call synchronous RenderSlot until fetched cleanly.
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
 		cr := coord.RenderSlot("remote:prod-box", uihost.SlotEntry{
 			PluginID: "com.remote.card",
 			Slot:     manifest.SlotSpec{ID: "info", Mount: "info.card", Host: "daemon"},
@@ -188,8 +190,8 @@ func TestInfoCardUnwrapSkipEmptyAndRemoteSlots(t *testing.T) {
 		if !cr.Loading && !cr2.Loading && !cr3.Loading {
 			break
 		}
-		time.Sleep(10 * time.Millisecond)
 		tt.Frame()
+		runtime.Gosched()
 	}
 	tt.Frame()
 

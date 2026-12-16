@@ -3,12 +3,12 @@
 package window
 
 import (
+	"hyla/internal/paths"
+
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-
-	"hyla/internal/proto"
 
 	"hyla/locales"
 )
@@ -16,7 +16,7 @@ import (
 // cliLinks are where installCLI puts the hyla command, and where Settings
 // looks for it, in the order installCLI tries them.
 func cliLinks() []string {
-	return []string{"/opt/homebrew/bin/hyla", "/usr/local/bin/hyla", filepath.Join(proto.Home(), ".local/bin/hyla")}
+	return []string{"/opt/homebrew/bin/hyla", "/usr/local/bin/hyla", filepath.Join(paths.Home(), ".local/bin/hyla")}
 }
 
 // dirWritable tells whether this process can create files in dir, without
@@ -67,7 +67,7 @@ func (a *App) installCLI() {
 		return
 	}
 	go func() {
-		link := filepath.Join(proto.Home(), ".local/bin/hyla")
+		link := filepath.Join(paths.Home(), ".local/bin/hyla")
 		if runtime.GOOS == "darwin" {
 			link = pickLink(exe, cliLinks())
 		} else {
@@ -98,7 +98,7 @@ func (a *App) installCLI() {
 				a.toast(locales.CliInstallFailed(err.Error()))
 				return
 			}
-			a.toast(locales.CliInstalledIn(proto.ShortDir(filepath.Dir(link))))
+			a.toast(locales.CliInstalledIn(paths.ShortDir(filepath.Dir(link))))
 		})
 	}()
 }
@@ -130,7 +130,7 @@ func replaceLink(path, target string) error {
 func cliInstalled() string {
 	for _, p := range cliLinks() {
 		if t, err := os.Readlink(p); err == nil {
-			return p + " → " + proto.ShortDir(t)
+			return p + " → " + paths.ShortDir(t)
 		}
 	}
 	return ""

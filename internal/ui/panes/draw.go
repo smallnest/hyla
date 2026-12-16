@@ -721,7 +721,6 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 // paneTerminal is a pane's terminal, under its header, or why it shows
 // none.
 func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
-	x.EnsureTerm(p.ID)
 	// The terminal fills the card under the header: its own padding
 	// takes the colors of the cells beside it, so that a full-screen
 	// program's background reaches the card's edges.
@@ -742,7 +741,12 @@ func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 				x.ImagePeek(p.ID, link, at, ref.Bounds(c))
 			}
 			if ref.Focused(c) && x.FocusOf(s) != p.ID {
-				x.SetFocus(s, p.ID)
+				sid, pid := s.ID, p.ID
+				x.RunLater(func() {
+					if sess := x.Session(sid); sess != nil && x.FocusOf(sess) != pid {
+						x.SetFocus(sess, pid)
+					}
+				})
 			}
 			if x.FindPane() == p.ID {
 				x.FindBar(c, pal, p, term)

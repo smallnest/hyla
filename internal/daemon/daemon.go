@@ -5,6 +5,11 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"bufio"
 	"context"
 	"crypto/rand"
@@ -152,7 +157,7 @@ type Options struct {
 // (Options.Serve) or listens on the network, has had no session and no
 // client for a while.
 func Run(opts Options) error {
-	dir := proto.Dir()
+	dir := appdir.Dir()
 	if err := os.MkdirAll(filepath.Join(dir, "sessions"), 0o700); err != nil {
 		return err
 	}
@@ -201,7 +206,7 @@ func Run(opts Options) error {
 	// A free lock, a dead hylad's, names no one.
 	defer ClearLock()
 
-	sock := proto.SocketPath()
+	sock := appdir.SocketPath()
 	// A socket another hylad answers on is that one's: as one of another
 	// home's, which a pane started with this home's socket in its
 	// environment. Taking the path would leave it running with nothing to
@@ -233,7 +238,7 @@ func Run(opts Options) error {
 	}
 	d.git = newGitFollow(d)
 	d.hooksTried = map[string]bool{}
-	d.hooksInstall = func(agent string) { agenthooks.Ensure(proto.Home(), agent) }
+	d.hooksInstall = func(agent string) { agenthooks.Ensure(paths.Home(), agent) }
 	empty := ""
 	d.viewed.Store(&empty)
 	lg.Printf("hylad %d started (Hyla %s, pid %d, %s)", proto.Version, build.Version(), os.Getpid(), exe)
@@ -330,7 +335,7 @@ func (d *Daemon) successor() {
 		return
 	}
 	cmd := exec.Command(d.exe, os.Args[1:]...)
-	cmd.Dir = proto.Home()
+	cmd.Dir = paths.Home()
 	cmd.Env = append(os.Environ(), takeoverEnv+"=1")
 	// Before this one lets go: a lock freed with this one's pid in it
 	// would read as this one, which is gone.
@@ -343,7 +348,7 @@ func (d *Daemon) successor() {
 // ClearLock empties hylad's lock, which names its daemon's pid: as it
 // exits, or before the one that takes over from it starts.
 func ClearLock() {
-	f, err := os.OpenFile(filepath.Join(proto.Dir(), "hylad.lock"), os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(appdir.Dir(), "hylad.lock"), os.O_RDWR, 0o600)
 	if err != nil {
 		return
 	}
@@ -518,7 +523,7 @@ func newID() string {
 func (d *Daemon) ensureDefaultProject() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	home := proto.Home()
+	home := paths.Home()
 	for i := range d.projects {
 		d.projects[i].Default = false
 	}
@@ -549,11 +554,11 @@ func (d *Daemon) projectFor(ref, dir string) string {
 		if len(d.projects) > 0 {
 			return d.projects[0].ID
 		}
-		dir = proto.Home()
+		dir = paths.Home()
 	}
 	best, bestLen := "", -1
 	for _, p := range d.projects {
-		if p.Dir != "" && proto.Within(dir, p.Dir) && len(p.Dir) > bestLen {
+		if p.Dir != "" && paths.Within(dir, p.Dir) && len(p.Dir) > bestLen {
 			best, bestLen = p.ID, len(p.Dir)
 		}
 	}
@@ -562,10 +567,10 @@ func (d *Daemon) projectFor(ref, dir string) string {
 	}
 	root := repoRoot(dir)
 	name := filepath.Base(root)
-	if root == proto.Home() {
+	if root == paths.Home() {
 		name = "Home"
 	}
-	p := proto.Project{ID: newID(), Name: name, Dir: root, Default: root == proto.Home()}
+	p := proto.Project{ID: newID(), Name: name, Dir: root, Default: root == paths.Home()}
 	d.projects = append(d.projects, p)
 	return p.ID
 }
@@ -583,7 +588,7 @@ func repoRoot(dir string) string {
 			return d
 		}
 		parent := filepath.Dir(d)
-		if parent == d || d == proto.Home() {
+		if parent == d || d == paths.Home() {
 			return dir
 		}
 		d = parent
@@ -673,7 +678,7 @@ func (d *Daemon) environment(sid, pid, shell string, extra []string) []string {
 	}
 	set("HYLA_SESSION=" + sid)
 	set("HYLA_PANE=" + pid)
-	set("HYLA_SOCKET=" + proto.SocketPath())
+	set("HYLA_SOCKET=" + appdir.SocketPath())
 	if os.Getenv("LANG") == "" && os.Getenv("LC_ALL") == "" && os.Getenv("LC_CTYPE") == "" {
 		set("LANG=en_US.UTF-8")
 	}
@@ -718,10 +723,10 @@ func userShell() string {
 
 func expandHome(p string) string {
 	if p == "~" {
-		return proto.Home()
+		return paths.Home()
 	}
 	if strings.HasPrefix(p, "~/") || runtime.GOOS == "windows" && strings.HasPrefix(p, `~\`) {
-		return filepath.Join(proto.Home(), p[2:])
+		return filepath.Join(paths.Home(), p[2:])
 	}
 	return p
 }
@@ -750,7 +755,7 @@ func detectAgent(name string, args []string) string {
 				return a
 			}
 		}
-		if ag := proto.MatchPluginAgentProcess(c); ag != "" {
+		if ag := agentreg.MatchProcess(c); ag != "" {
 			return ag
 		}
 	}

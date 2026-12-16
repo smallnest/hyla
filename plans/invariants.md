@@ -72,5 +72,5 @@
 所以“删掉一半”不是清理问题，是产品问题：要动的是整块功能（`internal/beacontower`
 3.4k + `internal/pocket` 914 + `internal/remote` 1.2k 的远控线、`internal/feishu` 7.5k、
 树内 `plugins/` 14k），而不是死代码。能安全先删的是上面那 1,121 行，按包分：
-`app/history` 187、`cli/hook.go` 98、`cli/plugin_hooks.go` 83、`feishu/fs.go` 59、
-`ui/files` 44、`app/window/drop_upload.go` 36。
+`cli/hook.go` 98、`cli/plugin_hooks.go` 83、`feishu/fs.go` 59、
+`ui/files` 44、`app/window/drop_upload.go` 36。（`app/history` 后来已整体删除。）

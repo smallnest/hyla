@@ -1,6 +1,8 @@
 package filepane
 
 import (
+	"hyla/internal/appdir"
+
 	"encoding/json"
 	"net"
 	"sync"
@@ -20,7 +22,7 @@ func readHost(t *testing.T, text string, refuse *atomic.Bool) *client.Client {
 	t.Helper()
 	t.Setenv("HYLA_HOME", t.TempDir())
 	t.Setenv("HYLA_SOCKET", "")
-	listener, err := net.Listen("unix", proto.SocketPath())
+	listener, err := net.Listen("unix", appdir.SocketPath())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ var _ layout.Carder = (*App)(nil)
 
 // CacheShown reports whether the app's state came: a session shows once it
 // did.
-func (a *App) CacheShown() bool { return a.Loaded }
+func (a *App) CacheShown() bool { return a.StateLoaded }
 
 // SessionOr is a session the app knows, nil for none.
 func (a *App) SessionOr(id string) *proto.Session { return a.session(id) }

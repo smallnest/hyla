@@ -5,6 +5,8 @@
 package settings
 
 import (
+	"hyla/internal/appdir"
+
 	"encoding/json"
 	"fmt"
 	"hyla/internal/adblock"
@@ -418,7 +420,7 @@ func Path() string { return ConfigPath() }
 
 // legacyPath is where hyla kept its settings before the configuration
 // file, as JSON, which the first Load moves into it.
-func legacyPath() string { return filepath.Join(proto.Dir(), "settings.json") }
+func legacyPath() string { return filepath.Join(appdir.Dir(), "settings.json") }
 
 var (
 	mu       sync.Mutex

@@ -1,6 +1,8 @@
 package k8sdialog
 
 import (
+	"hyla/internal/paths"
+
 	"errors"
 	"path/filepath"
 	"slices"
@@ -11,6 +13,7 @@ import (
 	ui "github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
+	"hyla/internal/app/prefs"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
@@ -26,11 +29,7 @@ import (
 // Pod is a pod the sidebar's K8s project lists: its name, the kubectl
 // command that enters it, and the terminal it has open, if any. The app
 // keeps the pods in its prefs.
-type Pod struct {
-	Name    string `json:"name"`
-	Command string `json:"command"`
-	Session string `json:"session,omitempty"`
-}
+type Pod = prefs.K8sPod
 
 var (
 	// ErrNotExec is a command that is not a kubectl exec.
@@ -243,7 +242,7 @@ func Start(a App, pod Pod) {
 		cl := h.Client
 		go func() {
 			var s proto.Session
-			err := cl.Call("create", proto.CreateParams{Project: p.ID, Dir: proto.Home(), Name: pod.Name, Command: args}, &s)
+			err := cl.Call("create", proto.CreateParams{Project: p.ID, Dir: paths.Home(), Name: pod.Name, Command: args}, &s)
 			a.Main(func() {
 				if err != nil {
 					a.Toast(err.Error())

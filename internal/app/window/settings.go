@@ -26,8 +26,9 @@ func (a *App) HeaderHeight() float32 { return 2 * (layout.BarMid - layout.CardGa
 // openSettings shows the Settings window, on a page.
 func (a *App) openSettings(page string) {
 	uisettings.Open(a, page, func(content any) {
-		if a.openSettingsWin != nil {
-			a.openSettingsWin(content)
+		if a.Win == nil {
+			// Headless (and before the main window exists): the page is set,
+			// and there is no native window to create.
 			return
 		}
 		a.SetWin = mygo.NewWindow(platform.Frame(mygo.WindowOptions{
@@ -100,7 +101,7 @@ func (a *App) BundledFont() string           { return bundledFont }
 // FallbackFonts are the fonts tried after the terminal's own.
 func (a *App) FallbackFonts() []string { return a.fallbackFonts() }
 
-func (a *App) PluginsView() uisettings.PluginsApp { return &appPluginsSettings{a: a} }
+func (a *App) PluginsView() uisettings.PluginsApp { return a.pluginSettingsView() }
 
 // AddFallback adds a fallback font; RemoveFallback removes the one at.
 func (a *App) AddFallback(font string) { a.addFallback(font, -1) }

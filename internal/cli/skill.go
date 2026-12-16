@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,7 +12,6 @@ import (
 
 	"hyla/internal/agenthooks"
 	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 )
 
 // skillGuide teaches a coding agent hyla: the skill `hyla skill setup`
@@ -175,10 +177,10 @@ func skillCmd(args []string) error {
 		return nil
 	case "status":
 		for _, name := range sortedKeys(dirs) {
-			fmt.Printf("%-8s skill  %-9s %s\n", name, skillState(dirs[name]), proto.ShortDir(dirs[name]))
+			fmt.Printf("%-8s skill  %-9s %s\n", name, skillState(dirs[name]), paths.ShortDir(dirs[name]))
 		}
 		for _, h := range hooks {
-			fmt.Printf("%-8s hook   %-9s %s\n", h.Name(), h.State(), proto.ShortDir(h.Path()))
+			fmt.Printf("%-8s hook   %-9s %s\n", h.Name(), h.State(), paths.ShortDir(h.Path()))
 		}
 		return nil
 	case "setup", "remove":
@@ -186,33 +188,33 @@ func skillCmd(args []string) error {
 			dir := dirs[name]
 			switch {
 			case f.set["dry"]:
-				fmt.Printf("would %s %s (%s)\n", sub, proto.ShortDir(dir), name)
+				fmt.Printf("would %s %s (%s)\n", sub, paths.ShortDir(dir), name)
 			case sub == "remove":
 				if err := os.RemoveAll(dir); err != nil {
 					return err
 				}
-				fmt.Printf("removed %s\n", proto.ShortDir(dir))
+				fmt.Printf("removed %s\n", paths.ShortDir(dir))
 			default:
 				if err := writeSkill(dir); err != nil {
 					return err
 				}
-				fmt.Printf("installed %s (%s)\n", proto.ShortDir(dir), name)
+				fmt.Printf("installed %s (%s)\n", paths.ShortDir(dir), name)
 			}
 		}
 		for _, h := range hooks {
 			switch {
 			case f.set["dry"]:
-				fmt.Printf("would %s the hook in %s (%s)\n", sub, proto.ShortDir(h.Path()), h.Name())
+				fmt.Printf("would %s the hook in %s (%s)\n", sub, paths.ShortDir(h.Path()), h.Name())
 			case sub == "remove":
 				if err := h.Remove(); err != nil {
 					return err
 				}
-				fmt.Printf("removed the hook from %s\n", proto.ShortDir(h.Path()))
+				fmt.Printf("removed the hook from %s\n", paths.ShortDir(h.Path()))
 			default:
 				if err := h.Install(); err != nil {
 					return err
 				}
-				fmt.Printf("installed the hook in %s (%s)\n", proto.ShortDir(h.Path()), h.Name())
+				fmt.Printf("installed the hook in %s (%s)\n", paths.ShortDir(h.Path()), h.Name())
 			}
 		}
 		if !f.set["dry"] {
@@ -260,7 +262,7 @@ func skillState(dir string) string {
 // skillFile is Hyla's own copy of the skill, in Hyla's directory, which
 // each hyla rewrites as it runs (SyncSkill): the agents' SKILL.md links to
 // it, so they read the skill of the Hyla installed, as it updates.
-func skillFile() string { return filepath.Join(proto.Dir(), "skills", "hyla", "SKILL.md") }
+func skillFile() string { return filepath.Join(appdir.Dir(), "skills", "hyla", "SKILL.md") }
 
 // syncSkillFile writes Hyla's own copy of the skill, unless it is current.
 func syncSkillFile() error {
@@ -317,7 +319,7 @@ func syncSkillWithSnap(snap *manifest.Snapshot) *manifest.Snapshot {
 			writeSkill(dir)
 		}
 	}
-	for _, it := range agenthooks.Hooks(proto.Home(), "") {
+	for _, it := range agenthooks.Hooks(paths.Home(), "") {
 		switch it := it.(type) {
 		case agenthooks.AgentPlugin:
 			if it.Ours() && it.State() == "outdated" {
@@ -335,14 +337,14 @@ func syncSkillWithSnap(snap *manifest.Snapshot) *manifest.Snapshot {
 
 // adoptCopies tells the installed Hyla, which takes the skill's copies,
 // from a development build or one of another $HYLA_HOME.
-var adoptCopies = func() bool { return proto.Name() == "hyla" && os.Getenv("HYLA_HOME") == "" }
+var adoptCopies = func() bool { return appdir.Name() == "hyla" && os.Getenv("HYLA_HOME") == "" }
 
 // hooksFor returns the hooks that go with an --agent: Codex's, Pi's and
 // OpenCode's with the skill they share.
 func hooksFor(agent string) []agenthooks.Integration {
 	switch agent {
 	case "", "claude", "codex", "pi", "opencode", "agents":
-		return agenthooks.Hooks(proto.Home(), agent)
+		return agenthooks.Hooks(paths.Home(), agent)
 	}
 	return nil
 }
@@ -350,7 +352,7 @@ func hooksFor(agent string) []agenthooks.Integration {
 // skillDirs returns where agents read skills: Claude Code's, and the
 // shared one of Codex, OpenCode and others.
 func skillDirs(agent string) map[string]string {
-	home := proto.Home()
+	home := paths.Home()
 	claude := os.Getenv("CLAUDE_CONFIG_DIR")
 	if claude == "" {
 		claude = filepath.Join(home, ".claude")

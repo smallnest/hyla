@@ -1,6 +1,10 @@
 package window
 
 import (
+	"hyla/internal/labels"
+
+	"hyla/internal/paths"
+
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -46,7 +50,7 @@ func (a *App) openDefaultProject() {
 			a.selectSession(best.ID)
 			return
 		}
-		a.SessionIn(proto.Home())
+		a.SessionIn(paths.Home())
 		return
 	}
 }
@@ -55,7 +59,7 @@ func (a *App) openDefaultProject() {
 func (a *App) SessionIn(projectID string) {
 	h := a.selectedHost()
 	if projectID != "" {
-		h = a.hostOf(projectID)
+		h = a.HostOf(projectID)
 	}
 	// ⌘T in an SSH or K8s terminal adds a machine or a pod, which opens
 	// its terminal, as the project's own New Session does; a shell there
@@ -92,7 +96,7 @@ func (a *App) NewSessionOn(h *host.Host, projectID string) {
 		return
 	}
 	p := proto.CreateParams{Project: projectID}
-	if cur := a.session(a.Selected); cur != nil && a.hostOf(cur.ID) == h {
+	if cur := a.session(a.Selected); cur != nil && a.HostOf(cur.ID) == h {
 		if projectID == "" || cur.Project == projectID {
 			p.Project, p.After = cur.Project, cur.ID
 			if a.settingsIn.NewSessionDir == "current" {
@@ -101,7 +105,7 @@ func (a *App) NewSessionOn(h *host.Host, projectID string) {
 		}
 		p.Cols, p.Rows = cur.Cols, cur.Rows
 	}
-	home := proto.Home()
+	home := paths.Home()
 	if a.settingsIn.NewSessionDir == "home" {
 		p.Dir = home
 	}
@@ -144,7 +148,7 @@ func (a *App) addPending(h *host.Host, s proto.Session) {
 	}
 	a.St.Sessions = append(a.St.Sessions, s)
 	if a.project(s.Project) == nil {
-		a.St.Projects = append(a.St.Projects, proto.Project{ID: s.Project, Name: proto.DirName(s.Dir), Dir: s.Dir})
+		a.St.Projects = append(a.St.Projects, proto.Project{ID: s.Project, Name: labels.DirName(s.Dir), Dir: s.Dir})
 	}
 }
 
@@ -234,7 +238,7 @@ func (a *App) CloseSession(id string, ask bool) {
 	if s == nil {
 		return
 	}
-	if ask && s.Worktree != nil && a.hostOf(id).Client != nil {
+	if ask && s.Worktree != nil && a.HostOf(id).Client != nil {
 		worktree.AskCloseSession(a, id)
 		return
 	}
@@ -259,7 +263,7 @@ func (a *App) EndSession(id string, p proto.CloseParams) {
 	if s == nil {
 		return
 	}
-	h := a.hostOf(id)
+	h := a.HostOf(id)
 	if id == a.Selected {
 		// The next session takes its place, else the one before.
 		ids := sidebar.VisibleOrder(a.order())

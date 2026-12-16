@@ -1,6 +1,8 @@
 package sshdialog
 
 import (
+	"hyla/internal/paths"
+
 	"slices"
 	"strings"
 	"time"
@@ -8,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
+	"hyla/internal/app/prefs"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 	"hyla/internal/remote"
@@ -24,11 +27,7 @@ import (
 // Host is a machine the sidebar's SSH project lists: the name the user
 // gave it, the address its ssh runs to, and the terminal it has open, if
 // any. The app keeps the machines in its prefs.
-type Host struct {
-	Name    string `json:"name"`
-	Addr    string `json:"addr"`
-	Session string `json:"session,omitempty"`
-}
+type Host = prefs.SSHHost
 
 // Drag is a machine dragged by its row to another place in the SSH
 // project.
@@ -276,7 +275,7 @@ func Start(a App, hst Host) {
 		cl := h.Client
 		go func() {
 			var s proto.Session
-			err := cl.Call("create", proto.CreateParams{Project: p.ID, Dir: proto.Home(), Name: hst.Name, Command: Args(addr)}, &s)
+			err := cl.Call("create", proto.CreateParams{Project: p.ID, Dir: paths.Home(), Name: hst.Name, Command: Args(addr)}, &s)
 			a.Main(func() {
 				if err != nil {
 					a.Toast(err.Error())

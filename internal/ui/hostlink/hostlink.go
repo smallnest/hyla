@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
-	"hyla/internal/proto"
 	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
@@ -15,59 +14,10 @@ import (
 
 // App is what the machines' state asks of the app.
 type App interface {
-	// MachinesNow are the hosts the app holds, this machine's first, and
-	// SessionsOf and ProjectsOf those of one host.
-	MachinesNow() []*host.Host
-	SessionsOf(h *host.Host) []proto.Session
-	ProjectsOf(h *host.Host) []proto.Project
-	// OwnerOf is which host each session, project and pane is of, and
-	// SetOwner holds it.
-	OwnerOf() map[string]*host.Host
-	SetOwner(o map[string]*host.Host)
 	// ConfirmRestart asks to restart a machine's hylad.
 	ConfirmRestart(h *host.Host)
 	// DaemonVersion is hylad's version, as this app knows it.
 	DaemonVersion() string
-}
-
-// Merge makes st a host's part of the state the app shows, the hosts'
-// parts in their order: what the app changed in the others before their
-// hylads' states come stays.
-func Merge(a App, h *host.Host, st proto.State) (projects []proto.Project, sessions []proto.Session, owner map[string]*host.Host) {
-	owner = map[string]*host.Host{}
-	for _, o := range a.MachinesNow() {
-		ps, ss := st.Projects, st.Sessions
-		if o != h {
-			ps, ss = a.ProjectsOf(o), a.SessionsOf(o)
-		}
-		for _, p := range ps {
-			owner[p.ID] = o
-		}
-		for _, s := range ss {
-			owner[s.ID] = o
-			for _, p := range s.Panes {
-				owner[p.ID] = o
-			}
-		}
-		projects = append(projects, ps...)
-		sessions = append(sessions, ss...)
-	}
-	return projects, sessions, owner
-}
-
-// Own records a session the app just made as a host's, before its hylad's
-// state, which has it, comes.
-func Own(a App, h *host.Host, s proto.Session) {
-	owner := a.OwnerOf()
-	if owner == nil {
-		owner = map[string]*host.Host{}
-	}
-	owner[s.ID] = h
-	owner[s.Project] = h
-	for _, p := range s.Panes {
-		owner[p.ID] = h
-	}
-	a.SetOwner(owner)
 }
 
 // State says how the app stands with this machine's hylad: a dot while it

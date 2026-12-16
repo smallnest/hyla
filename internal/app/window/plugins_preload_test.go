@@ -1,13 +1,14 @@
 package window
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"os"
 	"path/filepath"
 	"testing"
 
 	"hyla/internal/actions"
 	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 	"hyla/internal/settings"
 	"hyla/internal/ui/wash"
 )
@@ -21,7 +22,7 @@ func TestPreloadPluginBasePreventsConfigProblems(t *testing.T) {
 	t.Setenv("HYLA_NO_KEYCHAIN", "1")
 	t.Cleanup(func() {
 		actions.ClearPluginActions()
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 		wash.ReloadPlugins(nil)
 		settings.SetPluginBackgrounds(nil)
 	})

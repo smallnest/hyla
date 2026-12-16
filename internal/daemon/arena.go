@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	"hyla/internal/paths"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -110,7 +112,7 @@ func (d *Daemon) arenaStart(p proto.ArenaStartParams) (proto.Arena, error) {
 
 	dir := strings.TrimSpace(p.Dir)
 	if dir == "" {
-		dir = proto.Home()
+		dir = paths.Home()
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

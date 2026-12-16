@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"errors"
 	"os"
 	"strings"
@@ -31,7 +33,7 @@ func (d *Daemon) chatOf(p proto.ChatParams) (proto.Chat, error) {
 				q.mu.Unlock()
 				// A pane that runs its agent without a terminal, as a
 				// chat's does, names no agent: its conversation does.
-				if proto.StartsTimeline(agent) || conv != "" || pluginHasChat(agent) {
+				if agentreg.StartsTimeline(agent) || conv != "" || pluginHasChat(agent) {
 					pn = q
 					break
 				}
@@ -66,7 +68,7 @@ func (d *Daemon) chatOf(p proto.ChatParams) (proto.Chat, error) {
 	switch {
 	case pn == nil:
 		out.Note = locales.InfoTimelineNoPane()
-	case !proto.StartsTimeline(agent) && !pluginHasChat(agent):
+	case !agentreg.StartsTimeline(agent) && !pluginHasChat(agent):
 		if agent == "" {
 			out.Note = locales.InfoTimelineNoAgent()
 		} else {
@@ -124,7 +126,7 @@ func (d *Daemon) chatSend(p proto.ChatSendParams) (bool, error) {
 }
 
 func pluginHasChat(agent string) bool {
-	meta, ok := proto.AgentProvider(agent)
+	meta, ok := agentreg.Provider(agent)
 	return ok && meta.PluginID != "" && meta.Chat
 }
 

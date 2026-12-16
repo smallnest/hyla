@@ -45,7 +45,7 @@ func TestSidePanel(t *testing.T) {
 	ch.Fetched = time.Now()
 	ch.Lists = map[string]*proto.GitChanges{}
 
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 	for _, want := range []string{"fix-login", "Changes", "Last Turn", "Uncommitted", "Branch", "login.go", "login_test.go", "+30", "−2", "3 files"} {
 		if !tt.HasText(want) {
@@ -185,7 +185,7 @@ func TestChangesInPalette(t *testing.T) {
 		a := testApp(t)
 		a.OpenPalette()
 		a.Pal.Query = q
-		tt := ui.NewTester(a.view, 1100, 2000)
+		tt := ui.NewTester(a.testView, 1100, 2000)
 		tt.Frame()
 		if !tt.HasText("Toggle Changes") {
 			t.Errorf("%q: no Toggle Changes in the palette; texts %q", q, tt.Texts())
@@ -194,7 +194,7 @@ func TestChangesInPalette(t *testing.T) {
 	a := testApp(t)
 	a.OpenPalette()
 	a.Pal.Query = "git"
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := ui.NewTester(a.testView, 1100, 720)
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
@@ -222,7 +222,7 @@ func TestChangesFollowWorktree(t *testing.T) {
 		ch.Res.Files = append(ch.Res.Files, proto.GitFile{Path: fmt.Sprintf("f%02d.go", i), Status: "modified", Added: 10})
 	}
 	ch.Fetched = time.Now()
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := ui.NewTester(a.testView, 1280, 720)
 	tt.Frame()
 	tt.Frame()
 	r, _ := tt.Find("f00.go")
@@ -269,7 +269,7 @@ func TestStickyHeaderStaysInList(t *testing.T) {
 		ch.Res.Files = append(ch.Res.Files, proto.GitFile{Path: n, Status: "added", Added: 20})
 	}
 	ch.Fetched = time.Now()
-	tt := ui.NewTester(a.view, 1280, 500)
+	tt := ui.NewTester(a.testView, 1280, 500)
 	tt.Frame()
 	for _, f := range ch.Res.Files {
 		var b strings.Builder
@@ -350,7 +350,7 @@ func TestStickyHeaderAsFoldShortensList(t *testing.T) {
 		if recording {
 			stuck = append(stuck, atTop()) // as the frame before showed
 		}
-		a.view(c)
+		a.testView(c)
 	}, 1280, 700)
 	tt.Frame()
 	for _, f := range ch.Res.Files {

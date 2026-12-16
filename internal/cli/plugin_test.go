@@ -1,6 +1,8 @@
 package cli
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,7 +11,6 @@ import (
 	"hyla/internal/actions"
 	"hyla/internal/detect"
 	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 	"hyla/internal/ui/wash"
 )
 
@@ -104,7 +105,7 @@ func TestPackTemplateManifestWashAndDetectParseCleanly(t *testing.T) {
 	t.Setenv("HYLA_NO_KEYCHAIN", "1")
 	t.Cleanup(func() {
 		actions.ClearPluginActions()
-		proto.ClearPluginAgents()
+		agentreg.ClearPlugin()
 		detect.ClearPlugins()
 		_ = wash.ReloadPlugins(nil)
 	})

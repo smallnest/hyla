@@ -20,14 +20,11 @@ import (
 	"hyla/internal/daemon"
 	"hyla/internal/netproxy"
 	_ "hyla/internal/pocket"
-	"hyla/internal/proto"
 	"hyla/internal/settings"
 )
 
 // version is the version of Hyla this build is of, set with -ldflags.
 var version = "dev"
-
-func init() { proto.SetDevFunc(mygo.IsDev) }
 
 func main() {
 	netproxy.SetOverride(func() string { return settings.Load().HTTPProxy })

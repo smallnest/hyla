@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -8,7 +11,6 @@ import (
 	"fmt"
 	"hyla/internal/agenthooks"
 	"hyla/internal/plugins/manifest"
-	"hyla/internal/proto"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -61,7 +63,7 @@ func pluginAgentAssetsStatePath(store *manifest.Store) string {
 	if store != nil && store.BaseDir != "" {
 		return filepath.Join(store.BaseDir, "plugin-agent-assets.json")
 	}
-	return filepath.Join(proto.Dir(), "plugin-agent-assets.json")
+	return filepath.Join(appdir.Dir(), "plugin-agent-assets.json")
 }
 
 func loadSyncedPluginAgentAssets(store *manifest.Store) syncedPluginAgentAssets {
@@ -194,7 +196,7 @@ func applyPluginAgentIntegrationsWithTargets(store *manifest.Store, snap *manife
 	slices.Sort(next.SkillDirs)
 
 	// 2. Reconcile plugin hooks in JSON settings (claude / codex) and extension dirs (pi / opencode).
-	home := proto.Home()
+	home := paths.Home()
 	dirOf := func(env string, def ...string) string {
 		if d := os.Getenv(env); d != "" {
 			return d
@@ -303,7 +305,7 @@ func pluginSkillTargetDir(agent, name string) (string, bool) {
 	if name == "" || name == "hyla" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
 		return "", false
 	}
-	home := proto.Home()
+	home := paths.Home()
 	claude := os.Getenv("CLAUDE_CONFIG_DIR")
 	if claude == "" {
 		claude = filepath.Join(home, ".claude")
@@ -319,7 +321,7 @@ func pluginSkillTargetDir(agent, name string) (string, bool) {
 }
 
 func skillDirMatchesFilter(dir, filter string) bool {
-	claudeRoot := filepath.Join(proto.Home(), ".claude", "skills")
+	claudeRoot := filepath.Join(paths.Home(), ".claude", "skills")
 	if d := os.Getenv("CLAUDE_CONFIG_DIR"); d != "" {
 		claudeRoot = filepath.Join(d, "skills")
 	}
@@ -327,7 +329,7 @@ func skillDirMatchesFilter(dir, filter string) bool {
 		return strings.HasPrefix(dir, claudeRoot+string(filepath.Separator))
 	}
 	if filter == "agents" || filter == "codex" || filter == "opencode" || filter == "pi" {
-		agentsRoot := filepath.Join(proto.Home(), ".agents", "skills")
+		agentsRoot := filepath.Join(paths.Home(), ".agents", "skills")
 		return strings.HasPrefix(dir, agentsRoot+string(filepath.Separator))
 	}
 	return false
@@ -440,12 +442,12 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 	settings := agenthooks.Object{}
 	if len(bytes.TrimSpace(b)) > 0 {
 		if settings, err = agenthooks.ParseObject(b); err != nil {
-			return fmt.Errorf("%s: %w", proto.ShortDir(file), err)
+			return fmt.Errorf("%s: %w", paths.ShortDir(file), err)
 		}
 	}
 	hooksObj, err := agenthooks.ParseObject(settings.Get("hooks"))
 	if err != nil {
-		return fmt.Errorf("%s: hooks: %w", proto.ShortDir(file), err)
+		return fmt.Errorf("%s: hooks: %w", paths.ShortDir(file), err)
 	}
 
 	byEvent := map[string][]string{}
@@ -473,7 +475,7 @@ func reconcileJSONPluginHooks(file, agent string, desired []manifest.HookAsset) 
 		var groups []agenthooks.Object
 		if raw := hooksObj.Get(ev); raw != nil {
 			if err := json.Unmarshal(raw, &groups); err != nil {
-				return fmt.Errorf("%s: hooks.%s: %w", proto.ShortDir(file), ev, err)
+				return fmt.Errorf("%s: hooks.%s: %w", paths.ShortDir(file), ev, err)
 			}
 		}
 		var kept []agenthooks.Object

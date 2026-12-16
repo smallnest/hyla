@@ -1,6 +1,8 @@
 package settings
 
 import (
+	"hyla/internal/paths"
+
 	"slices"
 	"strings"
 	"time"
@@ -163,7 +165,7 @@ func group(x App, c *ui.Context, pal *theme.Palette) {
 		controls.TextField(c, "feishu-allow", &d.Allow, locales.SetFeishuAllowPlaceholder(), 200, pal).OnSubmit(func() { rows(x, d) })
 	})
 	runRow(x, c, pal)
-	dirDetail := proto.ShortDir(set.Dir)
+	dirDetail := paths.ShortDir(set.Dir)
 	if set.Dir == "" {
 		dirDetail = locales.SetFeishuDirDetail() + " · " + locales.SetFeishuDirDefault()
 	}

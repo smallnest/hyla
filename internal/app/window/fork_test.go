@@ -1,6 +1,8 @@
 package window
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"encoding/json"
 	"errors"
 	"slices"
@@ -100,7 +102,7 @@ func TestForkPaneActionAndPalette(t *testing.T) {
 	}
 	a.PendingToast = ""
 	a.run("pane.fork", nil)
-	if got, want := a.PendingToast, locales.ToastForkUnsupportedAgent(proto.AgentDisplayName("dsh")); got != want {
+	if got, want := a.PendingToast, locales.ToastForkUnsupportedAgent(agentreg.DisplayName("dsh")); got != want {
 		t.Fatalf("unsupported agent pane toast = %q, want %q", got, want)
 	}
 	select {

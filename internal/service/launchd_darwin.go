@@ -1,14 +1,14 @@
 package service
 
 import (
+	"hyla/internal/paths"
+
 	"fmt"
 	"html"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-
-	"hyla/internal/proto"
 )
 
 // label is the agent's: sh.hyla.hylad, after the app's identifier.
@@ -52,7 +52,7 @@ func plist(exe string) string {
 	</dict>
 </dict>
 </plist>
-`, label(), html.EscapeString(exe), html.EscapeString(proto.Home()))
+`, label(), html.EscapeString(exe), html.EscapeString(paths.Home()))
 }
 
 func launchctl(args ...string) error {

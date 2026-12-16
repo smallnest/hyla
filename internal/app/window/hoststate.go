@@ -16,10 +16,6 @@ import (
 // The app, as the machines' state asks it.
 var _ hostlink.App = (*App)(nil)
 
-func (a *App) OwnerOf() map[string]*host.Host { return a.Owner }
-
-func (a *App) SetOwner(o map[string]*host.Host) { a.Owner = o }
-
 func (a *App) ConfirmRestart(h *host.Host) {
 	a.Confirm = &confirm.Ask{
 		Open:    true,

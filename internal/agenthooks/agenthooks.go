@@ -6,6 +6,9 @@
 package agenthooks
 
 import (
+	"hyla/internal/appdir"
+	"hyla/internal/paths"
+
 	"bytes"
 	"embed"
 	"encoding/json"
@@ -115,7 +118,7 @@ var assets embed.FS
 // Hyla is the hyla command of Hyla's own directory (package clilink),
 // which stays where it is as Hyla updates.
 func Hyla() string {
-	exe := filepath.Join(proto.Dir(), "bin", "hyla")
+	exe := filepath.Join(appdir.Dir(), "bin", "hyla")
 	if runtime.GOOS == "windows" {
 		exe += ".exe"
 	}
@@ -233,7 +236,7 @@ func LinkCLI() {
 	if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
 	}
-	bin := filepath.Join(proto.Dir(), "bin")
+	bin := filepath.Join(appdir.Dir(), "bin")
 	if clilink.Target(bin) == "" {
 		clilink.Link(exe, bin)
 	}
@@ -256,12 +259,12 @@ func (h AgentHook) edit(add bool) error {
 	settings := object{}
 	if len(bytes.TrimSpace(b)) > 0 {
 		if settings, err = parseObject(b); err != nil {
-			return fmt.Errorf("%s: %w", proto.ShortDir(h.File), err)
+			return fmt.Errorf("%s: %w", paths.ShortDir(h.File), err)
 		}
 	}
 	hooks, err := parseObject(settings.get("hooks"))
 	if err != nil {
-		return fmt.Errorf("%s: hooks: %w", proto.ShortDir(h.File), err)
+		return fmt.Errorf("%s: hooks: %w", paths.ShortDir(h.File), err)
 	}
 	changed := false
 	for _, ev := range h.events() {
@@ -311,7 +314,7 @@ func (h AgentHook) editEvent(hooks object, event string, add bool) (json.RawMess
 	var groups []object
 	if raw := hooks.get(event); raw != nil {
 		if err := json.Unmarshal(raw, &groups); err != nil {
-			return nil, fmt.Errorf("%s: hooks.%s: %w", proto.ShortDir(h.File), event, err)
+			return nil, fmt.Errorf("%s: hooks.%s: %w", paths.ShortDir(h.File), event, err)
 		}
 	}
 	if event == "Stop" && !h.stops() {

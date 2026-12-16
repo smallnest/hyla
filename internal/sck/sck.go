@@ -7,9 +7,9 @@ import "structs"
 
 // ScreenCaptureKit constants and pixel/time formats.
 const (
-	OutputTypeScreen     int64  = 0
-	OutputTypeAudio      int64  = 1
-	OutputTypeMicrophone int64  = 2
+	OutputTypeScreen     int64 = 0
+	OutputTypeAudio      int64 = 1
+	OutputTypeMicrophone int64 = 2
 
 	FrameStatusComplete int = 0
 

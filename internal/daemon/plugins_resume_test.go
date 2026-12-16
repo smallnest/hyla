@@ -1,6 +1,8 @@
 package daemon
 
 import (
+	agentreg "hyla/internal/agents"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -112,13 +114,13 @@ func TestSDKWireFormatsProto(t *testing.T) {
 }
 
 func TestPluginResumeTemplateTokensAndValidation(t *testing.T) {
-	proto.SetPluginAgents("com.example.tpl", []proto.AgentMeta{{
+	agentreg.SetPlugin("com.example.tpl", []agentreg.Meta{{
 		ID:         "tpl-agent",
 		Name:       "Template Agent",
 		PluginID:   "com.example.tpl",
 		ResumeArgv: []string{"tpl", "--resume", "{session_id}", "--tag", "{id}"},
 	}})
-	defer proto.ClearPluginAgents()
+	defer agentreg.ClearPlugin()
 
 	got := resumeCommand(&proto.AgentSession{Agent: "tpl-agent", ID: "conv-123"})
 	want := []string{"tpl", "--resume", "conv-123", "--tag", "conv-123"}
@@ -151,8 +153,8 @@ func TestPluginResumeCommandEndToEnd(t *testing.T) {
 	t.Setenv("HYLA_CONFIG", cfgPath)
 	t.Setenv("HYLA_NO_KEYCHAIN", "1")
 	t.Setenv("HYLA_TEST_RESUME_PLUGIN", "1")
-	proto.ClearPluginAgents()
-	defer proto.ClearPluginAgents()
+	agentreg.ClearPlugin()
+	defer agentreg.ClearPlugin()
 
 	exe, err := os.Executable()
 	if err != nil {
