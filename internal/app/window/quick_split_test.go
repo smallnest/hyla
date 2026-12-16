@@ -1,6 +1,7 @@
 package window
 
 import (
+	"hyla/internal/app/terms"
 	"testing"
 	"time"
 
@@ -22,14 +23,14 @@ func TestQuickPanelPanesKeepTheirHandles(t *testing.T) {
 	// in whichever window shows it.
 	s := a.session("s1")
 	p := s.PaneByID("b")
-	o := a.TermOptions(p.ID, nil)
+	o := a.Terms.TermOptions(p.ID, nil)
 	o.Conn = &pipe{}
 	trm, err := terminal.New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { trm.Close() })
-	a.Terms[p.ID] = &termEntry{Term: trm, Started: time.Now()}
+	a.Terms.Entries[p.ID] = &terms.Entry{Term: trm, Started: time.Now()}
 
 	w := ui.NewTester(a.testView, 1100, 700)
 	w.Frame()

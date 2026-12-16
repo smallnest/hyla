@@ -7,7 +7,6 @@ import (
 	"hyla/internal/app/host"
 	"hyla/internal/plugins/rpc"
 	"hyla/internal/plugins/uihost"
-	"hyla/internal/ui/pluginsettings"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/internal/ui/theme"
 )
@@ -41,23 +40,9 @@ func (h pluginSettingsHost) HostSupportsPlugins(host *host.Host) bool {
 func (h pluginSettingsHost) RefreshDaemonPluginStatuses(host *host.Host) {
 	h.a.RefreshDaemonPluginStatuses(host)
 }
-func (h pluginSettingsHost) ExpectLocalDaemonReload()     { h.a.localDaemonReloadPending.Add(1) }
+func (h pluginSettingsHost) ExpectLocalDaemonReload()     { h.a.Runtime.ExpectLocalDaemonReload() }
 func (h pluginSettingsHost) ConsumeLocalDaemonReload()    { h.a.consumeLocalDaemonReload() }
 func (h pluginSettingsHost) SettingsWindow() *mygo.Window { return h.a.SetWin }
 func (h pluginSettingsHost) RenderPluginSlot(c *ui.Context, pal *theme.Palette, hostKey string, sl uihost.SlotEntry, sessID, paneID string, cr uihost.CachedRender, settingsSearch bool) {
 	h.a.pluginView().RenderPluginSlot(c, pal, hostKey, sl, sessID, paneID, cr, settingsSearch)
-}
-
-// pluginSettingsView returns the app's persistent plugin settings adapter.
-func (a *App) pluginSettingsView() *pluginsettings.Settings {
-	if a.pluginSettings == nil {
-		a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a})
-	}
-	return a.pluginSettings
-}
-
-func (a *App) invalidatePluginStatusCache() { a.pluginSettingsView().InvalidateStatusCache() }
-func (a *App) invalidatePluginUICache()     { a.pluginSettingsView().InvalidateUICache() }
-func (a *App) invalidatePluginUICacheFor(id string) {
-	a.pluginSettingsView().InvalidateUICacheFor(id)
 }

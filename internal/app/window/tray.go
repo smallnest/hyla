@@ -53,9 +53,7 @@ func (a *App) windowClosed() {
 	a.WinOpen = false
 	a.shutdownWindowRecord()
 	a.setFocused(false)
-	for id := range a.Terms {
-		a.dropTerm(id)
-	}
+	a.Terms.DropAll()
 	for id := range a.Webs {
 		a.DropWeb(id)
 	}

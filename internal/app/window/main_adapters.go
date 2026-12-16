@@ -100,7 +100,7 @@ func (a *App) Start() {
 	a.applyGlobalShortcuts()
 	a.IdleTime = mygo.Power.IdleTime
 	a.syncPet()
-	go a.watchReturn()
+	go a.Terms.WatchReturn()
 	a.connect()
 	a.syncRemoteHosts()
 	go a.watchConfig()
@@ -121,7 +121,7 @@ func (a *App) openWindow() {
 	}, layout.TopBar, layout.BarMid))
 	a.WinOpen = true
 	a.UpdateTitle()
-	a.Win.OnFocus(func() { a.UpdateNow(func() { a.setFocused(true); a.claimShown(); a.ReportViewNow() }) })
+	a.Win.OnFocus(func() { a.UpdateNow(func() { a.setFocused(true); a.Terms.ClaimShown(); a.ReportViewNow() }) })
 	a.Win.OnBlur(func() { a.UpdateNow(func() { a.setFocused(false); a.ReportViewNow() }) })
 	a.Win.OnClosed(a.windowClosed)
 }

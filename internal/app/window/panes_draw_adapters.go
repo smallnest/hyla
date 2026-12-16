@@ -24,7 +24,7 @@ func (a *App) PaneBrowser(c *ui.Context, pal *theme.Palette, bar ui.TitleBar, sh
 	return a.paneBrowser(c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
 }
 func (a *App) Term(pane string) *panes.TermEntry {
-	e := a.Terms[pane]
+	e := a.Terms.Entries[pane]
 	if e == nil {
 		return nil
 	}

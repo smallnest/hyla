@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"hyla/internal/app/terms"
 	"image"
 	"image/color"
 	"testing"
@@ -54,7 +55,7 @@ func TestPaneGlassKeepsTheTerminal(t *testing.T) {
 			t.Fatal(err)
 		}
 		term.Feed([]byte("ready\r\n"))
-		a.Terms["a"], a.Terms["b"] = &termEntry{Term: term}, &termEntry{}
+		a.Terms.Entries["a"], a.Terms.Entries["b"] = &terms.Entry{Term: term}, &terms.Entry{}
 		a.settingsIn.PaneOpacity = opacity
 		tt := ui.NewTester(a.testView, 1100, 640)
 		tt.Advance(time.Second)

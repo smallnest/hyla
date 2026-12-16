@@ -1,6 +1,7 @@
 package window
 
 import (
+	"hyla/internal/app/terms"
 	"testing"
 	"time"
 
@@ -18,41 +19,41 @@ func TestWatchTerm(t *testing.T) {
 	ended := make(chan struct{})
 	close(ended)
 
-	e := &termEntry{Started: time.Now().Add(-time.Second)}
-	a.Terms[p.ID] = e
-	a.watchTerm(p.ID, e, ended)
+	e := &terms.Entry{Started: time.Now().Add(-time.Second)}
+	a.Terms.Entries[p.ID] = e
+	a.Terms.Watch(p.ID, e, ended)
 	a.drainPump()
-	again := a.Terms[p.ID]
+	again := a.Terms.Entries[p.ID]
 	if again == nil || again == e {
 		t.Fatalf("the pane's terminal is %v, want one attached again", again)
 	}
 
 	// The entry that replaced it attached on its own: its end is not this
 	// one's.
-	other := &termEntry{Started: time.Now()}
-	a.Terms[p.ID] = other
-	a.watchTerm(p.ID, e, ended)
+	other := &terms.Entry{Started: time.Now()}
+	a.Terms.Entries[p.ID] = other
+	a.Terms.Watch(p.ID, e, ended)
 	a.drainPump()
-	if a.Terms[p.ID] != other {
+	if a.Terms.Entries[p.ID] != other {
 		t.Error("a stale terminal's end dropped the one that replaced it")
 	}
 
 	// A stream that ended at once is no reason to attach again: it would
 	// end as quickly.
-	young := &termEntry{Started: time.Now()}
-	a.Terms[p.ID] = young
-	a.watchTerm(p.ID, young, ended)
+	young := &terms.Entry{Started: time.Now()}
+	a.Terms.Entries[p.ID] = young
+	a.Terms.Watch(p.ID, young, ended)
 	a.drainPump()
-	if a.Terms[p.ID] != nil {
+	if a.Terms.Entries[p.ID] != nil {
 		t.Error("a terminal that ended at once left a new one behind")
 	}
 
 	// A pane the app no longer knows is dropped, and nothing attaches.
-	a.Terms[p.ID] = e
+	a.Terms.Entries[p.ID] = e
 	s.Panes = nil
-	a.watchTerm(p.ID, e, ended)
+	a.Terms.Watch(p.ID, e, ended)
 	a.drainPump()
-	if a.Terms[p.ID] != nil {
+	if a.Terms.Entries[p.ID] != nil {
 		t.Error("a terminal of a gone pane stayed")
 	}
 }

@@ -3,6 +3,7 @@ package window
 import (
 	"bufio"
 	"encoding/json"
+	"hyla/internal/app/terms"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 	"net"
@@ -44,7 +45,7 @@ func attachTerm(t *testing.T, a *App, id string) chan byte {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	a.Terms[id] = &termEntry{Stream: s}
+	a.Terms.Entries[id] = &terms.Entry{Stream: s}
 	return d.frames
 }
 
@@ -73,17 +74,17 @@ func TestClaimShownWhileHere(t *testing.T) {
 	a.IdleTime = func() time.Duration { return idle }
 
 	a.setFocused(false)
-	a.claimShown()
+	a.Terms.ClaimShown()
 	if n := claims(fa) + claims(fb); n != 0 {
 		t.Errorf("window not focused: %d claims", n)
 	}
 	a.setFocused(true)
-	a.claimShown()
+	a.Terms.ClaimShown()
 	if claims(fa) != 1 || claims(fb) != 1 {
 		t.Error("the user here: not every pane shown claimed")
 	}
 	idle = time.Minute // the user went to another machine
-	a.claimShown()
+	a.Terms.ClaimShown()
 	if n := claims(fa) + claims(fb); n != 0 {
 		t.Errorf("the user away: %d claims", n)
 	}
@@ -97,7 +98,7 @@ func TestClaimShownZoomed(t *testing.T) {
 	fa, fb := attachTerm(t, a, "a"), attachTerm(t, a, "b")
 	a.setFocused(true)
 	a.session("s1").Zoomed = "b"
-	a.claimShown()
+	a.Terms.ClaimShown()
 	if claims(fa) != 0 || claims(fb) != 1 {
 		t.Error("claimed other than the zoomed pane")
 	}
@@ -106,15 +107,15 @@ func TestClaimShownZoomed(t *testing.T) {
 func TestShownPanes(t *testing.T) {
 	a := testApp(t)
 	s := a.session("s1")
-	if got := shownPanes(s); !slices.Equal(got, []string{"a", "b"}) {
+	if got := terms.ShownPanes(s); !slices.Equal(got, []string{"a", "b"}) {
 		t.Errorf("side by side: %q", got)
 	}
 	s.Zoomed = "b"
-	if got := shownPanes(s); !slices.Equal(got, []string{"b"}) {
+	if got := terms.ShownPanes(s); !slices.Equal(got, []string{"b"}) {
 		t.Errorf("zoomed: %q", got)
 	}
 	s.Zoomed, s.Layout = "", nil
-	if got := shownPanes(s); !slices.Equal(got, []string{"a"}) {
+	if got := terms.ShownPanes(s); !slices.Equal(got, []string{"a"}) {
 		t.Errorf("no layout: %q", got)
 	}
 }

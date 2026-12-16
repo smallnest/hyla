@@ -17,7 +17,7 @@ func (a *App) FocusMap() map[string]string {
 }
 
 func (a *App) SetConfirm(q *confirm.Ask) { a.Confirm = q }
-func (a *App) DropTerms(pane string)     { a.dropTerm(pane) }
+func (a *App) DropTerms(pane string)     { a.Terms.Drop(pane) }
 
 func (a *App) splitPane(s *proto.Session, at, direction string) { panes.SplitPane(a, s, at, direction) }
 

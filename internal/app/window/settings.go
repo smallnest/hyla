@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
+	"hyla/internal/app/terms"
 	"hyla/internal/platform"
 	"hyla/internal/settings"
 	"hyla/internal/ui/layout"
@@ -90,12 +91,12 @@ func (a *App) PetGrow()                                     { petme.GrowRead(a) 
 func (a *App) PetKnob()                                     { a.Ss.PetKnob = true }
 
 // TermThemes are the terminal's colors, light and dark.
-func (a *App) TermThemes() (light, dark *terminal.Theme) { return a.termThemes() }
+func (a *App) TermThemes() (light, dark *terminal.Theme) { return a.Terms.TermThemes() }
 
 // FontFeatures are the terminal's font features, and UIFeatures converts
 // them as the UI takes them.
-func (a *App) FontFeatures() []string        { return a.fontFeatures() }
-func (a *App) UIFeatures(fs []string) string { return uiFeatures(fs) }
+func (a *App) FontFeatures() []string        { return a.Terms.FontFeatures() }
+func (a *App) UIFeatures(fs []string) string { return terms.UIFeatures(fs) }
 func (a *App) BundledFont() string           { return bundledFont }
 
 // FallbackFonts are the fonts tried after the terminal's own.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"hyla/internal/app/host"
+	"hyla/internal/app/terms"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 	"io"
@@ -223,7 +224,7 @@ func TestTermScrollback(t *testing.T) {
 	a := testApp(t)
 	for _, c := range []struct{ mb, want int }{{4, 4 << 20}, {16, 16 << 20}, {0, -1}} {
 		a.settingsIn.Scrollback = c.mb
-		if got := a.TermOptions("a", nil).Scrollback; got != c.want {
+		if got := a.Terms.TermOptions("a", nil).Scrollback; got != c.want {
 			t.Errorf("scrollback-limit %d: the terminal keeps %d, want %d", c.mb, got, c.want)
 		}
 	}
@@ -246,11 +247,11 @@ func TestTermFontFeatures(t *testing.T) {
 		{true, []string{"-calt"}, []string{"-calt"}, "calt=0"},
 	} {
 		a.settingsIn.Ligatures, a.settingsIn.FontFeatures = c.liga, c.user
-		got := a.TermOptions("a", nil).Font.Features
+		got := a.Terms.TermOptions("a", nil).Font.Features
 		if !slices.Equal(got, c.want) {
 			t.Errorf("ligatures %v, font-feature %q: the terminal has %q, want %q", c.liga, c.user, got, c.want)
 		}
-		if ui := uiFeatures(got); ui != c.ui {
+		if ui := terms.UIFeatures(got); ui != c.ui {
 			t.Errorf("ligatures %v, font-feature %q: the preview has %q, want %q", c.liga, c.user, ui, c.ui)
 		}
 	}
@@ -267,16 +268,16 @@ func (w *wheelClaimer) Claim() error { w.claims.Add(1); return nil }
 func TestWheelClaimsWhenRest(t *testing.T) {
 	a := testApp(t)
 	id := a.St.Sessions[0].ID
-	a.Terms[id] = &termEntry{Started: time.Now()}
+	a.Terms.Entries[id] = &terms.Entry{Started: time.Now()}
 	w := &wheelClaimer{}
 	for range 50 {
-		a.claimWhenRest(id, w)
+		a.Terms.ClaimWhenRest(id, w)
 	}
 	a.waitPump(t, 2*time.Second, func() bool { return w.claims.Load() == 1 })
 	// The pane gone, its claim goes with it.
-	a.dropTerm(id)
-	a.claimWhenRest(id, w)
-	time.Sleep(claimRest * 2)
+	a.Terms.Drop(id)
+	a.Terms.ClaimWhenRest(id, w)
+	time.Sleep(terms.ClaimRest * 2)
 	a.drainPump()
 	if n := w.claims.Load(); n != 1 {
 		t.Errorf("a dropped pane claimed %d times, want 1", n)

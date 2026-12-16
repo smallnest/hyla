@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 	"hyla/internal/app/host"
+	"hyla/internal/app/terms"
 	"hyla/internal/client"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
@@ -191,14 +192,14 @@ func chatApp(t *testing.T) (*App, *fakeHylad) {
 	// The pane's terminal, whose program is a pipe here, takes the chat's
 	// prompts, as the user would type them.
 	f.prog = &pipe{}
-	o := a.TermOptions("a", nil)
+	o := a.Terms.TermOptions("a", nil)
 	o.Conn = f.prog
 	trm, err := terminal.New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { trm.Close() })
-	a.Terms["a"] = &termEntry{Term: trm, Started: time.Now()}
+	a.Terms.Entries["a"] = &terms.Entry{Term: trm, Started: time.Now()}
 	return a, f
 }
 

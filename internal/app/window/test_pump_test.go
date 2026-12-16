@@ -205,12 +205,12 @@ func (a *App) waitPumpFrame(t *testing.T, tt *ui.Tester, timeout time.Duration, 
 func TestRenderDoesNotAttachTerminals(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	if len(a.Terms) != 0 {
-		t.Fatalf("testApp started with terminals: %d", len(a.Terms))
+	if len(a.Terms.Entries) != 0 {
+		t.Fatalf("testApp started with terminals: %d", len(a.Terms.Entries))
 	}
 	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
-	if len(a.Terms) != 0 {
-		t.Fatalf("render attached terminals: %d", len(a.Terms))
+	if len(a.Terms.Entries) != 0 {
+		t.Fatalf("render attached terminals: %d", len(a.Terms.Entries))
 	}
 }

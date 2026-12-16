@@ -280,7 +280,7 @@ func (a *App) EndSession(id string, p proto.CloseParams) {
 		}
 	}
 	for _, p := range s.Panes {
-		a.dropTerm(p.ID)
+		a.Terms.Drop(p.ID)
 	}
 	a.St.Sessions = slices.DeleteFunc(a.St.Sessions, func(x proto.Session) bool { return x.ID == id })
 	a.callOn(h, "close", p, nil)

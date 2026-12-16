@@ -9,6 +9,7 @@ import (
 	"hyla/internal/client"
 	"hyla/internal/plugins/manifest"
 	"hyla/internal/plugins/rpc"
+	pluginrt "hyla/internal/plugins/runtime"
 	"hyla/internal/plugins/uihost"
 	"hyla/internal/proto"
 	"hyla/internal/ui/theme"
@@ -130,13 +131,10 @@ func TestInfoCardUnwrapSkipEmptyAndRemoteSlots(t *testing.T) {
 			"rem-pane": remoteH,
 		},
 		St: proto.State{Sessions: []proto.Session{remoteSess}},
-		pluginHostState: pluginHostState{
-			Plugins: coord,
-			DaemonPluginStatuses: map[string][]rpc.PluginStatus{
-				"remote:prod-box": remoteCaller.statuses,
-			},
-		},
 	}
+	app.Runtime = pluginrt.New(pluginRuntimeHost{a: app})
+	app.Runtime.Plugins = coord
+	app.Runtime.SetDaemonStatuses("remote:prod-box", remoteCaller.statuses)
 	coord.DaemonFn = func(hostKey string) uihost.DaemonCaller {
 		if hostKey == "remote:prod-box" {
 			return remoteCaller

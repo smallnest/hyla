@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"hyla/internal/app/host"
+	"hyla/internal/app/terms"
 	"hyla/internal/ui/layout"
 	"image"
 	"image/color"
@@ -101,7 +102,7 @@ func testDropApp(t *testing.T) *App {
 	t.Helper()
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	a.Terms["a"], a.Terms["b"] = &termEntry{}, &termEntry{}
+	a.Terms.Entries["a"], a.Terms.Entries["b"] = &terms.Entry{}, &terms.Entry{}
 	a.Local().Client, _ = projectClient(t, func(method string, _ json.RawMessage) (any, error) {
 		return nil, fmt.Errorf("test daemon rejected %s", method)
 	})
@@ -179,7 +180,7 @@ func TestSidebarKeepsTerminalDrops(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { term.Close() })
-	a.Terms["a"] = &termEntry{Term: term}
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	if !tt.DropFiles(400, 340, filepath.Join(t.TempDir(), "image.png")) {
@@ -341,7 +342,7 @@ func TestWindowDragRegions(t *testing.T) {
 // a program's, does not.
 func TestCopyOnSelectToast(t *testing.T) {
 	a := testApp(t)
-	o := a.TermOptions("a", nil)
+	o := a.Terms.TermOptions("a", nil)
 	o.OnCopy("x", terminal.CopyUser)
 	o.OnCopy("x", terminal.CopyProgram)
 	if a.PendingToast != "" {
@@ -597,7 +598,7 @@ func TestFindBar(t *testing.T) {
 		}
 	}
 	term.Feed([]byte(b.String()))
-	a.Terms["a"] = &termEntry{Term: term}
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	a.run("find.open", nil)
@@ -672,7 +673,7 @@ func TestImagePeek(t *testing.T) {
 	}
 	defer term.Close()
 	term.Feed([]byte("saved shot.png:3 and notes.txt\r\n"))
-	a.Terms["a"] = &termEntry{Term: term}
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	tt := ui.NewTester(a.testView, 1100, 640)
 	tt.Frame()
 	b, ok := tt.Find("Terminal")
@@ -750,7 +751,7 @@ func TestBrowserPane(t *testing.T) {
 			t.Errorf("no %q; texts %q", text, tt.Texts())
 		}
 	}
-	if a.Terms["b"] != nil {
+	if a.Terms.Entries["b"] != nil {
 		t.Error("a browser pane attached a terminal")
 	}
 	e := a.Webs["b"]
@@ -899,8 +900,8 @@ func TestCommandKeysEditLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer term.Close()
-	a.Terms["a"] = &termEntry{Term: term}
-	o := a.TermOptions("a", nil)
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
+	o := a.Terms.TermOptions("a", nil)
 	for _, k := range []struct {
 		key  ui.Key
 		want string

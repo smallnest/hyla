@@ -10,7 +10,6 @@ import (
 	"hyla/internal/proto"
 	"hyla/internal/ui/files"
 	"hyla/internal/ui/info"
-	"hyla/internal/ui/pluginview"
 	"hyla/internal/ui/side"
 	"hyla/internal/ui/theme"
 )
@@ -73,14 +72,6 @@ func (v pluginViewHost) MenuShortcut(item *ui.MenuItem, id string) *ui.MenuItem 
 }
 
 func (v pluginViewHost) InfoApp() info.App { return v.a }
-
-// pluginView returns the app's persistent plugin view renderer.
-func (a *App) pluginView() *pluginview.View {
-	if a.pluginViewer == nil {
-		a.pluginViewer = pluginview.New(pluginViewHost{a: a})
-	}
-	return a.pluginViewer
-}
 
 // The app, as the views ask it for plugin contributions.
 

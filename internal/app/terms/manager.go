@@ -1,15 +1,13 @@
-package window
+// Package terms owns the app's attached terminals: entries, the LRU of
+// attached panes, wheel-rest claims, the attach/reattach lifecycle and the
+// terminal options derived from settings.
+package terms
 
 import (
-	"hyla/internal/appdir"
-	"hyla/internal/paths"
-
-	"fmt"
-	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
@@ -17,89 +15,142 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
-	"hyla/internal/app/terms"
 	"hyla/internal/client"
-	"hyla/internal/platform"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
-	"hyla/internal/ui/panes"
 	"hyla/internal/ui/theme"
 	"hyla/locales"
 )
 
-const maxTerms = 12 // terminals kept attached, most recently shown
+// Host is what the terminal manager asks of the window app.
+type Host interface {
+	HostOf(id string) *host.Host
+	Settings() *settings.Settings
+	Session(id string) *proto.Session
+	Sessions() []proto.Session
+	SelectedID() string
+	QuickSessionID() string
+	QuickShown() bool
+	Focused() bool
+	IdleTime() time.Duration
+	Shows(id string) bool
+	UpdateNow(fn func())
+	Main(fn func())
+	FocusTerminal()
+	Zoom(steps int, reset bool)
+	OpenLink(id, link string) bool
+	PasteImage(id string, d transfer.Data) bool
+	Toast(msg string)
+	HasWindow() bool
+	InvalidateWindow()
+	FindPane() string
+	ClearFindPane(id string)
+	TermFamily() string
+	Log(format string, args ...any)
+}
 
-// termEntry is a session's terminal in the app: attached to hylad, which
-// streams the session to it.
-type termEntry = terms.Entry
+// Manager owns one app's terminals.
+type Manager struct {
+	host Host
+
+	// Entries is the attached terminal of each pane.
+	Entries Registry
+	lru     []string
+	claimMu sync.Mutex
+	claims  map[string]*claimWait
+}
+
+// NewManager returns an empty terminal manager for host.
+func NewManager(host Host) *Manager {
+	return &Manager{host: host, Entries: New()}
+}
+
+const maxTerms = 12 // terminals kept attached, most recently shown
 
 // Touch moves a terminal to the front of those kept attached, dropping
 // the one shown longest ago past the limit.
-func (a *App) Touch(id string) {
-	a.Lru = slices.DeleteFunc(a.Lru, func(x string) bool { return x == id })
-	a.Lru = append(a.Lru, id)
-	for len(a.Lru) > maxTerms {
-		a.dropTerm(a.Lru[0])
+func (m *Manager) Touch(id string) {
+	m.lru = slices.DeleteFunc(m.lru, func(x string) bool { return x == id })
+	m.lru = append(m.lru, id)
+	for len(m.lru) > maxTerms {
+		m.Drop(m.lru[0])
 	}
 }
 
-func (a *App) dropTerm(id string) {
-	a.claimMu.Lock()
-	cw := a.Claims[id]
-	delete(a.Claims, id)
-	a.claimMu.Unlock()
+func (m *Manager) Drop(id string) {
+	m.claimMu.Lock()
+	cw := m.claims[id]
+	delete(m.claims, id)
+	m.claimMu.Unlock()
 	if cw != nil {
 		cw.t.Stop()
 	}
-	if e := a.Terms[id]; e != nil {
+	if e := m.Entries[id]; e != nil {
 		if e.Term != nil {
 			e.Term.Close()
 		}
 		if e.Stream != nil {
 			e.Stream.Close()
 		}
-		delete(a.Terms, id)
+		delete(m.Entries, id)
 	}
-	if a.Find.Pane == id {
-		a.Find.Pane = ""
+	if m.host.FindPane() == id {
+		m.host.ClearFindPane(id)
 	}
-	a.Lru = slices.DeleteFunc(a.Lru, func(x string) bool { return x == id })
+	m.lru = slices.DeleteFunc(m.lru, func(x string) bool { return x == id })
+}
+
+// DropAll drops every attached terminal.
+func (m *Manager) DropAll() {
+	for id := range m.Entries {
+		m.Drop(id)
+	}
+}
+
+// DropWhere drops every attached terminal for which match returns true.
+func (m *Manager) DropWhere(match func(id string) bool) {
+	for id := range m.Entries {
+		if match(id) {
+			m.Drop(id)
+		}
+	}
 }
 
 // EnsureTerm attaches a terminal to a session, unless one is.
-func (a *App) EnsureTerm(id string) {
-	h := a.HostOf(id)
-	if a.Terms[id] != nil || h.Conn != host.StateReady || a.Shows(id) {
+func (m *Manager) Ensure(id string) {
+	h := m.host.HostOf(id)
+	if h == nil || m.Entries[id] != nil || h.Conn != host.StateReady || m.host.Shows(id) {
 		return
 	}
-	e := &termEntry{Started: time.Now()}
-	a.Terms[id] = e
+	e := &Entry{Started: time.Now()}
+	m.Entries[id] = e
 	dialer := h.Dialer()
+	g := &Gated{Ready: make(chan struct{})}
+	o := m.TermOptions(id, g)
+	// The terminal shows hylad's frames: hylad's terminal is the
+	// session's, ours shows what it shows, cell for cell, and lays out
+	// nothing of the program's own. It takes the sizes hylad's does,
+	// between the frames of one size and the next.
+	o.ResizeByConn = true
 	go func() {
 		stream, err := client.AttachVia(dialer, id)
 		if err != nil {
-			appLog("pane %s: attach failed: %v", id, err)
-			a.UpdateNow(func() {
-				if a.Terms[id] == e {
+			m.host.Log("pane %s: attach failed: %v", id, err)
+			m.host.UpdateNow(func() {
+				if m.Entries[id] == e {
 					e.Err = err.Error()
 				}
 			})
 			return
 		}
-		appLog("pane %s: attached", id)
-		g := &gated{Stream: stream, Ready: make(chan struct{})}
-		o := a.TermOptions(id, g)
-		// The terminal shows hylad's frames: hylad's terminal is the
-		// session's, ours shows what it shows, cell for cell, and lays out
-		// nothing of the program's own. It takes the sizes hylad's does,
-		// between the frames of one size and the next.
-		o.ResizeByConn = true
+		m.host.Log("pane %s: attached", id)
+		g.Stream = stream
 		term, err := terminal.New(o)
 		if err != nil {
-			appLog("pane %s: its terminal failed: %v", id, err)
+			m.host.Log("pane %s: its terminal failed: %v", id, err)
 			stream.Close()
-			a.UpdateNow(func() {
-				if a.Terms[id] == e {
+			m.host.UpdateNow(func() {
+				if m.Entries[id] == e {
 					e.Err = err.Error()
 				}
 			})
@@ -108,8 +159,8 @@ func (a *App) EnsureTerm(id string) {
 		term.Resize(stream.Welcome.Cols, stream.Welcome.Rows)
 		stream.OnResized = term.Resize
 		close(g.Ready)
-		a.UpdateNow(func() {
-			if a.Terms[id] != e {
+		m.host.UpdateNow(func() {
+			if m.Entries[id] != e {
 				term.Close()
 				stream.Close()
 				return
@@ -117,18 +168,18 @@ func (a *App) EnsureTerm(id string) {
 			e.Term, e.Stream = term, stream
 			// Shown, it takes the size of the view that shows it: the
 			// window's (claimShown), or the quick terminal's panel.
-			if a.quickShowsPane(id) {
+			if m.quickShowsPane(id) {
 				go stream.Claim()
-			} else if s := a.session(a.Selected); s != nil && a.here() && slices.Contains(shownPanes(s), id) {
+			} else if s := m.host.Session(m.host.SelectedID()); s != nil && m.here() && slices.Contains(ShownPanes(s), id) {
 				go stream.Claim()
 			}
-			if a.Selected == id {
-				a.focusTerminal()
+			if m.host.SelectedID() == id {
+				m.host.FocusTerminal()
 			}
 			// The daemon closes the stream when the pane goes, or takes it
 			// from another client: here the app attaches one again, rather
 			// than leave the terminal at "[Disconnected]", taking no input.
-			go a.watchTerm(id, e, termEnded(term, stream))
+			go m.Watch(id, e, termEnded(term, stream))
 		})
 	}()
 }
@@ -157,47 +208,32 @@ const reattachFloor = 250 * time.Millisecond
 // daemon closed takes no input, and the screen it shows would stay as it
 // was. The scrollback the terminal kept goes with it, and the pane's screen
 // comes back from hylad, which keeps it.
-func (a *App) watchTerm(id string, e *termEntry, ended <-chan struct{}) {
+func (m *Manager) Watch(id string, e *Entry, ended <-chan struct{}) {
 	<-ended
-	a.main(func() {
-		if a.Terms[id] != e {
-			appLog("pane %s: its stream ended, and another terminal had taken its place", id)
+	m.host.Main(func() {
+		if m.Entries[id] != e {
+			m.host.Log("pane %s: its stream ended, and another terminal had taken its place", id)
 			return
 		}
-		there := a.termPane(id) != nil
+		there := m.Pane(id) != nil
 		// A stream that ended at once ended for a reason attaching again
 		// would meet again: the pane's going, or the daemon's.
 		again := there && time.Since(e.Started) >= reattachFloor
-		appLog("pane %s: its stream ended after %s; the pane is %v, attach again %v",
+		m.host.Log("pane %s: its stream ended after %s; the pane is %v, attach again %v",
 			id, time.Since(e.Started).Round(time.Millisecond), there, again)
-		a.dropTerm(id)
+		m.Drop(id)
 		if again {
-			a.EnsureTerm(id)
+			m.Ensure(id)
 		}
 	})
 }
 
-// appLog writes a line to the app's log, $HYLA_HOME/hyla-app.log, for what
-// the code cannot see otherwise, as a pane's terminal that ended: it never
-// fails, and says nothing where the log cannot be written.
-func appLog(format string, args ...any) {
-	path := filepath.Join(appdir.Dir(), "hyla-app.log")
-	if st, err := os.Stat(path); err == nil && st.Size() > 1<<20 {
-		os.Remove(path)
-	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	fmt.Fprintf(f, "%s %s\n", time.Now().Format("2006-01-02 15:04:05.000"), fmt.Sprintf(format, args...))
-}
-
 // termPane is a pane the app still knows that runs a terminal, nil when it
 // is gone, or shows a page, a file, a timeline or the subagents.
-func (a *App) termPane(id string) *proto.Pane {
-	for i := range a.St.Sessions {
-		if p := a.St.Sessions[i].PaneByID(id); p != nil && !p.Shown() {
+func (m *Manager) Pane(id string) *proto.Pane {
+	sessions := m.host.Sessions()
+	for i := range sessions {
+		if p := sessions[i].PaneByID(id); p != nil && !p.Shown() {
 			return p
 		}
 	}
@@ -217,32 +253,32 @@ const (
 // user left, whose app then moves its panes without them, as when the
 // session it showed closed: the idle time the system tells says they
 // left. A system that tells none leaves it to the window's focus.
-func (a *App) here() bool {
-	if !a.focused {
+func (m *Manager) here() bool {
+	if !m.host.Focused() {
 		return false
 	}
-	return a.IdleTime == nil || a.IdleTime() < hereIdle
+	return m.host.IdleTime() < hereIdle
 }
 
 // claimShown gives the panes the window shows the window's sizes, which
 // another machine's app may have taken (client.Stream.Claim), while the
 // user is here.
-func (a *App) claimShown() {
+func (m *Manager) ClaimShown() {
 	// The quick terminal's panel shows its own session, whose panes take the
 	// panel's size as the window's do.
-	if q := a.session(a.Prefs.QuickSession); a.quick.Shown && q != nil {
-		for _, id := range shownPanes(q) {
-			if e := a.Terms[id]; e != nil && e.Stream != nil {
+	if q := m.host.Session(m.host.QuickSessionID()); m.host.QuickShown() && q != nil {
+		for _, id := range ShownPanes(q) {
+			if e := m.Entries[id]; e != nil && e.Stream != nil {
 				go e.Stream.Claim()
 			}
 		}
 	}
-	s := a.session(a.Selected)
-	if s == nil || !a.here() {
+	s := m.host.Session(m.host.SelectedID())
+	if s == nil || !m.here() {
 		return
 	}
-	for _, id := range shownPanes(s) {
-		if e := a.Terms[id]; e != nil && e.Stream != nil {
+	for _, id := range ShownPanes(s) {
+		if e := m.Entries[id]; e != nil && e.Stream != nil {
 			go e.Stream.Claim()
 		}
 	}
@@ -252,39 +288,39 @@ func (a *App) claimShown() {
 // to this machine after a while away, as at another machine's app, which
 // sized them for its own window: they need not type in them or move into
 // them for this window to show them whole.
-func (a *App) watchReturn() {
+func (m *Manager) WatchReturn() {
 	away := false
 	for range time.Tick(time.Second) {
-		switch idle := a.IdleTime(); {
+		switch idle := m.host.IdleTime(); {
 		case idle >= awayIdle:
 			away = true
 		case away && idle < hereIdle:
 			away = false
-			a.UpdateNow(a.claimShown)
+			m.host.UpdateNow(m.ClaimShown)
 		}
 	}
 }
 
-func (a *App) termFont() terminal.Font {
-	f := terminal.Font{Family: a.termFamily(), Size: a.settingsIn.FontSize, Weight: a.settingsIn.FontWeight,
-		CellWidth: a.settingsIn.CellWidth, LineHeight: a.settingsIn.LineHeight, Thicken: a.settingsIn.Thicken}
-	f.Features = a.fontFeatures()
+func (m *Manager) TermFont() terminal.Font {
+	f := terminal.Font{Family: m.host.TermFamily(), Size: m.host.Settings().FontSize, Weight: m.host.Settings().FontWeight,
+		CellWidth: m.host.Settings().CellWidth, LineHeight: m.host.Settings().LineHeight, Thicken: m.host.Settings().Thicken}
+	f.Features = m.FontFeatures()
 	return f
 }
 
 // fontFeatures are the terminals' OpenType features, as terminal.Font
 // takes them: ligatures off unless they're wanted, then the user's
 // font-feature, which win over them for the tags they name.
-func (a *App) fontFeatures() []string {
+func (m *Manager) FontFeatures() []string {
 	var fs []string
-	if !a.settingsIn.Ligatures {
+	if !m.host.Settings().Ligatures {
 		for _, tag := range []string{"calt", "liga", "dlig"} {
-			if !slices.ContainsFunc(a.settingsIn.FontFeatures, func(f string) bool { return featureTag(f) == tag }) {
+			if !slices.ContainsFunc(m.host.Settings().FontFeatures, func(f string) bool { return featureTag(f) == tag }) {
 				fs = append(fs, "-"+tag)
 			}
 		}
 	}
-	return append(fs, a.settingsIn.FontFeatures...)
+	return append(fs, m.host.Settings().FontFeatures...)
 }
 
 // featureTag is the tag of a feature as terminal.Font takes it.
@@ -295,7 +331,7 @@ func featureTag(f string) string {
 
 // uiFeatures converts features as terminal.Font takes them, as -calt,
 // into the list ui.Span.Features takes, as calt=0.
-func uiFeatures(fs []string) string {
+func UIFeatures(fs []string) string {
 	out := make([]string, 0, len(fs))
 	for _, f := range fs {
 		if tag, ok := strings.CutPrefix(f, "-"); ok {
@@ -310,7 +346,7 @@ func uiFeatures(fs []string) string {
 
 // termThemes returns the terminal's colors in light and dark windows:
 // hyla's, on the card's color, or a Ghostty theme of the user's choice.
-func (a *App) termThemes() (light, dark *terminal.Theme) {
+func (m *Manager) TermThemes() (light, dark *terminal.Theme) {
 	pick := func(name string, def *terminal.Theme) *terminal.Theme {
 		if name == "" || name == "hyla" {
 			return def
@@ -320,7 +356,7 @@ func (a *App) termThemes() (light, dark *terminal.Theme) {
 		}
 		return def
 	}
-	return pick(a.settingsIn.LightTheme, theme.LightTermFor(a.settingsIn.Background)), pick(a.settingsIn.DarkTheme, theme.DarkTermFor(a.settingsIn.Background))
+	return pick(m.host.Settings().LightTheme, theme.LightTermFor(m.host.Settings().Background)), pick(m.host.Settings().DarkTheme, theme.DarkTermFor(m.host.Settings().Background))
 }
 
 // commandKeys are the keys that, with ⌘ alone on a Mac, send the program a
@@ -331,18 +367,18 @@ var commandKeys = map[ui.Key]byte{
 	ui.KeyRight:     0x05, // Control+E, end-of-line
 }
 
-func (a *App) TermOptions(id string, conn *gated) terminal.Options {
-	light, dark := a.termThemes()
+func (m *Manager) TermOptions(id string, conn *Gated) terminal.Options {
+	light, dark := m.TermThemes()
 	o := terminal.Options{
 		Conn:          conn,
-		Font:          a.termFont(),
+		Font:          m.TermFont(),
 		Theme:         light,
 		DarkTheme:     dark,
-		Cursor:        map[string]terminal.CursorStyle{"block": terminal.CursorBlock, "bar": terminal.CursorBar, "underline": terminal.CursorUnderline}[a.settingsIn.Cursor],
-		NoBlink:       !a.settingsIn.CursorBlink,
-		OptionAsAlt:   a.settingsIn.OptionAsAlt,
-		ClipboardRead: map[string]terminal.ClipboardAccess{"ask": terminal.ClipboardAsk, "allow": terminal.ClipboardAllow, "deny": terminal.ClipboardDeny}[a.settingsIn.Clipboard],
-		RightClick:    map[string]terminal.RightClickAction{"menu": terminal.RightClickContextMenu, "paste": terminal.RightClickPaste, "copyOrPaste": terminal.RightClickCopyOrPaste}[a.settingsIn.RightClick],
+		Cursor:        map[string]terminal.CursorStyle{"block": terminal.CursorBlock, "bar": terminal.CursorBar, "underline": terminal.CursorUnderline}[m.host.Settings().Cursor],
+		NoBlink:       !m.host.Settings().CursorBlink,
+		OptionAsAlt:   m.host.Settings().OptionAsAlt,
+		ClipboardRead: map[string]terminal.ClipboardAccess{"ask": terminal.ClipboardAsk, "allow": terminal.ClipboardAllow, "deny": terminal.ClipboardDeny}[m.host.Settings().Clipboard],
+		RightClick:    map[string]terminal.RightClickAction{"menu": terminal.RightClickContextMenu, "paste": terminal.RightClickPaste, "copyOrPaste": terminal.RightClickCopyOrPaste}[m.host.Settings().RightClick],
 		// The pane's card shows under it, dimmed when the user is in
 		// another pane.
 		Transparent: true,
@@ -352,14 +388,14 @@ func (a *App) TermOptions(id string, conn *gated) terminal.Options {
 		PaddingColor: terminal.PaddingExtend,
 		// Text a program colored for the other appearance, as a dark
 		// theme's light grays on a light one, stays legible.
-		MinimumContrast:  a.settingsIn.MinContrast,
-		ScrollMultiplier: terminal.ScrollMultiplier{Precision: a.settingsIn.ScrollPrecision, Discrete: a.settingsIn.ScrollDiscrete},
+		MinimumContrast:  m.host.Settings().MinContrast,
+		ScrollMultiplier: terminal.ScrollMultiplier{Precision: m.host.Settings().ScrollPrecision, Discrete: m.host.Settings().ScrollDiscrete},
 		// The scrollback-limit hylad's copy keeps, never the terminal's
 		// default, 10 MB, which would keep more here than there.
-		Scrollback: a.settingsIn.ScrollbackBytes(),
+		Scrollback: m.host.Settings().ScrollbackBytes(),
 		// Every terminal zooms together, and the size is remembered.
 		OnZoom: func(z terminal.Zoom) bool {
-			a.zoom(z.Steps, z.Reset)
+			m.host.Zoom(z.Steps, z.Reset)
 			return true
 		},
 		// ⌘K and the context menu's Clear clear hylad's terminal, the
@@ -381,7 +417,7 @@ func (a *App) TermOptions(id string, conn *gated) terminal.Options {
 			if !ok {
 				return false
 			}
-			t := a.TermFor(id)
+			t := m.TermFor(id)
 			if t == nil {
 				return false
 			}
@@ -395,24 +431,24 @@ func (a *App) TermOptions(id string, conn *gated) terminal.Options {
 		// a trackpad sends by the hundred: each asks the host for the
 		// stream's size, and its frames hold the terminal up.
 		OnScroll: func(int) bool {
-			a.claimWhenRest(id, conn)
+			m.ClaimWhenRest(id, conn)
 			return false
 		},
-		OpenLink: func(link string) bool { return a.openLink(id, link) },
+		OpenLink: func(link string) bool { return m.host.OpenLink(id, link) },
 		// An image alone on the clipboard pastes as the path of a file
 		// with it, which agents take as an image they attach.
-		OnPaste: func(d transfer.Data) bool { return a.PasteImage(id, d) },
+		OnPaste: func(d transfer.Data) bool { return m.host.PasteImage(id, d) },
 		// A selection copied as it ends shows nothing else: say so.
 		OnCopy: func(_ string, by terminal.CopySource) {
 			if by == terminal.CopySelect {
-				a.toast(locales.ToastCopiedToClipboard())
-				if a.Win != nil {
-					a.Win.Invalidate()
+				m.host.Toast(locales.ToastCopiedToClipboard())
+				if m.host.HasWindow() {
+					m.host.InvalidateWindow()
 				}
 			}
 		},
 	}
-	if a.settingsIn.CopyOnSelect {
+	if m.host.Settings().CopyOnSelect {
 		o.CopyOnSelect = terminal.CopyOnSelectClipboard
 	}
 	return o
@@ -423,32 +459,32 @@ func (a *App) TermOptions(id string, conn *gated) terminal.Options {
 // trackpad's, comes sooner. Each claim makes the host size the pane to
 // this window, and its frames wait for that. A scroll after the last puts
 // the claim off, rather than start one of its own to drop.
-func (a *App) claimWhenRest(id string, conn claimer) {
-	a.claimMu.Lock()
-	defer a.claimMu.Unlock()
-	if a.Claims == nil {
-		a.Claims = map[string]*claimWait{}
+func (m *Manager) ClaimWhenRest(id string, conn Claimer) {
+	m.claimMu.Lock()
+	defer m.claimMu.Unlock()
+	if m.claims == nil {
+		m.claims = map[string]*claimWait{}
 	}
-	if cw := a.Claims[id]; cw != nil {
-		cw.t.Reset(claimRest)
+	if cw := m.claims[id]; cw != nil {
+		cw.t.Reset(ClaimRest)
 		return
 	}
 	cw := &claimWait{}
-	cw.t = time.AfterFunc(claimRest, func() { a.claimAtRest(id, cw, conn) })
-	a.Claims[id] = cw
+	cw.t = time.AfterFunc(ClaimRest, func() { m.claimAtRest(id, cw, conn) })
+	m.claims[id] = cw
 }
 
 // claimAtRest claims the pane id for the wheel's rest cw, if it is still
 // the pane's last, on the main thread.
-func (a *App) claimAtRest(id string, cw *claimWait, conn claimer) {
-	a.main(func() {
-		a.claimMu.Lock()
-		last := a.Claims[id] == cw
+func (m *Manager) claimAtRest(id string, cw *claimWait, conn Claimer) {
+	m.host.Main(func() {
+		m.claimMu.Lock()
+		last := m.claims[id] == cw
 		if last {
-			delete(a.Claims, id)
+			delete(m.claims, id)
 		}
-		a.claimMu.Unlock()
-		if !last || a.Terms[id] == nil {
+		m.claimMu.Unlock()
+		if !last || m.Entries[id] == nil {
 			return
 		}
 		conn.Claim()
@@ -459,70 +495,62 @@ func (a *App) claimAtRest(id string, cw *claimWait, conn claimer) {
 type claimWait struct{ t *time.Timer }
 
 // claimer asks a host for the size of the pane a stream shows.
-type claimer interface{ Claim() error }
+type Claimer interface{ Claim() error }
 
-// claimRest is how long the wheel rests before a pane claims the size: more
+// ClaimRest is how long the wheel rests before a pane claims the size: more
 // than the least between a trackpad's scroll events, short enough that the
 // user, arriving, waits for nothing they see.
-const claimRest = 150 * time.Millisecond
+const ClaimRest = 150 * time.Millisecond
 
-// zoom makes every terminal's text bigger or smaller, which Settings
-// remembers as the font's size.
-func (a *App) zoom(steps int, reset bool) {
-	s := a.settingsIn
-	s.FontSize = min(max(s.FontSize+float32(steps), 8), 36)
-	if reset {
-		s.FontSize = settings.Default().FontSize
-	}
-	if s.FontSize != a.settingsIn.FontSize {
-		a.applySettings(s)
-	}
-}
-
-// openLink opens what a Command+click opens: URLs with the system, and
-// file paths printed in the session, relative to its directory, in the
-// app that opens them.
-func (a *App) openLink(id, link string) bool {
-	if strings.Contains(link, "://") {
+// quickShowsPane tells whether the quick terminal's panel shows the pane.
+func (m *Manager) quickShowsPane(id string) bool {
+	if !m.host.QuickShown() {
 		return false
 	}
-	path := a.resolvePath(id, link)
-	if path == "" {
-		return false
-	}
-	platform.OpenPath(path)
-	return true
-}
-
-// resolvePath returns the file a path printed in a pane names, relative to
-// the directory of the program that printed it, or "" for no such file.
-// id is a pane's, or a session's for its pane in front.
-func (a *App) resolvePath(id, link string) string {
-	path := panes.Path(link)
-	if strings.HasPrefix(path, "~/") || runtime.GOOS == "windows" && strings.HasPrefix(path, `~`) {
-		path = filepath.Join(paths.Home(), path[2:])
-	}
-	if !filepath.IsAbs(path) {
-		if dir := a.workDir(id); dir != "" {
-			path = filepath.Join(dir, path)
+	for _, s := range m.host.Sessions() {
+		if s.PaneByID(id) != nil {
+			return s.ID == m.host.QuickSessionID()
 		}
 	}
-	if _, err := os.Stat(path); err != nil {
-		return ""
-	}
-	return path
+	return false
 }
 
-// workDir returns the working directory of the pane, or of the session's
-// pane in front, by id.
-func (a *App) workDir(id string) string {
-	for i := range a.St.Sessions {
-		if p := a.St.Sessions[i].PaneByID(id); p != nil {
-			return p.WorkDir()
+// TermFor returns a pane's terminal, nil when none is attached.
+func (m *Manager) TermFor(id string) *terminal.Terminal {
+	if e := m.Entries[id]; e != nil {
+		return e.Term
+	}
+	return nil
+}
+
+// Gated holds back a stream's frames until its terminal takes the size of
+// the first, which then shows the session as it is.
+type Gated struct {
+	*client.Stream
+	Ready chan struct{}
+}
+
+func (g *Gated) Read(p []byte) (int, error) {
+	<-g.Ready
+	return g.Stream.Read(p)
+}
+
+// ShownPanes returns the panes of a session the window shows, as panes lays
+// them out: the zoomed one alone, or the one the user is in without a layout.
+func ShownPanes(s *proto.Session) []string {
+	p := s.PaneByID(s.Zoomed)
+	if p == nil && s.Layout != nil && len(s.Panes) > 1 {
+		ids := make([]string, len(s.Panes))
+		for i, p := range s.Panes {
+			ids[i] = p.ID
 		}
+		return ids
 	}
-	if s := a.session(id); s != nil {
-		return s.WorkDir()
+	if p == nil {
+		p = s.FocusPane()
 	}
-	return ""
+	if p == nil {
+		return nil
+	}
+	return []string{p.ID}
 }

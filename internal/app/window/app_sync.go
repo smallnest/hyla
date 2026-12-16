@@ -22,7 +22,7 @@ func (a *App) ApplySettings(s settings.Settings) {
 // ApplyPlugins refreshes the plugin runtime with the snapshot a sync pull
 // applied, on the main thread.
 func (a *App) ApplyPlugins(snap *manifest.Snapshot) {
-	if snap == nil || a.shuttingDown.Load() {
+	if snap == nil || a.ShuttingDown() {
 		return
 	}
 	if err := a.reloadPluginsWithSnap(true, snap); err != nil {

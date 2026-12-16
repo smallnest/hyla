@@ -7,7 +7,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"hyla/internal/client"
 	"hyla/internal/proto"
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/theme"
@@ -45,27 +44,6 @@ func (a *App) focusOf(s *proto.Session) string {
 	return ""
 }
 
-// shownPanes returns the panes of a session the window shows, as panes
-// lays them out: the zoomed one alone, or the one the user is in without
-// a layout.
-func shownPanes(s *proto.Session) []string {
-	p := s.PaneByID(s.Zoomed)
-	if p == nil && s.Layout != nil && len(s.Panes) > 1 {
-		ids := make([]string, len(s.Panes))
-		for i, p := range s.Panes {
-			ids[i] = p.ID
-		}
-		return ids
-	}
-	if p == nil {
-		p = s.FocusPane()
-	}
-	if p == nil {
-		return nil
-	}
-	return []string{p.ID}
-}
-
 // setFocus moves the user into a pane, and tells hylad, which remembers it.
 func (a *App) setFocus(s *proto.Session, pane string) {
 	if a.Focus == nil {
@@ -79,8 +57,8 @@ func (a *App) setFocus(s *proto.Session, pane string) {
 	if s.Zoomed != "" {
 		s.Zoomed = pane
 	}
-	a.EnsureTerm(pane)
-	a.Touch(pane)
+	a.Terms.Ensure(pane)
+	a.Terms.Touch(pane)
 	a.Call(s.ID, "focus", proto.FocusParams{Session: s.ID, Pane: pane}, nil)
 }
 
@@ -90,7 +68,7 @@ func (a *App) focusTerminal() {
 		if id := a.focusOf(s); id != "" {
 			a.paneRef(id).Focus()
 		}
-		a.claimShown()
+		a.Terms.ClaimShown()
 	}
 }
 
@@ -227,16 +205,4 @@ func (a *App) closeFocused() {
 	if s := a.session(a.Selected); s != nil {
 		a.closePane(s, a.focusOf(s), true)
 	}
-}
-
-// gated holds back a stream's frames until its terminal takes the size of the
-// first, which then shows the session as it is.
-type gated struct {
-	*client.Stream
-	Ready chan struct{}
-}
-
-func (g *gated) Read(p []byte) (int, error) {
-	<-g.Ready
-	return g.Stream.Read(p)
 }

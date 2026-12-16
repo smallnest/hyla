@@ -69,18 +69,8 @@ func (a *App) showQuick() { quick.Show(a) }
 
 func (a *App) quickChanged() { quick.Changed(a) }
 
-// quickShowsPane tells that the quick terminal's panel shows the pane, whose
-// view then takes its size.
-func (a *App) quickShowsPane(id string) bool {
-	if !a.quick.Shown {
-		return false
-	}
-	s := a.sessionOfPane(id)
-	return s != nil && s.ID == a.Prefs.QuickSession
-}
-
 // ClaimShown gives the panes the views show the size they show them at.
-func (a *App) ClaimShown() { a.claimShown() }
+func (a *App) ClaimShown() { a.Terms.ClaimShown() }
 
 // QuickShows tells that the quick terminal's panel shows the session, whose
 // card leaves its panes to it, and HideQuick hides the panel.
@@ -89,9 +79,4 @@ func (a *App) QuickShows(id string) bool { return a.quick.Shown && a.Prefs.Quick
 func (a *App) HideQuick() { quick.Hide(a) }
 
 // TermFor returns the terminal of a pane, else nil.
-func (a *App) TermFor(id string) *terminal.Terminal {
-	if e := a.Terms[id]; e != nil {
-		return e.Term
-	}
-	return nil
-}
+func (a *App) TermFor(id string) *terminal.Terminal { return a.Terms.TermFor(id) }

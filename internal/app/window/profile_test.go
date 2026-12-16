@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"hyla/internal/app/terms"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -35,7 +36,7 @@ func TestProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.Terms["a"] = &termEntry{Term: term}
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	t.Cleanup(func() { term.Close() })
 	tt := ui.NewTester(a.testView, 1180, 760)
 	tt.Frame()

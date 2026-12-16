@@ -29,7 +29,12 @@ its own packages:
   ownership by host, lookup and `MergeState`.
 - `internal/app/prefs` owns `Prefs`, its JSON file, defaults and validation,
   plus the persisted `Remote`, `SSHHost` and `K8sPod` records.
-- `internal/app/terms` owns `Entry` and the `Registry` of attached terminals.
+- `internal/app/terms` owns `Entry`, the `Registry` of attached terminals,
+  and `Manager`: the LRU of attached panes, the attach/reattach/watch
+  lifecycle, wheel-rest claims and terminal options built from settings.
+- `internal/plugins/runtime` owns the plugin runtime: the UI-host
+  coordinator lifecycle, theme and locale snapshots, daemon status cache,
+  plugin reload wiring, preseeded snapshots and daemon-caller addressing.
 - `internal/ui/modals` owns the modal `Stack` and the single answer to
   "does a modal own the window".
 - `internal/agents` owns the built-in/plugin agent registry and fork rules.
@@ -71,11 +76,18 @@ terminal.
 These are tracked here because they are still true; they are not hidden in a
 "done" bullet:
 
-- `internal/app/window/plugins.go` still carries the plugin runtime glue
-  (coordinator lifecycle, daemon caller, action dispatch and reload wiring).
-  Plugin rendering now lives in `internal/ui/pluginview` and Settings ›
-  Plugins in `internal/ui/pluginsettings`; moving the remaining runtime
-  lifecycle is the next boundary.
+- `internal/app/window/plugins.go` still carries the app-side plugin action
+  dispatch and the daemon host bridge (`appPluginBridge`); those translate
+  between plugin requests and window actions/sessions, so they stay in the
+  composition layer. Plugin rendering lives in `internal/ui/pluginview`,
+  Settings › Plugins in `internal/ui/pluginsettings`, and the runtime
+  lifecycle in `internal/plugins/runtime`.
+- `internal/app/window/config_apply.go` and `session_actions.go` are the
+  remaining cross-cutting coordinators: applying settings fans out to
+  terminals, windows, plugins, pet and daemon; session actions mutate the
+  synced protocol state and call hosts. They own no independent state that
+  is not already in `hosts`, `prefs` or `terms`, so they remain in `window`
+  until a real command boundary is introduced.
 - `App` still has thin view adapters for the view interfaces; each new view
   feature should add a method to a narrow package rather than to `App`.
 - `modals.Stack.AnyOpen` is reflection-driven over its fields, so new modal

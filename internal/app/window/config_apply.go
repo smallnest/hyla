@@ -83,10 +83,10 @@ func (a *App) apply(s settings.Settings, save bool) {
 	themes := old.LightTheme != s.LightTheme || old.DarkTheme != s.DarkTheme || (old.Background == "inkstone") != (s.Background == "inkstone")
 	anew := old.Cursor != s.Cursor || old.CursorBlink != s.CursorBlink || old.OptionAsAlt != s.OptionAsAlt ||
 		old.Clipboard != s.Clipboard || old.RightClick != s.RightClick
-	light, dark := a.termThemes()
+	light, dark := a.Terms.TermThemes()
 	retune := func(t *terminal.Terminal) {
 		if font {
-			t.SetFont(a.termFont())
+			t.SetFont(a.Terms.TermFont())
 		}
 		if themes {
 			t.SetTheme(light, dark)
@@ -105,12 +105,12 @@ func (a *App) apply(s settings.Settings, save bool) {
 			t.SetCopyOnSelect(mode)
 		}
 	}
-	for id, e := range a.Terms {
+	for id, e := range a.Terms.Entries {
 		if e.Term == nil {
 			continue
 		}
 		if anew {
-			a.dropTerm(id) // attached again as it shows
+			a.Terms.Drop(id) // attached again as it shows
 			continue
 		}
 		retune(e.Term)

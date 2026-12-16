@@ -62,11 +62,7 @@ func (a *App) DropHostTerms(h *host.Host) {
 	if h != nil && h.BT {
 		a.closeRemoteDesktopBridge(h.Name)
 	}
-	for id := range a.Terms {
-		if a.HostOf(id) == h {
-			a.dropTerm(id)
-		}
-	}
+	a.Terms.DropWhere(func(id string) bool { return a.HostOf(id) == h })
 }
 
 // forgetStatuses forgets the statuses the app last saw of a host's

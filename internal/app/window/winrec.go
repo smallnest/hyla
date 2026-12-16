@@ -158,7 +158,7 @@ func (a *App) startWindowRecord() {
 				}
 				return
 			}
-			if a.shuttingDown.Load() || (a.Win == nil && a.rec.startFn == nil) {
+			if a.ShuttingDown() || (a.Win == nil && a.rec.startFn == nil) {
 				if rec != nil {
 					go func() { _, _ = rec.Stop() }()
 				}

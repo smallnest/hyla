@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -22,6 +21,7 @@ import (
 	configsync "hyla/internal/app/sync"
 	"hyla/internal/app/terms"
 	"hyla/internal/client"
+	pluginrt "hyla/internal/plugins/runtime"
 	"hyla/internal/proto"
 	"hyla/internal/remote"
 	"hyla/internal/remotedesktop"
@@ -33,6 +33,8 @@ import (
 	"hyla/internal/ui/modals"
 	"hyla/internal/ui/panes"
 	"hyla/internal/ui/petme"
+	"hyla/internal/ui/pluginsettings"
+	"hyla/internal/ui/pluginview"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/internal/ui/side"
 	"hyla/internal/ui/sidebar"
@@ -56,13 +58,6 @@ type interactionState struct {
 	// the pointer was last over a pane, in the window.
 	HoverPaneID  string
 	HoverAtPoint [2]float32
-	// claims are the wheel's rests in each pane, of which the last tells
-	// its host the user is there (claimWhenRest). claimMu guards them: the
-	// wheel's callback and the frame that drops a pane both reach them, on
-	// their own goroutines.
-	claimMu sync.Mutex
-	Claims  map[string]*claimWait
-
 	// Panes dragged: the zone last under the pointer, the pane whose
 	// drop preview shows and since when, and the panes just moved, which
 	// spring in.
@@ -103,16 +98,15 @@ type App struct {
 	SetWin     *mygo.Window      // the Settings window, while open
 	Ss         uisettings.State
 	Selected   string
-	Terms      terms.Registry
+	Terms      *terms.Manager
 	Webs       map[string]*webpane.Entry             // browser panes' pages, by pane
 	Files      filepane.Panes                        // file panes' files, by pane
 	mdPanes    map[string]*mdeditor.State            // Markdown editor state for Markdown file panes, by pane
 	rdBridges  map[string]*remotedesktop.LocalBridge // BeaconTower remote desktop local bridges, by host name
 	Ads        adblock.State                         // what their pages block
 	IconsCache favicon.Cache                         // and the icons they show
-	Lru        []string
-	Refs       map[string]*ui.Handle // panes' terminals, and splits, by id
-	Focus      map[string]string     // the pane the user is in, by session
+	Refs       map[string]*ui.Handle                 // panes' terminals, and splits, by id
+	Focus      map[string]string                     // the pane the user is in, by session
 	// PaneChatMap are the panes the palette gave their session's chat in
 	// their terminal's place (toggleChat).
 	PaneChatMap map[string]bool
@@ -175,13 +169,14 @@ type App struct {
 	modals.Stack
 	renameState
 	interactionState
-	pluginHostState
-	rec winRecState
+	*pluginrt.Runtime
+	pluginSettings *pluginsettings.Settings
+	pluginViewer   *pluginview.View
+	rec            winRecState
 }
 
 func newApp() *App {
 	a := &App{
-		Terms:            terms.New(),
 		Webs:             map[string]*webpane.Entry{},
 		Statuses:         map[string]proto.Status{},
 		Agents:           map[string]string{},
@@ -191,9 +186,12 @@ func newApp() *App {
 		Refs:             map[string]*ui.Handle{},
 		Focus:            map[string]string{},
 		interactionState: interactionState{ArrivedPanes: map[string]bool{}},
-		pluginHostState:  pluginHostState{quitCh: make(chan struct{})},
 	}
 	a.loop = windowLoop{a}
+	a.Terms = terms.NewManager(termsHost{a: a})
+	a.Runtime = pluginrt.New(pluginRuntimeHost{a: a})
+	a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a})
+	a.pluginViewer = pluginview.New(pluginViewHost{a: a})
 	a.loadPrefs()
 	// The logos the user gave the agents Hyla has none for, as the
 	// sidebar draws them.
@@ -346,11 +344,7 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 			live[p.ID] = true
 		}
 	}
-	for id := range a.Terms {
-		if !live[id] {
-			a.dropTerm(id)
-		}
-	}
+	a.Terms.DropWhere(func(id string) bool { return !live[id] })
 	for id := range a.Webs {
 		if !live[id] {
 			a.DropWeb(id)
@@ -359,20 +353,8 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 	if a.Plugins != nil && a.Plugins.Web != nil {
 		a.Plugins.Web.ReleaseStale(live)
 	}
-	if a.Plugins != nil && a.Plugins.AppMgr != nil && (h == nil || !h.Remote()) {
-		prev := a.lastPluginState
-		prevDark := a.lastPluginDark
-		curDark := a.pluginIsDark()
-		a.lastPluginState = st
-		a.lastPluginDark = curDark
-		themeName := a.settingsIn.LightTheme
-		if curDark {
-			themeName = a.settingsIn.DarkTheme
-		}
-		if themeName == "" {
-			themeName = "hyla"
-		}
-		a.Plugins.AppMgr.DiffAndNotifyState(prev, st, prevDark, curDark, themeName)
+	if h == nil || !h.Remote() {
+		a.Runtime.ObserveState(st)
 	}
 	if hostFirst && a.hostSupportsPlugins(h) {
 		a.RefreshDaemonPluginStatuses(h)
@@ -439,7 +421,7 @@ func (a *App) ensureTermsOf(s *proto.Session) {
 		return
 	}
 	for _, p := range s.Panes {
-		a.EnsureTerm(p.ID)
+		a.Terms.Ensure(p.ID)
 	}
 }
 
@@ -457,7 +439,7 @@ func (a *App) selectSession(id string) {
 	}
 	a.ensureTermsOf(s)
 	if pane := a.focusOf(s); pane != "" {
-		a.Touch(pane)
+		a.Terms.Touch(pane)
 	}
 	a.focusTerminal()
 	a.ReportViewNow()

@@ -264,11 +264,11 @@ func TestBundledFont(t *testing.T) {
 		t.Fatal("the bundled fonts did not register")
 	}
 	a := testApp(t)
-	if got := a.termFont().Family; got != bundledFont {
+	if got := a.Terms.TermFont().Family; got != bundledFont {
 		t.Errorf("default terminal font %q, want %q", got, bundledFont)
 	}
 	a.settingsIn.FontFamily = "monospace"
-	if got := a.termFont().Family; got != "monospace" {
+	if got := a.Terms.TermFont().Family; got != "monospace" {
 		t.Errorf("System picked, terminal font %q", got)
 	}
 	a.settingsIn.FontFamily = ""

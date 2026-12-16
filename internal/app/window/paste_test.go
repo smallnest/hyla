@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"hyla/internal/app/terms"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -120,7 +121,7 @@ func pasteApp(t *testing.T) (*App, *sinkConn, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { term.Close() })
-	a.Terms["a"] = &termEntry{Term: term}
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	return a, sink, dir
 }
 
@@ -164,7 +165,7 @@ func TestPasteImageAsPath(t *testing.T) {
 // as a paste, which they take for a file dropped.
 func TestPasteImageBracketed(t *testing.T) {
 	a, sink, dir := pasteApp(t)
-	a.Terms["a"].Term.Feed([]byte("\x1b[?2004h"))
+	a.Terms.Entries["a"].Term.Feed([]byte("\x1b[?2004h"))
 	if !a.PasteImage("a", imageData()) {
 		t.Fatal("the paste of an image was left to the terminal")
 	}
@@ -259,7 +260,7 @@ func TestPasteImageNoTerminal(t *testing.T) {
 	if a.PasteImage("b", imageData()) {
 		t.Error("a pane without a terminal took the paste")
 	}
-	a.Terms["b"] = &termEntry{Err: "no session"}
+	a.Terms.Entries["b"] = &terms.Entry{Err: "no session"}
 	if a.PasteImage("b", imageData()) {
 		t.Error("a pane that failed to attach took the paste")
 	}
@@ -338,11 +339,11 @@ func TestPasteImageEachItsOwnFile(t *testing.T) {
 // image is not offered to the program, nor pasted as nothing.
 func TestPasteImageByKeys(t *testing.T) {
 	a, sink, dir := pasteApp(t)
-	term := a.Terms["a"].Term
+	term := a.Terms.Entries["a"].Term
 	// A terminal of the app's options, as the app makes them.
 	term.Close()
 	sink = newSink()
-	o := a.TermOptions("a", nil)
+	o := a.Terms.TermOptions("a", nil)
 	o.Conn = sink
 	o.ResizeByConn = false
 	var err error
@@ -351,7 +352,7 @@ func TestPasteImageByKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer term.Close()
-	a.Terms["a"] = &termEntry{Term: term}
+	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	tt := ui.NewTester(func(c *ui.Context) { terminal.View(c, term).Fill().AutoFocus() }, 400, 200)
 	tt.Frame()
 	term.Feed([]byte("\x1b[?2004h"))

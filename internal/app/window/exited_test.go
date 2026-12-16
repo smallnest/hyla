@@ -1,6 +1,7 @@
 package window
 
 import (
+	"hyla/internal/app/terms"
 	"testing"
 	"time"
 
@@ -18,14 +19,14 @@ func TestExitedPaneBar(t *testing.T) {
 	s := a.session("s1")
 	p := &s.Panes[0]
 	p.Status, p.ExitCode = proto.Exited, 130
-	o := a.TermOptions(p.ID, nil)
+	o := a.Terms.TermOptions(p.ID, nil)
 	o.Conn = &pipe{}
 	trm, err := terminal.New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { trm.Close() })
-	a.Terms[p.ID] = &termEntry{Term: trm, Started: time.Now()}
+	a.Terms.Entries[p.ID] = &terms.Entry{Term: trm, Started: time.Now()}
 
 	tt := ui.NewTester(a.testView, 1100, 700)
 	for i := 0; i < 20 && tt.FramePending(); i++ {
