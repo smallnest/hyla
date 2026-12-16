@@ -129,15 +129,19 @@ repository anyway. From here on the pair stays as it is.
 ## Checks before a push
 
 The app's tests are `./internal/app/window`'s: the root is `cmd/hyla`, with
-none.
+none. Run the mandatory pre-push gate before every `git push origin master`:
 
 ```sh
-go build ./... && go vet ./... && go test ./internal/...
-go tool mygo i18n check
+./scripts/prepush-check.sh
 bun install && bun run --filter website build   # when the website changes
 ```
 
-Before pushing a merge, run the check above for the fork's features too.
+Before pushing:
+- Review `git diff --stat origin/master..HEAD` (printed by `./scripts/prepush-check.sh`) and inspect high-risk diffs (mutexes/concurrency, FFI/`unsafe`, and `internal/proto` wire changes) rather than pushing blind.
+- Before pushing a merge, ensure the fork feature symbol check and tests inside `./scripts/prepush-check.sh` pass cleanly.
+
+After pushing to `origin/master`:
+- Wait for GitHub Actions `CI` (`gh run watch` or `gh run list`) to pass green before considering work done or cutting any release.
 
 `bun install` rewrites `bun.lock`. Restore it unless the dependencies
 really changed.
