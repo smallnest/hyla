@@ -27,8 +27,11 @@ import (
 //go:embed plugin_market.json
 var embeddedPluginMarket []byte
 
-// DefaultMarketURL points to the marketplace index in Hyla's main repository.
-const DefaultMarketURL = "https://raw.githubusercontent.com/" + update.Repo + "/master/plugin_market.json"
+// DefaultMarketRepo is the GitHub repository hosting Hyla's official plugin marketplace catalog.
+const DefaultMarketRepo = "smallnest/hyla-plugins"
+
+// DefaultMarketURL points to the marketplace index in Hyla's official plugin repository.
+const DefaultMarketURL = "https://raw.githubusercontent.com/" + DefaultMarketRepo + "/master/plugin_market.json"
 
 const (
 	maxCatalogBytes  = 4 << 20

@@ -16,7 +16,7 @@ Hyla plugins extend the app without recompiling it: a coding agent it doesn't kn
 This page builds one of each. [Plugins](./plugins.md) is the reference: every manifest field, RPC method, UI node, permission scope and error code.
 
 ::: tip
-The fastest way to see a finished plugin is **`hyla.magpie`**, an official plugin in the Plugin Marketplace: it draws its card in the Info panel, has a palette action and a setting. Its source is `plugins/magpie` in the repository.
+The fastest way to see a finished plugin is **`hyla.magpie`**, an official plugin in the Plugin Marketplace: it draws its card in the Info panel, has a palette action and a setting. Its source is `plugins/magpie` in [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins).
 :::
 
 ## Before you start
@@ -399,5 +399,5 @@ Plugins travel between your machines with Hyla's sync, minus what should not tra
 - [Plugins](./plugins.md) — the reference: manifest, RPC methods and events, UI nodes and palette tokens, mount points, error codes.
 - `sdk/go/hylaplugin` — the Go SDK, with `examples/hello-agent` (an agent, a timeline and a card) and `examples/git-summary`.
 - `sdk/ts` — `@hyla/plugin-sdk` for a host process, and its `/web` entry for a WebView page.
-- The `hyla.magpie` plugin, in `plugins/magpie`, is the pattern for a card that reads a service and has a setting.
+- The `hyla.magpie` plugin, in [`plugins/magpie` in `smallnest/hyla-plugins`](https://github.com/smallnest/hyla-plugins/tree/master/plugins/magpie), is the pattern for a card that reads a service and has a setting.
 - `hyla plugin --help` lists every command the CLI has.

@@ -583,8 +583,8 @@ hyla plugin logs <id> [-n N]                    打印插件日志末尾（有 h
 
 ### 官方外部插件
 
-Hyla 在 **插件市场** 中提供官方外部插件（源码位于仓库的 `plugins/` 目录），其中包括：
-- **`hyla.magpie`**（`plugins/magpie`）：显示 Magpie 编程智能体网关的指标（`info.card` 挂载点 + `Refresh Magpie Usage` 命令面板动作 + 可配置的网关地址）。
+Hyla 在 **插件市场** 中提供官方外部插件（源码位于 [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins)），其中包括：
+- **`hyla.magpie`**（[`plugins/magpie`](https://github.com/smallnest/hyla-plugins/tree/master/plugins/magpie)）：显示 Magpie 编程智能体网关的指标（`info.card` 挂载点 + `Refresh Magpie Usage` 命令面板动作 + 可配置的网关地址）。
 
 飞书是 Hyla 自己的功能，不是插件：它的机器人跑在 hylad 里，在 **设置 › 飞书** 里配置。曾用 3.17.0 的 `hyla.feishu` 插件配置过的安装，会保留那份配置，本版本首次启动时把它搬进飞书设置并删除该插件。
 

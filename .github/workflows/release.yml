@@ -136,13 +136,6 @@ jobs:
     name: Server
     uses: ./.github/workflows/server.yml
 
-  # First-party plugins under plugins/: tested, cross-compiled for every
-  # platform, and packed into .hylapkg archives uploaded with the release.
-  plugins:
-    needs: draft-release
-    name: Plugins
-    uses: ./.github/workflows/plugins.yml
-
   # Standalone BeaconTower encrypted relay server binaries and installer.
   beacontower:
     needs: draft-release
@@ -179,24 +172,6 @@ jobs:
             build/server/*.zip build/server/*.zip.sig build/server/*.zip.sha256 \
             build/server/install-server.sh build/server/install-server.ps1
 
-  plugins-upload:
-    needs: [plugins, test]
-    name: Upload plugins
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
-        with:
-          name: plugins
-          path: build/plugins
-      - name: Upload
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$(jq -r .version mygo.json)"
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
-            build/plugins/*.hylapkg build/plugins/*.hylapkg.sha256
-
   beacontower-upload:
     needs: [beacontower, test]
     name: Upload BeaconTower
@@ -221,7 +196,7 @@ jobs:
   # latest links, and the app's Install and Update of hosts: say so before
   # it is published.
   assets:
-    needs: [build, server-sign, plugins-upload, beacontower-upload]
+    needs: [build, server-sign, beacontower-upload]
     name: Check the release
     runs-on: ubuntu-latest
     steps:
@@ -243,9 +218,6 @@ jobs:
             b="beacontower-$version-$p.$ext"
             want="$want $a $a.sig $a.sha256 $b $b.sha256"
           done
-          plugin_assets="$(go run ./scripts/build-plugins -list-assets)"
-          test -n "$plugin_assets"
-          want="$want $plugin_assets"
           for w in $want; do
             echo "$names" | grep -qxF "$w" || { echo "::error::v$version has no $w"; exit 1; }
           done

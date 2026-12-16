@@ -16,7 +16,7 @@ Hyla のプラグインは、Hyla 自体を作り直さずに拡張します。�
 このページで各層を一つずつ作ります。リファレンスは[プラグイン](./plugins.md)にあります——マニフェストの全フィールド、RPC メソッド、UI ノード、権限スコープ、エラーコード。
 
 ::: tip
-完成したプラグインを最短で見るなら、プラグインマーケットプレイスの公式プラグイン **`hyla.magpie`** です。情報パネルにカードを描き、パレットのアクションと設定を持っています。ソースはリポジトリの `plugins/magpie`。
+完成したプラグインを最短で見るなら、プラグインマーケットプレイスの公式プラグイン **`hyla.magpie`** です。情報パネルにカードを描き、パレットのアクションと設定を持っています。ソースは [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins) の `plugins/magpie`。
 :::
 
 ## はじめる前に
@@ -399,5 +399,5 @@ hyla plugin install aurora.hylapkg
 - [プラグイン](./plugins.md) —— リファレンス: マニフェスト、RPC メソッドとイベント、UI ノードと配色トークン、マウント位置、エラーコード。
 - `sdk/go/hylaplugin` —— Go SDK。`examples/hello-agent`（エージェント、タイムライン、カード）と `examples/git-summary`。
 - `sdk/ts` —— `@hyla/plugin-sdk`（ホストプロセス用）と、WebView ページ用の `/web` エントリ。
-- `hyla.magpie` プラグイン（`plugins/magpie`）は「サービスを読み、カードを描き、設定を持つ」型の手本です。
+- `hyla.magpie` プラグイン（[`smallnest/hyla-plugins` の `plugins/magpie`](https://github.com/smallnest/hyla-plugins/tree/master/plugins/magpie)）は「サービスを読み、カードを描き、設定を持つ」型の手本です。
 - `hyla plugin --help` にコマンド一覧があります。

@@ -16,7 +16,7 @@ Hyla 的插件让你不重新编译就能扩展它：教它认识一个新的编
 这一页每层各做一个。[插件参考](./plugins.md)是查阅用的：每一个清单字段、RPC 方法、UI 节点、权限范围和错误码。
 
 ::: tip
-想看一个做完的插件，最好看插件市场里的官方插件 **`hyla.magpie`**：它在信息面板画卡片、有一个命令面板动作、还有一个设置项。源码在仓库的 `plugins/magpie`。
+想看一个做完的插件，最好看插件市场里的官方插件 **`hyla.magpie`**：它在信息面板画卡片、有一个命令面板动作、还有一个设置项。源码在 [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins) 的 `plugins/magpie`。
 :::
 
 ## 开始之前
@@ -399,5 +399,5 @@ hyla plugin install aurora.hylapkg
 - [插件参考](./plugins.md) —— 清单、RPC 方法与事件、UI 节点与配色令牌、挂载点、错误码。
 - `sdk/go/hylaplugin` —— Go SDK，带 `examples/hello-agent`（智能体、时间线和卡片）和 `examples/git-summary`。
 - `sdk/ts` —— `@hyla/plugin-sdk` 写宿主进程，它的 `/web` 入口给 WebView 页面用。
-- `hyla.magpie` 插件（`plugins/magpie`）是「读一个服务、画一张卡片、带一个设置」的样板。
+- `hyla.magpie` 插件（[`smallnest/hyla-plugins` 的 `plugins/magpie`](https://github.com/smallnest/hyla-plugins/tree/master/plugins/magpie)）是「读一个服务、画一张卡片、带一个设置」的样板。
 - `hyla plugin --help` 列出命令行支持的全部命令。

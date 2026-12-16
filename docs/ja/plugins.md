@@ -582,8 +582,8 @@ hyla plugin logs <id> [-n N]                    ログの末尾（hylad がい�
 
 ### 公式の外部プラグイン
 
-Hyla は**プラグインマーケットプレイス**で公式の外部プラグインを提供しています（ソースはリポジトリの `plugins/`）。その一つ:
-- **`hyla.magpie`**（`plugins/magpie`）: Magpie のコーディングエージェント向けゲートウェイの指標を表示（`info.card` スロット + `Refresh Magpie Usage` パレットアクション + 設定できるゲートウェイ URL）。
+Hyla は**プラグインマーケットプレイス**で公式の外部プラグインを提供しています（ソースは [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins)）。その一つ:
+- **`hyla.magpie`**（[`plugins/magpie`](https://github.com/smallnest/hyla-plugins/tree/master/plugins/magpie)）: Magpie のコーディングエージェント向けゲートウェイの指標を表示（`info.card` スロット + `Refresh Magpie Usage` パレットアクション + 設定できるゲートウェイ URL）。
 
 Feishu は Hyla 自身の機能で、プラグインではありません。ボットは hylad で動き、**設定 › Feishu** で設定します。3.17.0 の `hyla.feishu` プラグインで設定していた場合は、その設定が残り、この版の初回起動で Feishu の設定へ移してからプラグインを削除します。
 

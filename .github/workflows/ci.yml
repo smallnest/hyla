@@ -55,7 +55,6 @@ jobs:
         run: |
           sh -n scripts/install-server.sh
           sh -n scripts/build-server.sh
-          sh -n scripts/build-plugins.sh
           sh -n scripts/build-beacontower.sh
           sh -n scripts/install-beacontower.sh
           pwsh -NoProfile -Command '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/install-server.ps1), [ref]$null, [ref]$e) | Out-Null; if ($e) { $e; exit 1 }'
@@ -65,11 +64,17 @@ jobs:
     name: Server
     uses: ./.github/workflows/server.yml
 
-  # First-party plugins under plugins/ (and the Go plugin SDK): tested,
-  # cross-compiled for every release platform, and packed into .hylapkg archives.
-  plugins:
-    name: Plugins
-    uses: ./.github/workflows/plugins.yml
+  # Go plugin SDK: vetted and tested with -race.
+  sdk:
+    name: Go Plugin SDK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Test Go plugin SDK
+        run: (cd sdk/go/hylaplugin && go vet ./... && go test -race ./...)
 
   # Standalone BeaconTower encrypted relay server, cross-compiled and packaged
   # for every release platform.

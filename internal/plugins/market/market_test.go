@@ -30,20 +30,25 @@ func TestEmbeddedCatalogValid(t *testing.T) {
 		t.Fatalf("unexpected embedded catalog: %+v", cat)
 	}
 
+	if !strings.Contains(DefaultMarketURL, "smallnest/hyla-plugins/") {
+		t.Fatalf("DefaultMarketURL = %q, want smallnest/hyla-plugins", DefaultMarketURL)
+	}
+
 	for _, spec := range []struct {
 		id        string
 		subdir    string
+		version   string
 		universal bool
 	}{
-		{"hyla.timeline", "timeline", false},
-		{"hyla.podcast", "podcast", false},
-		{"hyla.iptv", "iptv", false},
-		{"hyla.pomodoro", "pomodoro", false},
-		{"hyla.webgames", "webgames", false},
-		{"hyla.hongguo", "hongguo", false},
-		{"hyla.camera", "camera", true},
-		{"hyla.music", "music", false},
-		{"hyla.magpie", "magpie", false},
+		{"hyla.timeline", "timeline", "1.0.0", false},
+		{"hyla.podcast", "podcast", "1.0.0", false},
+		{"hyla.iptv", "iptv", "1.2.2", false},
+		{"hyla.pomodoro", "pomodoro", "1.0.1", false},
+		{"hyla.webgames", "webgames", "2.0.0", false},
+		{"hyla.hongguo", "hongguo", "1.0.0", false},
+		{"hyla.camera", "camera", "1.0.2", true},
+		{"hyla.music", "music", "1.0.3", false},
+		{"hyla.magpie", "magpie", "1.0.0", false},
 	} {
 		var entry *Plugin
 		for i := range cat.Plugins {
@@ -55,6 +60,13 @@ func TestEmbeddedCatalogValid(t *testing.T) {
 		if entry == nil {
 			t.Fatalf("embedded catalog missing %s", spec.id)
 		}
+		if entry.Version != spec.version {
+			t.Errorf("%s version = %q, want %q", spec.id, entry.Version, spec.version)
+		}
+		wantHomepage := "https://github.com/smallnest/hyla-plugins/tree/master/plugins/" + spec.subdir
+		if entry.Homepage != wantHomepage {
+			t.Errorf("%s homepage = %q, want %q", spec.id, entry.Homepage, wantHomepage)
+		}
 
 		for _, plat := range []string{"linux/amd64", "linux/arm64", "darwin/amd64", "darwin/arm64", "windows/amd64", "windows/arm64"} {
 			goos, goarch, _ := strings.Cut(plat, "/")
@@ -62,28 +74,17 @@ func TestEmbeddedCatalogValid(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ResolveDownload(%s, %s): %v", spec.id, plat, err)
 			}
-			wantSuffix := "/" + spec.id + "-" + entry.Version + "-" + goos + "-" + goarch + ".hylapkg"
+			wantArchive := spec.id + "-" + entry.Version + "-" + goos + "-" + goarch + ".hylapkg"
 			if spec.universal {
-				wantSuffix = "/" + spec.id + "-" + entry.Version + ".hylapkg"
+				wantArchive = spec.id + "-" + entry.Version + ".hylapkg"
 			}
-			if !strings.HasSuffix(dl.URL, wantSuffix) {
-				t.Errorf("%s URL(%s) = %q, want suffix %q", spec.id, plat, dl.URL, wantSuffix)
+			wantURL := "https://github.com/smallnest/hyla-plugins/releases/latest/download/" + wantArchive
+			if dl.URL != wantURL {
+				t.Errorf("%s URL(%s) = %q, want %q", spec.id, plat, dl.URL, wantURL)
 			}
-			if !strings.HasSuffix(dl.SHA256URL, wantSuffix+".sha256") {
-				t.Errorf("%s SHA256URL(%s) = %q, want suffix %q", spec.id, plat, dl.SHA256URL, wantSuffix+".sha256")
+			if dl.SHA256URL != wantURL+".sha256" {
+				t.Errorf("%s SHA256URL(%s) = %q, want %q", spec.id, plat, dl.SHA256URL, wantURL+".sha256")
 			}
-		}
-
-		// Cross-check root plugins/<subdir>/hyla-plugin.toml against plugin_market.json.
-		mf, err := manifest.LoadFile(filepath.Join("..", "..", "..", "plugins", spec.subdir))
-		if err != nil {
-			t.Fatalf("load %s plugin manifest: %v", spec.subdir, err)
-		}
-		if mf.ID != entry.ID || mf.Version != entry.Version {
-			t.Errorf("%s manifest mismatch: toml=(%s %s) market=(%s %s)", spec.subdir, mf.ID, mf.Version, entry.ID, entry.Version)
-		}
-		if !slices.Equal(mf.Permissions.Scopes, entry.Permissions) {
-			t.Errorf("%s permissions mismatch: toml=%v market=%v", spec.subdir, mf.Permissions.Scopes, entry.Permissions)
 		}
 	}
 }
