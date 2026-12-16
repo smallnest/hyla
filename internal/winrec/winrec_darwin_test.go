@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/ebitengine/purego"
+
+	"hyla/internal/sck"
 )
 
 func TestDarwinScreenCaptureKitLoad(t *testing.T) {
@@ -43,10 +45,10 @@ func TestDarwinAutoreleasePoolPinsOSThread(t *testing.T) {
 	for range workers {
 		go func() {
 			defer wg.Done()
-			defer enterAutoreleasePool()()
+			defer sck.EnterAutoreleasePool()()
 
 			tidBefore := pthreadSelf()
-			_ = nsDict(nsString("winrec-pool-test"), nsInt(42))
+			_ = sck.NSDict(sck.NSString("winrec-pool-test"), sck.NSInt(42))
 
 			done := make(chan struct{})
 			go func() {

@@ -10,6 +10,8 @@ import (
 	"unsafe"
 
 	"github.com/ebitengine/purego"
+
+	"hyla/internal/sck"
 )
 
 const (
@@ -39,7 +41,7 @@ var (
 	inputLibOnce sync.Once
 	inputLibErr  error
 
-	cgEventCreateMouse       func(src uintptr, typ uint32, pos cgPoint, button uint32) uintptr
+	cgEventCreateMouse       func(src uintptr, typ uint32, pos sck.CGPoint, button uint32) uintptr
 	cgEventCreateScrollWheel func(src uintptr, units uint32, wheelCount uint32, wheel1 int32, wheel2 int32) uintptr
 	cgEventCreateKeyboard    func(src uintptr, keyCode uint16, keyDown bool) uintptr
 	cgEventSetFlags          func(ev uintptr, flags uint64)
@@ -48,7 +50,7 @@ var (
 	cgEventPost              func(tap uint32, ev uintptr)
 	axIsProcessTrusted       func() bool
 	inputCFRelease           func(obj uintptr)
-	inputCGDisplayBounds     func(displayID uint32) cgRect
+	inputCGDisplayBounds     func(displayID uint32) sck.CGRect
 
 	mouseStateMu  sync.Mutex
 	leftDown      bool
@@ -64,7 +66,7 @@ func loadInputLibs() error {
 			}
 		}()
 		open := func(p string) uintptr {
-			h, err := purego.Dlopen(p, purego.RTLD_GLOBAL|purego.RTLD_NOW)
+			h, err := sck.OpenLib(p)
 			if err != nil {
 				panic(err)
 			}
@@ -96,7 +98,7 @@ func HasInputPermission() bool {
 	return axIsProcessTrusted()
 }
 
-func displayPoint(d DisplayInfo, nx, ny float64) cgPoint {
+func displayPoint(d DisplayInfo, nx, ny float64) sck.CGPoint {
 	if nx < 0 {
 		nx = 0
 	} else if nx > 1 {
@@ -108,7 +110,7 @@ func displayPoint(d DisplayInfo, nx, ny float64) cgPoint {
 		ny = 1
 	}
 	bounds := inputCGDisplayBounds(d.ID)
-	return cgPoint{
+	return sck.CGPoint{
 		X: bounds.Origin.X + nx*bounds.Size.Width,
 		Y: bounds.Origin.Y + ny*bounds.Size.Height,
 	}

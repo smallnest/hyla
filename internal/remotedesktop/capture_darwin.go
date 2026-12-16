@@ -11,7 +11,6 @@ import (
 	"image/jpeg"
 	"os"
 	"runtime"
-	"structs"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,41 +18,15 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+
+	"hyla/internal/sck"
 )
 
 const (
-	scOutputTypeScreen    int64  = 0
-	scFrameStatusComplete int    = 0
-	pixelFormatBGRA       uint32 = 0x42475241 // 'BGRA'
-	codecTypeH264         uint32 = 0x61766331 // 'avc1'
-	cmTimeValid           uint32 = 1
-	cvLockReadOnly        uint64 = 1
-	cfNumberSInt32Type    int64  = 3
+	codecTypeH264      uint32 = 0x61766331 // 'avc1'
+	cvLockReadOnly     uint64 = 1
+	cfNumberSInt32Type int64  = 3
 )
-
-type cmTime struct {
-	_         structs.HostLayout
-	Value     int64
-	Timescale int32
-	Flags     uint32
-	Epoch     int64
-}
-
-type cgPoint struct {
-	_    structs.HostLayout
-	X, Y float64
-}
-
-type cgSize struct {
-	_             structs.HostLayout
-	Width, Height float64
-}
-
-type cgRect struct {
-	_      structs.HostLayout
-	Origin cgPoint
-	Size   cgSize
-}
 
 // CaptureConfig configures a native screen capture session.
 type CaptureConfig struct {
@@ -76,37 +49,9 @@ var (
 	rdDelegateErr  error
 	rdDelegateCls  objc.Class
 
-	rdMsgBool               func(obj objc.ID, s objc.SEL) bool
-	rdMsgInt                func(obj objc.ID, s objc.SEL) int
-	rdMsgUint               func(obj objc.ID, s objc.SEL) uint
-	rdMsgSetBool            func(obj objc.ID, s objc.SEL, v bool)
-	rdMsgSetInt             func(obj objc.ID, s objc.SEL, v int)
-	rdMsgSetUint            func(obj objc.ID, s objc.SEL, v uint)
-	rdMsgSetU32             func(obj objc.ID, s objc.SEL, v uint32)
-	rdMsgRect               func(obj objc.ID, s objc.SEL) cgRect
-	rdMsgSetCMTime          func(obj objc.ID, s objc.SEL, t cmTime)
-	rdMsgResponds           func(obj objc.ID, s objc.SEL, target objc.SEL) bool
-	rdMsgGetShareable       func(cls objc.ID, s objc.SEL, exclDesktop, onScreenOnly bool, block objc.Block)
-	rdMsgAddStreamOutput    func(obj objc.ID, s objc.SEL, output objc.ID, typ int64, queue uintptr, errOut unsafe.Pointer) bool
-	rdMsgRemoveStreamOutput func(obj objc.ID, s objc.SEL, output objc.ID, typ int64, errOut unsafe.Pointer) bool
-
-	rdPoolPush                  func() uintptr
-	rdPoolPop                   func(pool uintptr)
-	rdDispatchQueueCreate       func(label string, attr uintptr) uintptr
-	rdDispatchRelease           func(obj uintptr)
-	rdCFRelease                 func(obj uintptr)
-	rdCFArrayGetCount           func(arr uintptr) int
-	rdCFArrayGetValueAtIndex    func(arr uintptr, idx int) uintptr
-	rdCFDictionaryGetValue      func(dict, key uintptr) uintptr
 	rdCFBooleanGetValue         func(b uintptr) bool
 	rdCFNumberCreate            func(alloc uintptr, typ int64, valPtr unsafe.Pointer) uintptr
-	rdCGPreflightScreenCapture  func() bool
-	rdCGDisplayBounds           func(displayID uint32) cgRect
-	rdCMSampleBufferIsValid     func(sb uintptr) bool
-	rdCMSampleBufferDataIsReady func(sb uintptr) bool
-	rdCMSampleBufferGetPTS      func(sb uintptr) cmTime
-	rdCMSampleBufferAttachments func(sb uintptr, createIfNecessary bool) uintptr
-	rdCMSampleBufferGetImageBuf func(sb uintptr) uintptr
+	rdCGDisplayBounds           func(displayID uint32) sck.CGRect
 	rdCMSampleBufferGetFmtDesc  func(sb uintptr) uintptr
 	rdCMSampleBufferGetDataBuf  func(sb uintptr) uintptr
 	rdCMBlockBufferGetDataPtr   func(bb uintptr, offset uint, lenAtOffsetOut, totalLenOut *uint, dataPtrOut *uintptr) int32
@@ -121,86 +66,45 @@ var (
 	rdVTCreateSession  func(alloc uintptr, width, height int32, codecType uint32, encSpec, srcAttrs, dataAlloc uintptr, cb uintptr, refCon uintptr, out *uintptr) int32
 	rdVTSetProperty    func(session, key, val uintptr) int32
 	rdVTPrepare        func(session uintptr) int32
-	rdVTEncodeFrame    func(session, imageBuf uintptr, pts, dur cmTime, frameProps, srcRefCon uintptr, infoFlagsOut *uint32) int32
-	rdVTCompleteFrames func(session uintptr, untilPTS cmTime) int32
+	rdVTEncodeFrame    func(session, imageBuf uintptr, pts, dur sck.CMTime, frameProps, srcRefCon uintptr, infoFlagsOut *uint32) int32
+	rdVTCompleteFrames func(session uintptr, untilPTS sck.CMTime) int32
 	rdVTInvalidate     func(session uintptr)
 
-	rdSyms      = map[string]uintptr{}
-	rdSels      sync.Map
-	rdDelegates sync.Map // objc.ID -> *Session
+	rdSyms       = map[string]uintptr{}
+	rdDelegates  sync.Map // objc.ID -> *Session
 	rdVTSessions sync.Map // uintptr(id) -> *Session
-	rdVTNextID  atomic.Uintptr
-	rdVTCBOnce  sync.Once
-	rdVTCBPtr   uintptr
+	rdVTNextID   atomic.Uintptr
+	rdVTCBOnce   sync.Once
+	rdVTCBPtr    uintptr
 )
 
 func loadCaptureLibs() error {
 	rdLibOnce.Do(func() {
+		if err := sck.Load(); err != nil {
+			rdLibErr = fmt.Errorf("remotedesktop: %w", err)
+			return
+		}
 		defer func() {
 			if v := recover(); v != nil {
 				rdLibErr = fmt.Errorf("remotedesktop: macOS framework init failed: %v", v)
 			}
 		}()
-		open := func(path string) uintptr {
-			h, err := purego.Dlopen(path, purego.RTLD_GLOBAL|purego.RTLD_NOW)
+		mustOpen := func(path string) uintptr {
+			h, err := sck.OpenLib(path)
 			if err != nil {
 				panic(err)
 			}
 			return h
 		}
-		objcLib := open("/usr/lib/libobjc.A.dylib")
-		sysLib := open("/usr/lib/libSystem.B.dylib")
-		open("/System/Library/Frameworks/Foundation.framework/Foundation")
-		cf := open("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
-		cg := open("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
-		cm := open("/System/Library/Frameworks/CoreMedia.framework/CoreMedia")
-		cv := open("/System/Library/Frameworks/CoreVideo.framework/CoreVideo")
-		vt := open("/System/Library/Frameworks/VideoToolbox.framework/VideoToolbox")
-		sck := open("/System/Library/Frameworks/ScreenCaptureKit.framework/ScreenCaptureKit")
+		cf := sck.LibCF()
+		cg := sck.LibCG()
+		cm := sck.LibCM()
+		cv := mustOpen("/System/Library/Frameworks/CoreVideo.framework/CoreVideo")
+		vt := mustOpen("/System/Library/Frameworks/VideoToolbox.framework/VideoToolbox")
 
-		msgSend, err := purego.Dlsym(objcLib, "objc_msgSend")
-		if err != nil {
-			panic(err)
-		}
-		msgSendStret := msgSend
-		if runtime.GOARCH == "amd64" {
-			msgSendStret, err = purego.Dlsym(objcLib, "objc_msgSend_stret")
-			if err != nil {
-				panic(err)
-			}
-		}
-
-		purego.RegisterFunc(&rdMsgBool, msgSend)
-		purego.RegisterFunc(&rdMsgInt, msgSend)
-		purego.RegisterFunc(&rdMsgUint, msgSend)
-		purego.RegisterFunc(&rdMsgSetBool, msgSend)
-		purego.RegisterFunc(&rdMsgSetInt, msgSend)
-		purego.RegisterFunc(&rdMsgSetUint, msgSend)
-		purego.RegisterFunc(&rdMsgSetU32, msgSend)
-		purego.RegisterFunc(&rdMsgRect, msgSendStret)
-		purego.RegisterFunc(&rdMsgSetCMTime, msgSend)
-		purego.RegisterFunc(&rdMsgResponds, msgSend)
-		purego.RegisterFunc(&rdMsgGetShareable, msgSend)
-		purego.RegisterFunc(&rdMsgAddStreamOutput, msgSend)
-		purego.RegisterFunc(&rdMsgRemoveStreamOutput, msgSend)
-
-		purego.RegisterLibFunc(&rdPoolPush, objcLib, "objc_autoreleasePoolPush")
-		purego.RegisterLibFunc(&rdPoolPop, objcLib, "objc_autoreleasePoolPop")
-		purego.RegisterLibFunc(&rdDispatchQueueCreate, sysLib, "dispatch_queue_create")
-		purego.RegisterLibFunc(&rdDispatchRelease, sysLib, "dispatch_release")
-		purego.RegisterLibFunc(&rdCFRelease, cf, "CFRelease")
-		purego.RegisterLibFunc(&rdCFArrayGetCount, cf, "CFArrayGetCount")
-		purego.RegisterLibFunc(&rdCFArrayGetValueAtIndex, cf, "CFArrayGetValueAtIndex")
-		purego.RegisterLibFunc(&rdCFDictionaryGetValue, cf, "CFDictionaryGetValue")
 		purego.RegisterLibFunc(&rdCFBooleanGetValue, cf, "CFBooleanGetValue")
 		purego.RegisterLibFunc(&rdCFNumberCreate, cf, "CFNumberCreate")
-		purego.RegisterLibFunc(&rdCGPreflightScreenCapture, cg, "CGPreflightScreenCaptureAccess")
 		purego.RegisterLibFunc(&rdCGDisplayBounds, cg, "CGDisplayBounds")
-		purego.RegisterLibFunc(&rdCMSampleBufferIsValid, cm, "CMSampleBufferIsValid")
-		purego.RegisterLibFunc(&rdCMSampleBufferDataIsReady, cm, "CMSampleBufferDataIsReady")
-		purego.RegisterLibFunc(&rdCMSampleBufferGetPTS, cm, "CMSampleBufferGetPresentationTimeStamp")
-		purego.RegisterLibFunc(&rdCMSampleBufferAttachments, cm, "CMSampleBufferGetSampleAttachmentsArray")
-		purego.RegisterLibFunc(&rdCMSampleBufferGetImageBuf, cm, "CMSampleBufferGetImageBuffer")
 		purego.RegisterLibFunc(&rdCMSampleBufferGetFmtDesc, cm, "CMSampleBufferGetFormatDescription")
 		purego.RegisterLibFunc(&rdCMSampleBufferGetDataBuf, cm, "CMSampleBufferGetDataBuffer")
 		purego.RegisterLibFunc(&rdCMBlockBufferGetDataPtr, cm, "CMBlockBufferGetDataPointer")
@@ -220,9 +124,8 @@ func loadCaptureLibs() error {
 		purego.RegisterLibFunc(&rdVTInvalidate, vt, "VTCompressionSessionInvalidate")
 
 		for lib, names := range map[uintptr][]string{
-			cf:  {"kCFBooleanTrue", "kCFBooleanFalse"},
-			cm:  {"kCMSampleAttachmentKey_NotSync"},
-			sck: {"SCStreamFrameInfoStatus"},
+			cf: {"kCFBooleanTrue", "kCFBooleanFalse"},
+			cm: {"kCMSampleAttachmentKey_NotSync"},
 			vt: {
 				"kVTCompressionPropertyKey_RealTime",
 				"kVTCompressionPropertyKey_AllowFrameReordering",
@@ -235,17 +138,9 @@ func loadCaptureLibs() error {
 			},
 		} {
 			for _, name := range names {
-				p, err := purego.Dlsym(lib, name)
-				if err != nil || p == 0 {
-					continue
+				if p, err := sck.LoadSymbolPtr(lib, name); err == nil {
+					rdSyms[name] = p
 				}
-				rdSyms[name] = *(*uintptr)(rdCPtr(p))
-			}
-		}
-
-		for _, cls := range []string{"SCShareableContent", "SCContentFilter", "SCStreamConfiguration", "SCStream"} {
-			if rdClass(cls) == 0 {
-				panic("missing class " + cls)
 			}
 		}
 	})
@@ -254,34 +149,17 @@ func loadCaptureLibs() error {
 
 func loadRDDelegateClass() error {
 	rdDelegateOnce.Do(func() {
-		var protos []*objc.Protocol
-		for _, name := range []string{"SCStreamOutput", "SCStreamDelegate"} {
-			if p := objc.GetProtocol(name); p != nil {
-				protos = append(protos, p)
-			}
-		}
-		cls, err := objc.RegisterClass(
+		cls, err := sck.RegisterDelegateClass(
 			"HylaRDStreamOutput",
-			objc.GetClass("NSObject"),
-			protos,
-			nil,
-			[]objc.MethodDef{
-				{
-					Cmd: rdSel("stream:didOutputSampleBuffer:ofType:"),
-					Fn: func(self objc.ID, _cmd objc.SEL, stream objc.ID, sb uintptr, outputType int64) {
-						if v, ok := rdDelegates.Load(self); ok {
-							v.(*Session).handleSample(sb, outputType)
-						}
-					},
-				},
-				{
-					Cmd: rdSel("stream:didStopWithError:"),
-					Fn: func(self objc.ID, _cmd objc.SEL, stream objc.ID, nserr objc.ID) {
-						if v, ok := rdDelegates.Load(self); ok {
-							v.(*Session).handleStopped(nserr)
-						}
-					},
-				},
+			func(self objc.ID, sb uintptr, outputType int64) {
+				if v, ok := rdDelegates.Load(self); ok {
+					v.(*Session).handleSample(sb, outputType)
+				}
+			},
+			func(self objc.ID, nserr objc.ID) {
+				if v, ok := rdDelegates.Load(self); ok {
+					v.(*Session).handleStopped(nserr)
+				}
 			},
 		)
 		if err != nil {
@@ -308,56 +186,9 @@ func vtOutputCallbackPtr() uintptr {
 	return rdVTCBPtr
 }
 
-func rdSel(name string) objc.SEL {
-	if s, ok := rdSels.Load(name); ok {
-		return s.(objc.SEL)
-	}
-	s := objc.RegisterName(name)
-	rdSels.Store(name, s)
-	return s
-}
-
-func rdSend(obj objc.ID, name string, args ...any) objc.ID { return obj.Send(rdSel(name), args...) }
-func rdClass(name string) objc.ID                          { return objc.ID(objc.GetClass(name)) }
-func rdCPtr(a uintptr) unsafe.Pointer                      { return *(*unsafe.Pointer)(unsafe.Pointer(&a)) }
-
-func rdEnterPool() func() {
-	runtime.LockOSThread()
-	pool := rdPoolPush()
-	return func() {
-		defer runtime.UnlockOSThread()
-		rdPoolPop(pool)
-	}
-}
-
-func rdGoString(str objc.ID) string {
-	if str == 0 {
-		return ""
-	}
-	p := uintptr(rdSend(str, "UTF8String"))
-	if p == 0 {
-		return ""
-	}
-	n := 0
-	for *(*byte)(rdCPtr(p + uintptr(n))) != 0 {
-		n++
-	}
-	return string(unsafe.Slice((*byte)(rdCPtr(p)), n))
-}
-
-func rdDescribeNSError(nserr objc.ID) string {
-	if nserr == 0 {
-		return "unknown error"
-	}
-	return rdGoString(rdSend(nserr, "localizedDescription"))
-}
-
 // HasScreenPermission reports whether macOS Screen Recording permission is granted.
 func HasScreenPermission() bool {
-	if loadCaptureLibs() != nil || rdCGPreflightScreenCapture == nil {
-		return false
-	}
-	return rdCGPreflightScreenCapture()
+	return loadCaptureLibs() == nil && sck.HasScreenPermission()
 }
 
 // ListDisplays returns available macOS displays via ScreenCaptureKit.
@@ -368,22 +199,25 @@ func ListDisplays() ([]DisplayInfo, error) {
 	if !HasScreenPermission() {
 		return nil, errors.New("remotedesktop: macOS Screen Recording permission is required")
 	}
-	defer rdEnterPool()()
+	defer sck.EnterAutoreleasePool()()
 
-	content, err := fetchShareableContent()
+	content, err := sck.FetchShareableContent(false, true, 10*time.Second)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("remotedesktop: %w", err)
 	}
-	defer rdSend(content, "release")
+	defer sck.Send(content, "release")
 
-	displays := rdSend(content, "displays")
-	count := rdMsgUint(displays, rdSel("count"))
+	return readDisplays(sck.Send(content, "displays")), nil
+}
+
+func readDisplays(displaysObj objc.ID) []DisplayInfo {
+	count := sck.MsgUint(displaysObj, sck.Sel("count"))
 	out := make([]DisplayInfo, 0, count)
 	for i := range count {
-		d := rdSend(displays, "objectAtIndex:", i)
-		did := uint32(rdMsgUint(d, rdSel("displayID")))
-		w := rdMsgInt(d, rdSel("width"))
-		h := rdMsgInt(d, rdSel("height"))
+		d := sck.Send(displaysObj, "objectAtIndex:", i)
+		did := uint32(sck.MsgUint(d, sck.Sel("displayID")))
+		w := sck.MsgInt(d, sck.Sel("width"))
+		h := sck.MsgInt(d, sck.Sel("height"))
 		bounds := rdCGDisplayBounds(did)
 		scale := 1.0
 		if bounds.Size.Width > 0 && w > 0 {
@@ -400,47 +234,7 @@ func ListDisplays() ([]DisplayInfo, error) {
 			Scale:  scale,
 		})
 	}
-	return out, nil
-}
-
-func fetchShareableContent() (objc.ID, error) {
-	type res struct {
-		content objc.ID
-		nserr   objc.ID
-	}
-	ch := make(chan res, 1)
-	blk := objc.NewBlock(func(_ objc.Block, content, nserr objc.ID) {
-		if content != 0 {
-			rdSend(content, "retain")
-		}
-		if nserr != 0 {
-			rdSend(nserr, "retain")
-		}
-		ch <- res{content: content, nserr: nserr}
-	})
-	defer blk.Release()
-
-	rdMsgGetShareable(rdClass("SCShareableContent"),
-		rdSel("getShareableContentExcludingDesktopWindows:onScreenWindowsOnly:completionHandler:"),
-		false, true, blk)
-
-	var r res
-	select {
-	case r = <-ch:
-	case <-time.After(10 * time.Second):
-		return 0, errors.New("remotedesktop: timed out querying displays")
-	}
-	if r.nserr != 0 {
-		defer rdSend(r.nserr, "release")
-		if r.content != 0 {
-			rdSend(r.content, "release")
-		}
-		return 0, fmt.Errorf("remotedesktop: SCShareableContent: %s", rdDescribeNSError(r.nserr))
-	}
-	if r.content == 0 {
-		return 0, errors.New("remotedesktop: empty SCShareableContent")
-	}
-	return r.content, nil
+	return out
 }
 
 // Session represents an active macOS screen capture and encoding session.
@@ -490,46 +284,24 @@ func StartCapture(cfg CaptureConfig) (*Session, HelloPayload, error) {
 	cfg.FPS = fps
 	cfg.JPEGQuality = jpegQuality
 
-	defer rdEnterPool()()
+	defer sck.EnterAutoreleasePool()()
 
-	content, err := fetchShareableContent()
+	content, err := sck.FetchShareableContent(false, true, 10*time.Second)
 	if err != nil {
-		return nil, HelloPayload{}, err
+		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: %w", err)
 	}
-	defer rdSend(content, "release")
+	defer sck.Send(content, "release")
 
-	displaysObj := rdSend(content, "displays")
-	count := rdMsgUint(displaysObj, rdSel("count"))
-	if count == 0 {
+	displaysObj := sck.Send(content, "displays")
+	dispList := readDisplays(displaysObj)
+	if len(dispList) == 0 {
 		return nil, HelloPayload{}, errors.New("remotedesktop: no displays available")
-	}
-	dispList := make([]DisplayInfo, 0, count)
-	for i := range count {
-		d := rdSend(displaysObj, "objectAtIndex:", i)
-		did := uint32(rdMsgUint(d, rdSel("displayID")))
-		w := rdMsgInt(d, rdSel("width"))
-		h := rdMsgInt(d, rdSel("height"))
-		bounds := rdCGDisplayBounds(did)
-		scale := 1.0
-		if bounds.Size.Width > 0 && w > 0 {
-			scale = float64(w) / bounds.Size.Width
-			if scale < 1.0 {
-				scale = 1.0
-			}
-		}
-		dispList = append(dispList, DisplayInfo{
-			Index:  int(i),
-			ID:     did,
-			Width:  w,
-			Height: h,
-			Scale:  scale,
-		})
 	}
 	dispIdx := cfg.DisplayIndex
 	if dispIdx < 0 || dispIdx >= len(dispList) {
 		dispIdx = 0
 	}
-	chosenObj := rdSend(displaysObj, "objectAtIndex:", uint(dispIdx))
+	chosenObj := sck.Send(displaysObj, "objectAtIndex:", uint(dispIdx))
 	chosen := dispList[dispIdx]
 
 	// Determine capture dimensions (even numbers required for H.264).
@@ -551,28 +323,28 @@ func StartCapture(cfg CaptureConfig) (*Session, HelloPayload, error) {
 		capH = 360
 	}
 
-	emptyArr := rdSend(rdClass("NSArray"), "array")
-	filter := rdSend(rdSend(rdClass("SCContentFilter"), "alloc"), "initWithDisplay:excludingWindows:", chosenObj, emptyArr)
+	emptyArr := sck.Send(sck.Class("NSArray"), "array")
+	filter := sck.Send(sck.Send(sck.Class("SCContentFilter"), "alloc"), "initWithDisplay:excludingWindows:", chosenObj, emptyArr)
 	if filter == 0 {
 		return nil, HelloPayload{}, errors.New("remotedesktop: failed to create SCContentFilter")
 	}
-	defer rdSend(filter, "release")
+	defer sck.Send(filter, "release")
 
-	scCfg := rdSend(rdSend(rdClass("SCStreamConfiguration"), "alloc"), "init")
+	scCfg := sck.Send(sck.Send(sck.Class("SCStreamConfiguration"), "alloc"), "init")
 	if scCfg == 0 {
 		return nil, HelloPayload{}, errors.New("remotedesktop: failed to create SCStreamConfiguration")
 	}
-	defer rdSend(scCfg, "release")
+	defer sck.Send(scCfg, "release")
 
-	rdMsgSetUint(scCfg, rdSel("setWidth:"), uint(capW))
-	rdMsgSetUint(scCfg, rdSel("setHeight:"), uint(capH))
-	rdMsgSetCMTime(scCfg, rdSel("setMinimumFrameInterval:"), cmTime{Value: 1, Timescale: int32(fps), Flags: cmTimeValid})
-	rdMsgSetU32(scCfg, rdSel("setPixelFormat:"), pixelFormatBGRA)
-	rdMsgSetInt(scCfg, rdSel("setQueueDepth:"), 3)
-	rdMsgSetBool(scCfg, rdSel("setShowsCursor:"), true)
-	rdMsgSetBool(scCfg, rdSel("setScalesToFit:"), true)
-	if rdMsgResponds(scCfg, rdSel("respondsToSelector:"), rdSel("setPreservesAspectRatio:")) {
-		rdMsgSetBool(scCfg, rdSel("setPreservesAspectRatio:"), true)
+	sck.MsgSetUint(scCfg, sck.Sel("setWidth:"), uint(capW))
+	sck.MsgSetUint(scCfg, sck.Sel("setHeight:"), uint(capH))
+	sck.MsgSetCMTime(scCfg, sck.Sel("setMinimumFrameInterval:"), sck.CMTime{Value: 1, Timescale: int32(fps), Flags: sck.CMTimeValid})
+	sck.MsgSetU32(scCfg, sck.Sel("setPixelFormat:"), sck.PixelFormatBGRA)
+	sck.MsgSetInt(scCfg, sck.Sel("setQueueDepth:"), 3)
+	sck.MsgSetBool(scCfg, sck.Sel("setShowsCursor:"), true)
+	sck.MsgSetBool(scCfg, sck.Sel("setScalesToFit:"), true)
+	if sck.MsgResponds(scCfg, sck.Sel("respondsToSelector:"), sck.Sel("setPreservesAspectRatio:")) {
+		sck.MsgSetBool(scCfg, sck.Sel("setPreservesAspectRatio:"), true)
 	}
 
 	codec := cfg.Codec
@@ -598,44 +370,27 @@ func StartCapture(cfg CaptureConfig) (*Session, HelloPayload, error) {
 		}
 	}
 
-	s.queue = rdDispatchQueueCreate("sh.hyla.remotedesktop", 0)
-	s.delegate = rdSend(rdSend(objc.ID(rdDelegateCls), "alloc"), "init")
+	s.queue = sck.DispatchQueueCreate("sh.hyla.remotedesktop", 0)
+	s.delegate = sck.Send(sck.Send(objc.ID(rdDelegateCls), "alloc"), "init")
 	rdDelegates.Store(s.delegate, s)
 
-	s.stream = rdSend(rdSend(rdClass("SCStream"), "alloc"), "initWithFilter:configuration:delegate:", filter, scCfg, s.delegate)
+	s.stream = sck.Send(sck.Send(sck.Class("SCStream"), "alloc"), "initWithFilter:configuration:delegate:", filter, scCfg, s.delegate)
 	if s.stream == 0 {
 		s.Close()
 		return nil, HelloPayload{}, errors.New("remotedesktop: failed to create SCStream")
 	}
 
 	var addErr objc.ID
-	if !rdMsgAddStreamOutput(s.stream, rdSel("addStreamOutput:type:sampleHandlerQueue:error:"),
-		s.delegate, scOutputTypeScreen, s.queue, unsafe.Pointer(&addErr)) {
-		msg := rdDescribeNSError(addErr)
+	if !sck.MsgAddStreamOutput(s.stream, sck.Sel("addStreamOutput:type:sampleHandlerQueue:error:"),
+		s.delegate, sck.OutputTypeScreen, s.queue, unsafe.Pointer(&addErr)) {
+		msg := sck.DescribeNSError(addErr)
 		s.Close()
 		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: addStreamOutput: %s", msg)
 	}
 
-	startCh := make(chan error, 1)
-	startBlk := objc.NewBlock(func(_ objc.Block, capErr objc.ID) {
-		if capErr != 0 {
-			startCh <- errors.New(rdDescribeNSError(capErr))
-			return
-		}
-		startCh <- nil
-	})
-	defer startBlk.Release()
-
-	rdSend(s.stream, "startCaptureWithCompletionHandler:", startBlk)
-	select {
-	case err := <-startCh:
-		if err != nil {
-			s.Close()
-			return nil, HelloPayload{}, fmt.Errorf("remotedesktop: startCapture: %w", err)
-		}
-	case <-time.After(10 * time.Second):
+	if err := sck.StartStream(s.stream, 10*time.Second); err != nil {
 		s.Close()
-		return nil, HelloPayload{}, errors.New("remotedesktop: timed out starting capture")
+		return nil, HelloPayload{}, fmt.Errorf("remotedesktop: startCapture: %w", err)
 	}
 
 	host, _ := os.Hostname()
@@ -694,7 +449,7 @@ func (s *Session) initVideoToolbox(width, height, fps, bitrate int) error {
 		num := rdCFNumberCreate(0, cfNumberSInt32Type, unsafe.Pointer(&v))
 		if num != 0 {
 			_ = rdVTSetProperty(vt, key, num)
-			rdCFRelease(num)
+			sck.CFRelease(num)
 		}
 	}
 
@@ -718,41 +473,41 @@ func (s *Session) RequestKeyFrame() {
 }
 
 func (s *Session) handleSample(sb uintptr, outputType int64) {
-	if outputType != scOutputTypeScreen || sb == 0 || !rdCMSampleBufferIsValid(sb) || !rdCMSampleBufferDataIsReady(sb) {
+	if outputType != sck.OutputTypeScreen || sb == 0 || !sck.SampleBufferIsValid(sb) || !sck.SampleBufferDataIsReady(sb) {
 		return
 	}
-	defer rdEnterPool()()
+	defer sck.EnterAutoreleasePool()()
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
 		return
 	}
-	pb := rdCMSampleBufferGetImageBuf(sb)
+	pb := sck.SampleBufferGetImageBuf(sb)
 	if pb == 0 {
 		s.mu.Unlock()
 		return
 	}
-	if status, ok := rdSampleStatus(sb); ok && status != scFrameStatusComplete {
+	if status, ok := sck.SampleFrameStatus(sb); ok && status != sck.FrameStatusComplete {
 		s.mu.Unlock()
 		return
 	}
 
 	if s.codec == "h264" && s.vtSession != 0 {
 		vt := s.vtSession
-		pts := rdCMSampleBufferGetPTS(sb)
-		if pts.Flags&cmTimeValid == 0 {
-			pts = cmTime{Value: time.Since(s.startTime).Microseconds(), Timescale: 1_000_000, Flags: cmTimeValid}
+		pts := sck.SampleBufferGetPTS(sb)
+		if pts.Flags&sck.CMTimeValid == 0 {
+			pts = sck.CMTime{Value: time.Since(s.startTime).Microseconds(), Timescale: 1_000_000, Flags: sck.CMTimeValid}
 		}
 		var frameProps uintptr
 		if s.forceKF.Swap(false) {
 			if k, v := rdSyms["kVTEncodeFrameOptionKey_ForceKeyFrame"], rdSyms["kCFBooleanTrue"]; k != 0 && v != 0 {
-				d := rdNSDict(objc.ID(k), objc.ID(v))
+				d := sck.NSDict(objc.ID(k), objc.ID(v))
 				frameProps = uintptr(d)
 			}
 		}
 		var infoFlags uint32
-		_ = rdVTEncodeFrame(vt, pb, pts, cmTime{Value: 1, Timescale: int32(s.fps), Flags: cmTimeValid}, frameProps, 0, &infoFlags)
+		_ = rdVTEncodeFrame(vt, pb, pts, sck.CMTime{Value: 1, Timescale: int32(s.fps), Flags: sck.CMTimeValid}, frameProps, 0, &infoFlags)
 		s.mu.Unlock()
 		return
 	}
@@ -770,7 +525,7 @@ func (s *Session) handleSample(sb uintptr, outputType int64) {
 
 func (s *Session) handleEncodedH264(sb uintptr) {
 	isKey := isH264Keyframe(sb)
-	pts := rdCMSampleBufferGetPTS(sb)
+	pts := sck.SampleBufferGetPTS(sb)
 	var ptsUs uint64
 	if pts.Timescale > 0 && pts.Value >= 0 {
 		ptsUs = uint64((pts.Value * 1_000_000) / int64(pts.Timescale))
@@ -794,7 +549,7 @@ func (s *Session) handleEncodedH264(sb uintptr) {
 	if rdCMBlockBufferGetDataPtr(bb, 0, &lenAtOff, &totalLen, &dataPtr) != 0 || dataPtr == 0 || totalLen == 0 {
 		return
 	}
-	raw := unsafe.Slice((*byte)(rdCPtr(dataPtr)), totalLen)
+	raw := unsafe.Slice((*byte)(sck.CPtr(dataPtr)), totalLen)
 	annexB := avccToAnnexB(raw, spsPPS)
 	if len(annexB) == 0 {
 		return
@@ -814,11 +569,11 @@ func (s *Session) handleEncodedH264(sb uintptr) {
 }
 
 func isH264Keyframe(sb uintptr) bool {
-	arr := rdCMSampleBufferAttachments(sb, false)
-	if arr == 0 || rdCFArrayGetCount(arr) == 0 {
+	arr := sck.SampleBufferAttachments(sb, false)
+	if arr == 0 || sck.CFArrayGetCount(arr) == 0 {
 		return true
 	}
-	dict := rdCFArrayGetValueAtIndex(arr, 0)
+	dict := sck.CFArrayGetValueAtIndex(arr, 0)
 	if dict == 0 {
 		return true
 	}
@@ -826,7 +581,7 @@ func isH264Keyframe(sb uintptr) bool {
 	if notSyncKey == 0 {
 		return true
 	}
-	val := rdCFDictionaryGetValue(dict, notSyncKey)
+	val := sck.CFDictionaryGetValue(dict, notSyncKey)
 	if val == 0 {
 		return true
 	}
@@ -847,7 +602,7 @@ func extractH264AnnexBParamSets(fmtDesc uintptr) []byte {
 			continue
 		}
 		out = append(out, 0, 0, 0, 1)
-		out = append(out, unsafe.Slice((*byte)(rdCPtr(ptr)), sz)...)
+		out = append(out, unsafe.Slice((*byte)(sck.CPtr(ptr)), sz)...)
 	}
 	return out
 }
@@ -888,7 +643,7 @@ func (s *Session) encodeJPEGFromPixelBuffer(pb uintptr) []byte {
 		return nil
 	}
 
-	src := unsafe.Slice((*byte)(rdCPtr(base)), bpr*h)
+	src := unsafe.Slice((*byte)(sck.CPtr(base)), bpr*h)
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	for y := range h {
 		sRow := src[y*bpr : y*bpr+w*4]
@@ -909,36 +664,10 @@ func (s *Session) encodeJPEGFromPixelBuffer(pb uintptr) []byte {
 	return out
 }
 
-func rdSampleStatus(sb uintptr) (int, bool) {
-	arr := rdCMSampleBufferAttachments(sb, false)
-	if arr == 0 || rdCFArrayGetCount(arr) == 0 {
-		return 0, false
-	}
-	dict := rdCFArrayGetValueAtIndex(arr, 0)
-	if dict == 0 {
-		return 0, false
-	}
-	val := rdCFDictionaryGetValue(dict, rdSyms["SCStreamFrameInfoStatus"])
-	if val == 0 {
-		return 0, false
-	}
-	return rdMsgInt(objc.ID(val), rdSel("integerValue")), true
-}
-
-func rdNSDict(kv ...objc.ID) objc.ID {
-	n := len(kv) / 2
-	keys, values := make([]objc.ID, n), make([]objc.ID, n)
-	for i := range n {
-		keys[i], values[i] = kv[2*i], kv[2*i+1]
-	}
-	return rdSend(rdClass("NSDictionary"), "dictionaryWithObjects:forKeys:count:",
-		unsafe.Pointer(&values[0]), unsafe.Pointer(&keys[0]), uint(n))
-}
-
 func (s *Session) handleStopped(nserr objc.ID) {
 	var err error
 	if nserr != 0 {
-		err = errors.New(rdDescribeNSError(nserr))
+		err = errors.New(sck.DescribeNSError(nserr))
 	}
 	s.mu.Lock()
 	closed := s.closed
@@ -955,7 +684,7 @@ func (s *Session) Close() {
 		return
 	}
 	s.closeOnce.Do(func() {
-		defer rdEnterPool()()
+		defer sck.EnterAutoreleasePool()()
 
 		s.mu.Lock()
 		s.closed = true
@@ -971,33 +700,24 @@ func (s *Session) Close() {
 		s.mu.Unlock()
 
 		if stream != 0 {
-			stopCh := make(chan struct{})
-			blk := objc.NewBlock(func(_ objc.Block, _ objc.ID) {
-				close(stopCh)
-			})
-			rdSend(stream, "stopCaptureWithCompletionHandler:", blk)
-			select {
-			case <-stopCh:
-			case <-time.After(3 * time.Second):
-			}
-			blk.Release()
+			sck.StopStream(stream, 3*time.Second)
 			if delegate != 0 {
 				var rmErr objc.ID
-				_ = rdMsgRemoveStreamOutput(stream, rdSel("removeStreamOutput:type:error:"), delegate, scOutputTypeScreen, unsafe.Pointer(&rmErr))
+				_ = sck.MsgRemoveStreamOutput(stream, sck.Sel("removeStreamOutput:type:error:"), delegate, sck.OutputTypeScreen, unsafe.Pointer(&rmErr))
 			}
-			rdSend(stream, "release")
+			sck.Send(stream, "release")
 		}
 		if delegate != 0 {
 			rdDelegates.Delete(delegate)
-			rdSend(delegate, "release")
+			sck.Send(delegate, "release")
 		}
 		if vt != 0 {
 			rdVTSessions.Delete(refID)
 			rdVTInvalidate(vt)
-			rdCFRelease(vt)
+			sck.CFRelease(vt)
 		}
 		if queue != 0 {
-			rdDispatchRelease(queue)
+			sck.DispatchRelease(queue)
 		}
 	})
 }
