@@ -68,8 +68,11 @@ terminal.
 - `go test ./internal/proto` and `TestProtoNoHeavyDeps` keep the wire package
   off `mygo` and the Feishu SDK.
 - `TestRenderDoesNotAttachTerminals` guards side-effect-free rendering.
-- `scripts/prepush-check.sh` runs build, vet, architecture, race-selected
-  tests and the full `./internal/...` suite.
+- `TestHasModalOpenCoversEveryDialog` verifies `modals.Stack.AnyOpen` stays
+  exhaustive over all fields of `modals.Stack` without runtime reflection.
+- `.github/workflows/ci.yml` and `scripts/prepush-check.sh` run build, vet,
+  architecture checks, `-race` across all non-window `internal/...` packages plus
+  the `window` async/concurrency subset, and the full `./internal/...` suite.
 
 ## Known remaining debt
 
@@ -79,17 +82,21 @@ These are tracked here because they are still true; they are not hidden in a
 - `internal/app/window/plugins.go` still carries the app-side plugin action
   dispatch and the daemon host bridge (`appPluginBridge`); those translate
   between plugin requests and window actions/sessions, so they stay in the
-  composition layer. Plugin rendering lives in `internal/ui/pluginview`,
-  Settings › Plugins in `internal/ui/pluginsettings`, and the runtime
-  lifecycle in `internal/plugins/runtime`.
+  composition layer. Plugin rendering lives in `internal/ui/pluginview` (with
+  `*pluginrt.Runtime` injected directly and shared `ParseTabID`), Settings ›
+  Plugins in `internal/ui/pluginsettings` (taking `*pluginrt.Runtime` and
+  `*pluginview.View`), and the runtime lifecycle in `internal/plugins/runtime`.
+- `internal/daemon/rpc.go` is now split into domain RPC handler files
+  (`rpc_pane.go`, `rpc_orchestration.go`, `rpc_project_fs.go`,
+  `rpc_integrations.go`). Other large single files (`internal/ui/settings/window.go`,
+  `internal/daemon/session.go`, `internal/daemon/daemon.go`, `internal/feishu/`)
+  still need similar domain decomposition.
 - `internal/app/window/config_apply.go` and `session_actions.go` are the
   remaining cross-cutting coordinators: applying settings fans out to
   terminals, windows, plugins, pet and daemon; session actions mutate the
   synced protocol state and call hosts. They own no independent state that
   is not already in `hosts`, `prefs` or `terms`, so they remain in `window`
   until a real command boundary is introduced.
-- `App` still has thin view adapters for the view interfaces; each new view
-  feature should add a method to a narrow package rather than to `App`.
-- `modals.Stack.AnyOpen` is reflection-driven over its fields, so new modal
-  fields are covered automatically, but each dialog still has its own state
-  field and explicit open/close assignment.
+- `App` still has thin view adapters for the view interfaces (`internal/ui/sidebarview`,
+  `internal/ui/panes`, `internal/ui/settings`); shrinking those remaining
+  pre-existing view interfaces is tracked incrementally.
