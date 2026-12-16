@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
 	"hyla/internal/proto"
@@ -90,7 +89,7 @@ func TestCheckpointAndDenyTeachUI(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1180, 760)
+	tt := newUITester(t, a.testView, 1180, 760)
 	a.run("checkpoint.open", nil)
 	drainTestMain(t, tt, mainQ, func() bool {
 		return a.CheckpointAsk != nil && a.CheckpointAsk.Loaded && tt.HasText("cp_turn_1")

@@ -111,7 +111,7 @@ func testDropApp(t *testing.T) *App {
 
 func TestSidebarReceivesFolderDrops(t *testing.T) {
 	a := testDropApp(t)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	for _, at := range []ui.Point{{X: 10, Y: 30}, {X: 40, Y: 80}, {X: 40, Y: 120}, {X: 100, Y: 400}, {X: 20, Y: 620}} {
 		if !tt.DropFiles(at.X, at.Y, t.TempDir()) {
@@ -150,7 +150,7 @@ func TestSidebarRejectsUnavailableDrops(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := testDropApp(t)
-			tt := ui.NewTester(a.testView, 1100, 640)
+			tt := newUITester(t, a.testView, 1100, 640)
 			tt.Frame()
 			tc.set(a)
 			tt.Frame()
@@ -166,7 +166,7 @@ func TestSidebarLocalDropWithRemoteSelected(t *testing.T) {
 	h := &host.Host{Name: "remote", Conn: host.StateFailed, Loaded: true}
 	a.Machines = append(a.Machines, h)
 	a.Owner = map[string]*host.Host{"s1": h, "p1": h, "a": h, "b": h}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	if !tt.DropFiles(30, 400, t.TempDir()) {
 		t.Error("local sidebar drop was blocked by the selected remote host")
@@ -181,7 +181,7 @@ func TestSidebarKeepsTerminalDrops(t *testing.T) {
 	}
 	t.Cleanup(func() { term.Close() })
 	a.Terms.Entries["a"] = &terms.Entry{Term: term}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	if !tt.DropFiles(400, 340, filepath.Join(t.TempDir(), "image.png")) {
 		t.Error("terminal did not receive a file drop while the sidebar target was active")
@@ -192,7 +192,7 @@ func TestDragPaneToSide(t *testing.T) {
 	a := testDropApp(t)
 	// The side panel closes: the panes take the window's width here.
 	a.Prefs.Side = ""
-	tt := ui.NewTester(a.testView, 1300, 640)
+	tt := newUITester(t, a.testView, 1300, 640)
 	tt.Frame()
 	grip, ok := tt.Find("zsh")
 	if !ok {
@@ -295,7 +295,7 @@ func TestHeaderPadBelowTopLeft(t *testing.T) {
 	a.Prefs.SidebarHidden = true
 	var l *proto.Layout
 	a.St.Sessions[0].Layout = l.Split("a", "b", "down", 0)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	shot(t, tt, "switch-slide-in")
 	tt.Advance(time.Second)
@@ -320,7 +320,7 @@ func TestWindowDragRegions(t *testing.T) {
 	a := testApp(t)
 	// The side panel closes: the panes take the window's width here.
 	a.Prefs.Side = ""
-	tt := ui.NewTester(a.testView, 1300, 640)
+	tt := newUITester(t, a.testView, 1300, 640)
 	tt.Frame()
 	// Pane b's header, past its title: it moves the window, and leaves
 	// the focus where it was.
@@ -360,7 +360,7 @@ func TestCopyOnSelectToast(t *testing.T) {
 func TestSidebarNewSessionMenu(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.Click(locales.ActionNewSession()); err != nil {
 		t.Fatal(err)
@@ -380,7 +380,7 @@ func TestSidebarNewSessionMenu(t *testing.T) {
 func TestSidebarFooter(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn = host.StateReady
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	for _, txt := range tt.Texts() {
 		if strings.Contains(txt, "running") {
@@ -437,7 +437,7 @@ func TestSessionHoverClose(t *testing.T) {
 				}
 				s := a.session(id)
 				s.Name, s.Process, s.Status = "hover target", "claude", proto.Working
-				tt := ui.NewTester(a.testView, 1100, 640)
+				tt := newUITester(t, a.testView, 1100, 640)
 				tt.Frame()
 				tt.Advance(time.Second)
 				tt.Frame()
@@ -502,7 +502,7 @@ func TestSessionTooltipAtPointer(t *testing.T) {
 		a := testApp(t)
 		a.St.Sessions[0].Process = "claude"
 		a.St.Sessions[0].Dir = "/Users/someone/dev/hyla"
-		tt := ui.NewTester(a.testView, 1100, 700)
+		tt := newUITester(t, a.testView, 1100, 700)
 		tt.Frame()
 		r, ok := tt.Find("1") // the project header's count, above the row
 		if !ok {
@@ -538,7 +538,7 @@ func TestRestartStaleDaemon(t *testing.T) {
 	a := testApp(t)
 	a.Local().Conn, a.Local().DaemonApp = host.StateReady, "1.9.0"
 	a.St.Sessions[0].Process = "claude"
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	if err := tt.Click("Restart Service"); err != nil {
 		t.Fatalf("no chip to restart hylad: %v; texts %q", err, tt.Texts())
@@ -599,7 +599,7 @@ func TestFindBar(t *testing.T) {
 	}
 	term.Feed([]byte(b.String()))
 	a.Terms.Entries["a"] = &terms.Entry{Term: term}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	a.run("find.open", nil)
 	tt.Frame()
@@ -674,7 +674,7 @@ func TestImagePeek(t *testing.T) {
 	defer term.Close()
 	term.Feed([]byte("saved shot.png:3 and notes.txt\r\n"))
 	a.Terms.Entries["a"] = &terms.Entry{Term: term}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	b, ok := tt.Find("Terminal")
 	if !ok {
@@ -704,7 +704,7 @@ find:
 	data, _ := os.ReadFile(a.Peek.Path)
 	a.Peek.BM, _ = ui.DecodeBitmap(data)
 	tt.Frame()
-	ft := ui.NewTester(a.peekView, panes.MinWidth, 20+panes.Pad+panes.Caption)
+	ft := newUITester(t, a.peekView, panes.MinWidth, 20+panes.Pad+panes.Caption)
 	ft.Frame()
 	if !ft.HasText("shot.png") || !ft.HasText("30 × 20") {
 		t.Fatalf("no preview; texts %q", ft.Texts())
@@ -726,7 +726,7 @@ func TestNestedSplitKeys(t *testing.T) {
 	s.Panes = append(s.Panes, proto.Pane{ID: "c", Shell: "bash", Dir: "/tmp", Status: proto.Idle, Progress: -1})
 	s.Layout = &proto.Layout{Ratio: 0.5, A: &proto.Layout{Pane: "a"},
 		B: &proto.Layout{Row: true, Ratio: 0.5, A: &proto.Layout{Pane: "b"}, B: &proto.Layout{Pane: "c"}}}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	tt.Frame()
 	for _, title := range []string{"fish", "zsh", "bash"} {
@@ -743,7 +743,7 @@ func TestBrowserPane(t *testing.T) {
 	a := testApp(t)
 	s := &a.St.Sessions[0]
 	s.Panes[1] = proto.Pane{ID: "b", Dir: "/tmp", URL: proto.BlankURL, Status: proto.Idle, Progress: -1}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	tt.Frame()
 	for _, text := range []string{locales.BrowserBlank()} {
@@ -796,7 +796,7 @@ func TestBrowserPane(t *testing.T) {
 // finds; words find the browser's actions, but open nothing.
 func TestPaletteOpensAddress(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	a.OpenPalette()
 	tt.Frame()
 	tt.Type("localhost:5173")
@@ -822,7 +822,7 @@ func TestFocusFollowsMouse(t *testing.T) {
 	a := testApp(t)
 	a.settingsIn.FocusFollowsMouse = true
 	s := &a.St.Sessions[0]
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	ar, _ := tt.Find("fish") // pane a's title
 	br, _ := tt.Find("zsh")  // pane b's
@@ -940,7 +940,7 @@ func TestSidebarRowKeepsTime(t *testing.T) {
 	widths := func(name string) (ago, key float32) {
 		a := testApp(t)
 		a.Prefs.SidebarWidth = minSidebar
-		tt := ui.NewTester(a.testView, 1100, 640)
+		tt := newUITester(t, a.testView, 1100, 640)
 		a.St.Sessions[0].Name = name
 		a.St.Sessions[0].Since = tt.Now().Add(-3 * time.Hour).UnixMilli()
 		tt.Frame()
@@ -968,7 +968,7 @@ func TestSessionAlign(t *testing.T) {
 	a := testApp(t)
 	a.St.Projects[0].Name = "proj"
 	a.St.Sessions[0].Name = "sess"
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	p, ok := tt.Find("proj")
 	if !ok {
@@ -1022,7 +1022,7 @@ func TestProjectBadgeAttention(t *testing.T) {
 	waiting.ID, waiting.Name, waiting.Project, waiting.Status, waiting.Unread = "s2", "deploy", "p2", proto.Waiting, false
 	a.St.Sessions = append(a.St.Sessions, waiting)
 	// The sidebar's width, and its first rows below the header.
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	row := func(name string) ui.Rect {
 		r, ok := tt.Find(name)
@@ -1068,7 +1068,7 @@ func TestProjectBadgeAttention(t *testing.T) {
 func TestProjectDrag(t *testing.T) {
 	a := testApp(t)
 	a.St.Projects = append(a.St.Projects, proto.Project{ID: "p2", Name: "two"})
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	src, ok := tt.Find("demo")
 	if !ok {
@@ -1137,7 +1137,7 @@ func TestSessionDrag(t *testing.T) {
 	a.St.Sessions = append(a.St.Sessions,
 		proto.Session{ID: "s2", Project: "p1", Name: "two", Created: 200},
 		proto.Session{ID: "s3", Project: "p1", Name: "three", Created: 300})
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	ids := func() []string {
 		var out []string
 		for _, g := range sidebar.HostGroups(a.order(), a.Local()) {
@@ -1287,7 +1287,7 @@ func TestCollapseSelectedProject(t *testing.T) {
 	a := testApp(t)
 	a.St.Projects[0].Name = "proj"
 	a.St.Sessions[0].Name = "sess"
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	p, ok := tt.Find("proj")
 	if !ok {
@@ -1330,7 +1330,7 @@ func TestHideProject(t *testing.T) {
 	a := testApp(t)
 	a.St.Projects[0].Name = "proj"
 	a.St.Sessions[0].Name = "sess"
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	if _, ok := tt.Find("proj"); !ok {
 		t.Fatalf("no project name; texts %q", tt.Texts())
@@ -1417,7 +1417,7 @@ func TestFoldedProjectsSitCloser(t *testing.T) {
 		{ID: "p2", Name: "two", Dir: "/tmp/two"},
 	}
 	a.Prefs.ProjectOrder = []string{"p1", "p2"}
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	pitch := func() float32 {
 		tt.Frame()
 		tt.Advance(200 * time.Millisecond)
@@ -1458,7 +1458,7 @@ func TestSidebarRows(t *testing.T) {
 	add("s2", "migrate", proto.Working, "Migrating the\ndatabase", nil)
 	add("s3", "login", proto.Idle, "", &proto.GitInfo{Root: "/tmp/demo", Branch: "fix-login-redirect-after-oauth", Default: "main", Ahead: 2, Files: 3, Added: 40, Removed: 2})
 	a.St.Sessions[1].Progress = 40
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	shot(t, tt, "sidebar-rows-detailed")
 	texts := strings.Join(tt.Texts(), "\n")
@@ -1487,7 +1487,7 @@ func TestSessionSwitchAnimates(t *testing.T) {
 	second := a.St.Sessions[0]
 	second.ID, second.Name, second.Panes, second.Layout = "s2", "second", second.Panes[:1], nil
 	a.St.Sessions = append(a.St.Sessions, second)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	tt.Frame()
 	if a.ShownSessionID != "s1" {
@@ -1543,4 +1543,27 @@ func TestSessionSwitchStyles(t *testing.T) {
 			t.Errorf("%s: comes in from its place, %+v", style, from)
 		}
 	}
+}
+
+// newUITester creates a software-rasterized ui.Tester and skips under
+// `go test -short` (used by `-race` CI and pre-push gates), because CPU pixel
+// rasterization under the race detector takes 3-15s per test.
+//
+// Concurrency, lifecycle, and invariant UI tests that must run under `-race`
+// call `ui.NewTester` directly; all non-rasterizing tests and any newly added
+// test default to running under `go test -race -short ./internal/app/window`.
+func newUITester(t *testing.T, view func(*ui.Context), width, height int) *ui.Tester {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("software UI rasterization test skipped in -short (-race) mode")
+	}
+	return ui.NewTester(view, width, height)
+}
+
+func newUITesterWith(t *testing.T, view func(*ui.Context), width, height int, o ui.TesterOptions) *ui.Tester {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("software UI rasterization test skipped in -short (-race) mode")
+	}
+	return ui.NewTesterWith(view, width, height, o)
 }

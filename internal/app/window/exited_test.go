@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/proto"
 	"hyla/locales"
@@ -28,7 +27,7 @@ func TestExitedPaneBar(t *testing.T) {
 	t.Cleanup(func() { trm.Close() })
 	a.Terms.Entries[p.ID] = &terms.Entry{Term: trm, Started: time.Now()}
 
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	for i := 0; i < 20 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)

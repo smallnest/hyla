@@ -225,7 +225,7 @@ func chatSettle(tt *ui.Tester, done func() bool) {
 func TestChatView(t *testing.T) {
 	a, f := chatApp(t)
 	a.session("s1").Zoomed = "a"
-	tt := ui.NewTester(a.testView, 1600, 800)
+	tt := newUITester(t, a.testView, 1600, 800)
 	tt.Frame()
 	chatSettle(tt, func() bool { return tt.HasText("Fix the build") })
 	// The agent's Markdown reads as it is written: no ** or ` about.
@@ -259,7 +259,7 @@ func (f *fakeHylad) typed() string {
 func TestChatNarrow(t *testing.T) {
 	a, _ := chatApp(t)
 	a.session("s1").Zoomed = "a"
-	tt := ui.NewTester(a.testView, 1600, 800)
+	tt := newUITester(t, a.testView, 1600, 800)
 	tt.Frame()
 	chatSettle(tt, func() bool { return tt.HasText("Fix the build") })
 	shot(t, tt, "chat-wide")

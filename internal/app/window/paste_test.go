@@ -353,7 +353,7 @@ func TestPasteImageByKeys(t *testing.T) {
 	}
 	defer term.Close()
 	a.Terms.Entries["a"] = &terms.Entry{Term: term}
-	tt := ui.NewTester(func(c *ui.Context) { terminal.View(c, term).Fill().AutoFocus() }, 400, 200)
+	tt := newUITester(t, func(c *ui.Context) { terminal.View(c, term).Fill().AutoFocus() }, 400, 200)
 	tt.Frame()
 	term.Feed([]byte("\x1b[?2004h"))
 	// The platform's paste keys.

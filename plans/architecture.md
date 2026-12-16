@@ -72,7 +72,8 @@ terminal.
   exhaustive over all fields of `modals.Stack` without runtime reflection.
 - `.github/workflows/ci.yml` and `scripts/prepush-check.sh` run build, vet,
   architecture checks, `-race` across all non-window `internal/...` packages plus
-  the `window` async/concurrency subset, and the full `./internal/...` suite.
+  `go test -race -short ./internal/app/window` (software-rasterized UI tests opt
+  out via `newUITester`/`newUITesterWith`), and the full `./internal/...` suite.
 
 ## Known remaining debt
 

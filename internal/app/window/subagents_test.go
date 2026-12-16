@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
 	"hyla/internal/proto"
@@ -136,7 +135,7 @@ func TestSubagentsPaneDemo(t *testing.T) {
 	s.Panes = append(s.Panes, proto.Pane{ID: "sub", Subagents: true, Dir: "/tmp", Status: proto.Idle, Progress: -1})
 	s.Layout = s.Layout.Split("a", "sub", "right", 0)
 	s.Focus = "a"
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	for i := 0; i < 30 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)

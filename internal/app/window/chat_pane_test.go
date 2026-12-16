@@ -49,7 +49,7 @@ func chatDemo(t *testing.T) *App {
 // that runs now with its stop, and the composer under it.
 func TestChatBody(t *testing.T) {
 	a := chatDemo(t)
-	tt := ui.NewTester(a.testView, 1280, 760)
+	tt := newUITester(t, a.testView, 1280, 760)
 	for i := 0; i < 30 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -116,7 +116,7 @@ func TestChatNoInput(t *testing.T) {
 	a := chatDemo(t)
 	f := a.Side.Chat.Feeds["s1"]
 	f.Chat.Input = false
-	tt := ui.NewTester(a.testView, 1280, 760)
+	tt := newUITester(t, a.testView, 1280, 760)
 	for i := 0; i < 20 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -171,7 +171,7 @@ func TestChatTimelineRail(t *testing.T) {
 	f.Chat.Lines = ls
 
 	var railBox ui.Rect
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := newUITester(t, func(c *ui.Context) {
 		a.testView(c)
 		railBox = f.Rail.Bounds(c)
 	}, 1280, 760)

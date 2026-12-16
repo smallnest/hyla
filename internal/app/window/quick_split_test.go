@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/ui/quick"
 )
@@ -32,9 +31,9 @@ func TestQuickPanelPanesKeepTheirHandles(t *testing.T) {
 	t.Cleanup(func() { trm.Close() })
 	a.Terms.Entries[p.ID] = &terms.Entry{Term: trm, Started: time.Now()}
 
-	w := ui.NewTester(a.testView, 1100, 700)
+	w := newUITester(t, a.testView, 1100, 700)
 	w.Frame()
-	tt := ui.NewTester(quick.Panel(a), 640, 600)
+	tt := newUITester(t, quick.Panel(a), 640, 600)
 	tt.Frame()
 	card, ok := tt.Find("zsh")
 	if !ok {

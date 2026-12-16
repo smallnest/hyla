@@ -148,7 +148,7 @@ func TestRemoteHost(t *testing.T) {
 	stream.Close()
 
 	// The sidebar shows it under the machine's name.
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	for _, want := range []string{"studio", "remote app", "remote shell"} {
 		if !tt.HasText(want) {
@@ -188,7 +188,7 @@ func TestRemoteHostsSettings(t *testing.T) {
 	a := testApp(t)
 	a.Prefs.RemoteHosts = []hosts.Remote{{Name: "studio", Addr: "192.168.1.5:7297", Token: "s3cret-pass"}}
 	a.Ss.Page = "hosts"
-	tt := ui.NewTester(uisettings.View(a), 820, 900)
+	tt := newUITester(t, uisettings.View(a), 820, 900)
 	tt.Frame()
 	for _, want := range []string{"studio", "192.168.1.5:7297"} {
 		if !tt.HasText(want) {
@@ -290,7 +290,7 @@ func TestHostsListenersApart(t *testing.T) {
 	// it changes no setting. The forms' fields are the drafts', which a
 	// frame shows.
 	kit.Reset()
-	tt := ui.NewTester(uisettings.View(a), 820, 2600)
+	tt := newUITester(t, uisettings.View(a), 820, 2600)
 	tt.Frame()
 
 	for _, want := range []string{"7401", "s3cret-pass"} {
@@ -382,7 +382,7 @@ func TestTailcatCodeChangeAskedInSettings(t *testing.T) {
 	a.Ss.Tailcat = draft.TailcatDraft{ListenPort: "7473", Code: "tc" + strings.Repeat("x", 20), At: time.Now()}
 
 	kit.Reset()
-	tt := ui.NewTester(uisettings.View(a), 820, 2600)
+	tt := newUITester(t, uisettings.View(a), 820, 2600)
 	tt.Frame()
 	if err := tt.Click(locales.SetTailcatChange()); err != nil {
 		t.Fatalf("the change button: %v", err)
@@ -532,7 +532,7 @@ func TestBeaconTowerRemoteHostEndToEnd(t *testing.T) {
 	hosts.ResetP2P(a)
 
 	kit.Reset()
-	tt := ui.NewTester(uisettings.View(a), 820, 3000)
+	tt := newUITester(t, uisettings.View(a), 820, 3000)
 	tt.Frame()
 	texts := tt.Texts()
 	joined := strings.Join(texts, "\n")
@@ -587,7 +587,7 @@ func TestBeaconTowerToggleWithInvalidRelayPreservesError(t *testing.T) {
 	a.Ss.BeaconTower.Relay = "http://invalid-relay"
 
 	kit.Reset()
-	tt := ui.NewTester(uisettings.View(a), 820, 3000)
+	tt := newUITester(t, uisettings.View(a), 820, 3000)
 	tt.Frame()
 	r, ok := tt.Find(locales.SetBeaconTowerListen())
 	if !ok {
@@ -668,7 +668,7 @@ func TestRemoteHostStatusAndActionsInSettings(t *testing.T) {
 	)
 
 	kit.Reset()
-	tt := ui.NewTester(uisettings.View(a), 820, 3200)
+	tt := newUITester(t, uisettings.View(a), 820, 3200)
 	tt.Frame()
 	for _, want := range []string{
 		"bt-ready", locales.HostStatusConnected(),
@@ -701,7 +701,7 @@ func TestRemoteHostStatusAndActionsInSettings(t *testing.T) {
 	a2.MergeState(h, remoteState())
 
 	kit.Reset()
-	tt2 := ui.NewTester(uisettings.View(a2), 820, 2600)
+	tt2 := newUITester(t, uisettings.View(a2), 820, 2600)
 	tt2.Frame()
 	if !tt2.HasText(locales.HostStatusConnected()) {
 		t.Fatalf("expected Connected status in Settings; texts %q", tt2.Texts())

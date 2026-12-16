@@ -54,7 +54,7 @@ func TestAddSSHHostFromSidebar(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	// Add SSH Host is in the sidebar's New Session menu, where the app's
 	// ways of beginning work are.
@@ -153,7 +153,7 @@ func TestAddSSHHostOnce(t *testing.T) {
 // machine, Hyla hosts among them, are Settings › Hyla Hosts.
 func TestAddSSHHostOnlySSH(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	for _, addr := range []string{"http://devbox:7473", "wsl://Ubuntu"} {
 		a.SshAsk = &sshdialog.Ask{Open: true, Addr: addr}
 		tt.Frame()
@@ -249,7 +249,7 @@ func TestSSHHostDrag(t *testing.T) {
 	a.St.Projects = append(a.St.Projects, proto.Project{ID: "p-ssh", Name: locales.SshHostsProject()})
 	a.Prefs.SSHProject = "p-ssh"
 	a.Prefs.SSHHosts = []sshdialog.Host{{Name: "one", Addr: "me@one"}, {Name: "two", Addr: "me@two"}}
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	dragRow(t, tt, "two", "one", false)
 	var addrs []string
@@ -291,7 +291,7 @@ func TestSSHHostReconnect(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.RightClick("root@example.com:2222"); err != nil {
 		t.Fatal(err)
@@ -348,7 +348,7 @@ func TestSSHHostReconnectOpen(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.RightClick("root@example.com:2222"); err != nil {
 		t.Fatal(err)
@@ -401,7 +401,7 @@ func TestSSHHostDisconnect(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if err := tt.RightClick("root@example.com:2222"); err != nil {
 		t.Fatal(err)
@@ -473,7 +473,7 @@ func TestSSHSessionRowShowsAddress(t *testing.T) {
 	a.Prefs.SSHProject = "p-ssh"
 	a.Prefs.SSHHosts = []sshdialog.Host{{Name: "example.com", Addr: "root@example.com:2222", Session: "ssh-s"}}
 	a.Prefs.SidebarGroup = "none"
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if !tt.HasText("root@example.com:2222") {
 		t.Fatalf("the terminal shows no address; texts %q", tt.Texts())
@@ -496,7 +496,7 @@ func TestSSHHostHoverClose(t *testing.T) {
 	base.ID, base.Name, base.Project, base.Process, base.Status = "ssh-s", "box", "ssh-p", "ssh", proto.Working
 	a.St.Sessions = append(a.St.Sessions, base)
 	a.Prefs.SSHHosts[0].Session = "ssh-s"
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()

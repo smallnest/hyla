@@ -133,7 +133,7 @@ repository anyway. From here on the pair stays as it is.
 - **Single-source layering**: `internal/arch/arch.go` (`base -> wire -> engine -> daemon -> ui -> cli`) owns `layerNames`. Register every new package there (`TestListed`), and keep `internal/proto` free of `mygo` and Feishu SDK imports (`TestProtoNoHeavyDeps`).
 - **Pure rendering & serialized UI loop**: view construction must never dial hosts or attach terminals (`TestRenderDoesNotAttachTerminals`). Production callbacks serialize through `mainLoop` (`internal/app/window/events.go`, falling back to `mygo.RunOnMain` when no window is open); headless tests use the serial event pump (`testApp`).
 - **Compile-time checks over runtime reflection**: avoid reflection in production state checks (e.g. `modals.Stack.AnyOpen` uses explicit typed checks paired with a `NumField` exhaustiveness test in `stack_test.go`).
-- **Non-window `-race` by default**: both `./scripts/prepush-check.sh` and `.github/workflows/ci.yml` run `go test -race` across every non-window package under `./internal/...` plus the async/concurrency `./internal/app/window` subset — no hand-maintained package allowlist.
+- **Non-window `-race` by default**: both `./scripts/prepush-check.sh` and `.github/workflows/ci.yml` run `go test -race` across every non-window package under `./internal/...` plus `go test -race -short ./internal/app/window` (software-rasterized UI tests opt out via `newUITester`/`newUITesterWith`; every logic, concurrency, and newly added test runs under `-race` by default with no allowlist).
 
 ### Decomposition rules
 

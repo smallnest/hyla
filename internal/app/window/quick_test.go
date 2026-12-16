@@ -15,7 +15,7 @@ import (
 func TestQuickPanelPanes(t *testing.T) {
 	a := testApp(t)
 	a.Prefs.QuickSession = "s1"
-	tt := ui.NewTester(quick.Panel(a), 640, 400)
+	tt := newUITester(t, quick.Panel(a), 640, 400)
 	tt.Frame()
 	for _, want := range []string{"fish", "/tmp", locales.ActionSplitRight(), locales.PaneClose()} {
 		if !tt.HasText(want) {
@@ -32,7 +32,7 @@ func TestQuickSessionCardLeavesItsPanes(t *testing.T) {
 	a.Prefs.QuickSession = "s1"
 	a.Prefs.Selected = "s1"
 	a.quick.Shown = true
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	for _, want := range []string{locales.QuickShowsTitle(), locales.QuickHide()} {
 		if !tt.HasText(want) {
@@ -53,7 +53,7 @@ func TestQuickPanelClosesToHide(t *testing.T) {
 	// Its last pane is the one the panel's close button closes.
 	s := a.session("s1")
 	s.Panes, s.Layout = s.Panes[:1], nil
-	tt := ui.NewTester(quick.Panel(a), 640, 600)
+	tt := newUITester(t, quick.Panel(a), 640, 600)
 	tt.Frame()
 	var close ui.AccessInfo
 	for _, it := range tt.AccessAll() {
@@ -86,7 +86,7 @@ func TestQuickPanelZoomButton(t *testing.T) {
 	a := testApp(t)
 	a.Prefs.QuickSession = "s1"
 	a.quick.Shown = true
-	tt := ui.NewTester(quick.Panel(a), 640, 400)
+	tt := newUITester(t, quick.Panel(a), 640, 400)
 	tt.Frame()
 	click := func(label string) {
 		t.Helper()
@@ -119,7 +119,7 @@ func TestQuickSessionIsNotInTheSidebar(t *testing.T) {
 	a.St.Projects[0].Name = "proj"
 	a.St.Sessions[0].Name = "快速终端"
 	a.Prefs.QuickSession = "s1"
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if tt.HasText("快速终端") {
 		t.Errorf("the sidebar lists the quick terminal's session; texts %q", tt.Texts())

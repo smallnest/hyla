@@ -31,7 +31,7 @@ import (
 func TestSettingsPages(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Draft = map[string]string{}
-	tt := ui.NewTester(uisettings.View(a), 820, 900)
+	tt := newUITester(t, uisettings.View(a), 820, 900)
 	want := map[string]string{
 		"general": "Restore sessions after a restart", "appearance": "Translucent window", "terminal": "Line height",
 		"shell": "Scrollback", "notifications": "A session needs me", "keyboard": "Split Right",
@@ -59,7 +59,7 @@ func TestRecordShortcut(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Draft = map[string]string{}
 	a.Ss.Page = "keyboard"
-	tt := ui.NewTester(uisettings.View(a), 820, 1300)
+	tt := newUITester(t, uisettings.View(a), 820, 1300)
 	tt.Frame()
 	if err := tt.Click("Shortcut for Split Right"); err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestRecordShortcut(t *testing.T) {
 func TestSegmentedChoiceSticks(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "appearance"
-	tt := ui.NewTester(uisettings.View(a), 820, 640)
+	tt := newUITester(t, uisettings.View(a), 820, 640)
 	tt.Frame()
 	if err := tt.Click("Light"); err != nil {
 		t.Fatal(err)
@@ -125,7 +125,7 @@ func TestFeishuRunChoiceSticks(t *testing.T) {
 	a.settingsIn.Feishu = &settings.Feishu{App: "cli_a", Allow: []string{"*"}, Run: settings.FeishuRunSession}
 	a.Applied = a.settingsIn.Clone()
 	a.Ss.Page = "feishu"
-	tt := ui.NewTester(uisettings.View(a), 820, 900)
+	tt := newUITester(t, uisettings.View(a), 820, 900)
 	tt.Frame()
 	if !tt.HasText("In the background") {
 		t.Fatalf("the run's row is not there: %q", tt.Texts())
@@ -147,7 +147,7 @@ func TestFeishuRunChoiceSticks(t *testing.T) {
 // Dark pages, and the Petal background, for a look ($HYLA_SHOTS).
 func TestDarkShots(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(uisettings.View(a), 820, 640)
+	tt := newUITester(t, uisettings.View(a), 820, 640)
 	tt.SetDark(true)
 	for _, p := range []string{"advanced", "terminal", "appearance"} {
 		a.Ss.Page = p
@@ -156,7 +156,7 @@ func TestDarkShots(t *testing.T) {
 	}
 	a.settingsIn.Background = "rex"
 	a.Applied = a.settingsIn.Clone()
-	main := ui.NewTester(a.testView, 1000, 560)
+	main := newUITester(t, a.testView, 1000, 560)
 	main.SetDark(true)
 	main.Frame()
 	main.Advance(time.Second) // colors ease from the light frame's
@@ -171,7 +171,7 @@ func TestSegmentedShots(t *testing.T) {
 		a.Ss.Page = "appearance"
 		a.settingsIn.Appearance = "light"
 		a.Applied = a.settingsIn.Clone()
-		tt := ui.NewTester(uisettings.View(a), 820, 240)
+		tt := newUITester(t, uisettings.View(a), 820, 240)
 		tt.SetDark(dark)
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -190,7 +190,7 @@ func TestControlShots(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a := testApp(t)
 		a.Ss.Page = "shell"
-		tt := ui.NewTester(uisettings.View(a), 820, 520)
+		tt := newUITester(t, uisettings.View(a), 820, 520)
 		tt.SetDark(dark)
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -226,7 +226,7 @@ func TestSlider(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a := testApp(t)
 		a.Ss.Page = "terminal"
-		tt := ui.NewTester(uisettings.View(a), 820, 640)
+		tt := newUITester(t, uisettings.View(a), 820, 640)
 		tt.SetDark(dark)
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -273,7 +273,7 @@ func TestBundledFont(t *testing.T) {
 	}
 	a.settingsIn.FontFamily = ""
 	a.Ss.Page = "terminal"
-	tt := ui.NewTester(uisettings.View(a), 820, 320)
+	tt := newUITester(t, uisettings.View(a), 820, 320)
 	tt.Frame()
 	if !tt.HasText("JetBrains Mono Nerd Font") {
 		t.Errorf("the picker does not show the bundled font; texts %q", tt.Texts())
@@ -286,7 +286,7 @@ func TestScrollEdgeShots(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a := testApp(t)
 		a.Ss.Page = "keyboard"
-		tt := ui.NewTester(uisettings.View(a), 820, 520)
+		tt := newUITester(t, uisettings.View(a), 820, 520)
 		tt.SetDark(dark)
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -320,7 +320,7 @@ func TestSettingsSearch(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Draft = map[string]string{}
 	a.Ss.Page = "general"
-	tt := ui.NewTester(uisettings.View(a), 820, 640)
+	tt := newUITester(t, uisettings.View(a), 820, 640)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Frame()
@@ -373,7 +373,7 @@ func TestPopupButtons(t *testing.T) {
 		name := map[bool]string{false: "light", true: "dark"}[dark]
 		a := testApp(t)
 		a.Ss.Page = "terminal"
-		tt := ui.NewTester(uisettings.View(a), 820, 900)
+		tt := newUITester(t, uisettings.View(a), 820, 900)
 		tt.SetDark(dark)
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -452,7 +452,7 @@ func TestPopupMenuStaysInWindow(t *testing.T) {
 		a := testApp(t)
 		a.Ss.Page = "terminal"
 		a.settingsIn.FontSize = 15
-		tt := ui.NewTester(uisettings.View(a), 820, h)
+		tt := newUITester(t, uisettings.View(a), 820, h)
 		tt.Frame()
 		r, ok := tt.Find("15 pt")
 		if !ok {
@@ -534,7 +534,7 @@ func TestSearchMenuStaysInWindow(t *testing.T) {
 	for _, h := range []int{900, 420} {
 		a := testApp(t)
 		a.Ss.Page = "terminal"
-		tt := ui.NewTester(uisettings.View(a), 820, h)
+		tt := newUITester(t, uisettings.View(a), 820, h)
 		tt.Frame()
 		if err := tt.Click("JetBrains Mono Nerd Font"); err != nil {
 			t.Fatal(err)
@@ -567,7 +567,7 @@ func TestSearchMenuStaysInWindow(t *testing.T) {
 func TestSearchMenuOneHighlight(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "terminal"
-	tt := ui.NewTester(uisettings.View(a), 820, 900)
+	tt := newUITester(t, uisettings.View(a), 820, 900)
 	tt.Frame()
 	if err := tt.Click("JetBrains Mono Nerd Font"); err != nil {
 		t.Fatal(err)
@@ -612,7 +612,7 @@ func TestSearchMenuOneHighlight(t *testing.T) {
 func TestSearchMenuIsModal(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "terminal"
-	tt := ui.NewTester(uisettings.View(a), 820, 600)
+	tt := newUITester(t, uisettings.View(a), 820, 600)
 	tt.Frame()
 	open := func() {
 		t.Helper()
@@ -671,7 +671,7 @@ func abs32(f float32) float32 {
 func TestAdListToggles(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "browser"
-	tt := ui.NewTester(uisettings.View(a), 820, 1500)
+	tt := newUITester(t, uisettings.View(a), 820, 1500)
 	tt.Frame()
 	flip := func(label string) {
 		t.Helper()
@@ -733,7 +733,7 @@ func TestBlurlessBackgroundIsTranslucent(t *testing.T) {
 	// The wash's alpha in the sidebar, below its nav and above its tip.
 	a := testApp(t)
 	a.settingsIn.Vibrancy, a.settingsIn.WindowBlur = true, false
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	for _, p := range [][2]int{{8, 300}, {8, 600}} {
 		if c := tt.Image().RGBAAt(p[0], p[1]); c.A >= 255 {
@@ -770,7 +770,7 @@ func TestFontFeaturesField(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a := testApp(t)
 		a.Ss.Page = "terminal"
-		tt := ui.NewTester(uisettings.View(a), 820, 760)
+		tt := newUITester(t, uisettings.View(a), 820, 760)
 		tt.SetDark(dark)
 		tt.Frame()
 		if err := tt.Click("ss01, cv05=2, -calt"); err != nil {
@@ -805,7 +805,7 @@ func TestFallbackFont(t *testing.T) {
 	a.settingsIn.FontFallback = "PingFang SC, Menlo"
 	// Room for every row: a page too short for the picker's menu shows
 	// the font under the window's foot.
-	tt := ui.NewTester(uisettings.View(a), 820, 980)
+	tt := newUITester(t, uisettings.View(a), 820, 980)
 	tt.Frame()
 	// A font already there comes once.
 	if err := tt.Click("Add another font…"); err != nil {
@@ -878,7 +878,7 @@ func TestCJKFamily(t *testing.T) {
 func TestWeightExtraLight(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "terminal"
-	tt := ui.NewTester(uisettings.View(a), 820, 900)
+	tt := newUITester(t, uisettings.View(a), 820, 900)
 	tt.Frame()
 	if err := tt.Click("Regular"); err != nil {
 		t.Fatal(err)
@@ -1057,7 +1057,7 @@ func TestAppFontSettingsAndTheme(t *testing.T) {
 	// Theme font derives from AppFontFamily + AppFontFallback, not Terminal's FontFamily.
 	a.apply(a.settingsIn, false)
 	var gotThemeFont string
-	ttTheme := ui.NewTester(func(c *ui.Context) {
+	ttTheme := newUITester(t, func(c *ui.Context) {
 		gotThemeFont = borderless(c, &theme.Light).Font
 	}, 400, 200)
 	ttTheme.Frame()
@@ -1074,7 +1074,7 @@ func TestAppFontSettingsAndTheme(t *testing.T) {
 	}
 
 	// Appearance page lets the user add another fallback font, deduplicates, and removes entries.
-	tt := ui.NewTester(uisettings.View(a), 820, 1060)
+	tt := newUITester(t, uisettings.View(a), 820, 1060)
 	tt.Frame()
 	if err := tt.Click(locales.SetFallbackAddMore()); err != nil {
 		t.Fatalf("no app fallback picker: %v; texts %q", err, tt.Texts())
@@ -1120,7 +1120,7 @@ func TestAppFontSizeScalesInterface(t *testing.T) {
 	if got := style.TextScale(); got != 1 {
 		t.Fatalf("interface scale %v, as designed it is 1", got)
 	}
-	tt := ui.NewTester(uisettings.View(a), 900, 1000)
+	tt := newUITester(t, uisettings.View(a), 900, 1000)
 	tt.Frame()
 	before, ok := tt.Find("Remote Connection")
 	if !ok {
@@ -1145,7 +1145,7 @@ func TestAppFontSizeScalesInterface(t *testing.T) {
 		t.Fatalf("interface scale %v, want %v", style.TextScale(), want)
 	}
 	var themeSize float32
-	themed := ui.NewTester(func(c *ui.Context) { themeSize = borderless(c, &theme.Light).FontSize }, 200, 100)
+	themed := newUITester(t, func(c *ui.Context) { themeSize = borderless(c, &theme.Light).FontSize }, 200, 100)
 	themed.Frame()
 	if themeSize != 20 {
 		t.Errorf("the theme's text %v, want the interface's 20", themeSize)
@@ -1178,7 +1178,7 @@ func TestRelayTokenShowsOnlyWhenAsked(t *testing.T) {
 	a.settingsIn.BeaconTowerRelay = "relay.example.com:7474"
 	a.settingsIn.BeaconTowerToken = "relay-e2e-token"
 	a.Ss.Page = "hosts"
-	tt := ui.NewTester(uisettings.View(a), 820, 700)
+	tt := newUITester(t, uisettings.View(a), 820, 700)
 	tt.Frame()
 	field := func() ui.AccessInfo {
 		t.Helper()
@@ -1240,7 +1240,7 @@ func TestSyncSecretsShowOneAtATime(t *testing.T) {
 	a.State.Cfg.WebDAV.Password = "s3cret-pass"
 	a.State.Cfg.Passphrase = "a-passphrase-of-mine"
 	a.Ss.Page = "sync"
-	tt := ui.NewTester(uisettings.View(a), 820, 720)
+	tt := newUITester(t, uisettings.View(a), 820, 720)
 	tt.Frame()
 	field := func(name string) ui.AccessInfo {
 		t.Helper()
@@ -1276,7 +1276,7 @@ func TestFeishuSecretKeptShowsDots(t *testing.T) {
 	a.Ss.Page = "feishu"
 	a.Ss.Feishu.Known = true
 	a.Ss.Feishu.St = proto.FeishuState{Configured: true, Secret: true}
-	tt := ui.NewTester(uisettings.View(a), 820, 620)
+	tt := newUITester(t, uisettings.View(a), 820, 620)
 	tt.Frame()
 	field, ok := tt.AccessByRole(ui.RoleTextField, locales.SetFeishuSecret())
 	if !ok {

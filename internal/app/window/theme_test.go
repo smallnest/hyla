@@ -36,7 +36,7 @@ func TestEveryBackgroundHasAWash(t *testing.T) {
 func TestBackgroundTiles(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "appearance"
-	tt := ui.NewTester(uisettings.View(a), 820, 2400)
+	tt := newUITester(t, uisettings.View(a), 820, 2400)
 	tt.Frame()
 	for _, b := range settings.Backgrounds {
 		name := uisettings.BackgroundName(b.ID, b.Name)
@@ -65,7 +65,7 @@ func TestBackgroundTiles(t *testing.T) {
 	}
 	// A window of it, either theme, draws without a panic.
 	for _, dark := range []bool{false, true} {
-		main := ui.NewTester(a.testView, 1000, 600)
+		main := newUITester(t, a.testView, 1000, 600)
 		main.SetDark(dark)
 		main.Frame()
 		main.Advance(50 * time.Millisecond)
@@ -85,7 +85,7 @@ func TestWashShots(t *testing.T) {
 				a.settingsIn.Appearance = "dark"
 			}
 			a.Applied = a.settingsIn.Clone()
-			tt := ui.NewTester(a.testView, 1000, 600)
+			tt := newUITester(t, a.testView, 1000, 600)
 			tt.SetDark(dark)
 			tt.Frame()
 			tt.Advance(50 * time.Millisecond)
@@ -99,7 +99,7 @@ func TestWashShots(t *testing.T) {
 func TestBackgroundTilesShot(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Page = "appearance"
-	tt := ui.NewTester(uisettings.View(a), 820, 900)
+	tt := newUITester(t, uisettings.View(a), 820, 900)
 	tt.Frame()
 	sc := a.Ss.Scrolls["appearance"]
 	if sc == nil {

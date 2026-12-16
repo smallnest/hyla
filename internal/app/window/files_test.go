@@ -42,7 +42,7 @@ func TestFilesTab(t *testing.T) {
 		}},
 		filesKeyShim(h, "/tmp/demo/internal"): {Entries: []proto.FSEntry{{Name: "auth.go"}}},
 	}
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 	for _, want := range []string{"internal", "main.go"} {
 		if _, ok := tt.Find(want); !ok {
@@ -197,7 +197,7 @@ func TestFilesIconsAndMenu(t *testing.T) {
 	a.Side.Files.Dirs = map[string]*files.DirList{
 		filesKeyShim(h, "/tmp/demo"): {Entries: []proto.FSEntry{{Name: "src", Dir: true}, {Name: "main.go"}}},
 	}
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 	// The root's menu has none of the header's: the menu's name shows
 	// first, in the root's header.
@@ -317,7 +317,7 @@ func TestFilesIconsAndMenu(t *testing.T) {
 func TestPanelMakesRoom(t *testing.T) {
 	a := testApp(t)
 	a.Prefs.Side = sideFiles
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	settle := func() {
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -387,7 +387,7 @@ func filePaneApp(t *testing.T, text string) (*App, *proto.Pane, *queueLoop, *ui.
 	a.Local().Client = cl
 	q := newQueueLoop()
 	a.loop = q
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 
 	// The file pane alone, as the session's only pane.
 	p := &proto.Pane{ID: "f", Dir: "/tmp", Status: proto.Idle, Progress: -1, File: "/tmp/demo/notes.md"}
@@ -510,7 +510,7 @@ func TestFilesMarkdownView(t *testing.T) {
 			{Name: "README.md"}, {Name: "main.go"},
 		}},
 	}
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 
 	// Clicking README.md shows read-only source code in the Files panel.
@@ -600,7 +600,7 @@ func TestFilesMarkdownEditor(t *testing.T) {
 	q := newQueueLoop()
 	a.loop = q
 
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 	f := a.filePaneFor(&s.Panes[0])
 	waitFrames(q, tt, func() bool { return f.St != nil })
@@ -690,7 +690,7 @@ func TestFilesHTMLPreviewInBrowser(t *testing.T) {
 			{Name: "index.html"}, {Name: "main.go"},
 		}},
 	}
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 
 	// Clicking index.html shows read-only source code and "Preview in Browser".

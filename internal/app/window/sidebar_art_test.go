@@ -35,7 +35,7 @@ func TestSidebarArtPlacement(t *testing.T) {
 // cleared.
 func TestSidebarArtShows(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 	before := tt.Image()
 

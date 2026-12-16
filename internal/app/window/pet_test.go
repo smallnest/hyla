@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/actions"
 	"hyla/internal/pets"
@@ -197,7 +196,7 @@ func TestPetSpot(t *testing.T) {
 func TestPetClickWinks(t *testing.T) {
 	a := testApp(t)
 	a.Pet.Since, a.Pet.LastActive = time.Now(), time.Now()
-	tt := ui.NewTester(petme.Window(a), petspot.W, petspot.H)
+	tt := newUITester(t, petme.Window(a), petspot.W, petspot.H)
 	tt.Frame()
 	tt.ClickAt(petspot.W/2, petspot.H-30)
 	tt.Frame()
@@ -212,7 +211,7 @@ func TestPetShortWindow(t *testing.T) {
 	a := testApp(t)
 	a.St.Sessions[0].Status, a.St.Sessions[0].Unread = proto.Waiting, true
 	a.Pet.Since, a.Pet.LastActive = time.Now(), time.Now()
-	tt := ui.NewTester(petme.Window(a), petspot.W, petspot.H-20)
+	tt := newUITester(t, petme.Window(a), petspot.W, petspot.H-20)
 	tt.Advance(400 * time.Millisecond)
 	tt.Frame()
 	shot(t, tt, "pet-perched-short")
@@ -244,7 +243,7 @@ func TestPetLooks(t *testing.T) {
 			a.Pet.LastActive = time.Now().Add(-petme.Doze - 2*time.Second)
 		}
 		a.Pet.Since = time.Now().Add(-c.since)
-		tt := ui.NewTester(petme.Window(a), petspot.W, petspot.H)
+		tt := newUITester(t, petme.Window(a), petspot.W, petspot.H)
 		tt.Advance(c.since + 100*time.Millisecond)
 		tt.Frame()
 		shot(t, tt, "pet-"+c.name)
@@ -259,7 +258,7 @@ func TestPetSettingRow(t *testing.T) {
 	a := testApp(t)
 	a.Ss.Draft = map[string]string{}
 	a.Ss.Page = "appearance"
-	tt := ui.NewTester(uisettings.View(a), 820, 640)
+	tt := newUITester(t, uisettings.View(a), 820, 640)
 	tt.Frame()
 	shot(t, tt, "settings-pet")
 	if !tt.HasText(locales.SetPet()) || !tt.HasText(locales.SetPetSize()) {
@@ -290,7 +289,7 @@ func TestPetToggleAction(t *testing.T) {
 // The action is in the command palette, found by what it does.
 func TestPetToggleInPalette(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	a.OpenPalette()
 	tt.Frame()
 	tt.Type("frog")

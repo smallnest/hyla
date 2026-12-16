@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
 	"hyla/internal/proto"
@@ -97,7 +96,7 @@ func TestHandoffDialogAndContext(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1180, 760)
+	tt := newUITester(t, a.testView, 1180, 760)
 	// Open handoff dialog and verify target agent default differs from source "claude".
 	a.run("pane.handoff", nil)
 	tt.Frame()
@@ -148,7 +147,7 @@ func TestPaneContextMenuIncludesHandoffForTerminalOnly(t *testing.T) {
 	})
 	a.Selected = "sess-menu-1"
 
-	tt := ui.NewTester(a.testView, 1180, 760)
+	tt := newUITester(t, a.testView, 1180, 760)
 	tt.Frame()
 
 	// Right-clicking an unfocused terminal pane's header shows Handoff and focuses that pane when chosen.

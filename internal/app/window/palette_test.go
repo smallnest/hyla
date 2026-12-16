@@ -16,7 +16,7 @@ import (
 // language whose titles have neither.
 func TestPaletteKeywords(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
 	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
 	a.OpenPalette()
@@ -43,7 +43,7 @@ func TestPaletteKeywords(t *testing.T) {
 // The wheel scrolls the palette's list away from the one chosen.
 func TestPaletteScrolls(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 900)
+	tt := newUITester(t, a.testView, 1100, 900)
 	a.OpenPalette()
 	tt.Frame()
 	r, ok := tt.Find(a.paletteItems()[3])
@@ -61,7 +61,7 @@ func TestPaletteScrolls(t *testing.T) {
 // Return presses the action of a confirmation, though Cancel comes first.
 func TestConfirmReturnRunsAction(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	ran := false
 	a.Confirm = &confirm.Ask{
 		Open:   true,
@@ -83,7 +83,7 @@ func TestConfirmReturnRunsAction(t *testing.T) {
 // Escape cancels a confirmation.
 func TestConfirmEscapeCancels(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	ran := false
 	a.Confirm = &confirm.Ask{
 		Open:   true,

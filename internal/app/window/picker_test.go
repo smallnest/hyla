@@ -13,7 +13,7 @@ import (
 // The wheel scrolls the picker's folders away from the one chosen.
 func TestPickerScrolls(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 900)
+	tt := newUITester(t, a.testView, 1100, 900)
 	l := &proto.FSList{Dir: "/home/me", Parent: "/home"}
 	for i := range 60 {
 		l.Entries = append(l.Entries, proto.FSEntry{Name: fmt.Sprintf("folder%02d", i), Dir: true})

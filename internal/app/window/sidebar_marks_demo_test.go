@@ -39,7 +39,7 @@ func TestSidebarMarks(t *testing.T) {
 		if c.compact {
 			a.settingsIn.SidebarRows = "compact"
 		}
-		tt := ui.NewTesterWith(a.testView, 420, 620, ui.TesterOptions{Dark: dark})
+		tt := newUITesterWith(t, a.testView, 420, 620, ui.TesterOptions{Dark: dark})
 		for i := 0; i < 60 && tt.FramePending(); i++ {
 			tt.Frame()
 			tt.Advance(time.Second)

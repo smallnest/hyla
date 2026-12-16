@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/ui/menus"
 	"hyla/internal/winrec"
@@ -95,13 +94,13 @@ func TestWindowRecordActionHUDAndLifecycle(t *testing.T) {
 		t.Fatalf("armed menu title = %q, want %q", got, locales.ActionRecordWindow())
 	}
 
-	mainTT := ui.NewTester(a.testView, 1000, 680)
+	mainTT := newUITester(t, a.testView, 1000, 680)
 	mainTT.Frame()
 	if mainTT.HasText(locales.WinRecStart()) || mainTT.HasText("00:05") || mainTT.HasText(locales.WinRecStop()) {
 		t.Fatalf("expected main window not to render recording HUD, got texts=%v", mainTT.Texts())
 	}
 
-	hudTT := ui.NewTester(a.winRecHUDView, winRecHUDWidth, winRecHUDHeight)
+	hudTT := newUITester(t, a.winRecHUDView, winRecHUDWidth, winRecHUDHeight)
 	hudTT.Frame()
 	if !hudTT.HasText(locales.WinRecStart()) {
 		t.Fatalf("expected HUD start button %q in texts=%v", locales.WinRecStart(), hudTT.Texts())

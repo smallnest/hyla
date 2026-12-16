@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
 	"hyla/internal/plugins/manifest"
@@ -30,7 +29,7 @@ func TestLegacyTimelinePaneRendersThroughPluginBody(t *testing.T) {
 	s.Focus = "t"
 
 	// Without hyla.timeline installed, a legacy Timeline pane displays the plugin unavailable card.
-	tt := ui.NewTester(a.testView, 1280, 720)
+	tt := newUITester(t, a.testView, 1280, 720)
 	tt.Frame()
 	if !tt.HasText(locales.PluginUnavailableTitle()) || !tt.HasText(locales.PluginUnavailableDetail("hyla.timeline")) {
 		t.Fatalf("expected plugin unavailable fallback for legacy timeline pane, texts=%q", tt.Texts())
@@ -70,7 +69,7 @@ entry = "index.html"
 		t.Fatal(err)
 	}
 
-	tt2 := ui.NewTester(a.testView, 1280, 720)
+	tt2 := newUITester(t, a.testView, 1280, 720)
 	tt2.Frame()
 	if tt2.HasText(locales.PluginUnavailableTitle()) {
 		t.Fatalf("expected legacy timeline pane to stop showing unavailable fallback when hyla.timeline is enabled, texts=%q", tt2.Texts())

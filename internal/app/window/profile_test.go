@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestProfile draws the window as Hyla does, over a terminal that a shell
@@ -38,7 +37,7 @@ func TestProfile(t *testing.T) {
 	}
 	a.Terms.Entries["a"] = &terms.Entry{Term: term}
 	t.Cleanup(func() { term.Close() })
-	tt := ui.NewTester(a.testView, 1180, 760)
+	tt := newUITester(t, a.testView, 1180, 760)
 	tt.Frame()
 
 	// A shell's output, as an agent's: colored lines, a growing screen.

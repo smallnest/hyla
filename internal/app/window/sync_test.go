@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
 
 	hylasync "hyla/internal/sync"
 	uisettings "hyla/internal/ui/settings"
@@ -25,7 +24,7 @@ func TestSyncSettingsPage(t *testing.T) {
 	}
 	a.State.Saved, a.State.Loaded, a.State.Action, a.State.Host = a.State.Cfg, true, "pulled", "desk"
 	a.Ss.Page = "sync"
-	tt := ui.NewTester(uisettings.View(a), 900, 900)
+	tt := newUITester(t, uisettings.View(a), 900, 900)
 	for i := 0; i < 30 && tt.FramePending(); i++ {
 		tt.Frame()
 		tt.Advance(time.Second)

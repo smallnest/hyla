@@ -52,7 +52,7 @@ func TestAddK8sPodFromSidebar(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	// Add K8s Pod is in the sidebar's New Session menu, where the app's
 	// ways of beginning work are.
@@ -144,7 +144,7 @@ func TestAddK8sPodOnce(t *testing.T) {
 // The dialog takes kubectl exec alone, and says what it lacks.
 func TestAddK8sPodOnlyExec(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	for _, c := range []struct {
 		cmd, want string
 	}{
@@ -278,7 +278,7 @@ func TestK8sPodDrag(t *testing.T) {
 		{Name: "one", Command: "kubectl exec -it one -- sh"},
 		{Name: "two", Command: "kubectl exec -it two -- sh"},
 	}
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	dragRow(t, tt, "two", "one", false)
 	var cmds []string
@@ -326,7 +326,7 @@ func TestK8sPodReconnect(t *testing.T) {
 		})
 		a.Local().Client = cl
 
-		tt := ui.NewTester(a.testView, 1100, 700)
+		tt := newUITester(t, a.testView, 1100, 700)
 		tt.Frame()
 		if err := tt.RightClick("web-0"); err != nil {
 			stop()
@@ -374,7 +374,7 @@ func TestK8sSessionRowShowsCommand(t *testing.T) {
 	a.Prefs.K8sProject = "p-k8s"
 	a.Prefs.K8sPods = []k8sPod{{Name: "web-0", Command: cmd, Session: "k8s-s"}}
 	a.Prefs.SidebarGroup = "none"
-	tt := ui.NewTester(a.testView, 1100, 700)
+	tt := newUITester(t, a.testView, 1100, 700)
 	tt.Frame()
 	if !tt.HasText(cmd) {
 		t.Fatalf("the terminal shows no command; texts %q", tt.Texts())
@@ -396,7 +396,7 @@ func TestK8sPodHoverClose(t *testing.T) {
 	base := a.St.Sessions[0]
 	base.ID, base.Name, base.Project, base.Process, base.Status = "k8s-s", "web-0", "k8s-p", "kubectl", proto.Working
 	a.St.Sessions = append(a.St.Sessions, base)
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()

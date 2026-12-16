@@ -175,7 +175,7 @@ palette = true
 	a.Plugins.DaemonFn = func(hostKey string) uihost.DaemonCaller { return mockDC }
 
 	a.showSide(sideInfo)
-	tt := ui.NewTester(a.testView, 1200, 760)
+	tt := newUITester(t, a.testView, 1200, 760)
 	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Build Status: Green") })
 	if !tt.HasText("Build Info") || !tt.HasText("Build Status: Green") {
 		t.Fatalf("expected Info card Build Info/Build Status: Green, got texts: %v", tt.Texts())
@@ -300,7 +300,7 @@ view = "board"
 	a.St.Sessions[0].Layout = nil
 	a.St.Sessions[0].Focus = "plg-1"
 
-	tt := ui.NewTester(a.testView, 1000, 680)
+	tt := newUITester(t, a.testView, 1000, 680)
 	a.waitPumpFrame(t, tt, 2*time.Second, func() bool { return tt.HasText("Kanban Column Alpha") })
 	if !tt.HasText("Kanban Column Alpha") {
 		t.Fatalf("expected declarative plugin pane content, got %v", tt.Texts())
@@ -436,7 +436,7 @@ type = "secret"
 	}
 
 	a.Ss.Page = "plugins"
-	tt := ui.NewTester(uisettings.View(a), 860, 720)
+	tt := newUITester(t, uisettings.View(a), 860, 720)
 	tt.Frame()
 
 	texts := strings.Join(tt.Texts(), "\n")
@@ -740,7 +740,7 @@ default = "Hello"
 	}
 
 	a.Ss.Page = "plugin:com.example.packset:prefs"
-	tt := ui.NewTester(uisettings.View(a), 860, 720)
+	tt := newUITester(t, uisettings.View(a), 860, 720)
 	tt.Frame()
 	if !tt.HasText("Greeting Text") {
 		t.Fatalf("expected [[settings]] rendered for static pack settings.page, texts=%v", tt.Texts())
@@ -934,7 +934,7 @@ mode = "declarative"
 
 	// 1. Settings › Plugins drawer renders settings.plugins Declarative UI and dispatches ui.event.
 	a.Ss.Page = "plugins"
-	tt := ui.NewTester(uisettings.View(a), 860, 900)
+	tt := newUITester(t, uisettings.View(a), 860, 900)
 	tt.Frame()
 
 	rowRect, ok := tt.Find("Drawer Ext · v1.0.0")
@@ -1074,7 +1074,7 @@ default = false
 	}
 
 	a.Ss.Page = "general"
-	tt := ui.NewTester(uisettings.View(a), 860, 720)
+	tt := newUITester(t, uisettings.View(a), 860, 720)
 	tt.Frame()
 
 	// 1. Search by [[settings]] description -> auto-switches to "plugins", opens drawer, highlights & shows row.
@@ -1421,7 +1421,7 @@ command = ["echo"]
 
 	// 1. At minimum Settings window height (700x480), Open Configuration remains visible and nav scrolls to Plugin Page 10.
 	a.Ss.Page = "general"
-	tt := ui.NewTester(uisettings.View(a), 700, 480)
+	tt := newUITester(t, uisettings.View(a), 700, 480)
 	tt.Frame()
 
 	cfgRect, ok := tt.Find(locales.SettingsOpenConfig())
@@ -1673,7 +1673,7 @@ host = "daemon"
 	a.Plugins.DaemonFn = func(hostKey string) uihost.DaemonCaller { return mockDC }
 
 	// 1. When active is false (Root == nil), nothing renders in the open sidebar footer.
-	tt := ui.NewTester(a.testView, 1100, 640)
+	tt := newUITester(t, a.testView, 1100, 640)
 	tt.Frame()
 	if tt.HasText("Playing Demo Track") {
 		t.Fatalf("expected idle sidebar.footer slot with Root=nil to stay hidden, texts=%v", tt.Texts())

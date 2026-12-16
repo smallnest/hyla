@@ -122,7 +122,7 @@ func TestArenaDialogFlow(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1180, 760)
+	tt := newUITester(t, a.testView, 1180, 760)
 	a.run("arena.open", nil)
 	drainTestMain(t, tt, mainQ, func() bool {
 		return a.ArenaAsk != nil && a.ArenaAsk.Loaded && a.ArenaAsk.Tab == "new"
@@ -238,7 +238,7 @@ func TestMergeQueueDialogFlow(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1200, 760)
+	tt := newUITester(t, a.testView, 1200, 760)
 	a.run("mq.open", nil)
 	drainTestMain(t, tt, mainQ, func() bool {
 		return a.MQAsk != nil && a.MQAsk.Loaded && tt.HasText("feat/login")
@@ -324,7 +324,7 @@ func TestBrowserToolbarRecordAndReplay(t *testing.T) {
 	defer stop()
 	a.Local().Client = cl
 
-	tt := ui.NewTester(a.testView, 1180, 720)
+	tt := newUITester(t, a.testView, 1180, 720)
 	tt.Frame()
 	tt.Frame()
 

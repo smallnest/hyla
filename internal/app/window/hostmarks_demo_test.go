@@ -29,7 +29,7 @@ func TestSidebarHostMarks(t *testing.T) {
 		if dark {
 			name = "sidebar-host-marks-dark"
 		}
-		tt := ui.NewTesterWith(a.testView, 420, 480, ui.TesterOptions{Dark: dark})
+		tt := newUITesterWith(t, a.testView, 420, 480, ui.TesterOptions{Dark: dark})
 		for i := 0; i < 60 && tt.FramePending(); i++ {
 			tt.Frame()
 			tt.Advance(time.Second)
