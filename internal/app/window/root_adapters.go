@@ -59,11 +59,18 @@ func (a *App) SideCrowded() bool { return a.Side.Crowded }
 
 func (a *App) UnforcePanel() { a.Side.Forced = false }
 
+// hasModalOpen reports whether any modal overlay, prompt dialog, or inline
+// confirmation is active in the main window.
+func (a *App) hasModalOpen() bool {
+	return a.Pal.Open || a.Picker.Open || (a.Confirm != nil && a.Confirm.Open) ||
+		a.WtAsk != nil || a.SshAsk != nil || a.K8sAsk != nil ||
+		a.ArenaAsk != nil || a.MQAsk != nil || a.CheckpointAsk != nil ||
+		a.HandoffAsk != nil || a.ReplayAsk != nil || a.Side.Changes.Deny != nil
+}
+
 func (a *App) SidebarTakesFiles() bool {
 	h := a.Local()
-	return h.Conn == host.StateReady && h.Client != nil && !a.Prefs.SidebarHidden && !a.Pal.Open && !a.Picker.Open &&
-		a.SshAsk == nil && a.K8sAsk == nil && a.ArenaAsk == nil && a.MQAsk == nil && a.CheckpointAsk == nil && a.HandoffAsk == nil && a.ReplayAsk == nil && a.Side.Changes.Deny == nil &&
-		(a.Confirm == nil || !a.Confirm.Open)
+	return h.Conn == host.StateReady && h.Client != nil && !a.Prefs.SidebarHidden && !a.hasModalOpen()
 }
 
 func (a *App) SidebarDropped(files []string) {
@@ -186,4 +193,19 @@ func (a *App) RestartEnded(err error) {
 // The restart's versions, as offering one asks them.
 func (a *App) Version() string { return mygo.App.Version() }
 
+// DaemonApp returns the daemon app version reported by the local host.
 func (a *App) DaemonApp() string { return a.Local().DaemonApp }
+
+// CallOn invokes method on host h via the daemon RPC client.
+func (a *App) CallOn(h *host.Host, method string, params any, done func(err error)) {
+	a.callOn(h, method, params, done)
+}
+
+// Copied returns the pending clipboard text pointer shared with view adapters.
+func (a *App) Copied() *string { return &a.CopyText }
+
+// SavePrefs persists UI preferences to disk.
+func (a *App) SavePrefs() { a.savePrefs() }
+
+// AllHosts returns all configured local and remote hosts.
+func (a *App) AllHosts() []*host.Host { return a.Machines }

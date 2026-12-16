@@ -41,10 +41,6 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 		return d.feishuShared(method, raw)
 
 	case "subscribe", "watch":
-		// A watcher, as hyla events, hears what an app does but is no app
-		// (Daemon.watchers). The first state goes out under the lock the
-		// later ones do, so none of them comes before it.
-		d.mu.Lock()
 		// One that asks to stay is no app either, but keeps hylad at its
 		// work, as a bot's connection does.
 		var p struct {
@@ -53,6 +49,10 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 		if err := decode(&p); err != nil {
 			return nil, err
 		}
+		// A watcher, as hyla events, hears what an app does but is no app
+		// (Daemon.watchers). The first state goes out under the lock the
+		// later ones do, so none of them comes before it.
+		d.mu.Lock()
 		if p.Stay {
 			d.idleAt = time.Now()
 		}

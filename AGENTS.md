@@ -60,14 +60,14 @@ only that it builds.
 | Feature | PR | Code to find | Tests |
 |---|---|---|---|
 | Files view in the side panel | #241 | `sideFiles`, `filesRoot` | `TestFilesTab`, `TestFilesIconsAndMenu`, `TestViewerImageAndOpen` |
-| Sidebar sort and group, project badges, folded projects | #214 | `sortButton`, `sessionSidebar`, `projectBadgeColor`, `projectInitial`, `dateHeader` | `TestProjectOrder`, `TestProjectDrag`, `TestSessionAlign`, `TestCollapseSelectedProject`, `TestSidebarRowKeepsTime` |
+| Sidebar sort and group, project badges, folded projects | #214 | `sortButton`, `sessionSidebar`, `BadgeColor`, `projectInitial`, `dateHeader` | `TestProjectOrder`, `TestProjectDrag`, `TestSessionAlign`, `TestCollapseSelectedProject`, `TestSidebarRowKeepsTime` |
 | Background opacity and blur | #211 | `washOpacity`, `vibrancyFor`, `WindowBlur` | `TestVibrancyFor`, `TestBlurlessBackgroundIsTranslucent`, `TestTranslucentGlass` |
 | The menu of installed monospaced fonts | #209 | `fontOptions` | `TestFontOptionsInstalled` |
-| Hyla the frog | #206 | `pet.go`, `petState` | `go test ./internal/app/window -run TestPet` |
+| Hyla the frog | #206 | `pet.go`, `petme.State` | `go test ./internal/app/window -run TestPet` |
 | Quitting ends this machine's sessions | #219 | `quitRequested`, `quitAndEnd`, `QuitEndsSessions` | `TestQuitEndsSessions` |
 
 ```sh
-for s in sideFiles filesRoot sortButton sessionSidebar projectBadgeColor fontOptions petState quitRequested vibrancyFor; do
+for s in sideFiles filesRoot sortButton sessionSidebar BadgeColor fontOptions petme.State quitRequested vibrancyFor; do
 	grep -rq "$s" --include='*.go' . || echo "missing: $s"
 done
 go test ./internal/app/window -run 'TestFilesTab|TestFilesIconsAndMenu|TestViewerImageAndOpen|TestProjectOrder|TestProjectDrag|TestSessionAlign|TestCollapseSelectedProject|TestSidebarRowKeepsTime|TestQuitEndsSessions|TestFontOptionsInstalled|TestVibrancyFor|TestBlurlessBackgroundIsTranslucent|TestTranslucentGlass'

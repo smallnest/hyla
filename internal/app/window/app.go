@@ -101,10 +101,6 @@ type prefs struct {
 	FileOpen string `json:"fileOpen,omitempty"`
 	// InfoFolded are the Info view's cards the user folded, by their key.
 	InfoFolded map[string]bool `json:"infoFolded,omitempty"`
-	// EndedOpen and ArchivedOpen tell the sidebar's sections of the
-	// agents' ended conversations unfolded (session-history).
-	EndedOpen    bool `json:"endedOpen,omitempty"`
-	ArchivedOpen bool `json:"archivedOpen,omitempty"`
 	// QuickSession is the session the quick terminal shows (quick.go), and
 	// QuickWidth, QuickHeight the size the user last gave its panel.
 	QuickSession string `json:"quickSession,omitempty"`
@@ -220,14 +216,7 @@ type App struct {
 	CheckpointAsk *checkpointdialog.Ask
 	HandoffAsk    *handoffdialog.Ask
 	ReplayAsk     *webpane.ReplayAsk
-	// endedAll shows all of the sidebar's Ended; skillMissing tells, as
-	// of skillsAt, that no kind of agent has Hyla's skill (ended.go).
-	// This fork has no Ended (session history): the fields stay for
-	// ended.go's view, which nothing shows.
-	EndedAll     bool
-	SkillMissing bool
-	SkillsAt     time.Time
-	SideDrag     float32 // the width as a drag of the sidebar's edge began
+	SideDrag      float32 // the width as a drag of the sidebar's edge began
 	PendingToast string
 	// undoMessage and undoAction are the last removal's words, and what puts
 	// back what it took away, as the toast's Undo does: a host, an SSH
@@ -306,9 +295,7 @@ type App struct {
 	DaemonPluginStatuses     map[string][]rpc.PluginStatus
 	daemonStatusMu           sync.RWMutex
 	localDaemonReloadPending atomic.Int32
-	pluginDark               atomic.Bool
-	pluginAppearance         atomic.Value
-	pluginLocale             atomic.Value
+	pluginTheme              atomic.Pointer[pluginThemeSnap]
 	quitOnce                 sync.Once
 	shuttingDown             atomic.Bool
 	quitCh                   chan struct{}
@@ -614,13 +601,6 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 		if !live[id] {
 			md.Close()
 			delete(a.mdPanes, id)
-		}
-	}
-	if a.settingsIn.SessionHistory {
-		a.SyncEnded()
-	} else {
-		for _, h := range a.Machines {
-			h.Convs, h.ConvKnown, h.ConvAsked = nil, false, false
 		}
 	}
 	a.quickChanged()
@@ -1408,7 +1388,7 @@ func (a *App) apply(s settings.Settings, save bool) {
 		mygo.Theme.SetSource(mygo.ThemeSource(s.Appearance))
 	}
 	if old.Appearance != s.Appearance || old.LightTheme != s.LightTheme || old.DarkTheme != s.DarkTheme ||
-		old.AppFontFamily != s.AppFontFamily || old.AppFontFallback != s.AppFontFallback {
+		old.Background != s.Background || old.AppFontFamily != s.AppFontFamily || old.AppFontFallback != s.AppFontFallback {
 		a.broadcastPluginTheme()
 	}
 	if old.Language != s.Language && a.Win != nil {
@@ -1448,9 +1428,9 @@ func (a *App) apply(s settings.Settings, save bool) {
 		a.applyAdBlock()
 	}
 	// The bot's commands run in this window's environment, which a token
-	// or a variable read at each login changes: the bot connects again
-	// as the window reads settings again.
-	if a.Win != nil {
+	// or a variable read at each login changes: restart when Feishu config
+	// changes, or when reloading an external config file with Feishu enabled.
+	if a.Win != nil && (feishuSettingsChanged(old, s) || (!save && settings.FeishuSet(s.Feishu))) {
 		a.restartFeishu()
 	}
 	if a.Win != nil {
@@ -2116,6 +2096,12 @@ func (a *App) busyCount(h *host.Host) int {
 		}
 	}
 	return n
+}
+
+// feishuSettingsChanged reports whether settings fields consumed by the
+// daemon's Feishu bot changed between old and cur.
+func feishuSettingsChanged(old, cur settings.Settings) bool {
+	return old.FeishuYolo != cur.FeishuYolo || !reflect.DeepEqual(old.Feishu, cur.Feishu)
 }
 
 // restartFeishu connects the bot again, with what the configuration says

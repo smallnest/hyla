@@ -211,37 +211,45 @@ func (a *App) shutdownPlugins() {
 	}
 }
 
+type pluginThemeSnap struct {
+	locale     string
+	appearance string
+	background string
+	dark       bool
+}
+
+func (a *App) loadPluginTheme() pluginThemeSnap {
+	if s := a.pluginTheme.Load(); s != nil {
+		return *s
+	}
+	return pluginThemeSnap{}
+}
+
 func (a *App) pluginPalette() *theme.Palette {
-	return theme.PaletteFor(a.pluginIsDark(), a.settingsIn.Background)
+	snap := a.loadPluginTheme()
+	return theme.PaletteFor(snap.dark, snap.background)
 }
 
 func (a *App) pluginIsDark() bool {
-	return a.pluginDark.Load()
+	return a.loadPluginTheme().dark
 }
 
 func (a *App) pluginLocaleValue() string {
-	if v := a.pluginLocale.Load(); v != nil {
-		if s, ok := v.(string); ok {
-			return s
-		}
-	}
-	return ""
+	return a.loadPluginTheme().locale
 }
 
 func (a *App) pluginThemeValue() (string, bool) {
-	app := ""
-	if v := a.pluginAppearance.Load(); v != nil {
-		if s, ok := v.(string); ok {
-			app = s
-		}
-	}
-	return app, a.pluginDark.Load()
+	snap := a.loadPluginTheme()
+	return snap.appearance, snap.dark
 }
 
 func (a *App) refreshPluginLocaleAndTheme() {
-	a.pluginLocale.Store(settings.LanguageOf(a.settingsIn.Language))
-	a.pluginAppearance.Store(a.settingsIn.Appearance)
-	a.pluginDark.Store(a.computePluginIsDark())
+	a.pluginTheme.Store(&pluginThemeSnap{
+		locale:     settings.LanguageOf(a.settingsIn.Language),
+		appearance: a.settingsIn.Appearance,
+		background: a.settingsIn.Background,
+		dark:       a.computePluginIsDark(),
+	})
 }
 
 func (a *App) computePluginIsDark() bool {

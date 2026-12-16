@@ -126,10 +126,6 @@ func Close(a App, h *host.Host) {
 	}
 	a.MergeState(h, proto.State{})
 	h.Loaded = false
-	h.Convs = nil
-	h.ConvGen = 0
-	h.ConvKnown = false
-	h.ConvAsked = false
 	h.ViewSent = nil
 }
 

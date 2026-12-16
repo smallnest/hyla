@@ -65,16 +65,9 @@ type Host struct {
 	Retries   int
 	Gen       int  // connection attempts: the results of one another followed are dropped
 	Dialing   bool // a connection attempt is under way
-	Hylad     string
-	Loaded    bool // a state came
-	// Convs are the conversations hylad remembers, for the sidebar, as of
-	// its count of their changes ConvGen; ConvAsked tells that they're
-	// asked for.
-	Convs     []proto.Conversation
-	ConvGen   uint64
-	ConvKnown bool
-	ConvAsked bool
-	ViewSent  *string
+	Hylad    string
+	Loaded   bool // a state came
+	ViewSent *string
 }
 
 // relaunchedEnv is the environment a relaunched app finds, which says it
