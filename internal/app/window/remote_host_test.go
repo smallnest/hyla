@@ -270,7 +270,9 @@ func TestHostsListenersApart(t *testing.T) {
 	set.SetTCPListen("", "7401")
 	set.SetTailcatListen("7402")
 	set.ListenToken = "s3cret-pass"
-	set.Tailcat = true
+	// No tailcat code lookup: it writes its key into the home after this
+	// test skips at the first frame in -short mode, racing its cleanup.
+	set.Tailcat = false
 	if err := settings.Save(set); err != nil {
 		t.Fatal(err)
 	}
@@ -522,6 +524,9 @@ func TestBeaconTowerRemoteHostEndToEnd(t *testing.T) {
 	set.SetTailcatListen("7402")
 	set.SetTCPListen("", "7401")
 	set.ListenToken = "s3cret-pass"
+	// No tailcat code lookup: it writes its key into the home after this
+	// test skips at the first frame in -short mode, racing its cleanup.
+	set.Tailcat = false
 	if err := settings.Save(set); err != nil {
 		t.Fatal(err)
 	}
