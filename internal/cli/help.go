@@ -462,6 +462,8 @@ ciphertext alone, and no passphrase opens it.`,
 		name: "daemon", group: "service",
 		summary: "the daemon that keeps the sessions",
 		usage: `hyla daemon status|stop|restart|update [version]
+    goroutines                  every goroutine's stack, for a hylad that
+                                does not answer
     stop --force                kill a hylad that does not stop
     serve [--listen tailcat://:7473] [--listen beacontower://]…
                                 run hylad in the foreground, never idle, as
@@ -677,7 +679,7 @@ func printReference() error {
 
 // The subcommands a completion offers after each command that has them.
 var subcommands = map[string][]string{
-	"daemon":      {"status", "stop", "restart", "update", "serve", "install-service", "uninstall-service"},
+	"daemon":      {"status", "goroutines", "stop", "restart", "update", "serve", "install-service", "uninstall-service"},
 	"config":      {"path", "show", "edit", "check"},
 	"pocket":      {"enable", "disable", "code", "qr", "beacon", "tcp", "addr", "token"},
 	"beacontower": {"status", "enable", "disable", "relay", "code", "rotate"},

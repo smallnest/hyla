@@ -29,6 +29,11 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 	case "state":
 		return d.state(), nil
 
+	case "daemon.goroutines":
+		// Every goroutine's stack, which takes no lock of the daemon's: a
+		// hylad stuck holding one still tells where it waits.
+		return goroutineDump(), nil
+
 	case "subscribe", "watch":
 		// One that asks to stay is no app either, but keeps hylad at its
 		// work, as a bot's connection does.

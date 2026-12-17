@@ -837,16 +837,11 @@ func (d *Daemon) serve(conn net.Conn, id identity) {
 }
 
 // serveHello serves a connection, after its Hello, line, which r reads
-// on from.
+// on from. A control connection's welcome goes out before the daemon's
+// lock, and its bookkeeping waits for the lock in a goroutine of its own:
+// a hylad stuck on that lock still says which hylad answered, and serves
+// the requests that take none (a goroutine dump, daemon.goroutines).
 func (d *Daemon) serveHello(conn net.Conn, r *bufio.Reader, line []byte, id identity) {
-	d.mu.Lock()
-	d.conns++
-	d.mu.Unlock()
-	defer func() {
-		d.mu.Lock()
-		d.conns--
-		d.mu.Unlock()
-	}()
 	defer conn.Close()
 
 	var hello proto.Hello
@@ -882,14 +877,24 @@ func (d *Daemon) serveHello(conn net.Conn, r *bufio.Reader, line []byte, id iden
 	} else {
 		info.Session = hello.Session
 	}
-	d.mu.Lock()
-	d.clients[info] = struct{}{}
-	if hello.Kind != "attach" && len(hello.Env) > 0 {
-		d.appEnv = append([]string(nil), hello.Env...)
+	if hello.Kind != "attach" {
+		if err := json.NewEncoder(conn).Encode(welcome); err != nil {
+			return
+		}
 	}
-	d.mu.Unlock()
-	defer func() {
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
 		d.mu.Lock()
+		d.conns++
+		d.clients[info] = struct{}{}
+		if hello.Kind != "attach" && len(hello.Env) > 0 {
+			d.appEnv = append([]string(nil), hello.Env...)
+		}
+		d.mu.Unlock()
+		<-done
+		d.mu.Lock()
+		d.conns--
 		delete(d.clients, info)
 		d.mu.Unlock()
 	}()
@@ -897,7 +902,6 @@ func (d *Daemon) serveHello(conn net.Conn, r *bufio.Reader, line []byte, id iden
 	case "attach":
 		d.serveAttach(conn, r, hello, welcome)
 	default:
-		json.NewEncoder(conn).Encode(welcome)
 		d.serveControl(conn, r)
 	}
 }

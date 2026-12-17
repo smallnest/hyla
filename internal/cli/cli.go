@@ -879,6 +879,19 @@ func findOrCurrent(st proto.State, pos []string) (target, error) {
 	return target{}, usageErr("which session? (outside hyla, name one)")
 }
 
+// callWithin calls a method, giving up after d: a hylad stuck on a lock
+// leaves the answer never coming.
+func callWithin(c *client.Client, method string, params, out any, d time.Duration) error {
+	done := make(chan error, 1)
+	go func() { done <- c.Call(method, params, out) }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(d):
+		return fmt.Errorf("no answer in %s", d)
+	}
+}
+
 func daemonCmd(args []string) error {
 	sub := "status"
 	if len(args) > 0 {
@@ -893,15 +906,19 @@ func daemonCmd(args []string) error {
 		} else {
 			defer c.Close()
 			var st proto.State
-			c.Call("state", nil, &st)
-			panes := 0
-			for _, s := range st.Sessions {
-				panes += len(s.Panes)
-			}
-			fmt.Printf("hylad %d running (Hyla %s, pid %d) for %s: %d sessions, %d panes\n", c.Welcome.Version, orDash(c.Welcome.App), c.Welcome.PID,
-				time.Since(time.UnixMilli(c.Welcome.Started)).Round(time.Second), len(st.Sessions), panes)
-			if client.Settle(c.Welcome) {
-				fmt.Println("  an older Hyla's hylad runs too: the app stops it as it connects, so that the two do not stop each other")
+			if err := callWithin(c, "state", nil, &st, 3*time.Second); err != nil {
+				fmt.Printf("hylad %d answers (pid %d), but its state does not: %v\n", c.Welcome.Version, c.Welcome.PID, err)
+				fmt.Println("  hyla daemon goroutines shows where it waits")
+			} else {
+				panes := 0
+				for _, s := range st.Sessions {
+					panes += len(s.Panes)
+				}
+				fmt.Printf("hylad %d running (Hyla %s, pid %d) for %s: %d sessions, %d panes\n", c.Welcome.Version, orDash(c.Welcome.App), c.Welcome.PID,
+					time.Since(time.UnixMilli(c.Welcome.Started)).Round(time.Second), len(st.Sessions), panes)
+				if client.Settle(c.Welcome) {
+					fmt.Println("  an older Hyla's hylad runs too: the app stops it as it connects, so that the two do not stop each other")
+				}
 			}
 		}
 		fmt.Println("socket:", appdir.SocketPath())
@@ -942,6 +959,23 @@ func daemonCmd(args []string) error {
 				fmt.Println("beacontower: beacontower://" + code)
 			}
 		}
+		return nil
+	case "goroutines":
+		// Every goroutine's stack, from a hylad that may be stuck on a
+		// lock: the welcome, the request and the answer take none of it.
+		c, err := client.Connect(true)
+		if err != nil {
+			return err
+		}
+		defer c.Close()
+		var out string
+		if err := callWithin(c, "daemon.goroutines", nil, &out, 5*time.Second); err != nil {
+			if strings.Contains(err.Error(), "unknown method") {
+				return errors.New("this hylad tells no goroutines: update it, or run `hyla daemon restart`")
+			}
+			return err
+		}
+		fmt.Print(out)
 		return nil
 	case "stop", "restart":
 		f, err := parse(args[1:], nil, map[string]string{"force": "force", "f": "force"})
