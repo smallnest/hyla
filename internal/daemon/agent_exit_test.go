@@ -27,14 +27,21 @@ func TestAgentExitRestartsThePane(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	p.mu.Lock()
-	running, st := p.proc != nil, p.info.Status
-	p.mu.Unlock()
-	if !running {
-		t.Error("no shell started again in the pane")
-	}
-	if st == proto.Exited {
-		t.Errorf("the pane stayed exited")
+	// The banner is drawn before the shell starts: wait for the shell.
+	for end := time.Now().Add(10 * time.Second); ; {
+		p.mu.Lock()
+		running, st := p.proc != nil, p.info.Status
+		p.mu.Unlock()
+		if running {
+			if st == proto.Exited {
+				t.Errorf("the pane stayed exited")
+			}
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatal("no shell started again in the pane")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 
