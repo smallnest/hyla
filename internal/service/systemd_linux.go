@@ -168,3 +168,12 @@ func Stop() error {
 	_, err := systemctl("stop", Name()+".service")
 	return err
 }
+
+// Executable returns the executable the installed systemd user unit runs.
+func Executable() string {
+	b, err := os.ReadFile(file())
+	if err != nil {
+		return ""
+	}
+	return unitProgram(string(b))
+}

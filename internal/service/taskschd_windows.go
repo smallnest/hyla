@@ -195,3 +195,27 @@ func Get() Status {
 	}
 	return st
 }
+
+// Executable returns the executable the installed task runs.
+func Executable() string {
+	b, err := os.ReadFile(file())
+	if err != nil {
+		return ""
+	}
+	var u []uint16
+	for i := 0; i+1 < len(b); i += 2 {
+		u = append(u, binary.LittleEndian.Uint16(b[i:]))
+	}
+	s := string(utf16.Decode(u))
+	s = strings.TrimPrefix(s, "\ufeff")
+	const marker = `<Arguments>--headless "`
+	i := strings.Index(s, marker)
+	if i < 0 {
+		return ""
+	}
+	s = s[i+len(marker):]
+	if j := strings.Index(s, `" daemon serve`); j >= 0 {
+		s = s[:j]
+	}
+	return html.UnescapeString(s)
+}

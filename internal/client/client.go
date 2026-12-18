@@ -238,7 +238,8 @@ func namedByHylad(pid int) bool {
 	if err != nil {
 		return false
 	}
-	return strings.Contains(string(b), hyladCmd)
+	args := string(b)
+	return strings.Contains(args, hyladCmd) || strings.Contains(args, "daemon serve")
 }
 
 // Stop stops this machine's daemon, which saves its sessions to start

@@ -1,6 +1,8 @@
 package window
 
 import (
+	"os"
+
 	"slices"
 
 	"github.com/egoist/mygo"
@@ -10,6 +12,7 @@ import (
 	"hyla/internal/app/host"
 	"hyla/internal/app/link"
 	"hyla/internal/proto"
+	"hyla/internal/service"
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
 	"hyla/internal/ui/changesview"
@@ -176,6 +179,11 @@ func (a *App) RestartEnded(err error) {
 		a.InvalidateHosts()
 		a.toast(locales.HostRestartFailed(err.Error()))
 		return
+	}
+	// A service running another executable would start old code again on
+	// every restart: point it at this app's.
+	if exe, err := os.Executable(); err == nil {
+		_ = service.Sync(exe)
 	}
 	a.connect()
 }

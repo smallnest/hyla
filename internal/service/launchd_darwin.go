@@ -125,3 +125,12 @@ func Get() Status {
 
 // Stop stops the agent's hylad, until it is started again.
 func Stop() error { return launchctl("bootout", domain()+"/"+label()) }
+
+// Executable returns the executable the installed launchd agent runs.
+func Executable() string {
+	b, err := os.ReadFile(file())
+	if err != nil {
+		return ""
+	}
+	return plistProgram(string(b))
+}
