@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"hyla/internal/profile"
 	"hyla/internal/settings"
 )
 
@@ -29,15 +30,9 @@ const (
 	maxResumeArgv  = 64
 )
 
-// resumeRecord is a program's last accepted resume command: the pid that
-// owns it, the command, its directory, and when it reported. It is kept
-// in state.json, so that a restore resumes it.
-type resumeRecord struct {
-	PID  int      `json:"pid"`
-	Argv []string `json:"argv"`
-	Cwd  string   `json:"cwd,omitempty"`
-	Time int64    `json:"time,omitempty"`
-}
+// resumeRecord is a program's last accepted resume command (see
+// profile.ResumeRecord): kept in state.json, so that a restore resumes it.
+type resumeRecord = profile.ResumeRecord
 
 // A report ends in one of three ways: ignored, with no effect; rejected,
 // which removes the records of its owner; or accepted.

@@ -118,6 +118,9 @@ type Daemon struct {
 	hooksInstall func(agent string)
 
 	viewed atomic.Pointer[string]
+	// profileMu serializes saving and loading profiles, whose load replaces
+	// all sessions and local configuration.
+	profileMu sync.Mutex
 	// theme is the colors of the client that last told them, which the
 	// panes answer programs' questions about the colors with.
 	theme atomic.Pointer[terminal.Theme]

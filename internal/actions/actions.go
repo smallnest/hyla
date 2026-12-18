@@ -36,6 +36,8 @@ type Action struct {
 // All are the app's actions, in their menus' order.
 var All = []Action{
 	{ID: "settings.open", Title: "Settings…", Menu: "Hyla", Keys: "CmdOrCtrl+,", Remote: true},
+	{ID: "profile.save", Title: "Save Profile…", Menu: "Hyla"},
+	{ID: "profile.load", Title: "Load Profile…", Menu: "Hyla"},
 	{ID: "cli.install", Title: "Install Command Line Tool…", Menu: "Hyla"},
 	{ID: "app.quitAll", Title: "Quit and End All Sessions…", Menu: "Hyla", Keys: "CmdOrCtrl+Alt+Q"},
 

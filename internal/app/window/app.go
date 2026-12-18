@@ -77,6 +77,7 @@ type interactionState struct {
 	SidebarArt       sidebarArt // the picture behind the sidebar
 	PaneArtimage     sidebarArt // the picture in the terminals
 	ShownSessionID   string
+	profilePending   bool // a profile load awaits its state before selecting
 	SwitchInState    bool
 	SwitchFromMotion ui.Motion
 	SwitchAtTime     time.Time
@@ -264,6 +265,12 @@ func (a *App) EventOf(h *host.Host, cl *client.Client, m proto.Message) {
 		if a.Win != nil {
 			a.ShowWindow()
 		}
+	case "profile":
+		if h != a.Local() {
+			return
+		}
+		a.prepareProfileReload()
+
 	case "action":
 		if !a.remoteControl(h) {
 			return
@@ -336,8 +343,45 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 	if s := a.session(a.SplitDrag.session); s != nil {
 		dragged = s.Layout
 	}
+	var profileOldSessions, profileOldPanes []string
+	if a.profilePending && h == a.Local() {
+		for _, s := range a.SessionsOf(a.Local()) {
+			profileOldSessions = append(profileOldSessions, s.ID)
+			for _, p := range s.Panes {
+				profileOldPanes = append(profileOldPanes, p.ID)
+			}
+		}
+	}
 	a.MergeState(h, st)
 	a.StateLoaded = true
+	// A profile replaces local panes whole: even a pane that keeps its ID
+	// starts with a new terminal, web view, file view and plugin view.
+	if a.profilePending && h == a.Local() {
+		a.Terms.DropWhere(func(id string) bool { return a.HostOf(id) == a.Local() })
+		for id := range a.Webs {
+			if a.HostOf(id) == a.Local() {
+				a.DropWeb(id)
+			}
+		}
+		a.Files.Forget(func(id string) bool { return a.HostOf(id) == a.Local() })
+		for id, md := range a.mdPanes {
+			if a.HostOf(id) == a.Local() {
+				md.Close()
+				delete(a.mdPanes, id)
+			}
+		}
+		if a.Plugins != nil && a.Plugins.Web != nil {
+			for _, id := range profileOldPanes {
+				a.Plugins.Web.ReleasePane(id)
+			}
+		}
+		for _, id := range profileOldSessions {
+			delete(a.Focus, id)
+			delete(a.Statuses, id)
+			delete(a.Agents, id)
+			delete(a.Names, id)
+		}
+	}
 	if s := a.session(a.SplitDrag.session); s != nil && s.Layout.SameShape(dragged) {
 		s.Layout = dragged
 	}
@@ -371,6 +415,14 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 		}
 	}
 	a.quickChanged()
+	if a.profilePending && h == a.Local() {
+		a.profilePending = false
+		if a.session(a.Selected) == nil {
+			a.ReselectNow()
+		} else {
+			a.selectSession(a.Selected)
+		}
+	}
 	if first {
 		// Hyla opens on the default project: its latest session, or one
 		// started for it.

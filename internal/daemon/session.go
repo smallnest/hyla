@@ -93,7 +93,13 @@ type pane struct {
 	// being hung up, and the next starts with its command.
 	switchTo *switchSession
 	closed   bool
-	changed  chan struct{} // closed and replaced on every status change
+	// silentEnd tells close not to note the pane as an ended conversation:
+	// a profile load closes sessions it replaces, or discards a failed load.
+	silentEnd bool
+	// closeWaits makes close wait for the shell to end before returning, as
+	// a profile load does before starting the profile's sessions.
+	closeWaits bool
+	changed    chan struct{} // closed and replaced on every status change
 	// framing tells that frames for the clients are due, after output.
 	framing bool
 	// pocket is the stream HylaPocket reads this pane through, the one
@@ -448,9 +454,13 @@ func (s *pane) close() {
 	s.changed = make(chan struct{})
 	clients := s.clients
 	s.clients = map[*attachment]struct{}{}
+	silent, wait := s.silentEnd, s.closeWaits
 	s.mu.Unlock()
-	// The conversations store hears of it, as its pane closes.
-	s.d.noteEnded(s)
+	// The conversations store hears of it, as its pane closes, unless this
+	// close belongs to a profile load that replaces or discards it.
+	if !silent {
+		s.d.noteEnded(s)
+	}
 	for c := range clients {
 		c.send(proto.FrameClosed, nil)
 		c.finish()
@@ -466,13 +476,22 @@ func (s *pane) close() {
 	}
 	if proc != nil {
 		proc.Close()
-		go func() {
+		if wait {
 			select {
 			case <-proc.exited:
 			case <-time.After(2 * time.Second):
 				proc.Kill()
+				<-proc.exited
 			}
-		}()
+		} else {
+			go func() {
+				select {
+				case <-proc.exited:
+				case <-time.After(2 * time.Second):
+					proc.Kill()
+				}
+			}()
+		}
 	}
 }
 

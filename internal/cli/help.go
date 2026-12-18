@@ -459,6 +459,26 @@ ciphertext alone, and no passphrase opens it.`,
 	},
 
 	{
+		name: "profile", group: "app",
+		summary: "save, list and load profiles of this machine's state",
+		usage: `hyla profile list [--json]
+hyla profile save <name> [--force]
+hyla profile save --file <path> [--name <name>] [--force]
+hyla profile load <name|--file path> [--yes]
+hyla profile import <path> [--name <name>] [--yes] [--force]
+hyla profile export <name> <path> [--yes] [--force]
+hyla profile rename <from> <to>
+hyla profile delete <name> [--yes]
+hyla profile previous [--yes]
+
+A profile holds this machine's settings, preferences, projects, sessions
+and pane layouts, agent conversation IDs and plugin enable state, config
+and secrets. Terminal scrollback, agent history and plugin data are not
+included. Saving and loading need the running Hyla or hylad; loading ends
+current running programs and keeps the state before it as the previous
+restore point.`,
+	},
+	{
 		name: "daemon", group: "service",
 		summary: "the daemon that keeps the sessions",
 		usage: `hyla daemon status|stop|restart|update [version]
@@ -681,6 +701,7 @@ func printReference() error {
 var subcommands = map[string][]string{
 	"daemon":      {"status", "goroutines", "stop", "restart", "update", "serve", "install-service", "uninstall-service"},
 	"config":      {"path", "show", "edit", "check"},
+	"profile":     {"list", "save", "load", "import", "export", "rename", "delete", "previous"},
 	"pocket":      {"enable", "disable", "code", "qr", "beacon", "tcp", "addr", "token"},
 	"beacontower": {"status", "enable", "disable", "relay", "code", "rotate"},
 	"beacon":      {"status", "enable", "disable", "relay", "code", "rotate"},

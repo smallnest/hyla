@@ -119,6 +119,9 @@ func Index() []Entry {
 		{"hosts", locales.SetTailcatListen(), "tailcat listener provide service host relay port tailcat:// hyla hosts tailcat enable"},
 		{"hosts", locales.SetTailcatCode(), "tailcat pair code paircode copy secret share other machines"},
 
+		{"profiles", locales.PageProfiles(), "profile snapshot save load export import restore state backup 配置 快照 备份 恢复"},
+		{"profiles", locales.SetProfilesSave(), "save profile snapshot backup current state"},
+		{"profiles", locales.SetProfilesPrevious(), "previous restore rollback backup"},
 		{"advanced", locales.SetConfigFile(), "configuration ghostty edit file dotfiles"},
 		{"advanced", "hylad", "daemon background service restart sessions"},
 		{"advanced", locales.SetLog(), "hylad log debug"},
@@ -148,6 +151,8 @@ func Entries(shortcuts map[string]string, title func(string) string) []Entry {
 // ActionWords find actions besides their titles.
 var ActionWords = map[string]string{
 	"settings.open":        "preferences options config configure",
+	"profile.save":         "profile snapshot backup save state settings sessions layout export",
+	"profile.load":         "profile snapshot restore load state switch import",
 	"cli.install":          "hyla command line shell path terminal",
 	"skill.install":        "skill hook agent claude codex pi opencode teach agents install",
 	"app.quitAll":          "exit quit kill stop end all sessions",

@@ -26,6 +26,9 @@ func (a *App) HeaderHeight() float32 { return 2 * (layout.BarMid - layout.CardGa
 
 // openSettings shows the Settings window, on a page.
 func (a *App) openSettings(page string) {
+	if page == "profiles" || a.Ss.Page == "profiles" {
+		a.RefreshProfiles()
+	}
 	uisettings.Open(a, page, func(content any) {
 		if a.Win == nil {
 			// Headless (and before the main window exists): the page is set,

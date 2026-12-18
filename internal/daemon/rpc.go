@@ -90,5 +90,8 @@ func (d *Daemon) call(c *controlConn, method string, raw json.RawMessage) (any, 
 	if res, err, ok := d.callIntegrations(method, raw); ok {
 		return res, err
 	}
+	if res, err, ok := d.callProfile(method, raw); ok {
+		return res, err
+	}
 	return nil, fmt.Errorf("unknown method %q", method)
 }

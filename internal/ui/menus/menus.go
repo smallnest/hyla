@@ -96,6 +96,8 @@ func Item(a App, id string) *mygo.MenuItem {
 // Action's Title stays English, for `hyla actions`.
 var titles = map[string]func() string{
 	"settings.open":       locales.ActionSettings,
+	"profile.save":        locales.ActionProfileSave,
+	"profile.load":        locales.ActionProfileLoad,
 	"cli.install":         locales.ActionInstallCli,
 	"skill.install":       locales.ActionSkillInstall,
 	"app.quitAll":         locales.ActionQuitAll,
@@ -154,6 +156,8 @@ var titles = map[string]func() string{
 // shortcut item of the text's size, or a recording, reads as well alone.
 var icons = map[string]*ui.SVG{
 	"settings.open":       glyph.Gear,
+	"profile.save":        glyph.Archive,
+	"profile.load":        glyph.History,
 	"settings.plugins":    glyph.Plugins,
 	"cli.install":         glyph.Terminal,
 	"skill.install":       glyph.Sparkles,
@@ -297,6 +301,7 @@ func Items(a App, menu string, groups ...[]string) []*mygo.MenuItem {
 // edit menu's and the window's.
 func Menu(a App) *mygo.Menu {
 	appMenu := []*mygo.MenuItem{{Role: mygo.RoleAbout}, updater.MenuItem(), mygo.Separator(), Item(a, "settings.open"), Item(a, "cli.install"),
+		mygo.Separator(), Item(a, "profile.save"), Item(a, "profile.load"),
 		mygo.Separator(), {Role: mygo.RoleHide}, {Role: mygo.RoleHideOthers}, {Role: mygo.RoleUnhide}, mygo.Separator(),
 		{Label: locales.MenuQuitApp(mygo.App.Name()), Accelerator: QuitKeys, ToolTip: locales.MenuQuitTip(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 		Item(a, "app.quitAll")}
@@ -304,7 +309,7 @@ func Menu(a App) *mygo.Menu {
 	// shortcuts, so they go in a menu of Hyla's there, without macOS's own.
 	hyla := &mygo.MenuItem{Role: mygo.RoleAppMenu, Submenu: appMenu}
 	if runtime.GOOS != "darwin" {
-		hyla = &mygo.MenuItem{Label: "Hyla", Submenu: []*mygo.MenuItem{Item(a, "settings.open"), Item(a, "cli.install"), updater.MenuItem(), mygo.Separator(),
+		hyla = &mygo.MenuItem{Label: "Hyla", Submenu: []*mygo.MenuItem{Item(a, "settings.open"), Item(a, "cli.install"), mygo.Separator(), Item(a, "profile.save"), Item(a, "profile.load"), updater.MenuItem(), mygo.Separator(),
 			{Label: locales.MenuQuit(), Accelerator: QuitKeys, ToolTip: locales.MenuQuitTip(), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 			Item(a, "app.quitAll")}}
 	}

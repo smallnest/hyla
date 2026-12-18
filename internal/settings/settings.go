@@ -14,6 +14,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -771,4 +772,20 @@ func (s *Settings) normalize() {
 	if s.DarkTheme == "" {
 		s.DarkTheme = d.DarkTheme
 	}
+}
+
+// Check reports whether s is a valid settings snapshot: values inside the
+// ranges and choices Hyla accepts. An empty slice means valid.
+func (s Settings) Check() []string {
+	n := s.Clone()
+	n.normalize()
+	// Chimes are derived from the notifications in normalize, and an old
+	// or omitted chimes block is filled with defaults: it is not an
+	// invalid choice.
+	a, b := s.Clone(), n
+	a.Chimes, b.Chimes = Chimes{}, Chimes{}
+	if !reflect.DeepEqual(b, a) {
+		return []string{"settings contain a value outside the supported range or choice"}
+	}
+	return nil
 }

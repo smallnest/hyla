@@ -17,6 +17,7 @@ import (
 	"hyla/internal/client"
 	"hyla/internal/paths"
 	"hyla/internal/platform"
+	"hyla/internal/profile"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
 	"hyla/internal/ui/confirm"
@@ -50,6 +51,7 @@ var settingsPages = []settingsPage{
 	{"plugins", locales.PagePlugins, glyph.Plugins},
 	{"sync", locales.PageSync, glyph.Sync},
 	{"hosts", locales.PageHosts, glyph.Host},
+	{"profiles", locales.PageProfiles, glyph.Archive},
 	{"advanced", locales.PageAdvanced, glyph.Of("f7-slider-horizontal-3")},
 }
 
@@ -107,6 +109,13 @@ type State struct {
 	TCHost      draft.TCHostDraft      // the machines reached by a pair code
 	Remote      draft.HostDraft        // the other machines' form
 	Feishu      draft.FeishuDraft      // the Feishu page's form
+
+	// Profiles is the managed profile list and its drafts.
+	Profiles         []profile.Meta
+	ProfilesLoaded   bool
+	ProfileName      string
+	ProfileRename    string
+	ProfileRenameBuf string
 
 	PluginDetail   string
 	PluginLogsID   string
@@ -430,6 +439,8 @@ func view(x App, c *ui.Context) {
 									p2p(x, c, pal)
 								case "advanced":
 									advancedPage(x, c, pal)
+								case "profiles":
+									profilesPage(x, c, pal)
 								}
 								if page.id != "plugins" {
 									if pa := x.PluginsView(); pa != nil {
@@ -579,6 +590,9 @@ func settingsNav(x App, c *ui.Context, pal *theme.Palette, p settingsPage) {
 	if (item.Pressed() || item.Clicked()) && !sel {
 		ss.Page = p.id
 		x.StartRecording("")
+		if p.id == "profiles" {
+			x.RefreshProfiles()
+		}
 	}
 	if sel && ss.NavRevealed != ss.Page {
 		ss.NavRevealed = ss.Page

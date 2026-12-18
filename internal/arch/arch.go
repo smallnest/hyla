@@ -80,6 +80,7 @@ var layerNames = map[string]string{
 	"hyla/internal/plugins/market":      "base",
 	"hyla/internal/plugins/rpc":         "wire",
 	"hyla/internal/plugins/runtime":     "ui",
+	"hyla/internal/profile":             "wire",
 	"hyla/internal/plugins/uihost":      "ui",
 	"hyla/internal/pocket":              "daemon",
 	"hyla/internal/profiling":           "base",

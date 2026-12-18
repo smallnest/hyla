@@ -5,8 +5,10 @@ import (
 
 	"cmp"
 	"encoding/json"
+	"hyla/internal/profile"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,57 +24,14 @@ import (
 // daemon itself ends, as when the Mac restarts, the next one starts every
 // session again where it was, with what it showed.
 
-type savedState struct {
-	Version  int                  `json:"version"`
-	Projects []proto.Project      `json:"projects"`
-	Sessions []savedSession       `json:"sessions"`
-	Ended    []proto.EndedSession `json:"ended,omitempty"`
-	Saved    int64                `json:"saved"`
-}
-
-type savedSession struct {
-	ID         string        `json:"id"`
-	Project    string        `json:"project"`
-	Name       string        `json:"name,omitempty"`
-	AgentNamed bool          `json:"agentNamed,omitempty"`
-	Created    int64         `json:"created"`
-	Layout     *proto.Layout `json:"layout,omitempty"`
-	Focus      string        `json:"focus,omitempty"`
-	Panes      []savedPane   `json:"panes"`
-}
-
-type savedPane struct {
-	ID      string   `json:"id"`
-	Dir     string   `json:"dir,omitempty"`
-	Command []string `json:"command,omitempty"`
-	// URL and Title are a browser pane's page; File a file pane's path;
-	// Timeline the pane a timeline pane shows; Subagents the session's
-	// subagents, which a pane shows; Sessions the pane whose coding
-	// agent's sessions a sessions pane lists.
-	URL         string            `json:"url,omitempty"`
-	Title       string            `json:"title,omitempty"`
-	File        string            `json:"file,omitempty"`
-	Timeline    string            `json:"timeline,omitempty"`
-	Subagents   bool              `json:"subagents,omitempty"`
-	Sessions    string            `json:"sessions,omitempty"`
-	Hongguo     bool              `json:"hongguo,omitempty"`
-	Plugin      string            `json:"plugin,omitempty"`
-	PluginView  string            `json:"pluginView,omitempty"`
-	PluginArgs  map[string]string `json:"pluginArgs,omitempty"`
-	PluginTitle string            `json:"pluginTitle,omitempty"`
-	// Background tells a pane that runs a session's commands instead of a
-	// terminal, which it starts none of.
-	Background bool `json:"background,omitempty"`
-	// Agent is the agent's session that ran in it, to resume, and Turn
-	// where its last turn started. Resume is the command the program in
-	// it reported (OSC 7577), to run again when the user allows it.
-	Agent   *proto.AgentSession `json:"agent,omitempty"`
-	Turn    *proto.Turn         `json:"turn,omitempty"`
-	Resume  *resumeRecord       `json:"resume,omitempty"`
-	Created int64               `json:"created"`
-	Cols    int                 `json:"cols"`
-	Rows    int                 `json:"rows"`
-}
+// The daemon's on-disk state and a profile's session skeleton are the same
+// shape: a profile keeps the projects, sessions and panes, without their
+// screens or histories.
+type (
+	savedState   = profile.Daemon
+	savedSession = profile.DaemonSession
+	savedPane    = profile.DaemonPane
+)
 
 func (d *Daemon) statePath() string { return filepath.Join(d.dir, "state.json") }
 
@@ -100,15 +59,27 @@ func (d *Daemon) saveLoop() {
 
 func (d *Daemon) saveState() {
 	d.mu.Lock()
-	st := savedState{Version: 2, Projects: d.projects, Ended: d.ended, Saved: time.Now().UnixMilli()}
+	st := d.snapshotLocked()
+	d.mu.Unlock()
+	data, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return
+	}
+	writeAtomic(d.statePath(), data)
+}
+
+// snapshotLocked returns the daemon's projects and session skeleton; d.mu
+// is held. It leaves out histories and screens, which are not state.
+func (d *Daemon) snapshotLocked() savedState {
+	st := savedState{Version: 2, Projects: slices.Clone(d.projects), Ended: slices.Clone(d.ended), Saved: time.Now().UnixMilli()}
 	for _, s := range d.sessions {
-		ss := savedSession{ID: s.id, Project: s.project, Name: s.name, AgentNamed: s.agentNamed, Created: s.created, Layout: s.layout, Focus: s.focus}
+		ss := savedSession{ID: s.id, Project: s.project, Name: s.name, AgentNamed: s.agentNamed, Created: s.created, Layout: s.layout.Clone(), Focus: s.focus}
 		for _, p := range s.panes {
 			p.mu.Lock()
-			sp := savedPane{ID: p.info.ID, Dir: p.info.Dir, Command: p.info.Command, URL: p.info.URL, File: p.info.File, Timeline: p.info.Timeline, Subagents: p.info.Subagents, Sessions: p.info.Sessions, Hongguo: p.info.Hongguo,
-				Plugin: p.info.Plugin, PluginView: p.info.PluginView, PluginArgs: p.info.PluginArgs, PluginTitle: p.info.PluginTitle,
+			sp := savedPane{ID: p.info.ID, Dir: p.info.Dir, Command: slices.Clone(p.info.Command), URL: p.info.URL, File: p.info.File, Timeline: p.info.Timeline, Subagents: p.info.Subagents, Sessions: p.info.Sessions, Hongguo: p.info.Hongguo,
+				Plugin: p.info.Plugin, PluginView: p.info.PluginView, PluginArgs: maps.Clone(p.info.PluginArgs), PluginTitle: p.info.PluginTitle,
 				Background: p.bg != nil,
-				Agent:      p.info.AgentSession, Turn: p.info.Turn, Resume: p.resume,
+				Agent:      cloneAgentSession(p.info.AgentSession), Turn: cloneTurn(p.info.Turn), Resume: cloneResume(p.resume),
 				Created: p.info.Created, Cols: p.info.Cols, Rows: p.info.Rows}
 			if p.info.Browser() {
 				sp.Title = p.info.Title
@@ -118,12 +89,32 @@ func (d *Daemon) saveState() {
 		}
 		st.Sessions = append(st.Sessions, ss)
 	}
-	data, err := json.MarshalIndent(st, "", "  ")
-	d.mu.Unlock()
-	if err != nil {
-		return
+	return st
+}
+
+func cloneAgentSession(a *proto.AgentSession) *proto.AgentSession {
+	if a == nil {
+		return nil
 	}
-	writeAtomic(d.statePath(), data)
+	c := *a
+	return &c
+}
+
+func cloneTurn(t *proto.Turn) *proto.Turn {
+	if t == nil {
+		return nil
+	}
+	c := *t
+	return &c
+}
+
+func cloneResume(r *resumeRecord) *resumeRecord {
+	if r == nil {
+		return nil
+	}
+	c := *r
+	c.Argv = slices.Clone(r.Argv)
+	return &c
 }
 
 // saveHistories writes the panes' histories that changed, or all.
@@ -211,13 +202,9 @@ func (d *Daemon) restore() {
 	}
 }
 
-// restorePane starts a pane of the last daemon again, under its
-// scrollback, in its directory, with the agent it ran resumed; a browser
-// pane comes back on its page, a file pane on its file, a timeline pane on
-// its pane's timeline and the subagents' pane on the subagents, which the
-// app shows.
-func (d *Daemon) restorePane(sid string, sp savedPane) *pane {
-	now := time.Now().UnixMilli()
+// normalizeSavedPane rewrites the old fields of a timeline or hongguo
+// pane into the plugin pane they became.
+func normalizeSavedPane(sp *savedPane) {
 	if sp.Timeline != "" && sp.Plugin == "" {
 		sp.Plugin = "hyla.timeline"
 		sp.PluginView = "timeline"
@@ -231,22 +218,52 @@ func (d *Daemon) restorePane(sid string, sp savedPane) *pane {
 		sp.PluginTitle = "Hongguo Drama"
 		sp.Hongguo = false
 	}
-	if sp.URL != "" || sp.File != "" || sp.Timeline != "" || sp.Subagents || sp.Sessions != "" || sp.Hongguo || sp.Plugin != "" {
-		p, _ := newPane(d, sid, proto.Pane{
-			ID: sp.ID, Dir: sp.Dir, URL: sp.URL, File: sp.File, Timeline: sp.Timeline, Subagents: sp.Subagents, Sessions: sp.Sessions, Hongguo: sp.Hongguo,
-			Plugin: sp.Plugin, PluginView: sp.PluginView, PluginArgs: sp.PluginArgs, PluginTitle: sp.PluginTitle,
-			Title: sp.Title, Status: proto.Idle, Since: now,
-			Created: sp.Created, Restored: true,
-		})
-		return p
+}
+
+// savedPaneShown reports whether sp is a browser, file, timeline, sessions,
+// subagents, hongguo or plugin pane, which runs no shell.
+func savedPaneShown(sp savedPane) bool {
+	return sp.URL != "" || sp.File != "" || sp.Timeline != "" || sp.Subagents || sp.Sessions != "" || sp.Hongguo || sp.Plugin != ""
+}
+
+// newSavedPane makes the pane for a saved pane, without starting a shell
+// or reading history. restored marks it as a daemon restore; a profile load
+// leaves it false.
+func newSavedPane(d *Daemon, sid string, sp savedPane, now int64, restored bool) (*pane, bool, error) {
+	normalizeSavedPane(&sp)
+	shown := savedPaneShown(sp)
+	info := proto.Pane{
+		ID: sp.ID, Dir: sp.Dir, Command: slices.Clone(sp.Command), URL: sp.URL, File: sp.File,
+		Timeline: sp.Timeline, Subagents: sp.Subagents, Sessions: sp.Sessions, Hongguo: sp.Hongguo,
+		Plugin: sp.Plugin, PluginView: sp.PluginView, PluginArgs: maps.Clone(sp.PluginArgs), PluginTitle: sp.PluginTitle,
+		Title: sp.Title, Status: proto.Idle, Since: now, Created: sp.Created, Cols: sp.Cols, Rows: sp.Rows,
+		Restored: restored,
 	}
-	p, err := newPane(d, sid, proto.Pane{
-		ID: sp.ID, Dir: sp.Dir, Command: sp.Command, Status: proto.Idle, Since: now,
-		Created: sp.Created, Cols: sp.Cols, Rows: sp.Rows, Restored: true, AgentSession: sp.Agent, Turn: sp.Turn,
-	})
+	if !shown {
+		info.AgentSession = cloneAgentSession(sp.Agent)
+		info.Turn = cloneTurn(sp.Turn)
+	}
+	p, err := newPane(d, sid, info)
+	if err != nil {
+		return nil, shown, err
+	}
+	return p, shown, nil
+}
+
+// restorePane starts a pane of the last daemon again, under its
+// scrollback, in its directory, with the agent it ran resumed; a browser
+// pane comes back on its page, a file pane on its file, a timeline pane on
+// its pane's timeline and the subagents' pane on the subagents, which the
+// app shows.
+func (d *Daemon) restorePane(sid string, sp savedPane) *pane {
+	now := time.Now().UnixMilli()
+	p, shown, err := newSavedPane(d, sid, sp, now, true)
 	if err != nil {
 		d.log.Printf("restoring %s: %v", sp.ID, err)
 		return nil
+	}
+	if shown {
+		return p
 	}
 	// What the session showed, down to where its cursor was, with the
 	// new shell under it: what a program drew below the cursor, as an

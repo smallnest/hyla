@@ -213,6 +213,8 @@ func run(args []string) error {
 		return doctorCmd(args)
 	case "sync":
 		return syncCmd(args)
+	case "profile":
+		return profileCmd(args)
 	case "p2p":
 		return p2pCmd(args)
 	case "tailcat":

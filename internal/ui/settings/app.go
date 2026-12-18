@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	ui "github.com/egoist/mygo/ui"
 
+	"hyla/internal/profile"
 	"hyla/internal/settings"
 	"hyla/internal/ui/settings/search"
 	"hyla/internal/ui/theme"
@@ -115,6 +116,17 @@ type App interface {
 	Main(fn func())
 	// PluginsView provides access to installed plugin management on Settings › Plugins.
 	PluginsView() PluginsApp
+	// Profiles list and manage saved profiles.
+	Profiles() []profile.Meta
+	ProfilesLoaded() bool
+	RefreshProfiles()
+	ProfileSave(name string, overwrite bool)
+	ProfileAskLoad(name, path string)
+	ProfileAskPrevious()
+	ProfileAskDelete(name string)
+	ProfileImportDialog()
+	ProfileExport(name string)
+	ProfileRename(oldName, newName string)
 }
 
 // Refresh agents and the service, as the page asks.

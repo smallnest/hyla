@@ -125,3 +125,18 @@ func (p *Prefs) Save() error {
 	}
 	return os.Rename(tmp, Path())
 }
+
+// Validate reports values of p outside the ranges and shapes Hyla keeps.
+func Validate(p Prefs) []string {
+	var out []string
+	if p.SidebarWidth != 0 && (p.SidebarWidth < minSidebar || p.SidebarWidth > maxSidebar) {
+		out = append(out, "sidebarWidth out of range")
+	}
+	if p.FontSize < 0 || p.FontSize > 72 {
+		out = append(out, "fontSize out of range")
+	}
+	if p.RightWidth < 0 || p.SideWidth < 0 || p.QuickWidth < 0 || p.QuickHeight < 0 {
+		out = append(out, "panel size out of range")
+	}
+	return out
+}

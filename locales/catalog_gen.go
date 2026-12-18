@@ -11699,3 +11699,347 @@ func WinRecStop() string { return In(i18n.Locale()).WinRecStop() }
 func (msgs Messages) WinRecStop() string {
 	return Catalog.Format(msgs.locale, "winRecStop", nil)
 }
+
+// PageProfiles says "Profiles"
+// in the language the app shows.
+func PageProfiles() string { return In(i18n.Locale()).PageProfiles() }
+
+// PageProfiles says "Profiles"
+// in the language of msgs.
+func (msgs Messages) PageProfiles() string {
+	return Catalog.Format(msgs.locale, "pageProfiles", nil)
+}
+
+// ActionProfileSave says "Save Profile…"
+// in the language the app shows.
+func ActionProfileSave() string { return In(i18n.Locale()).ActionProfileSave() }
+
+// ActionProfileSave says "Save Profile…"
+// in the language of msgs.
+func (msgs Messages) ActionProfileSave() string {
+	return Catalog.Format(msgs.locale, "actionProfileSave", nil)
+}
+
+// ActionProfileLoad says "Load Profile…"
+// in the language the app shows.
+func ActionProfileLoad() string { return In(i18n.Locale()).ActionProfileLoad() }
+
+// ActionProfileLoad says "Load Profile…"
+// in the language of msgs.
+func (msgs Messages) ActionProfileLoad() string {
+	return Catalog.Format(msgs.locale, "actionProfileLoad", nil)
+}
+
+// SetProfilesDetail says "Save the current settings, projects, sessions, pane layouts and plugin state as a profile, or load one from a local f…"
+// in the language the app shows.
+func SetProfilesDetail() string { return In(i18n.Locale()).SetProfilesDetail() }
+
+// SetProfilesDetail says "Save the current settings, projects, sessions, pane layouts and plugin state as a profile, or load one from a local f…"
+// in the language of msgs.
+func (msgs Messages) SetProfilesDetail() string {
+	return Catalog.Format(msgs.locale, "setProfilesDetail", nil)
+}
+
+// SetProfilesEmpty says "No profiles yet."
+// in the language the app shows.
+func SetProfilesEmpty() string { return In(i18n.Locale()).SetProfilesEmpty() }
+
+// SetProfilesEmpty says "No profiles yet."
+// in the language of msgs.
+func (msgs Messages) SetProfilesEmpty() string {
+	return Catalog.Format(msgs.locale, "setProfilesEmpty", nil)
+}
+
+// SetProfilesNamePlaceholder says "Profile name"
+// in the language the app shows.
+func SetProfilesNamePlaceholder() string { return In(i18n.Locale()).SetProfilesNamePlaceholder() }
+
+// SetProfilesNamePlaceholder says "Profile name"
+// in the language of msgs.
+func (msgs Messages) SetProfilesNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "setProfilesNamePlaceholder", nil)
+}
+
+// SetProfilesSave says "Save Current State"
+// in the language the app shows.
+func SetProfilesSave() string { return In(i18n.Locale()).SetProfilesSave() }
+
+// SetProfilesSave says "Save Current State"
+// in the language of msgs.
+func (msgs Messages) SetProfilesSave() string {
+	return Catalog.Format(msgs.locale, "setProfilesSave", nil)
+}
+
+// SetProfilesImport says "Import…"
+// in the language the app shows.
+func SetProfilesImport() string { return In(i18n.Locale()).SetProfilesImport() }
+
+// SetProfilesImport says "Import…"
+// in the language of msgs.
+func (msgs Messages) SetProfilesImport() string {
+	return Catalog.Format(msgs.locale, "setProfilesImport", nil)
+}
+
+// SetProfilesExport says "Export…"
+// in the language the app shows.
+func SetProfilesExport() string { return In(i18n.Locale()).SetProfilesExport() }
+
+// SetProfilesExport says "Export…"
+// in the language of msgs.
+func (msgs Messages) SetProfilesExport() string {
+	return Catalog.Format(msgs.locale, "setProfilesExport", nil)
+}
+
+// SetProfilesLoad says "Load"
+// in the language the app shows.
+func SetProfilesLoad() string { return In(i18n.Locale()).SetProfilesLoad() }
+
+// SetProfilesLoad says "Load"
+// in the language of msgs.
+func (msgs Messages) SetProfilesLoad() string {
+	return Catalog.Format(msgs.locale, "setProfilesLoad", nil)
+}
+
+// SetProfilesRename says "Rename"
+// in the language the app shows.
+func SetProfilesRename() string { return In(i18n.Locale()).SetProfilesRename() }
+
+// SetProfilesRename says "Rename"
+// in the language of msgs.
+func (msgs Messages) SetProfilesRename() string {
+	return Catalog.Format(msgs.locale, "setProfilesRename", nil)
+}
+
+// SetProfilesDelete says "Delete"
+// in the language the app shows.
+func SetProfilesDelete() string { return In(i18n.Locale()).SetProfilesDelete() }
+
+// SetProfilesDelete says "Delete"
+// in the language of msgs.
+func (msgs Messages) SetProfilesDelete() string {
+	return Catalog.Format(msgs.locale, "setProfilesDelete", nil)
+}
+
+// SetProfilesPrevious says "Restore Previous State"
+// in the language the app shows.
+func SetProfilesPrevious() string { return In(i18n.Locale()).SetProfilesPrevious() }
+
+// SetProfilesPrevious says "Restore Previous State"
+// in the language of msgs.
+func (msgs Messages) SetProfilesPrevious() string {
+	return Catalog.Format(msgs.locale, "setProfilesPrevious", nil)
+}
+
+// SetProfilesSecretsNote says "Profile files contain secrets and are not encrypted (mode 0600). Check before sharing."
+// in the language the app shows.
+func SetProfilesSecretsNote() string { return In(i18n.Locale()).SetProfilesSecretsNote() }
+
+// SetProfilesSecretsNote says "Profile files contain secrets and are not encrypted (mode 0600). Check before sharing."
+// in the language of msgs.
+func (msgs Messages) SetProfilesSecretsNote() string {
+	return Catalog.Format(msgs.locale, "setProfilesSecretsNote", nil)
+}
+
+// SetProfilesConfirmOverwriteTitle says "Overwrite profile “{name}”?"
+// in the language the app shows.
+func SetProfilesConfirmOverwriteTitle(name string) string {
+	return In(i18n.Locale()).SetProfilesConfirmOverwriteTitle(name)
+}
+
+// SetProfilesConfirmOverwriteTitle says "Overwrite profile “{name}”?"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmOverwriteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmOverwriteTitle", map[string]any{"name": name})
+}
+
+// SetProfilesConfirmOverwriteDetail says "The saved profile will be replaced with the current state."
+// in the language the app shows.
+func SetProfilesConfirmOverwriteDetail() string {
+	return In(i18n.Locale()).SetProfilesConfirmOverwriteDetail()
+}
+
+// SetProfilesConfirmOverwriteDetail says "The saved profile will be replaced with the current state."
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmOverwriteDetail() string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmOverwriteDetail", nil)
+}
+
+// SetProfilesConfirmLoadTitle says "Load profile “{name}”?"
+// in the language the app shows.
+func SetProfilesConfirmLoadTitle(name string) string {
+	return In(i18n.Locale()).SetProfilesConfirmLoadTitle(name)
+}
+
+// SetProfilesConfirmLoadTitle says "Load profile “{name}”?"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmLoadTitle(name string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmLoadTitle", map[string]any{"name": name})
+}
+
+// SetProfilesConfirmLoadDetail says "{projects} projects, {sessions} sessions, {panes} panes, {commands} startup commands, {agents} agent sessions.\nSource…"
+// in the language the app shows.
+func SetProfilesConfirmLoadDetail(projects string, sessions string, panes string, commands string, agents string, path string, secrets string, running string, warnings string) string {
+	return In(i18n.Locale()).SetProfilesConfirmLoadDetail(projects, sessions, panes, commands, agents, path, secrets, running, warnings)
+}
+
+// SetProfilesConfirmLoadDetail says "{projects} projects, {sessions} sessions, {panes} panes, {commands} startup commands, {agents} agent sessions.\nSource…"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmLoadDetail(projects string, sessions string, panes string, commands string, agents string, path string, secrets string, running string, warnings string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmLoadDetail", map[string]any{"projects": projects, "sessions": sessions, "panes": panes, "commands": commands, "agents": agents, "path": path, "secrets": secrets, "running": running, "warnings": warnings})
+}
+
+// SetProfilesConfirmDeleteTitle says "Delete profile “{name}”?"
+// in the language the app shows.
+func SetProfilesConfirmDeleteTitle(name string) string {
+	return In(i18n.Locale()).SetProfilesConfirmDeleteTitle(name)
+}
+
+// SetProfilesConfirmDeleteTitle says "Delete profile “{name}”?"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmDeleteTitle", map[string]any{"name": name})
+}
+
+// SetProfilesConfirmDeleteDetail says "This cannot be undone. The currently loaded state is not affected."
+// in the language the app shows.
+func SetProfilesConfirmDeleteDetail() string {
+	return In(i18n.Locale()).SetProfilesConfirmDeleteDetail()
+}
+
+// SetProfilesConfirmDeleteDetail says "This cannot be undone. The currently loaded state is not affected."
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmDeleteDetail() string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmDeleteDetail", nil)
+}
+
+// SetProfilesConfirmImportTitle says "Import profile “{name}”?"
+// in the language the app shows.
+func SetProfilesConfirmImportTitle(name string) string {
+	return In(i18n.Locale()).SetProfilesConfirmImportTitle(name)
+}
+
+// SetProfilesConfirmImportTitle says "Import profile “{name}”?"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmImportTitle(name string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmImportTitle", map[string]any{"name": name})
+}
+
+// SetProfilesConfirmImportDetail says "Source: {path}\n{projects} projects, {sessions} sessions, {panes} panes, {commands} startup commands, {agents} agent s…"
+// in the language the app shows.
+func SetProfilesConfirmImportDetail(path string, projects string, sessions string, panes string, commands string, agents string, secrets string, warnings string) string {
+	return In(i18n.Locale()).SetProfilesConfirmImportDetail(path, projects, sessions, panes, commands, agents, secrets, warnings)
+}
+
+// SetProfilesConfirmImportDetail says "Source: {path}\n{projects} projects, {sessions} sessions, {panes} panes, {commands} startup commands, {agents} agent s…"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmImportDetail(path string, projects string, sessions string, panes string, commands string, agents string, secrets string, warnings string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmImportDetail", map[string]any{"path": path, "projects": projects, "sessions": sessions, "panes": panes, "commands": commands, "agents": agents, "secrets": secrets, "warnings": warnings})
+}
+
+// ToastProfileSaved says "Saved profile “{name}”"
+// in the language the app shows.
+func ToastProfileSaved(name string) string { return In(i18n.Locale()).ToastProfileSaved(name) }
+
+// ToastProfileSaved says "Saved profile “{name}”"
+// in the language of msgs.
+func (msgs Messages) ToastProfileSaved(name string) string {
+	return Catalog.Format(msgs.locale, "toastProfileSaved", map[string]any{"name": name})
+}
+
+// ToastProfileLoaded says "Loaded profile: {sessions} sessions, {panes} panes"
+// in the language the app shows.
+func ToastProfileLoaded(sessions string, panes string) string {
+	return In(i18n.Locale()).ToastProfileLoaded(sessions, panes)
+}
+
+// ToastProfileLoaded says "Loaded profile: {sessions} sessions, {panes} panes"
+// in the language of msgs.
+func (msgs Messages) ToastProfileLoaded(sessions string, panes string) string {
+	return Catalog.Format(msgs.locale, "toastProfileLoaded", map[string]any{"sessions": sessions, "panes": panes})
+}
+
+// ToastProfileExported says "Exported profile to {path}"
+// in the language the app shows.
+func ToastProfileExported(path string) string { return In(i18n.Locale()).ToastProfileExported(path) }
+
+// ToastProfileExported says "Exported profile to {path}"
+// in the language of msgs.
+func (msgs Messages) ToastProfileExported(path string) string {
+	return Catalog.Format(msgs.locale, "toastProfileExported", map[string]any{"path": path})
+}
+
+// ToastProfileImported says "Imported profile “{name}”"
+// in the language the app shows.
+func ToastProfileImported(name string) string { return In(i18n.Locale()).ToastProfileImported(name) }
+
+// ToastProfileImported says "Imported profile “{name}”"
+// in the language of msgs.
+func (msgs Messages) ToastProfileImported(name string) string {
+	return Catalog.Format(msgs.locale, "toastProfileImported", map[string]any{"name": name})
+}
+
+// ToastProfilesFailed says "Profile action failed: {error}"
+// in the language the app shows.
+func ToastProfilesFailed(error string) string { return In(i18n.Locale()).ToastProfilesFailed(error) }
+
+// ToastProfilesFailed says "Profile action failed: {error}"
+// in the language of msgs.
+func (msgs Messages) ToastProfilesFailed(error string) string {
+	return Catalog.Format(msgs.locale, "toastProfilesFailed", map[string]any{"error": error})
+}
+
+// ToastProfileWarnings says "Loaded with warnings: {warnings}"
+// in the language the app shows.
+func ToastProfileWarnings(warnings string) string {
+	return In(i18n.Locale()).ToastProfileWarnings(warnings)
+}
+
+// ToastProfileWarnings says "Loaded with warnings: {warnings}"
+// in the language of msgs.
+func (msgs Messages) ToastProfileWarnings(warnings string) string {
+	return Catalog.Format(msgs.locale, "toastProfileWarnings", map[string]any{"warnings": warnings})
+}
+
+// CommonYes says "Yes"
+// in the language the app shows.
+func CommonYes() string { return In(i18n.Locale()).CommonYes() }
+
+// CommonYes says "Yes"
+// in the language of msgs.
+func (msgs Messages) CommonYes() string {
+	return Catalog.Format(msgs.locale, "commonYes", nil)
+}
+
+// CommonNo says "No"
+// in the language the app shows.
+func CommonNo() string { return In(i18n.Locale()).CommonNo() }
+
+// CommonNo says "No"
+// in the language of msgs.
+func (msgs Messages) CommonNo() string {
+	return Catalog.Format(msgs.locale, "commonNo", nil)
+}
+
+// SetProfilesConfirmExportSecretsTitle says "Export profile “{name}”?"
+// in the language the app shows.
+func SetProfilesConfirmExportSecretsTitle(name string) string {
+	return In(i18n.Locale()).SetProfilesConfirmExportSecretsTitle(name)
+}
+
+// SetProfilesConfirmExportSecretsTitle says "Export profile “{name}”?"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmExportSecretsTitle(name string) string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmExportSecretsTitle", map[string]any{"name": name})
+}
+
+// SetProfilesConfirmExportSecretsDetail says "This profile contains secrets (tokens, credentials or environment values). It will be exported as unencrypted JSON re…"
+// in the language the app shows.
+func SetProfilesConfirmExportSecretsDetail() string {
+	return In(i18n.Locale()).SetProfilesConfirmExportSecretsDetail()
+}
+
+// SetProfilesConfirmExportSecretsDetail says "This profile contains secrets (tokens, credentials or environment values). It will be exported as unencrypted JSON re…"
+// in the language of msgs.
+func (msgs Messages) SetProfilesConfirmExportSecretsDetail() string {
+	return Catalog.Format(msgs.locale, "setProfilesConfirmExportSecretsDetail", nil)
+}
