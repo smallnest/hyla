@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 
 	"hyla/internal/proto"
@@ -202,10 +201,7 @@ func TestFSWrite(t *testing.T) {
 		t.Errorf("an overwritten file is %v", st.Mode().Perm())
 	}
 	// A umask, here none, would take bits of a new file's mode.
-	if runtime.GOOS != "windows" {
-		old := syscall.Umask(0)
-		defer syscall.Umask(old)
-	}
+	zeroUmask(t)
 	f := filepath.Join(dir, "f")
 	if err := d.fsWrite(proto.FSWriteParams{Path: f, Mode: 0o600, Data: []byte("x")}); err != nil {
 		t.Fatal(err)

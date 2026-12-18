@@ -60,7 +60,15 @@ creating terminals. Terminals are attached when a session becomes visible
 (`TakeStateOf`, `selectSession`, quick terminal show/session switch) and on
 explicit focus/retry actions. Rendering only reads that state. A regression
 test (`TestRenderDoesNotAttachTerminals`) fails if a frame creates a
-terminal.
+terminal. Pages that read data from the daemon (as Settings › Profiles
+does) refresh on page open or a navigation click, never while building a
+frame, and a failed refresh clears the loaded flag so the next open retries.
+
+A daemon broadcasts to every subscribed client, remote hosts included.
+`EventOf` must decide whether a new event's work belongs to the local
+machine (`h == a.Local()`): settings, prefs, plugin files and profile state
+are local-only, while a remote host's session events only update its
+merged state.
 
 ## Verification
 
