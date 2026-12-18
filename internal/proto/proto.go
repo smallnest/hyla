@@ -98,12 +98,20 @@ type Message struct {
 	// Browser asks the app to do something on a browser pane's page
 	// ("hyla browser"), which it answers with browser.answer.
 	Browser *BrowserRequest `json:"browser,omitempty"`
+	// Update asks the app to check its update feed (update.check), which
+	// the app answers with update.answer.
+	Update *UpdateRequest `json:"update,omitempty"`
 	// Plugin carries daemon-to-app plugin events ("plugin.ui.invalidate",
 	// "plugin.webview.emit", "plugin.event") while preserving proto.Version 4.
 	Plugin     string            `json:"plugin,omitempty"`
 	Topic      string            `json:"topic,omitempty"`
 	PluginArgs map[string]string `json:"pluginArgs,omitempty"`
 	PluginData json.RawMessage   `json:"pluginData,omitempty"`
+}
+
+// UpdateRequest asks the app to check its update feed now.
+type UpdateRequest struct {
+	Req int64 `json:"req"`
 }
 
 // Notice is a desktop notification a program in a session sent.
@@ -929,6 +937,20 @@ type (
 	DoParams struct {
 		Action string            `json:"action"`
 		Args   map[string]string `json:"args,omitempty"`
+	}
+	// UpdateCheck is what the app answers update.check with: the version
+	// its updater found, whether it downloaded and staged it, an error, or
+	// none of these when the app is up to date.
+	UpdateCheck struct {
+		Version   string `json:"version,omitempty"`
+		Installed bool   `json:"installed,omitempty"`
+		Error     string `json:"error,omitempty"`
+	}
+	// UpdateAnswerParams carries the app's answer and the request it
+	// answers (update.answer).
+	UpdateAnswerParams struct {
+		Req int64 `json:"req"`
+		UpdateCheck
 	}
 	FocusParams struct {
 		Session string `json:"session"`

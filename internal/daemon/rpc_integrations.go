@@ -23,6 +23,21 @@ func (d *Daemon) callIntegrations(method string, raw json.RawMessage) (any, erro
 	case "conversations":
 		return d.conversations(), nil, true
 
+	case "update.check":
+		// Ask the app to check its update feed now: the answer is the
+		// version it found, staged when it downloaded it, or an error. A
+		// check takes a moment, so the app answers over the connection it
+		// has; no app means no updater to ask.
+		res, err := d.updateCheck()
+		return res, err, true
+
+	case "update.answer":
+		var p proto.UpdateAnswerParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		return d.updateAnswer(p.UpdateCheck, p.Req), nil, true
+
 	case "feishu.status":
 		return d.feishuStatus(), nil, true
 

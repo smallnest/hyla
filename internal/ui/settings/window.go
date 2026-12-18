@@ -124,9 +124,9 @@ type State struct {
 	NavRevealed    string
 }
 
-// checkUpdates asks the updater for a newer app, which none does where
+// CheckUpdates asks the updater for a newer app, which none does where
 // the app has no updater, as in a test.
-func checkUpdates() {
+func CheckUpdates() {
 	defer func() { recover() }() // no updater: the panic of mygo's CheckForUpdates
 	updater.CheckForUpdates()
 }

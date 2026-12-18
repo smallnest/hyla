@@ -201,7 +201,7 @@ func updatesGroup(x App, c *ui.Context, pal *theme.Palette) {
 	kit.Group(c, pal, locales.SetUpdates(), "", func() {
 		kit.Row(c, pal, locales.SetVersion(), version, func() {
 			if style.Button(c, "check-updates", locales.SetCheckForUpdates(), "", false, pal) {
-				checkUpdates()
+				CheckUpdates()
 			}
 		})
 		kit.Row(c, pal, locales.SetAutoCheck(), locales.SetAutoCheckDetail(), func() {

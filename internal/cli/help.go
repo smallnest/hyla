@@ -459,6 +459,17 @@ ciphertext alone, and no passphrase opens it.`,
 	},
 
 	{
+		name: "update", group: "app",
+		summary: "check for a newer Hyla now, and update what this install updates",
+		usage: `hyla update [--json]
+
+In the desktop app, it asks the app to check its update feed now: the
+app's updater window shows the check, downloads what it finds and offers
+to relaunch, as a menu check does. In the server build, it is hyla
+daemon update: it downloads the server archive, checks its signature and
+installs it in place; hylad runs it as it restarts.`,
+	},
+	{
 		name: "profile", group: "app",
 		summary: "save, list and load profiles of this machine's state",
 		usage: `hyla profile list [--json]

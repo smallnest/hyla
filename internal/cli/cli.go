@@ -24,7 +24,6 @@ import (
 	"hyla/internal/service"
 	"hyla/internal/settings"
 	"hyla/internal/ui/wash"
-	"hyla/internal/update"
 	"io"
 	"os"
 	"path"
@@ -207,6 +206,8 @@ func run(args []string) error {
 		return hookCmd(args)
 	case "answer":
 		return answerCmd(args)
+	case "update":
+		return updateCmd(args)
 	case "config":
 		return configCmd(args)
 	case "doctor":
@@ -1067,25 +1068,7 @@ func daemonCmd(args []string) error {
 		if len(args) > 1 {
 			version = args[1]
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		if version == "" {
-			v, err := update.Latest(ctx)
-			if err != nil {
-				return err
-			}
-			version = v
-		}
-		if strings.TrimPrefix(version, "v") == build.Version() {
-			fmt.Printf("Hyla %s is installed\n", build.Version())
-			return nil
-		}
-		// A version named is the user's to go back to.
-		if err := update.Install(ctx, version, update.InstallDir(), build.Version(), len(args) > 1); err != nil {
-			return err
-		}
-		fmt.Printf("installed Hyla %s: hylad runs it as it restarts (hyla daemon restart), its sessions with it\n", strings.TrimPrefix(version, "v"))
-		return nil
+		return updateServer(version)
 	}
 	return usageErr("unknown daemon command %q", sub)
 }

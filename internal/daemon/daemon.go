@@ -99,7 +99,10 @@ type Daemon struct {
 	appEnv []string
 	// asks are the browser calls waiting for the app's answer, by the
 	// number they went out with.
-	asks           map[int64]chan proto.BrowserAnswer
+	asks map[int64]chan proto.BrowserAnswer
+	// updateAsks are the update checks waiting for the app's answer, by
+	// the number they went out with.
+	updateAsks     map[int64]chan proto.UpdateCheck
 	lastAsk        int64
 	browserRecs    map[string]*browserRecording
 	arenas         []*proto.Arena
@@ -785,6 +788,10 @@ type controlConn struct {
 	wmu  sync.Mutex
 	out  chan proto.Message
 	done chan struct{}
+	// local tells that the client connects on this machine's socket, and
+	// not over a network listener or a bridge. What only this machine's
+	// app does (its updater) asks the local connections alone.
+	local bool
 }
 
 func (c *controlConn) write(m proto.Message) {
@@ -905,7 +912,7 @@ func (d *Daemon) serveHello(conn net.Conn, r *bufio.Reader, line []byte, id iden
 	case "attach":
 		d.serveAttach(conn, r, hello, welcome)
 	default:
-		d.serveControl(conn, r)
+		d.serveControl(conn, r, id)
 	}
 }
 
@@ -983,8 +990,8 @@ func typed(input []byte) bool {
 	return s != "\x1b[I" && s != "\x1b[O"
 }
 
-func (d *Daemon) serveControl(conn net.Conn, r *bufio.Reader) {
-	c := &controlConn{conn: conn, out: make(chan proto.Message, 64), done: make(chan struct{})}
+func (d *Daemon) serveControl(conn net.Conn, r *bufio.Reader, id identity) {
+	c := &controlConn{conn: conn, out: make(chan proto.Message, 64), done: make(chan struct{}), local: id.via == "unix"}
 	defer close(c.done)
 	defer func() {
 		d.mu.Lock()

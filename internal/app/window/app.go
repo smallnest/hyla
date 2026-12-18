@@ -280,6 +280,10 @@ func (a *App) EventOf(h *host.Host, cl *client.Client, m proto.Message) {
 			a.run(act.ID, m.Args)
 			a.From = nil
 		}
+	case "update":
+		if r := m.Update; r != nil && h == a.Local() {
+			a.checkUpdatesFor(r.Req, cl)
+		}
 	case "browser":
 		// hyla browser waits on the answer, which refuses when Remote
 		// Control is off, not as an action does, silently.
