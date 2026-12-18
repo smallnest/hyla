@@ -35,6 +35,7 @@ import (
 	"hyla/internal/ui/petme"
 	"hyla/internal/ui/pluginsettings"
 	"hyla/internal/ui/pluginview"
+	"hyla/internal/ui/sessionsview"
 	uisettings "hyla/internal/ui/settings"
 	"hyla/internal/ui/side"
 	"hyla/internal/ui/sidebar"
@@ -153,6 +154,9 @@ type App struct {
 	// session it shows (subagents.go), and what a subagents pane shows of
 	// its session (subagents_pane.go).
 	Subagents *subagentsview.Info
+	// AgentSessions is what a sessions pane shows: the sessions of the
+	// coding agent in the pane it names (sessions_pane.go).
+	AgentSessions *sessionsview.Info
 
 	// quitting is set while the quit quit-ends-sessions makes ends the
 	// sessions, either while it asks or once its answer does.

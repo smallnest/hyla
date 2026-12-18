@@ -7,13 +7,11 @@ import (
 
 	"hyla/internal/paths"
 
-	"bufio"
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"hyla/internal/proto"
-	"io"
+	"hyla/internal/timeline"
 	"os"
 	"path/filepath"
 	"slices"
@@ -387,7 +385,7 @@ func (cs *convStore) claudeTitle(id string) string {
 	if ok && t.mod.Equal(mod) {
 		return t.title
 	}
-	title := readClaudeTitle(path)
+	title := timeline.ClaudeTitle(path)
 	cs.mu.Lock()
 	if cs.titles == nil {
 		cs.titles = map[string]claudeTitle{}
@@ -415,55 +413,4 @@ func claudeTranscript(id string) (string, time.Time, error) {
 		}
 	}
 	return "", time.Time{}, errNoTranscript
-}
-
-// readClaudeTitle reads a Claude Code transcript's title: its last
-// custom-title, else its last ai-title. Claude writes them again as the
-// conversation goes on, so its end has them.
-func readClaudeTitle(path string) string {
-	f, err := os.Open(path)
-	if err != nil {
-		return ""
-	}
-	defer f.Close()
-	const tail = 256 << 10
-	if st, err := f.Stat(); err == nil && st.Size() > tail {
-		f.Seek(st.Size()-tail, io.SeekStart)
-	}
-	custom, ai := "", ""
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 0, 64<<10), 4<<20)
-	for sc.Scan() {
-		line := sc.Bytes()
-		if !bytes.Contains(line, []byte(`-title"`)) {
-			continue
-		}
-		var e struct {
-			Type        string `json:"type"`
-			CustomTitle string `json:"customTitle"`
-			AITitle     string `json:"aiTitle"`
-		}
-		if json.Unmarshal(line, &e) != nil {
-			continue
-		}
-		switch e.Type {
-		case "custom-title":
-			custom = e.CustomTitle
-		case "ai-title":
-			ai = e.AITitle
-		}
-	}
-	if t := strings.TrimSpace(custom); t != "" {
-		return titleLine(t)
-	}
-	return titleLine(strings.TrimSpace(ai))
-}
-
-// titleLine keeps a title to a line, and to 200 bytes.
-func titleLine(t string) string {
-	t, _, _ = strings.Cut(t, "\n")
-	if len(t) > 200 {
-		t = strings.ToValidUTF8(t[:200], "")
-	}
-	return t
 }

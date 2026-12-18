@@ -188,6 +188,7 @@ var ActionWords = map[string]string{
 	"changes.toggle":       "git diff branch panel changes",
 	"files.toggle":         "file tree browser folder explore panel",
 	"subagents.open":       "subagent subagents delegated parallel agent pane open",
+	"sessions.open":        "sessions session history resume switch claude codex opencode agy antigravity pane open 会话 历史 切换 窗格",
 	"pane.chat":            "chat conversation transcript messages prompt agent talk",
 	"text.bigger":          "zoom in font size larger increase text",
 	"text.smaller":         "zoom out font size decrease text",

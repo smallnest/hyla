@@ -250,7 +250,7 @@ func (d *Daemon) startPane(sid string, p proto.CreateParams, dir string) (*pane,
 		ID: newID(), Dir: dir, Command: p.Command, Status: proto.Idle, Since: now, Created: now,
 		Cols: p.Cols, Rows: p.Rows,
 	}
-	if p.URL != "" && p.File == "" && p.Timeline == "" && !p.Subagents && !p.Hongguo {
+	if p.URL != "" && p.File == "" && p.Timeline == "" && !p.Subagents && p.Sessions == "" && !p.Hongguo {
 		info.URL, info.Command = proto.BrowserURL(p.URL), nil
 	}
 	if p.File != "" {
@@ -260,19 +260,22 @@ func (d *Daemon) startPane(sid string, p proto.CreateParams, dir string) (*pane,
 		}
 	}
 	if p.Timeline != "" && p.Plugin == "" {
-		info.URL, info.File, info.Timeline, info.Subagents, info.Hongguo, info.Command = "", "", "", false, false, nil
+		info.URL, info.File, info.Timeline, info.Subagents, info.Sessions, info.Hongguo, info.Command = "", "", "", false, "", false, nil
 		info.Plugin, info.PluginView, info.PluginTitle = "hyla.timeline", "timeline", "Timeline"
 		info.PluginArgs = map[string]string{"targetPane": p.Timeline}
 	}
 	if p.Subagents {
-		info.URL, info.File, info.Timeline, info.Subagents, info.Command = "", "", "", true, nil
+		info.URL, info.File, info.Timeline, info.Subagents, info.Sessions, info.Command = "", "", "", true, "", nil
+	}
+	if p.Sessions != "" {
+		info.URL, info.File, info.Timeline, info.Subagents, info.Sessions, info.Hongguo, info.Command = "", "", "", false, p.Sessions, false, nil
 	}
 	if p.Hongguo && p.Plugin == "" {
-		info.URL, info.File, info.Timeline, info.Subagents, info.Hongguo, info.Command = "", "", "", false, false, nil
+		info.URL, info.File, info.Timeline, info.Subagents, info.Sessions, info.Hongguo, info.Command = "", "", "", false, "", false, nil
 		info.Plugin, info.PluginView, info.PluginTitle = "hyla.hongguo", "hongguo", "Hongguo Drama"
 	}
 	if p.Plugin != "" {
-		info.URL, info.File, info.Timeline, info.Subagents, info.Hongguo, info.Command = "", "", "", false, false, nil
+		info.URL, info.File, info.Timeline, info.Subagents, info.Sessions, info.Hongguo, info.Command = "", "", "", false, "", false, nil
 		info.Plugin, info.PluginView, info.PluginArgs, info.PluginTitle = p.Plugin, p.PluginView, p.PluginArgs, p.PluginTitle
 	}
 	pn, err := newPane(d, sid, info)

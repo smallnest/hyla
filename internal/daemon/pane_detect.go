@@ -77,7 +77,7 @@ func (s *pane) tick(now time.Time) (changed bool) {
 			dir = s.info.WorkDir()
 		}
 	}()
-	if s.closed || s.info.Status == proto.Exited {
+	if s.closed || s.info.Status == proto.Exited || s.switchTo != nil {
 		return false
 	}
 	if s.proc != nil { // a program runs: a browser's and a file's have none

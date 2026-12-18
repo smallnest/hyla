@@ -129,6 +129,7 @@ var layerNames = map[string]string{
 	"hyla/internal/ui/side":             "ui",
 	"hyla/internal/ui/sidebar":          "ui",
 	"hyla/internal/ui/sidebarview":      "ui",
+	"hyla/internal/ui/sessionsview":     "ui",
 	"hyla/internal/ui/sshdialog":        "ui",
 	"hyla/internal/ui/style":            "ui",
 	"hyla/internal/ui/subagentsview":    "ui",

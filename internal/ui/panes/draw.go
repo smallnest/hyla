@@ -295,6 +295,9 @@ func PaneCard(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown f
 		} else if p.SubagentsPane() {
 			dragging = paneHeader(x, c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
 			x.SubagentsBody(c, pal, s, p)
+		} else if p.SessionsPane() {
+			dragging = paneHeader(x, c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
+			x.SessionsBody(c, pal, s, p)
 		} else if p.PluginPane() || p.TimelinePane() || p.HongguoPane() {
 			dragging = paneHeader(x, c, pal, bar, shown, s, p, top, left, right, multi, focused, hovered)
 			x.PluginPaneBody(c, pal, s, p)
@@ -556,7 +559,7 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 				grip.Background(pal.RowHover).Cursor(ui.CursorGrab)
 			}
 		}
-		bare := p.TimelinePane() || p.SubagentsPane() || p.HongguoPane() || p.PluginPane()
+		bare := p.TimelinePane() || p.SubagentsPane() || p.SessionsPane() || p.HongguoPane() || p.PluginPane()
 		grip.Children(func() {
 			if multi && !bare {
 				if p.Status != proto.Idle || p.Unread {
@@ -571,10 +574,13 @@ func paneHeader(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown
 			if p.SubagentsPane() {
 				title = locales.SideSubagents()
 			}
+			if p.SessionsPane() {
+				title = locales.SideSessions()
+			}
 			if p.HongguoPane() {
 				title = locales.HongguoTitle()
 			}
-			if !multi && !p.PluginPane() && !p.TimelinePane() && !p.HongguoPane() {
+			if !multi && !p.PluginPane() && !p.TimelinePane() && !p.SessionsPane() && !p.HongguoPane() {
 				title, size = s.DisplayName(x.Settings().SessionName), 14
 			}
 			if modified {

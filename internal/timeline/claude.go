@@ -454,3 +454,46 @@ func ClaudeFile(path string, now time.Time) ([]Step, error) {
 	}
 	return Claude(b, start, now), nil
 }
+
+// ClaudeTitle reads a Claude Code transcript's title: its last
+// custom-title, else its last ai-title. Claude writes them again as the
+// conversation goes on, so its end has them.
+func ClaudeTitle(path string) string {
+	b, err := readTail(path, 256<<10)
+	if err != nil {
+		return ""
+	}
+	custom, ai := "", ""
+	for _, line := range bytes.Split(b, []byte("\n")) {
+		if !bytes.Contains(line, []byte(`-title"`)) {
+			continue
+		}
+		var e struct {
+			Type        string `json:"type"`
+			CustomTitle string `json:"customTitle"`
+			AITitle     string `json:"aiTitle"`
+		}
+		if json.Unmarshal(line, &e) != nil {
+			continue
+		}
+		switch e.Type {
+		case "custom-title":
+			custom = e.CustomTitle
+		case "ai-title":
+			ai = e.AITitle
+		}
+	}
+	if t := strings.TrimSpace(custom); t != "" {
+		return titleLine(t)
+	}
+	return titleLine(strings.TrimSpace(ai))
+}
+
+// titleLine keeps a title to a line, and to 200 bytes.
+func titleLine(t string) string {
+	t, _, _ = strings.Cut(t, "\n")
+	if len(t) > 200 {
+		t = strings.ToValidUTF8(t[:200], "")
+	}
+	return t
+}

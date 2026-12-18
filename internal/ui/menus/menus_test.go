@@ -231,3 +231,29 @@ func TestWindowRecordAtBottomOfPluginsMenu(t *testing.T) {
 		t.Fatalf("window.record Menu = %q, want %q", act.Menu, "Plugins")
 	}
 }
+
+func TestSessionsOpenBelowSplitDown(t *testing.T) {
+	items := PaneMenuItems(&stubMenusApp{})
+	for i, it := range items {
+		if it.ID != "pane.split.down" {
+			continue
+		}
+		if i+2 >= len(items) || items[i+1].Type != mygo.MenuItemSeparator || items[i+2].ID != "sessions.open" {
+			t.Fatalf("items after pane.split.down = %v, want a separator then sessions.open", menuItemIDs(items[i+1:]))
+		}
+		return
+	}
+	t.Fatal("no pane.split.down in PaneMenuItems")
+}
+
+func menuItemIDs(items []*mygo.MenuItem) []string {
+	out := make([]string, len(items))
+	for i, it := range items {
+		if it.Type == mygo.MenuItemSeparator {
+			out[i] = "---"
+			continue
+		}
+		out[i] = it.ID
+	}
+	return out
+}

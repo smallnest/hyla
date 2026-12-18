@@ -137,6 +137,7 @@ var titles = map[string]func() string{
 	"files.toggle":        locales.ActionToggleFiles,
 	"info.toggle":         locales.ActionToggleInfo,
 	"subagents.open":      locales.ActionSubagentsOpen,
+	"sessions.open":       locales.ActionSessionsOpen,
 	"pane.chat":           locales.ActionToggleChat,
 	"text.bigger":         locales.ActionBigger,
 	"text.smaller":        locales.ActionSmaller,
@@ -181,6 +182,7 @@ var icons = map[string]*ui.SVG{
 	"pane.up":             glyph.ChevronUp,
 	"pane.down":           glyph.ChevronDown,
 	"subagents.open":      glyph.Chat,
+	"sessions.open":       glyph.History,
 	"pane.chat":           glyph.Chat,
 	"sidebar.toggle":      glyph.Sidebar,
 	"changes.toggle":      glyph.Diff,
@@ -370,7 +372,9 @@ func windowMenuItems() []*mygo.MenuItem {
 // PaneMenuItems builds the items shown under the top-level Pane menu,
 // including enabled plugin actions targeting "Pane".
 func PaneMenuItems(a App) []*mygo.MenuItem {
-	out := Items(a, "Pane", []string{"pane.split.right", "pane.split.down", "pane.fork", "pane.crossReview", "pane.handoff"})
+	out := Items(a, "Pane", []string{"pane.split.right", "pane.split.down"})
+	out = append(out, mygo.Separator(), Item(a, "sessions.open"))
+	out = append(out, Items(a, "Pane", []string{"pane.fork", "pane.crossReview", "pane.handoff"})...)
 	out = append(out, mygo.Separator(), Item(a, "pane.browser"), Item(a, "subagents.open"))
 	out = append(out, pluginItemsForMenu(a, "Pane")...)
 	out = append(out, mygo.Separator())

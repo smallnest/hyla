@@ -391,6 +391,22 @@ func (d *Daemon) callSessionPane(c *controlConn, method string, raw json.RawMess
 		res, err := d.subagentsOf(p)
 		return res, err, true
 
+	case "sessions.get":
+		var p proto.AgentSessionsParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.agentSessions(p)
+		return res, err, true
+
+	case "sessions.switch":
+		var p proto.SwitchAgentSessionParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.switchAgentSession(p)
+		return res, err, true
+
 	case "pane.subagent":
 		var p proto.SubagentParams
 		if err := rpcDecode(raw, &p); err != nil {

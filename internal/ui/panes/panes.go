@@ -70,14 +70,15 @@ type App interface {
 	// their terminal's place.
 	PaneChat() map[string]bool
 
-	// FilePane, PaneBrowser, SubagentsBody, ChatBody and PluginPaneBody are
-	// the card's body, by kind.
+	// FilePane, PaneBrowser, SubagentsBody, SessionsBody, ChatBody and
+	// PluginPaneBody are the card's body, by kind.
 	FilePane(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	// FileModified tells that a file pane holds text the user did not save,
 	// and FileSave saves it.
 	FileModified(p *proto.Pane) bool
 	FileSave(p *proto.Pane)
 	SubagentsBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
+	SessionsBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	PaneBrowser(c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown float32, s *proto.Session, p *proto.Pane, top, left, right, multi, focused, hovered bool) (dragging bool)
 	ChatBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)
 	PluginPaneBody(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane)

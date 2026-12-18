@@ -143,6 +143,8 @@ func (a *App) run(id string, args map[string]string) {
 		a.toggleSide(sideInfo)
 	case "subagents.open":
 		a.openSubagents()
+	case "sessions.open":
+		a.openSessions()
 	case "hongguo.open":
 		if !a.runPluginAction("hyla.hongguo.open", args) {
 			a.toast(locales.PluginUnavailableDetail("hyla.hongguo"))

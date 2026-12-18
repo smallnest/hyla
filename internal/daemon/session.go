@@ -89,8 +89,11 @@ type pane struct {
 	// that ran ended, with agent-exit-restart on, and its pane ends as a
 	// shell's does.
 	restartOnExit bool
-	closed        bool
-	changed       chan struct{} // closed and replaced on every status change
+	// switchTo is the session a pane's agent switches to: its shell is
+	// being hung up, and the next starts with its command.
+	switchTo *switchSession
+	closed   bool
+	changed  chan struct{} // closed and replaced on every status change
 	// framing tells that frames for the clients are due, after output.
 	framing bool
 	// pocket is the stream HylaPocket reads this pane through, the one
@@ -350,6 +353,27 @@ func (s *pane) exited(proc *ptyProc) {
 	s.resume = nil
 	s.info.ExitCode = code
 	s.info.Process, s.info.Agent, s.info.Runtime, s.info.PID = "", "", "", 0
+	if sw := s.switchTo; sw != nil {
+		s.info.ExitCode = 0
+		s.info.Status, s.info.Since = proto.Idle, time.Now().UnixMilli()
+		s.info.Unread, s.info.Message, s.info.Kind, s.info.Progress = false, "", "", -1
+		id := s.info.ID
+		s.switchTo = nil
+		s.mu.Unlock()
+		err := s.startArgv(sw.argv, nil)
+		s.mu.Lock()
+		if err != nil {
+			s.d.log.Printf("switching the session of pane %s: %v", id, err)
+			s.info.Status, s.info.Unread = proto.Failed, true
+			s.info.Message = err.Error()
+			s.info.Process, s.info.Agent = "", ""
+		} else {
+			s.info.Agent, s.info.Process = sw.agent, sw.agent
+		}
+		s.mu.Unlock()
+		s.d.changed()
+		return
+	}
 	again := s.restartOnExit
 	s.restartOnExit = false
 	if code == 0 && !again {

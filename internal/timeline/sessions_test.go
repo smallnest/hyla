@@ -1,0 +1,211 @@
+package timeline
+
+import (
+	"database/sql"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestAgentSessionsClaude(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", home)
+	dir := filepath.Join(home, "projects", "-tmp-proj")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	newer := old.Add(24 * time.Hour)
+	write := func(name, body string, mod time.Time) {
+		t.Helper()
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, mod, mod); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("11111111-1111-1111-1111-111111111111.jsonl",
+		`{"type":"user","cwd":"/tmp/proj","message":{"content":"old prompt"}}`+"\n"+
+			`{"type":"ai-title","aiTitle":"Old Title"}`+"\n", old)
+	write("22222222-2222-2222-2222-222222222222.jsonl",
+		`{"type":"user","cwd":"/tmp/proj","message":{"content":"new prompt"}}`+"\n", newer)
+	// A nested subagent transcript is not a session of its own.
+	if err := os.MkdirAll(filepath.Join(dir, "11111111-1111-1111-1111-111111111111"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	list := AgentSessions("claude")
+	if len(list) != 2 {
+		t.Fatalf("claude sessions = %+v, want 2", list)
+	}
+	if list[0].ID != "22222222-2222-2222-2222-222222222222" || list[0].Title != "new prompt" || list[0].Dir != "/tmp/proj" || list[0].Updated != newer.UnixMilli() {
+		t.Errorf("newest = %+v", list[0])
+	}
+	if list[1].ID != "11111111-1111-1111-1111-111111111111" || list[1].Title != "Old Title" {
+		t.Errorf("older = %+v", list[1])
+	}
+	if got, ok := FindAgentSession("claude", "11111111-1111-1111-1111-111111111111"); !ok || got.Title != "Old Title" {
+		t.Errorf("find = %+v, %v", got, ok)
+	}
+	if _, ok := FindAgentSession("claude", "../escape"); ok {
+		t.Error("found an invalid ID")
+	}
+}
+
+func TestAgentSessionsCodex(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	dir := filepath.Join(home, "sessions", "2026", "12", "15")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	id1 := "01a27794-d4e6-7c80-b4d1-b931e87d5bcc"
+	id2 := "01a27489-f2b0-7451-8cd7-1950be460cab"
+	write := func(id, cwd, prompt, ts string, mod time.Time) string {
+		t.Helper()
+		p := filepath.Join(dir, "rollout-2026-12-15T10-42-52-"+id+".jsonl")
+		body := `{"timestamp":"` + ts + `","type":"session_meta","payload":{"id":"` + id + `","cwd":"` + cwd + `","timestamp":"` + ts + `"}}` + "\n" +
+			`{"timestamp":"` + ts + `","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"` + prompt + `"}]}}` + "\n"
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, mod, mod); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	old := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	now := old.Add(48 * time.Hour)
+	write(id1, "/tmp/one", "first prompt", "2026-12-01T10:00:00Z", old)
+	write(id2, "/tmp/two", "second prompt", "2026-12-03T10:00:00Z", now)
+	index := `{"id":"` + id1 + `","thread_name":"Named Thread","updated_at":"2026-12-01T11:00:00Z"}` + "\n"
+	if err := os.WriteFile(filepath.Join(home, "session_index.jsonl"), []byte(index), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	list := AgentSessions("codex")
+	if len(list) != 2 {
+		t.Fatalf("codex sessions = %+v, want 2", list)
+	}
+	if list[0].ID != id2 || list[0].Title != "second prompt" || list[0].Dir != "/tmp/two" {
+		t.Errorf("newest = %+v", list[0])
+	}
+	if list[1].ID != id1 || list[1].Title != "Named Thread" || list[1].Dir != "/tmp/one" {
+		t.Errorf("older = %+v", list[1])
+	}
+	if got, ok := FindAgentSession("codex", id1); !ok || got.Title != "Named Thread" {
+		t.Errorf("find = %+v, %v", got, ok)
+	}
+}
+
+func TestAgentSessionsOpenCode(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("OPENCODE_DATA_DIR", home)
+	db, err := sql.Open("sqlite", filepath.Join(home, "opencode.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, q := range []string{
+		`create table session_v2 (id text primary key, title text, directory text, parent_id text, time_updated integer)`,
+		`create table session_message (id text primary key)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, q := range []string{
+		`insert into session_v2 values ('ses_a', 'Fix login', '/tmp/app', null, 200)`,
+		`insert into session_v2 values ('ses_b', '', '/tmp/b', null, 100)`,
+		// A subtask's session is not one of its own.
+		`insert into session_v2 values ('ses_c', 'Child', '/tmp/app', 'ses_a', 300)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := AgentSessions("opencode")
+	if len(list) != 2 {
+		t.Fatalf("opencode sessions = %+v, want 2", list)
+	}
+	if list[0].ID != "ses_a" || list[0].Title != "Fix login" || list[0].Dir != "/tmp/app" || list[0].Updated != 200 {
+		t.Errorf("newest = %+v", list[0])
+	}
+	if list[1].ID != "ses_b" || list[1].Title != "b" {
+		t.Errorf("older = %+v", list[1])
+	}
+	if got, ok := FindAgentSession("opencode", "ses_a"); !ok || got.Title != "Fix login" {
+		t.Errorf("find = %+v, %v", got, ok)
+	}
+}
+
+func TestAgentSessionsAgy(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("AGY_DATA_DIR", home)
+	id1 := "2bce9384-c02a-4dcf-a352-42a0ab61d97e"
+	id2 := "fb4dc42e-8189-4034-a85d-dec70ad64779"
+	idMissing := "00000000-0000-0000-0000-000000000000"
+	idChild := "7c408f63-c7c6-4164-b281-730dc2120adb"
+	db, err := sql.Open("sqlite", filepath.Join(home, "conversation_summaries.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TABLE conversation_summaries (
+		conversation_id text primary key, title text NOT NULL DEFAULT '', preview text NOT NULL DEFAULT '',
+		last_modified_time datetime NOT NULL, workspace_uris text NOT NULL,
+		parent_conversation_id text NOT NULL DEFAULT '')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`insert into conversation_summaries values ('` + id1 + `', 'Property-Based Testing', '', '2026-12-17 03:48:16.530551+00:00', '["file:///tmp/proj"]', '')`,
+		`insert into conversation_summaries values ('` + id2 + `', '', 'second preview', '2026-12-15 01:00:00+00:00', '["file:///tmp/two"]', '')`,
+		`insert into conversation_summaries values ('` + idMissing + `', 'Gone', '', '2026-12-18 01:00:00+00:00', '["file:///tmp/proj"]', '')`,
+		`insert into conversation_summaries values ('` + idChild + `', 'Child', '', '2026-12-18 02:00:00+00:00', '["file:///tmp/proj"]', '` + id1 + `')`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, id := range []string{id1, id2, idChild} {
+		p := filepath.Join(home, "brain", id, ".system_generated", "logs")
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(p, "transcript.jsonl"), []byte("{}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	list := AgentSessions("agy")
+	if len(list) != 2 {
+		t.Fatalf("agy sessions = %+v, want 2", list)
+	}
+	if list[0].ID != id1 || list[0].Title != "Property-Based Testing" || list[0].Dir != "/tmp/proj" {
+		t.Errorf("newest = %+v", list[0])
+	}
+	if want := time.Date(2026, 12, 17, 3, 48, 16, 530551000, time.UTC).UnixMilli(); list[0].Updated != want {
+		t.Errorf("updated = %d, want %d", list[0].Updated, want)
+	}
+	if list[1].ID != id2 || list[1].Title != "second preview" || list[1].Dir != "/tmp/two" {
+		t.Errorf("older = %+v", list[1])
+	}
+	if got, ok := FindAgentSession("antigravity", id1); !ok || got.Title != "Property-Based Testing" {
+		t.Errorf("find = %+v, %v", got, ok)
+	}
+	if _, ok := FindAgentSession("agy", idMissing); ok {
+		t.Error("found a session with no transcript")
+	}
+}
+
+func TestAgentSessionsUnknownAgent(t *testing.T) {
+	if got := AgentSessions("pi"); got != nil {
+		t.Errorf("AgentSessions(pi) = %+v", got)
+	}
+	if _, ok := FindAgentSession("pi", "x"); ok {
+		t.Error("found a session of an unknown agent")
+	}
+}

@@ -163,6 +163,16 @@ func StartsTimeline(agent string) bool {
 	return ok && m.Timeline
 }
 
+// ListsSessions reports whether Hyla can list the agent's own sessions, for
+// the sessions pane: Claude Code, Codex, OpenCode and Antigravity CLI.
+func ListsSessions(agent string) bool {
+	switch agent {
+	case "claude", "codex", "opencode", "agy", "antigravity":
+		return true
+	}
+	return false
+}
+
 // ValidSessionID reports whether id is safe and well-formed for an agent
 // session CLI argument.
 func ValidSessionID(id string) bool { return sessionIDRe.MatchString(id) }

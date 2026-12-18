@@ -8798,6 +8798,96 @@ func (msgs Messages) SideSubagents() string {
 	return Catalog.Format(msgs.locale, "sideSubagents", nil)
 }
 
+// SideSessions says "Sessions"
+// in the language the app shows.
+func SideSessions() string { return In(i18n.Locale()).SideSessions() }
+
+// SideSessions says "Sessions"
+// in the language of msgs.
+func (msgs Messages) SideSessions() string {
+	return Catalog.Format(msgs.locale, "sideSessions", nil)
+}
+
+// SessionsRecent says "Recent {n}"
+// in the language the app shows.
+func SessionsRecent(n string) string { return In(i18n.Locale()).SessionsRecent(n) }
+
+// SessionsRecent says "Recent {n}"
+// in the language of msgs.
+func (msgs Messages) SessionsRecent(n string) string {
+	return Catalog.Format(msgs.locale, "sessionsRecent", map[string]any{"n": n})
+}
+
+// SessionsOlder says "Older {n}"
+// in the language the app shows.
+func SessionsOlder(n string) string { return In(i18n.Locale()).SessionsOlder(n) }
+
+// SessionsOlder says "Older {n}"
+// in the language of msgs.
+func (msgs Messages) SessionsOlder(n string) string {
+	return Catalog.Format(msgs.locale, "sessionsOlder", map[string]any{"n": n})
+}
+
+// SessionsWait says "Reading the agent's sessions…"
+// in the language the app shows.
+func SessionsWait() string { return In(i18n.Locale()).SessionsWait() }
+
+// SessionsWait says "Reading the agent's sessions…"
+// in the language of msgs.
+func (msgs Messages) SessionsWait() string {
+	return Catalog.Format(msgs.locale, "sessionsWait", nil)
+}
+
+// SessionsEmpty says "No sessions"
+// in the language the app shows.
+func SessionsEmpty() string { return In(i18n.Locale()).SessionsEmpty() }
+
+// SessionsEmpty says "No sessions"
+// in the language of msgs.
+func (msgs Messages) SessionsEmpty() string {
+	return Catalog.Format(msgs.locale, "sessionsEmpty", nil)
+}
+
+// SessionsNoAgent says "No supported coding agent is running in this pane"
+// in the language the app shows.
+func SessionsNoAgent() string { return In(i18n.Locale()).SessionsNoAgent() }
+
+// SessionsNoAgent says "No supported coding agent is running in this pane"
+// in the language of msgs.
+func (msgs Messages) SessionsNoAgent() string {
+	return Catalog.Format(msgs.locale, "sessionsNoAgent", nil)
+}
+
+// SessionsUnsupported says "Hyla cannot read the sessions of {agent}"
+// in the language the app shows.
+func SessionsUnsupported(agent string) string { return In(i18n.Locale()).SessionsUnsupported(agent) }
+
+// SessionsUnsupported says "Hyla cannot read the sessions of {agent}"
+// in the language of msgs.
+func (msgs Messages) SessionsUnsupported(agent string) string {
+	return Catalog.Format(msgs.locale, "sessionsUnsupported", map[string]any{"agent": agent})
+}
+
+// SessionsDown says "Hyla cannot read the agent's sessions"
+// in the language the app shows.
+func SessionsDown() string { return In(i18n.Locale()).SessionsDown() }
+
+// SessionsDown says "Hyla cannot read the agent's sessions"
+// in the language of msgs.
+func (msgs Messages) SessionsDown() string {
+	return Catalog.Format(msgs.locale, "sessionsDown", nil)
+}
+
+// SessionsSwitchFailed says "Could not switch to the session: {error}"
+// in the language the app shows.
+func SessionsSwitchFailed(error string) string { return In(i18n.Locale()).SessionsSwitchFailed(error) }
+
+// SessionsSwitchFailed says "Could not switch to the session: {error}"
+// in the language of msgs.
+func (msgs Messages) SessionsSwitchFailed(error string) string {
+	return Catalog.Format(msgs.locale, "sessionsSwitchFailed", map[string]any{"error": error})
+}
+
 // SubagentsAgent says "subagent"
 // in the language the app shows.
 func SubagentsAgent() string { return In(i18n.Locale()).SubagentsAgent() }
@@ -8946,6 +9036,16 @@ func ActionSubagentsOpen() string { return In(i18n.Locale()).ActionSubagentsOpen
 // in the language of msgs.
 func (msgs Messages) ActionSubagentsOpen() string {
 	return Catalog.Format(msgs.locale, "actionSubagentsOpen", nil)
+}
+
+// ActionSessionsOpen says "Open Session List"
+// in the language the app shows.
+func ActionSessionsOpen() string { return In(i18n.Locale()).ActionSessionsOpen() }
+
+// ActionSessionsOpen says "Open Session List"
+// in the language of msgs.
+func (msgs Messages) ActionSessionsOpen() string {
+	return Catalog.Format(msgs.locale, "actionSessionsOpen", nil)
 }
 
 // ActionToggleChat says "Toggle Chat"
