@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.50.0
+
+- **A sessions pane switches a coding agent to another of its sessions**: **Pane › Open Session List** (`Cmd+Alt+O` on macOS, `Ctrl+Alt+O` elsewhere) splits a pane beside the coding agent running Claude Code, Codex, OpenCode or Antigravity (`agy`). It lists the agent's own sessions, with those updated in the last 24 hours under **Recent** and the rest under **Older**; clicking a group's heading folds or opens it. Clicking a session switches the agent in that pane to it, restarting its shell with the agent's resume command in the session's directory. The pane comes back with Hyla after a restart.
+- **Restart Service brings a background service onto this version**: when `hylad` runs as an installed service that still names an older executable, restarting it from Hyla now points the service at the app's executable, and a `daemon serve` hylad is recognized while stopping it, so the Restart Service chip no longer stays after a restart.
+- **`hyla daemon goroutines` inspects a stuck hylad**: hylad answers a client's welcome and dumps its goroutines without taking its daemon lock, so a stuck hylad still says which one answered; `hyla daemon status` times out with a hint to run it (hosts get this with their next update).
+
 ## 3.49.0
 
 - **First-party plugins come from their own repository**: the bundled plugins (web games, camera, pomodoro, music, timeline, k8s and others) are now published and updated from `smallnest/hyla-plugins`. The plugin market points at it, so the plugins you have keep updating; the release no longer builds them itself.
