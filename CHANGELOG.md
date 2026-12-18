@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.51.0
+
+- **Profiles save and switch a machine's Hyla state**: **Settings › Profiles** — also **Hyla › Save Profile…** / **Load Profile…**, and `hyla profile list|save|load|import|export|rename|delete|previous` — saves the current settings, preferences, projects, sessions and pane layouts, agent conversation IDs, plugin enable state, configuration and secrets, and the Feishu app secret as a plain JSON profile (mode 0600). Scrollback, ended conversations, plugin binaries and plugin data are not included. Loading shows a summary and security warnings, ends current programs, restores the profile's sessions and layout (resuming agent conversations, not rerunning plain shell commands), rebuilds local terminals, web views and plugin views, and keeps the state before it as one **Restore Previous State** point; a failed load rolls back. Profiles can also be exported to and imported from any local file, and the CLI needs a running Hyla.
+
 ## 3.50.0
 
 - **A sessions pane switches a coding agent to another of its sessions**: **Pane › Open Session List** (`Cmd+Alt+O` on macOS, `Ctrl+Alt+O` elsewhere) splits a pane beside the coding agent running Claude Code, Codex, OpenCode or Antigravity (`agy`). It lists the agent's own sessions, with those updated in the last 24 hours under **Recent** and the rest under **Older**; clicking a group's heading folds or opens it. Clicking a session switches the agent in that pane to it, restarting its shell with the agent's resume command in the session's directory. The pane comes back with Hyla after a restart.
