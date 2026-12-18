@@ -115,7 +115,7 @@ func sessionsDemo(t *testing.T) *App {
 		Session: "s1", Pane: "a", Agent: "claude", Current: "recent", Read: now.UnixMilli(),
 		Sessions: []proto.AgentSessionInfo{
 			{ID: "recent", Title: "Fix login", Dir: "/tmp/proj", Updated: now.Add(-2 * time.Hour).UnixMilli()},
-			{ID: "old", Title: "Old work", Dir: "/tmp/proj", Updated: now.Add(-10 * 24 * time.Hour).UnixMilli()},
+			{ID: "old", Title: "Old work", Dir: "/tmp/proj", Updated: now.Add(-25 * time.Hour).UnixMilli()},
 		},
 	}}
 	return a
@@ -187,4 +187,48 @@ func TestSessionsPaneClickSwitches(t *testing.T) {
 	a.waitPump(t, time.Second, func() bool {
 		return a.AgentSessions != nil && a.AgentSessions.Res != nil && a.AgentSessions.Res.Current == "old"
 	})
+}
+
+func TestSessionsPaneFold(t *testing.T) {
+	a := sessionsDemo(t)
+	tt := newUITester(t, a.testView, 1280, 720)
+	tt.Frame()
+
+	recent := locales.SessionsRecent("1")
+	if err := tt.Click(recent); err != nil {
+		t.Fatalf("click %q: %v", recent, err)
+	}
+	tt.Frame()
+	if tt.HasText("Fix login") {
+		t.Error("recent sessions stayed shown after folding Recent")
+	}
+	if !tt.HasText("Old work") {
+		t.Error("folding Recent hid Older's sessions")
+	}
+	if err := tt.Click(recent); err != nil {
+		t.Fatalf("click %q again: %v", recent, err)
+	}
+	tt.Frame()
+	if !tt.HasText("Fix login") {
+		t.Error("recent sessions stayed hidden after opening Recent")
+	}
+
+	older := locales.SessionsOlder("1")
+	if err := tt.Click(older); err != nil {
+		t.Fatalf("click %q: %v", older, err)
+	}
+	tt.Frame()
+	if tt.HasText("Old work") {
+		t.Error("older sessions stayed shown after folding Older")
+	}
+	if !tt.HasText("Fix login") {
+		t.Error("folding Older hid Recent's sessions")
+	}
+	if err := tt.Click(older); err != nil {
+		t.Fatalf("click %q again: %v", older, err)
+	}
+	tt.Frame()
+	if !tt.HasText("Old work") {
+		t.Error("older sessions stayed hidden after opening Older")
+	}
 }

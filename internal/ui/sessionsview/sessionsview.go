@@ -23,8 +23,8 @@ import (
 // tick is how often the pane reads the agent's sessions again.
 const tick = 10 * time.Second
 
-// recentWindow is how long ago a session counts as recent.
-const recentWindow = 7 * 24 * time.Hour
+// recentWindow is how long ago a session counts as recent: the last day.
+const recentWindow = 24 * time.Hour
 
 // App is what the view asks of the app it shows in.
 type App interface {
@@ -52,6 +52,8 @@ type Info struct {
 	Err     string
 	// Switching is the session a click is switching the agent to.
 	Switching string
+	// RecentClosed and OlderClosed are the sections the user folded.
+	RecentClosed, OlderClosed bool
 }
 
 // Pane draws a pane's coding agent's sessions in a pane of its own.
@@ -145,26 +147,42 @@ func list(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, st *Info) 
 	}
 	ui.Column(c).AlignItems(ui.Stretch).Gap(2).Children(func() {
 		if len(recent) > 0 {
-			section(c, pal, locales.SessionsRecent(strconv.Itoa(len(recent))))
-			for _, row := range recent {
-				sessionRow(x, c, pal, s, st, row, now)
+			section(c, pal, "sec-recent", locales.SessionsRecent(strconv.Itoa(len(recent))), &st.RecentClosed)
+			if !st.RecentClosed {
+				for _, row := range recent {
+					sessionRow(x, c, pal, s, st, row, now)
+				}
 			}
 		}
 		if len(older) > 0 {
 			if len(recent) > 0 {
 				ui.Box(c).Height(8)
 			}
-			section(c, pal, locales.SessionsOlder(strconv.Itoa(len(older))))
-			for _, row := range older {
-				sessionRow(x, c, pal, s, st, row, now)
+			section(c, pal, "sec-older", locales.SessionsOlder(strconv.Itoa(len(older))), &st.OlderClosed)
+			if !st.OlderClosed {
+				for _, row := range older {
+					sessionRow(x, c, pal, s, st, row, now)
+				}
 			}
 		}
 	})
 }
 
-func section(c *ui.Context, pal *theme.Palette, label string) {
-	ui.Row(c.Key("sec-"+label)).Padding(8, 10, 2, 8).Gap(5).AlignItems(ui.Center).Children(func() {
-		ui.Icon(c, glyph.ChevronDown).Size(10, 10).TextColor(pal.TextFaint).Shrink(0)
+func section(c *ui.Context, pal *theme.Palette, key, label string, closed *bool) {
+	hdr := ui.Row(c.Key(key)).MinHeight(28).Padding(2, 10, 2, 8).Gap(5).Radius(6).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+	if hdr.Hovered() {
+		hdr.Background(pal.RowHover)
+	}
+	if hdr.Clicked() {
+		*closed = !*closed
+	}
+	hdr.Children(func() {
+		chev := ui.Icon(c, glyph.Chevron).Size(10, 10).TextColor(pal.TextFaint).Shrink(0)
+		turn := float32(0)
+		if !*closed {
+			turn = 90
+		}
+		chev.Rotate(chev.AnimateTo("turn", turn, ui.Snappy))
 		ui.Text(c, label).FontSize(style.T(11.5)).FontWeight(600).TextColor(pal.TextMuted).SingleLine()
 	})
 }
