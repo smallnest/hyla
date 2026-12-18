@@ -60,7 +60,8 @@ func TestExecutableReadsInstalledService(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(p, []byte(plist(want)), 0o644); err != nil {
+		body := "<plist>\n<dict>\n<key>ProgramArguments</key>\n<array>\n<string>" + want + "</string>\n<string>daemon</string>\n<string>serve</string>\n</array>\n</dict>\n</plist>\n"
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if got := Executable(); got != want {
