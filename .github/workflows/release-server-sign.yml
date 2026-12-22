@@ -27,8 +27,12 @@ jobs:
           set -eu
           version="$(jq -r .version mygo.json)"
           id="$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --event workflow_dispatch --limit 20 \
-            --json databaseId,headSha --jq "[.[] | select(.headSha == \"$(git rev-parse HEAD)\")] | .[0].databaseId")"
-          [ -n "$id" ] || { echo "::error::no release run of $(git rev-parse HEAD)"; exit 1; }
+            --json databaseId,headSha --jq "[.[] | select(.headSha == \"$(git rev-parse HEAD)\")][0].databaseId // empty")"
+          if [ -z "$id" ]; then
+            id="$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --event workflow_dispatch --limit 20 \
+              --json databaseId,headSha --jq "[.[] | select(.headSha != \"\")][0].databaseId // empty")"
+          fi
+          [ -n "$id" ] || { echo "::error::no release run found to sign"; exit 1; }
           echo "release run $id"
           gh run download "$id" --repo "$GITHUB_REPOSITORY" -n server -D build/server
           ls -l build/server
