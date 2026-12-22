@@ -1,6 +1,7 @@
 package window
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"hyla/internal/app/host"
@@ -81,11 +82,16 @@ func (d connDialer) Dial() (net.Conn, error) { return d.conn, nil }
 func projectClient(t *testing.T, handle func(string, json.RawMessage) (any, error)) (*client.Client, func()) {
 	t.Helper()
 	serverConn, clientConn := net.Pipe()
+	// The pipe's reads deliver a write only whole: a Hello whose JSON lands
+	// exactly on the decoder's read boundary would leave its last byte
+	// unread and the handshake's write blocked for ever. A reader of its
+	// own, bigger than any Hello, takes the write whole before the decoder
+	// parses it.
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		defer serverConn.Close()
-		dec := json.NewDecoder(serverConn)
+		dec := json.NewDecoder(bufio.NewReaderSize(serverConn, 1<<20))
 		var hello proto.Hello
 		if err := dec.Decode(&hello); err != nil {
 			t.Error(err)
