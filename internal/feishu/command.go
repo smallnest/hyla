@@ -449,6 +449,19 @@ func (b *Bot) turnCommand(agent, sid, resume, server string, told bool) []string
 		} else {
 			cmd = append(cmd, "-p", "--mode", "json", "--session-id", sid)
 		}
+	case "pigo":
+		// Its stream-json events name the session it runs, which a chat
+		// continues, and its final turn's text is its answer. The prompt
+		// follows as a positional argument.
+		cmd = append(cmd, "--output-format", "stream-json")
+		if on && len(flag) > 0 && !slices.Contains(cmd, flag[0]) {
+			cmd = append(cmd, flag...)
+		}
+		if again {
+			cmd = append(cmd, "--resume", resume)
+		} else {
+			cmd = append(cmd, "--session-id", sid)
+		}
 	case "dsh":
 		// Its events, as JSON lines, name the session it runs, which a
 		// chat's next turns go on with, and its final event is its answer.
@@ -519,7 +532,7 @@ func (b *Bot) sessionCommand(agent string) (cmd []string, programOnly bool) {
 	switch agent {
 	case "codex":
 		return cmd, true
-	case "opencode", "pi", "qwen":
+	case "opencode", "pi", "qwen", "pigo":
 		// Their programs take the option, their subcommands do not.
 		return cmd, false
 	}
@@ -567,6 +580,8 @@ func conversation(agent, raw string, sid string) string {
 		switch {
 		case m.Type == "session" && m.SessionID != "" && agent == "dsh":
 			found = m.SessionID
+		case m.SessionID != "" && agent == "pigo":
+			found = m.SessionID
 		case m.Camel != "" && agent == "opencode":
 			found = m.Camel
 		case m.Thread != "":
@@ -575,7 +590,7 @@ func conversation(agent, raw string, sid string) string {
 			found = m.Snake
 		}
 	}
-	if found == "" && raw != "" && (agent == "claude" || agent == "pi") {
+	if found == "" && raw != "" && (agent == "claude" || agent == "pi" || agent == "pigo") {
 		return sid // the CLI keeps the one it was given
 	}
 	return found
@@ -762,6 +777,14 @@ func lastTool(agent, raw string) (name string, n int, arg string) {
 				name, n = t, n+1
 				arg = firstNotEmpty(textArg(e.Item.Command), textArg(e.Item.Arguments))
 			}
+		case "pigo":
+			var e struct {
+				Type     string `json:"type"`
+				ToolName string `json:"toolName"`
+			}
+			if json.Unmarshal([]byte(line), &e) == nil && e.Type == "tool_execution_start" && e.ToolName != "" {
+				name, n, arg = e.ToolName, n+1, ""
+			}
 		}
 	}
 	return name, n, arg
@@ -938,6 +961,35 @@ func commandText(agent, raw string) string {
 			}
 		}
 		if t := strings.TrimSpace(text.String()); t != "" {
+			return t
+		}
+	case "pigo":
+		// The events of --output-format stream-json: the last turn's text
+		// is its answer.
+		answer, last := "", ""
+		for _, line := range strings.Split(raw, "\n") {
+			var e struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			}
+			if json.Unmarshal([]byte(line), &e) != nil {
+				continue
+			}
+			switch e.Type {
+			case "message_update":
+				if e.Text != "" {
+					last = e.Text
+				}
+			case "turn_end":
+				if strings.TrimSpace(e.Text) != "" {
+					answer = e.Text
+				}
+			}
+		}
+		if t := strings.TrimSpace(answer); t != "" {
+			return t
+		}
+		if t := strings.TrimSpace(last); t != "" {
 			return t
 		}
 	case "dsh":

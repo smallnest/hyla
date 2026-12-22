@@ -3,7 +3,9 @@ package daemon
 import (
 	agentreg "hyla/internal/agents"
 
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"sort"
 	"time"
 
@@ -129,7 +131,80 @@ func (d *Daemon) paneSubagents(pn *pane, now time.Time) proto.PaneSubagents {
 	if ps, handled := d.pluginSubagents(pn, agent, conv, dir); handled {
 		return ps
 	}
+	if agent == "pigo" {
+		// Pigo publishes its sub-agents' live status snapshots under
+		// $PIGO_HOME/subagents for this view.
+		if subs := pigoSubagents(id, conv); len(subs) > 0 {
+			out.Subs = newest(subs)
+			return out
+		}
+	}
 	out.Subs = newest(d.recordedSubagents(agent, conv, dir, now))
+	return out
+}
+
+// pigoSubagents reads the sub-agent snapshots pigo writes for a pane, in
+// $PIGO_HOME/subagents: the newest snapshot of the pane's session.
+func pigoSubagents(paneID, conv string) []proto.Subagent {
+	home := os.Getenv("PIGO_HOME")
+	if home == "" {
+		h, err := os.UserHomeDir()
+		if err != nil {
+			return nil
+		}
+		home = filepath.Join(h, ".pigo")
+	}
+	entries, err := os.ReadDir(filepath.Join(home, "subagents"))
+	if err != nil {
+		return nil
+	}
+	type snapshot struct {
+		Pane      string `json:"pane"`
+		Session   string `json:"session"`
+		Updated   int64  `json:"updated"`
+		Subagents []struct {
+			ID     string `json:"id"`
+			Type   string `json:"type"`
+			Task   string `json:"task"`
+			Tool   string `json:"tool"`
+			Turn   string `json:"turn"`
+			Path   string `json:"path"`
+			Start  int64  `json:"start"`
+			End    int64  `json:"end"`
+			State  string `json:"state"`
+			Tokens int    `json:"tokens"`
+		} `json:"subagents"`
+	}
+	var best *snapshot
+	for _, e := range entries {
+		if e.IsDir() || filepath.Ext(e.Name()) != ".json" {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(home, "subagents", e.Name()))
+		if err != nil {
+			continue
+		}
+		var snap snapshot
+		if json.Unmarshal(b, &snap) != nil || snap.Pane != paneID {
+			continue
+		}
+		if conv != "" && snap.Session != "" && snap.Session != conv {
+			continue
+		}
+		if best == nil || snap.Updated > best.Updated {
+			best = &snap
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	out := make([]proto.Subagent, 0, len(best.Subagents))
+	for _, s := range best.Subagents {
+		out = append(out, proto.Subagent{
+			ID: s.ID, Type: s.Type, Task: s.Task, Tool: s.Tool,
+			Turn: s.Turn, Path: s.Path, Start: s.Start, End: s.End, State: s.State,
+		})
+	}
 	return out
 }
 
@@ -164,6 +239,8 @@ func (d *Daemon) recordedSubagents(agent, conv, dir string, now time.Time) []pro
 		steps, err = timeline.CodexFile(file, now)
 	case "opencode":
 		steps, err = timeline.OpenCode(file, conv, dir, now)
+	case "pigo":
+		steps, err = timeline.PigoFile(file, now)
 	case "agy", "antigravity":
 		steps, err = timeline.AgyFile(file, now)
 	default:

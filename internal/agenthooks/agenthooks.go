@@ -37,7 +37,7 @@ type Integration interface {
 }
 
 // Hooks returns what Hyla installs to hook agents into Hyla: for Claude
-// Code, and for Codex, Pi and OpenCode when they are installed (or
+// Code, and for Codex, Pi, OpenCode and Pigo when they are installed (or
 // named).
 func Hooks(home, agent string) []Integration {
 	dirOf := func(env string, def ...string) string {
@@ -50,6 +50,7 @@ func Hooks(home, agent string) []Integration {
 	codex := dirOf("CODEX_HOME", ".codex")
 	pi := dirOf("PI_CODING_AGENT_DIR", ".pi", "agent")
 	opencode := filepath.Join(dirOf("XDG_CONFIG_HOME", ".config"), "opencode")
+	pigo := dirOf("PIGO_HOME", ".pigo")
 	installed := func(dir string) bool {
 		st, err := os.Stat(dir)
 		return err == nil && st.IsDir()
@@ -64,6 +65,7 @@ func Hooks(home, agent string) []Integration {
 		{"opencode", opencode, AgentPlugin{Agent: "opencode", Dir: filepath.Join(opencode, "plugins", "hyla"), Own: true, Files: map[string]string{
 			"package.json": "agents/opencode/package.json", "index.js": "agents/opencode/index.js", "tui.js": "agents/opencode/tui.js",
 		}}},
+		{"pigo", pigo, AgentHook{Agent: "pigo", File: filepath.Join(pigo, "config.json")}},
 	}
 	var out []Integration
 	for _, a := range all {
@@ -81,7 +83,7 @@ func Hooks(home, agent string) []Integration {
 // pane, or nil when Hyla installs none for it.
 func For(home, agent string) Integration {
 	switch agent {
-	case "claude", "codex", "pi", "opencode":
+	case "claude", "codex", "pi", "opencode", "pigo":
 	default:
 		return nil
 	}
@@ -105,7 +107,7 @@ func Ensure(home, agent string) bool {
 // AgentHook is a hook Hyla installs in an agent's settings: a SessionStart
 // command running `hyla hook <agent>`.
 type AgentHook struct {
-	Agent string // as `hyla hook` takes it: "claude", "codex"
+	Agent string // as `hyla hook` takes it: "claude", "codex", "pigo"
 	File  string // the JSON file holding the agent's hooks
 }
 
@@ -143,6 +145,9 @@ func (h AgentHook) command(event string) string {
 func (h AgentHook) events() []string {
 	if h.Agent == "claude" {
 		return []string{"SessionStart", "UserPromptSubmit", "Stop", "SubagentStart", "SubagentStop"}
+	}
+	if h.Agent == "pigo" {
+		return []string{"SessionStart", "PreToolUse", "Stop"}
 	}
 	return []string{"SessionStart", "Stop"}
 }
@@ -303,9 +308,8 @@ func (h AgentHook) edit(add bool) error {
 }
 
 // stops tells whether the agent's Stop hook says a turn's end for an
-// answer file: of the agents Hyla hooks, Claude Code's says it, and its
-// last message.
-func (h AgentHook) stops() bool { return h.Agent == "claude" }
+// answer file: of the agents Hyla hooks, Claude Code's and Pigo's say it.
+func (h AgentHook) stops() bool { return h.Agent == "claude" || h.Agent == "pigo" }
 
 // editEvent is an event's groups of hooks of Hyla's, or nil when they
 // are as they should be: already there, alone, for add; none, for

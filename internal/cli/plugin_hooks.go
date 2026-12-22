@@ -150,7 +150,7 @@ func applyPluginAgentIntegrationsWithTargets(store *manifest.Store, snap *manife
 			switch strings.ToLower(strings.TrimSpace(agent)) {
 			case "claude":
 				return targets["claude"]
-			case "codex", "opencode", "pi", "agents":
+			case "codex", "opencode", "pi", "pigo", "agents":
 				return targets["agents"]
 			default:
 				return false
@@ -295,7 +295,7 @@ func matchesAgentFilter(assetAgent, filter string) bool {
 	if filter == assetAgent {
 		return true
 	}
-	if filter == "agents" && (assetAgent == "codex" || assetAgent == "opencode" || assetAgent == "pi" || assetAgent == "agents") {
+	if filter == "agents" && (assetAgent == "codex" || assetAgent == "opencode" || assetAgent == "pi" || assetAgent == "pigo" || assetAgent == "agents") {
 		return true
 	}
 	return false
@@ -313,7 +313,7 @@ func pluginSkillTargetDir(agent, name string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(agent)) {
 	case "claude":
 		return filepath.Join(claude, "skills", name), true
-	case "codex", "opencode", "pi", "agents":
+	case "codex", "opencode", "pi", "pigo", "agents":
 		return filepath.Join(home, ".agents", "skills", name), true
 	default:
 		return "", false
@@ -328,7 +328,7 @@ func skillDirMatchesFilter(dir, filter string) bool {
 	if filter == "claude" {
 		return strings.HasPrefix(dir, claudeRoot+string(filepath.Separator))
 	}
-	if filter == "agents" || filter == "codex" || filter == "opencode" || filter == "pi" {
+	if filter == "agents" || filter == "codex" || filter == "opencode" || filter == "pi" || filter == "pigo" {
 		agentsRoot := filepath.Join(paths.Home(), ".agents", "skills")
 		return strings.HasPrefix(dir, agentsRoot+string(filepath.Separator))
 	}

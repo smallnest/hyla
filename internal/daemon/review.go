@@ -23,7 +23,7 @@ func pickReviewerAgent(current string, lookPath func(string) (string, error)) (s
 		lookPath = exec.LookPath
 	}
 	cur := canonicalAgent(current)
-	for _, cand := range []string{"claude", "codex", "agy", "opencode", "pi"} {
+	for _, cand := range []string{"claude", "codex", "agy", "opencode", "pi", "pigo"} {
 		if cand == cur {
 			continue
 		}

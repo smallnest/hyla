@@ -182,6 +182,8 @@ func YoloFlag(agent string) []string {
 		return []string{"--auto"}
 	case "pi", "amp", "droid", "cursor-agent":
 		return []string{"--yolo"}
+	case "pigo":
+		return []string{"--approve"}
 	case "gemini", "qwen":
 		return []string{"--yolo"}
 	}

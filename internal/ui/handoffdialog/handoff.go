@@ -14,7 +14,7 @@ import (
 	"hyla/locales"
 )
 
-var targetAgents = []string{"claude", "codex", "agy", "opencode", "pi"}
+var targetAgents = []string{"claude", "codex", "agy", "opencode", "pi", "pigo"}
 
 // SiblingPane describes another terminal pane in the same session.
 type SiblingPane struct {

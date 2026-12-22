@@ -196,3 +196,43 @@ func TestSessionsPaneSplitAndRestore(t *testing.T) {
 		t.Errorf("restored = %+v", restored.info)
 	}
 }
+
+// A pigo pane's sessions pane lists pigo's stored sessions, with the
+// current one marked.
+func TestAgentSessionsPigo(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("PIGO_HOME", home)
+	sessions := filepath.Join(home, "sessions")
+	if err := os.MkdirAll(sessions, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	id := "20261222-100000-000001"
+	dir := "/tmp/pigo-proj"
+	body := `{"version":3,"id":"` + id + `","updatedAt":"2026-12-22T10:00:00Z","cwd":"` + dir + `"}` + "\n" +
+		`{"id":"e1","timestamp":"2026-12-22T10:00:00Z","message":{"role":"user","content":[{"type":"text","text":"Fix the tests"}]}}` + "\n"
+	if err := os.WriteFile(filepath.Join(sessions, id+".jsonl"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := testDaemon(t)
+	pn, err := newPane(d, "s1", proto.Pane{ID: "p1", Dir: dir, Status: proto.Idle, Cols: 80, Rows: 24})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { pn.term.Close() })
+	pn.info.Agent = "pigo"
+	pn.info.AgentSession = &proto.AgentSession{Agent: "pigo", ID: id}
+	pn.info.AgentSessionID = id
+	d.sessions = []*session{{id: "s1", project: "pr", panes: []*pane{pn}, focus: "p1"}}
+	d.panes[pn.info.ID] = pn
+
+	res, err := d.agentSessions(proto.AgentSessionsParams{Session: "s1", Pane: "p1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Agent != "pigo" || res.Current != id || res.Note != "" || len(res.Sessions) != 1 {
+		t.Fatalf("sessions = %+v", res)
+	}
+	if got := res.Sessions[0]; got.ID != id || got.Title != "Fix the tests" || got.Dir != dir {
+		t.Errorf("session = %+v", got)
+	}
+}

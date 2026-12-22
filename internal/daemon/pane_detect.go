@@ -190,7 +190,7 @@ func (s *pane) tick(now time.Time) (changed bool) {
 // outdated tells nothing either.
 func (s *pane) ensureHook(agent string) {
 	switch agent {
-	case "claude", "codex", "pi", "opencode":
+	case "claude", "codex", "pi", "pigo", "opencode":
 	default:
 		return
 	}

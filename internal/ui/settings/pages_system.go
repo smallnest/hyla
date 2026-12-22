@@ -182,7 +182,7 @@ func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
 			})
 		}
 		for _, st := range states {
-			name := map[string]string{"claude": "Claude Code", "agents": "Codex, OpenCode, Pi"}[st.Agent]
+			name := map[string]string{"claude": "Claude Code", "agents": "Codex, OpenCode, Pi, Pigo"}[st.Agent]
 			detail := map[string]string{"current": locales.SetSkillInstalled(), "outdated": locales.SetSkillOutdated(), "missing": locales.SetSkillMissing()}[st.State] + " · " + paths.ShortDir(st.Dir)
 			kit.Row(c, pal, name, detail, func() {
 				agent := st.Agent

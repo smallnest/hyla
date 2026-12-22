@@ -2012,6 +2012,22 @@ func TestYoloCommands(t *testing.T) {
 	}
 }
 
+// A Pigo first turn pins the session id with --session-id, and the next
+// turns continue it with --resume; yolo adds --approve.
+func TestPigoTurnCommands(t *testing.T) {
+	b, _, _ := newBot(t)
+	b.yolo = false
+	if got := strings.Join(b.backgroundCommand("pigo", "sid-1", "", "hi", false), " "); got != "pigo --output-format stream-json --session-id sid-1 hi" {
+		t.Errorf("first turn = %q", got)
+	}
+	if got := strings.Join(b.backgroundCommand("pigo", "sid-1", "sess-1", "hi", false), " "); got != "pigo --output-format stream-json --resume sess-1 hi" {
+		t.Errorf("next turn = %q", got)
+	}
+	if got := strings.Join(b.backgroundCommand("pigo", "sid-1", "", "hi", true), " "); got != "pigo --output-format stream-json --approve --session-id sid-1 hi" {
+		t.Errorf("yolo turn = %q", got)
+	}
+}
+
 // An OpenCode turn's footer shows its tokens, and the context it took,
 // which the agent does not size.
 func TestUsageOfOpenCode(t *testing.T) {

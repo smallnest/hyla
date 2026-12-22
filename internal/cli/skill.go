@@ -236,7 +236,7 @@ func skillCmd(args []string) error {
 		}
 		return nil
 	}
-	return usageErr("hyla skill setup|show|status|remove [--agent claude|codex|pi|opencode|agents] [--dry-run]")
+	return usageErr("hyla skill setup|show|status|remove [--agent claude|codex|pi|opencode|pigo|agents] [--dry-run]")
 }
 
 func sortedKeys(m map[string]string) []string {
@@ -339,11 +339,11 @@ func syncSkillWithSnap(snap *manifest.Snapshot) *manifest.Snapshot {
 // from a development build or one of another $HYLA_HOME.
 var adoptCopies = func() bool { return appdir.Name() == "hyla" && os.Getenv("HYLA_HOME") == "" }
 
-// hooksFor returns the hooks that go with an --agent: Codex's, Pi's and
-// OpenCode's with the skill they share.
+// hooksFor returns the hooks that go with an --agent: Codex's, Pi's,
+// OpenCode's and Pigo's with the skill they share.
 func hooksFor(agent string) []agenthooks.Integration {
 	switch agent {
-	case "", "claude", "codex", "pi", "opencode", "agents":
+	case "", "claude", "codex", "pi", "opencode", "pigo", "agents":
 		return agenthooks.Hooks(paths.Home(), agent)
 	}
 	return nil
@@ -365,7 +365,7 @@ func skillDirs(agent string) map[string]string {
 		if d, ok := all[agent]; ok {
 			return map[string]string{agent: d}
 		}
-		if agent == "codex" || agent == "opencode" || agent == "pi" {
+		if agent == "codex" || agent == "opencode" || agent == "pi" || agent == "pigo" {
 			return map[string]string{"agents": all["agents"]}
 		}
 	}

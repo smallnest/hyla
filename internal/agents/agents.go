@@ -15,6 +15,7 @@ var builtinNames = map[string]string{
 	"claude":      "Claude Code",
 	"codex":       "Codex",
 	"pi":          "Pi",
+	"pigo":        "Pigo",
 	"opencode":    "OpenCode",
 	"agy":         "Antigravity",
 	"antigravity": "Antigravity",
@@ -154,7 +155,7 @@ func MatchProcess(proc string) string {
 // built-in agents that write them, or a plugin agent with Timeline.
 func StartsTimeline(agent string) bool {
 	switch agent {
-	case "claude", "codex", "dsh", "opencode", "agy", "antigravity":
+	case "claude", "codex", "dsh", "opencode", "pigo", "agy", "antigravity":
 		return true
 	}
 	mu.RLock()
@@ -167,7 +168,7 @@ func StartsTimeline(agent string) bool {
 // the sessions pane: Claude Code, Codex, OpenCode and Antigravity CLI.
 func ListsSessions(agent string) bool {
 	switch agent {
-	case "claude", "codex", "opencode", "agy", "antigravity":
+	case "claude", "codex", "opencode", "pigo", "agy", "antigravity":
 		return true
 	}
 	return false
@@ -181,7 +182,7 @@ func ValidSessionID(id string) bool { return sessionIDRe.MatchString(id) }
 // split pane.
 func CanFork(agent string) bool {
 	switch agent {
-	case "claude", "codex", "pi", "opencode", "agy", "antigravity":
+	case "claude", "codex", "pi", "pigo", "opencode", "agy", "antigravity":
 		return true
 	}
 	if meta, ok := Provider(agent); ok && len(meta.ForkArgv) > 0 {

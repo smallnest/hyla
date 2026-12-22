@@ -23,12 +23,12 @@ import (
 
 // The agents a new session from Feishu runs, unless the configuration
 // names others.
-var feishuAgents = []string{"default", "claude", "codex", "opencode", "pi", "gemini", "qwen", "kimi", "amp", "droid", "dsh"}
+var feishuAgents = []string{"default", "claude", "codex", "opencode", "pi", "pigo", "gemini", "qwen", "kimi", "amp", "droid", "dsh"}
 
 // feishuYoloAgents are the agents Settings › Feishu's yolo modes set:
 // those whose commands take an option that skips their permission
 // prompts, which their sessions and the prompts from Feishu take.
-var feishuYoloAgents = []string{"claude", "codex", "opencode", "pi", "gemini", "qwen", "kimi", "amp", "droid", "cursor-agent"}
+var feishuYoloAgents = []string{"claude", "codex", "opencode", "pi", "pigo", "gemini", "qwen", "kimi", "amp", "droid", "cursor-agent"}
 
 // Read asks this machine's hylad for the bot's state.
 func Read(x App) {

@@ -25,6 +25,8 @@ func Find(agent, conv, dir string) string {
 		return codexRollout(conv, dir)
 	case "opencode":
 		return openCodeDB()
+	case "pigo":
+		return pigoTranscript(conv, dir)
 	case "agy", "antigravity":
 		return agyTranscript(conv, dir)
 	}
@@ -42,6 +44,11 @@ func FindConv(conv string) (agent, file string) {
 	}
 	if db := openCodeDB(); db != "" && keepsOpenCode(db, conv) {
 		return "opencode", db
+	}
+	if p := pigoSessionPath(conv); p != "" {
+		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+			return "pigo", p
+		}
 	}
 	if p := byID(filepath.Join(claudeHome(), "projects"), conv); p != "" {
 		return "claude", p

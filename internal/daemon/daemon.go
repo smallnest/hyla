@@ -741,7 +741,7 @@ func expandHome(p string) string {
 // their executable or script.
 var agents = []string{
 	"claude", "codex", "gemini", "opencode", "amp", "aider", "cursor-agent", "droid",
-	"qwen", "goose", "crush", "copilot", "kiro-cli", "cline", "auggie", "kimi", "pi",
+	"qwen", "goose", "crush", "copilot", "kiro-cli", "cline", "auggie", "kimi", "pi", "pigo",
 	"antigravity", "agy", "dsh",
 }
 
@@ -757,7 +757,7 @@ func detectAgent(name string, args []string) string {
 		c = strings.ToLower(strings.TrimSuffix(c, filepath.Ext(c)))
 
 		for _, a := range agents {
-			if c == a || strings.HasPrefix(c, a+"-") && a != "pi" {
+			if c == a || strings.HasPrefix(c, a+"-") && a != "pi" && a != "pigo" {
 				return a
 			}
 		}

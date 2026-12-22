@@ -10,6 +10,12 @@ func TestRegistryAndTimeline(t *testing.T) {
 	if !StartsTimeline("claude") || !StartsTimeline("agy") || StartsTimeline("aider") {
 		t.Fatal("unexpected built-in StartsTimeline behavior")
 	}
+	if !ListsSessions("claude") || !ListsSessions("pigo") || ListsSessions("pi") {
+		t.Fatal("unexpected built-in ListsSessions behavior")
+	}
+	if !CanFork("pigo") || !CanFork("claude") {
+		t.Fatal("unexpected built-in CanFork behavior")
+	}
 	SetPlugin("org.example.aider", []Meta{{ID: "aider", Name: "Aider", Timeline: true, Chat: true}})
 	if got := DisplayName("aider"); got != "Aider" {
 		t.Fatalf("DisplayName(aider) = %q", got)

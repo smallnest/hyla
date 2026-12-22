@@ -248,6 +248,12 @@ func TestConversationOf(t *testing.T) {
 	if _, ok := conversationOf([]string{"codex", "exec"}); ok {
 		t.Error("codex took a conversation")
 	}
+	if as, ok := conversationOf([]string{"/Users/x/.local/bin/pigo", "--output-format", "stream-json", "--resume", "20261222-100000-000001"}); !ok || as.Agent != "pigo" || as.ID != "20261222-100000-000001" {
+		t.Errorf("pigo: %+v %v", as, ok)
+	}
+	if as, ok := conversationOf([]string{"pigo", "--output-format", "stream-json", "--session-id", "sid-1"}); !ok || as.Agent != "pigo" || as.ID != "sid-1" {
+		t.Errorf("pigo new: %+v %v", as, ok)
+	}
 }
 
 // A chat's command names the conversation it runs, which its session's

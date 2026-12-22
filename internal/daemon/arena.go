@@ -31,6 +31,8 @@ func agentPromptCommand(agent, prompt string) []string {
 		return []string{"opencode", "--prompt", prompt}
 	case "pi":
 		return []string{"pi", prompt}
+	case "pigo":
+		return []string{"pigo", "-p", prompt}
 	case "agy", "antigravity":
 		return []string{"agy", "-i", prompt}
 	default:
@@ -65,7 +67,7 @@ func (d *Daemon) saveArenas() {
 
 func detectInstalledAgents() []string {
 	var found []string
-	for _, ag := range []string{"claude", "codex", "opencode", "pi", "agy"} {
+	for _, ag := range []string{"claude", "codex", "opencode", "pi", "pigo", "agy"} {
 		if _, err := exec.LookPath(ag); err == nil {
 			found = append(found, ag)
 		}

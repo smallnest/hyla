@@ -14,7 +14,7 @@
   <img src="docs/images/readme/hero.jpg" alt="Hyla: the session sidebar on the left, a Claude Code session in the middle, the Files panel on the right">
 </p>
 
-Run Claude Code, Codex, OpenCode, Antigravity or Pi each in its own session.
+Run Claude Code, Codex, OpenCode, Antigravity, Pi or Pigo each in its own session.
 Hyla groups the sessions by project in a sidebar that shows which are
 working, which need you and which are done. It keeps them in a daemon of its
 own, so closing the window does not stop them. And it gives the agents the
@@ -37,7 +37,7 @@ questions:
   worktree of its own. Path claims and Clash Radar catch collisions before
   they reach `main`.
 - **Which agent did the job best?** The Arena races Claude Code, Codex, OpenCode,
-  Antigravity and Pi on one prompt and picks the winner.
+  Antigravity, Pi and Pigo on one prompt and picks the winner.
 - **Is the merge safe?** The Merge Queue lands branches in trains, with tests,
   a browser replay and an anti-cheat diff guard.
 - **My agent broke something.** Time-Travel Checkpoints restore the tree from
@@ -125,7 +125,7 @@ hyla diff fix-login --turn
   worktree of its own, on a new branch. Hyla removes the worktree when you
   close the session, unless it holds uncommitted work.
 - **Arena** (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>A</kbd>): give one prompt to
-  Claude Code, Codex, OpenCode, Antigravity and Pi. Each agent works in its own
+  Claude Code, Codex, OpenCode, Antigravity, Pi and Pigo. Each agent works in its own
   worktree and branch. Run the test suite on all of them at once, compare the
   diffs, and merge the winner. Hyla verifies that the winner's worktree is
   clean and removes the losing worktrees.

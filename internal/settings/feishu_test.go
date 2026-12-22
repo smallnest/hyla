@@ -83,6 +83,16 @@ func TestFeishuDirPath(t *testing.T) {
 	}
 }
 
+// Pigo is an agent Hyla knows, and its yolo option is --approve.
+func TestFeishuPigo(t *testing.T) {
+	if _, probs := parse("feishu-agent = pigo\n"); len(probs) != 0 {
+		t.Errorf("feishu-agent = pigo: problems %q", probs)
+	}
+	if got := YoloFlag("pigo"); len(got) != 1 || got[0] != "--approve" {
+		t.Errorf("pigo yolo flag = %v", got)
+	}
+}
+
 // A bad agent, duration or app is a problem in the file.
 func TestFeishuKeysRejectBadValues(t *testing.T) {
 	for _, line := range []string{"feishu-agent = nosuchagent", "feishu-timeout = soon", "feishu-app = two words",

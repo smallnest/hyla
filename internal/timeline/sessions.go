@@ -39,6 +39,8 @@ func AgentSessions(agent string) []AgentSessionInfo {
 		return codexSessions()
 	case "opencode":
 		return openCodeSessions()
+	case "pigo":
+		return pigoSessions()
 	case "agy", "antigravity":
 		return agySessions()
 	}
@@ -58,6 +60,8 @@ func FindAgentSession(agent, id string) (AgentSessionInfo, bool) {
 		return findCodexSession(id)
 	case "opencode":
 		return findOpenCodeSession(id)
+	case "pigo":
+		return findPigoSession(id)
 	case "agy", "antigravity":
 		return findAgySession(id)
 	}

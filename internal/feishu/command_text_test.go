@@ -63,6 +63,30 @@ func TestCommandTextPi(t *testing.T) {
 	}
 }
 
+// A Pigo turn's stream-json events give its answer, the session a chat
+// continues, its tools and what the turn used.
+func TestCommandTextPigo(t *testing.T) {
+	raw := `{"type":"agent_start","sessionId":"20261222-100000-000001"}
+{"type":"tool_execution_start","toolCallId":"t1","toolName":"read"}
+{"type":"tool_execution_end","toolCallId":"t1","toolName":"read","isError":false}
+{"type":"turn_end","stopReason":"tool_use","text":"I will read it."}
+{"type":"turn_end","stopReason":"end_turn","model":"deepseek-chat","text":"Hello."}
+{"type":"telemetry","inputTokens":1000,"outputTokens":50,"cacheReadTokens":400,"contextTokens":1200,"contextWindow":200000}`
+	if got := commandText("pigo", raw); got != "Hello." {
+		t.Errorf("the answer %q", got)
+	}
+	if sid := conversation("pigo", raw, "x"); sid != "20261222-100000-000001" {
+		t.Errorf("pigo continues %q", sid)
+	}
+	if name, n, _ := lastTool("pigo", raw); name != "read" || n != 1 {
+		t.Errorf("lastTool = %q %d", name, n)
+	}
+	u := UsageOf("pigo", raw)
+	if u.Model != "deepseek-chat" || u.Input != 1000 || u.Output != 50 || u.Cache != 400 || u.Context != 1200 || u.MaxContext != 200000 {
+		t.Errorf("usage = %+v", u)
+	}
+}
+
 // A Gemini turn's JSON object gives its answer.
 func TestCommandTextGemini(t *testing.T) {
 	raw := `{"response":"Hello.","stats":{"models":{"gemini-2.5-pro":{"tokens":{"input":1000,"candidates":200,"cached":400}}}}}`

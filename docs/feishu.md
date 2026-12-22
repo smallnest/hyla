@@ -67,6 +67,7 @@ With `feishu-run = command`, hylad runs the agent's own command for each prompt,
 ```text
 claude -p --output-format text --session-id <id> "<prompt>"    # Claude Code
 pi -p --session-id <id> "<prompt>"                              # Pi
+pigo --output-format stream-json --session-id <id> "<prompt>"   # Pigo
 gemini -p "<prompt>"                                            # Gemini CLI
 opencode run "<prompt>"
 codex exec --json "<prompt>"
@@ -79,12 +80,13 @@ Each command runs in the chat's session, which has no terminal and no shell: it 
 | --- | --- | --- |
 | Claude Code | `--session-id <id>` | `--resume <id>`, or the ID its result names |
 | Pi | `--session-id <id>` | `--session-id <id>` |
+| Pigo | `--output-format stream-json --session-id <id> "<prompt>"` | `--output-format stream-json --resume <id> "<prompt>"` |
 | Gemini | `--session-id <id>` | `--resume <id>` |
 | OpenCode | `run "<prompt>"` | `run --session <id>`; the output names the session |
 | Codex | `exec --json "<prompt>"` | `exec --json resume <id> --skip-git-repo-check`; its events name the session |
 | DSH | `headless --json "<prompt>"`; DSH never takes `--permission-mode`, its setting is `DSH_PERMISSION_MODE`, and its events name the session | `headless --json --session-id <id> "<prompt>"`; DSH fails on an ID it does not know | `/new <project> <agent>` starts a new conversation with another agent.
 
-The reply is the command's output. For Claude Code, a command that uses `--output-format stream-json` (in `feishu-agent-command`) gives the text of its messages, not the whole stream. For Codex, its events name the session, and their messages are the reply. DSH's events name its session in the first, and its `final` event holds the answer.
+The reply is the command's output. For Claude Code, a command that uses `--output-format stream-json` (in `feishu-agent-command`) gives the text of its messages, not the whole stream. For Pigo, its events name the session and the final turn's text is the reply. For Codex, its events name the session, and their messages are the reply. DSH's events name its session in the first, and its `final` event holds the answer.
 
 A background command has no pane input: `/answer` in such a session says so.
 
@@ -113,7 +115,7 @@ A turn whose agent still works after `feishu-timeout` gets a reply that says so.
 
 ### The answer of each turn
 
-The terminal screen is not a clean answer: it holds the TUI's frames and status bars. For Claude Code, the `Stop` hook that `hyla skill setup` installs (`hyla answer claude`) writes the agent's final message to the file that the bot gives the pane, under `feishu-answers` in Hyla's directory, as each turn ends. The bot replies with that message, not with the screen's text. The other agents have no Stop hook the bot can use, so the bot uses the terminal's text.
+The terminal screen is not a clean answer: it holds the TUI's frames and status bars. For Claude Code and Pigo, the `Stop` hook that `hyla skill setup` installs (`hyla answer claude` / `hyla answer pigo`) writes the agent's final message to the file that the bot gives the pane, under `feishu-answers` in Hyla's directory, as each turn ends. The bot replies with that message, not with the screen's text. The other agents have no Stop hook the bot can use, so the bot uses the terminal's text.
 
 Without the file that the bot gives the pane, `hyla answer` does nothing. Outside Hyla, and on any error, it does nothing as well: it never fails the agent.
 

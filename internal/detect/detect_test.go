@@ -10,7 +10,7 @@ func TestManifestsCompile(t *testing.T) {
 	if err := Load(); err != nil {
 		t.Fatal(err)
 	}
-	for _, a := range []string{"claude", "codex", "gemini", "opencode", "amp", "cursor-agent", "droid", "qwen", "copilot", "kiro-cli", "cline", "kimi", "pi", "dsh"} {
+	for _, a := range []string{"claude", "codex", "gemini", "opencode", "amp", "cursor-agent", "droid", "qwen", "copilot", "kiro-cli", "cline", "kimi", "pi", "pigo", "dsh"} {
 		if !Known(a) {
 			t.Errorf("no rules for %s", a)
 		}
@@ -91,6 +91,20 @@ func TestProgress(t *testing.T) {
 	}
 	if got := Detect("kiro-cli", Input{Progress: "4;0"}); got.State != Idle {
 		t.Errorf("progress 4;0: %s (rule %q), want idle", got.State, got.Rule)
+	}
+}
+
+// Pigo's screens: its working spinner above the composer, and its prompt at rest.
+func TestPigo(t *testing.T) {
+	working := "  ● read main.go\n\n✻ Whirring… (1m 54s · ↓ 242 tokens · medium effort)\n\n" +
+		"────────────────────────\n❯ \n────────────────────────\n ~/dev ✦ model\n"
+	idle := "  ● read main.go\n\n  Done in 2s\n\n" +
+		"────────────────────────\n❯ Type a message…\n────────────────────────\n ~/dev ✦ model\n"
+	if got := Detect("pigo", Input{Screen: working}); got.State != Working || !got.Visible {
+		t.Errorf("working: %+v, want working and visible", got)
+	}
+	if got := Detect("pigo", Input{Screen: idle}); got.State != Idle {
+		t.Errorf("idle: %+v, want idle", got)
 	}
 }
 

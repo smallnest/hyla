@@ -161,6 +161,9 @@ func (d *Daemon) chatLines(agent, conv, dir string, now time.Time) ([]proto.Chat
 		steps, err = timeline.CodexFile(file, now)
 	case "opencode":
 		steps, err = timeline.OpenCode(file, conv, dir, now)
+	case "pigo":
+		steps, err = timeline.PigoFile(file, now)
+		model = timeline.PigoModel(file)
 	case "agy", "antigravity":
 		steps, err = timeline.AgyFile(file, now)
 		model = timeline.AgyModel(file)

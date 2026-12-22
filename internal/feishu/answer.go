@@ -19,7 +19,7 @@ import (
 // hookAgents are the agents whose Stop hook writes the answer file, for a
 // chat that drives the agent: the agents `hyla skill setup` hooks, but
 // Codex, whose Stop hook tells no turn's end, nor its answer.
-var hookAgents = map[string]bool{"claude": true, "codex": true, "pi": true, "opencode": true}
+var hookAgents = map[string]bool{"claude": true, "codex": true, "pi": true, "pigo": true, "opencode": true}
 
 // answersDir is where the answer files go: hylad's directory, as the
 // hook, which runs outside the app, finds it.

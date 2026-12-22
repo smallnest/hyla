@@ -43,6 +43,7 @@ var agentMarks = map[string]string{
 	"openai":         "openai",
 	"opencode":       "opencode",
 	"pi":             "pi",
+	"pigo":           "pigo",
 	"dsh":            "deepseek",
 	"deepseek":       "deepseek",
 	"gemini":         "googlegemini",
@@ -103,6 +104,7 @@ type mark struct {
 // drawn in the row's text colour and tinted to the window.
 var fullColor = map[string]bool{
 	"antigravity": true,
+	"pigo":        true,
 }
 
 var (

@@ -26,12 +26,13 @@ The hook goes where each agent looks for one, for the agents you have installed:
 | Codex       | A `SessionStart` hook in `~/.codex/hooks.json`         |
 | Pi          | An extension, `~/.pi/agent/extensions/hyla.ts`         |
 | OpenCode    | A plugin, `~/.config/opencode/plugins/hyla`            |
+| Pigo        | `SessionStart`, `PreToolUse` and `Stop` hooks in `~/.pigo/config.json` |
 
-Hyla follows `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR` and `XDG_CONFIG_HOME` when they move an agent's files, and leaves the rest of each settings file as it was.
+Hyla follows `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`, `XDG_CONFIG_HOME` and `PIGO_HOME` when they move an agent's files, and leaves the rest of each settings file as it was.
 
-For [Feishu](./feishu.md) chats, Claude Code gets a `Stop` hook as well. As each turn ends, the hook writes the agent's final message to the file the bot gives the pane. The bot replies with that message, not with the terminal's frames. To turn it on, run `hyla skill setup` again. The other agents keep the terminal's text.
+For [Feishu](./feishu.md) chats, Claude Code and Pigo get a `Stop` hook as well. As each turn ends, the hook writes the agent's final message to the file the bot gives the pane. The bot replies with that message, not with the terminal's frames. To turn it on, run `hyla skill setup` again. The other agents keep the terminal's text.
 
-Pass `--agent` with `claude`, `codex`, `pi` or `opencode` to set up one agent only. Setup is once: the skill is a link to Hyla's own copy, which follows Hyla as it updates, and Hyla keeps the Pi and OpenCode plugins current too. `hyla skill status` tells you whether each part is current.
+Pass `--agent` with `claude`, `codex`, `pi`, `opencode` or `pigo` to set up one agent only. Setup is once: the skill is a link to Hyla's own copy, which follows Hyla as it updates, and Hyla keeps the Pi and OpenCode plugins current too. `hyla skill status` tells you whether each part is current.
 
 Hylad also installs the hook itself the first time it sees an agent start without one, so that the pane can fork and resume that agent's session.
 

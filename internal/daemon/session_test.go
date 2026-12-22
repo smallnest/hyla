@@ -206,6 +206,7 @@ func TestResumeCommand(t *testing.T) {
 		{"claude", "13b997c3-f8b3-4b3e-bb8a-ca1b5d1b9787", "claude --resume 13b997c3-f8b3-4b3e-bb8a-ca1b5d1b9787"},
 		{"codex", "019a2b3c-4d5e", "codex resume 019a2b3c-4d5e"},
 		{"pi", "0f3c2a1b-8e9d", "pi --session 0f3c2a1b-8e9d"},
+		{"pigo", "20261222-100000-000001", "pigo --resume 20261222-100000-000001"},
 		{"opencode", "ses_ea7b9b964ffemfrVYxK9yw55Gz", "opencode --session ses_ea7b9b964ffemfrVYxK9yw55Gz"},
 		{"dsh", "session-4be33028-388d", "dsh headless --session-id session-4be33028-388d"},
 		{"claude", "x; rm -rf ~", ""},

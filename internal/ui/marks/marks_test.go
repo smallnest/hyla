@@ -18,7 +18,7 @@ import (
 // shows none rather than another agent's.
 func TestAgentMarks(t *testing.T) {
 	for _, agent := range []string{
-		"claude", "codex", "opencode", "pi", "dsh", "gemini", "qwen",
+		"claude", "codex", "opencode", "pi", "pigo", "dsh", "gemini", "qwen",
 		"copilot", "cursor-agent", "cline", "amp", "kimi", "windsurf", "zed", "antigravity", "agy",
 	} {
 		logo, _, ok := Agent(agent)

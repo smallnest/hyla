@@ -17,6 +17,8 @@ func TestDetectAgents(t *testing.T) {
 		{"antigravity", nil, "antigravity"},
 		{"gemini", nil, "gemini"},
 		{"claude", nil, "claude"},
+		{"pigo", nil, "pigo"},
+		{"pigo-statusline", nil, ""},
 		{"bash", nil, ""},
 	} {
 		if got := detectAgent(c.name, c.args); got != c.want {

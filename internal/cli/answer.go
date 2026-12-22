@@ -29,13 +29,17 @@ func answerCmd(args []string) error {
 	}
 	pane, sid := os.Getenv("HYLA_PANE"), os.Getenv("HYLA_SESSION")
 	var in struct {
-		Event   string `json:"hook_event_name"`
-		AgentID string `json:"agent_id"`   // set for Claude Code's subagents
-		Session string `json:"session_id"` // the agent's own
-		Last    string `json:"last_assistant_message"`
-		Reason  string `json:"reason"` // "stop" ends a turn, others ask
+		Event     string `json:"hook_event_name"`
+		EventType string `json:"event_type"` // Pigo names the event this way
+		AgentID   string `json:"agent_id"`   // set for Claude Code's subagents
+		Session   string `json:"session_id"` // the agent's own
+		Last      string `json:"last_assistant_message"`
+		Reason    string `json:"reason"` // "stop" ends a turn, others ask
 	}
 	_ = json.NewDecoder(io.LimitReader(os.Stdin, 16<<20)).Decode(&in)
+	if in.Event == "" {
+		in.Event = in.EventType
+	}
 	if in.Event == "" {
 		in.Event = "Stop" // a hook that names no event, as pi's and opencode's do
 	}

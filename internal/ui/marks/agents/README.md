@@ -21,6 +21,7 @@ The agent names are hylad's (`daemon.agents`), and `agentMarks` in
 | `codex` | `openai.svg` | near-black (the text's) |
 | `opencode` | `opencode.svg` | near-black (the text's) |
 | `pi` | `pi.svg` | near-black (the text's) |
+| `pigo` | `pigo.svg` | Pigo's own, full colour |
 | `dsh` (DeepSeek Harness) | `deepseek.svg` | DeepSeek's blue |
 | `gemini` | `googlegemini.svg` | Google's purple |
 | `antigravity`, `agy` | `antigravity.svg` | its own, full colour |

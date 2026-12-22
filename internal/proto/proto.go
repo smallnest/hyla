@@ -332,7 +332,7 @@ type Turn struct {
 // AgentSession is a coding agent's session: Claude Code's, Codex's, or
 // Antigravity's (`agy`), by its id.
 type AgentSession struct {
-	Agent string `json:"agent"` // "claude", "codex", "pi", "opencode" or "agy"
+	Agent string `json:"agent"` // "claude", "codex", "pi", "pigo", "opencode" or "agy"
 	ID    string `json:"id"`
 }
 

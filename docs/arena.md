@@ -5,7 +5,7 @@ description: Race multiple coding agents on the same task in isolated worktrees,
 
 # Multi-Agent Arena & Cross-Review
 
-Hyla drives Claude Code, Codex, OpenCode, Pi, and Antigravity (`agy`) side by side. With **Arena** and **Cross-Review**, you can either race multiple agents on the same prompt and pick the best result, or invite a second model to audit an implementation in place.
+Hyla drives Claude Code, Codex, OpenCode, Pi, Pigo, and Antigravity (`agy`) side by side. With **Arena** and **Cross-Review**, you can either race multiple agents on the same prompt and pick the best result, or invite a second model to audit an implementation in place.
 
 ## Arena: race agents in parallel
 

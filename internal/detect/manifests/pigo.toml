@@ -1,0 +1,16 @@
+id = "pigo"
+version = "2026.12.22.1"
+min_engine_version = 1
+updated_at = "2026-12-22T00:00:00Z"
+aliases = ["herdr:pigo"]
+
+[[rules]]
+id = "pigo_working_spinner"
+state = "working"
+priority = 100
+region = "bottom_non_empty_lines(12)"
+visible_working = true
+# Pigo's working spinner: a cycling glyph, a present-progressive verb
+# ("Whirring…"), and the elapsed time in parentheses, mirroring Claude
+# Code's status line.
+line_regex = ['^\s*[·✢✳∗✺✻✽]\s+.+…\s+\(\d+[smh]']

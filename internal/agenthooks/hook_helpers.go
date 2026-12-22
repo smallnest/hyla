@@ -33,20 +33,28 @@ func HookCmd(args []string) error {
 	}
 	pane := os.Getenv("HYLA_PANE")
 	var in struct {
-		Event     string          `json:"hook_event_name"`
-		AgentID   string          `json:"agent_id"`   // set for Claude Code's subagents
-		AgentType string          `json:"agent_type"` // a subagent's kind, as Explore
-		Prompt    string          `json:"agent_prompt"`
-		TrPath    string          `json:"agent_transcript_path"` // a subagent's own record
-		Session   string          `json:"session_id"`            // the agent's own
-		Cwd       string          `json:"cwd"`
-		Source    string          `json:"source"` // "startup", "resume", "clear", "compact"
-		ToolName  string          `json:"tool_name"`
-		ToolInput json.RawMessage `json:"tool_input"`
+		Event      string          `json:"hook_event_name"`
+		EventType  string          `json:"event_type"` // Pigo names the event this way
+		AgentID    string          `json:"agent_id"`   // set for Claude Code's subagents
+		AgentType  string          `json:"agent_type"` // a subagent's kind, as Explore
+		Prompt     string          `json:"agent_prompt"`
+		TrPath     string          `json:"agent_transcript_path"` // a subagent's own record
+		Session    string          `json:"session_id"`            // the agent's own
+		Cwd        string          `json:"cwd"`
+		ProjectDir string          `json:"project_dir"` // Pigo's name for the working directory
+		Source     string          `json:"source"`      // "startup", "resume", "clear", "compact"
+		ToolName   string          `json:"tool_name"`
+		ToolInput  json.RawMessage `json:"tool_input"`
 	}
 	json.NewDecoder(io.LimitReader(os.Stdin, 1<<20)).Decode(&in)
+	if in.Event == "" {
+		in.Event = in.EventType
+	}
+	if in.Cwd == "" {
+		in.Cwd = in.ProjectDir
+	}
 	if in.Event == "PreToolUse" {
-		return preToolUseHook(pane, in.Cwd, in.ToolName, in.ToolInput)
+		return preToolUseHook(agent, pane, in.Cwd, in.ToolName, in.ToolInput)
 	}
 	if in.Event == "UserPromptSubmit" {
 		return nil // cli.UserPromptSubmitHook, which agenthooks cannot importpane, os.Getenv("HYLA_SESSION"))
@@ -82,14 +90,31 @@ func HookCmd(args []string) error {
 			forgetAgentName(c, pane, sid)
 		}
 	}
-	out := map[string]any{"hookSpecificOutput": map[string]string{
-		"hookEventName":     "SessionStart",
-		"additionalContext": hookContext(c, pane, sid, away),
-	}}
-	return json.NewEncoder(os.Stdout).Encode(out)
+	out, err := sessionStartOutput(agent, hookContext(c, pane, sid, away))
+	if err != nil {
+		return nil
+	}
+	_, err = os.Stdout.Write(append(out, '\n'))
+	return err
 }
 
-func preToolUseHook(pane, cwd, toolName string, raw json.RawMessage) error {
+// sessionStartOutput is the SessionStart hook's JSON, in the shape the
+// agent reads: Claude Code's hookSpecificOutput, or Pigo's top-level
+// additionalContext.
+func sessionStartOutput(agent, context string) ([]byte, error) {
+	if agent == "pigo" {
+		return json.Marshal(map[string]string{"additionalContext": context})
+	}
+	return json.Marshal(map[string]any{"hookSpecificOutput": map[string]string{
+		"hookEventName":     "SessionStart",
+		"additionalContext": context,
+	}})
+}
+
+func preToolUseHook(agent, pane, cwd, toolName string, raw json.RawMessage) error {
+	if agent == "pigo" && toolName != "write" && toolName != "edit" {
+		return nil
+	}
 	targetPath := ExtractHookWritePath(toolName, raw)
 	if targetPath == "" {
 		return nil
@@ -109,12 +134,43 @@ func preToolUseHook(pane, cwd, toolName string, raw json.RawMessage) error {
 	}, &res) != nil {
 		return nil
 	}
-	payload, ok := PreToolUseDecision(res)
+	payload, ok := preToolUseDecisionFor(agent, res)
 	if !ok {
 		return nil
 	}
 	_, _ = os.Stdout.Write(append(payload, '\n'))
 	return nil
+}
+
+// preToolUseDecisionFor is a tool-use decision in the shape the agent reads.
+func preToolUseDecisionFor(agent string, res proto.PathClaimCheckResult) ([]byte, bool) {
+	if agent == "pigo" {
+		return pigoPreToolUseDecision(res)
+	}
+	return preToolUseDecision(res)
+}
+
+// pigoPreToolUseDecision is a PreToolUse decision in Pigo's hook output
+// shape: a block with a reason, or additional context.
+func pigoPreToolUseDecision(res proto.PathClaimCheckResult) ([]byte, bool) {
+	if len(res.Conflicts) == 0 {
+		return nil, false
+	}
+	msg := res.Message
+	if msg == "" {
+		msg = "path claimed by another active Hyla pane"
+	}
+	var out map[string]string
+	if !res.Allowed {
+		out = map[string]string{"decision": "block", "reason": "Hyla Path Claim conflict: " + msg}
+	} else {
+		out = map[string]string{"additionalContext": "Hyla Path Claim warning: " + msg}
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return nil, false
+	}
+	return b, true
 }
 
 func preToolUseDecision(res proto.PathClaimCheckResult) ([]byte, bool) {

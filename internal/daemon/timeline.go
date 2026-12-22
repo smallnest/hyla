@@ -68,6 +68,8 @@ func (d *Daemon) timelineOf(p proto.TimelineParams) (proto.Timeline, error) {
 			steps, err = timeline.CodexFile(file, now)
 		case "opencode":
 			steps, err = timeline.OpenCode(file, conv, dir, now)
+		case "pigo":
+			steps, err = timeline.PigoFile(file, now)
 		case "agy", "antigravity":
 			steps, err = timeline.AgyFile(file, now)
 		default:

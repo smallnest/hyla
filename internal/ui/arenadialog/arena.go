@@ -16,7 +16,7 @@ import (
 	"hyla/locales"
 )
 
-var agentChoices = []string{"claude", "codex", "agy", "opencode", "pi"}
+var agentChoices = []string{"claude", "codex", "agy", "opencode", "pi", "pigo"}
 
 // Ask holds the Multi-Agent Arena dialog state.
 type Ask struct {

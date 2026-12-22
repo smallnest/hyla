@@ -406,6 +406,8 @@ func conversationOf(cmd []string) (proto.AgentSession, bool) {
 			return proto.AgentSession{Agent: "claude", ID: cmd[i+1]}, true
 		case strings.HasPrefix(name, "opencode") && (w == "--session" || w == "-s"):
 			return proto.AgentSession{Agent: "opencode", ID: cmd[i+1]}, true
+		case strings.HasPrefix(name, "pigo") && (w == "--resume" || w == "-r" || w == "--session-id"):
+			return proto.AgentSession{Agent: "pigo", ID: cmd[i+1]}, true
 		case strings.HasPrefix(name, "pi") && w == "--session-id":
 			return proto.AgentSession{Agent: "pi", ID: cmd[i+1]}, true
 		case strings.HasPrefix(name, "gemini") && w == "--resume":

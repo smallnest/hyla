@@ -39,6 +39,7 @@ const ticker = [
   'Codex',
   'OpenCode',
   'Pi',
+  'Pigo',
   'Gemini',
   'Ghostty',
   'tmux',

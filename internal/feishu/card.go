@@ -241,6 +241,8 @@ func UsageOf(agent, raw string) Usage {
 		return codexUsage(raw)
 	case "pi":
 		return piUsage(raw)
+	case "pigo":
+		return pigoUsage(raw)
 	case "gemini":
 		return geminiUsage(raw)
 	}
@@ -354,6 +356,39 @@ func piUsage(raw string) Usage {
 		u = Usage{Model: firstNotEmpty(m.ResponseModel, m.Model),
 			Input: m.Usage.Input + m.Usage.CacheRead + m.Usage.CacheWrite, Output: m.Usage.Output, Cache: m.Usage.CacheRead}
 		u.Context = u.Input + u.Output
+	}
+	return u
+}
+
+// pigoUsage reads what a Pigo turn used from its stream-json telemetry
+// event, which reports the run's totals and its latest context.
+func pigoUsage(raw string) Usage {
+	var u Usage
+	model := ""
+	for _, line := range strings.Split(raw, "\n") {
+		var e struct {
+			Type         string `json:"type"`
+			Model        string `json:"model"`
+			InputTokens  int    `json:"inputTokens"`
+			OutputTokens int    `json:"outputTokens"`
+			CacheRead    int    `json:"cacheReadTokens"`
+			Context      int    `json:"contextTokens"`
+			ContextWin   int    `json:"contextWindow"`
+		}
+		if json.Unmarshal([]byte(line), &e) != nil {
+			continue
+		}
+		switch e.Type {
+		case "turn_end":
+			if e.Model != "" {
+				model = e.Model
+			}
+		case "telemetry":
+			u = Usage{
+				Model: model, Input: e.InputTokens, Output: e.OutputTokens, Cache: e.CacheRead,
+				Context: e.Context, MaxContext: e.ContextWin,
+			}
+		}
 	}
 	return u
 }

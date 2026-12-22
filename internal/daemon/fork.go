@@ -34,6 +34,8 @@ func forkCommand(a *proto.AgentSession) []string {
 		return []string{"codex", "fork", a.ID}
 	case "pi":
 		return []string{"pi", "--fork", a.ID}
+	case "pigo":
+		return []string{"pigo", "--resume", a.ID, "--fork-session"}
 	case "agy", "antigravity":
 		return []string{"agy", "--resume", a.ID}
 	}

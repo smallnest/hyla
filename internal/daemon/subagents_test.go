@@ -101,3 +101,35 @@ func TestSubagentsPane(t *testing.T) {
 		t.Fatalf("restored %+v", r.info)
 	}
 }
+
+// Pigo publishes snapshots of its subagents for this view; the pane's
+// session's newest snapshot is the one shown.
+func TestPigoSubagentSnapshots(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("PIGO_HOME", home)
+	dir := filepath.Join(home, "subagents")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("pid-1.json", `{"version":1,"pane":"p1","session":"sess-1","updated":100,"subagents":[{"id":"a1","type":"general-purpose","task":"old","state":"done","start":10,"end":20}]}`)
+	write("pid-2.json", `{"version":1,"pane":"p1","session":"sess-1","updated":200,"subagents":[{"id":"a2","type":"general-purpose","task":"Explore the tests","state":"running","tool":"Running bash","start":30,"end":0}]}`)
+	write("pid-3.json", `{"version":1,"pane":"p2","session":"sess-2","updated":300,"subagents":[{"id":"a3","task":"other pane","state":"running","start":40}]}`)
+
+	d := testDaemon(t)
+	pn := &pane{info: proto.Pane{ID: "p1", Agent: "pigo", AgentSessionID: "sess-1"}}
+	d.panes["p1"] = pn
+	ps := d.paneSubagents(pn, time.Now())
+	if len(ps.Subs) != 1 {
+		t.Fatalf("subagents %+v", ps)
+	}
+	sb := ps.Subs[0]
+	if sb.ID != "a2" || sb.Task != "Explore the tests" || sb.Tool != "Running bash" || sb.State != proto.TimelineRunning || sb.Start != 30 {
+		t.Errorf("subagent %+v", sb)
+	}
+}
