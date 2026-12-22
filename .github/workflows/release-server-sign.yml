@@ -1,0 +1,71 @@
+name: Sign the server build
+
+# Run by hand when a release run could not sign its server build (its
+# native checks could not get a runner): signs the server artifacts of
+# that run with MYGO_UPDATER_PRIVATE_KEY and uploads them to the draft
+# release of mygo.json's version, then publishes it once the draft holds
+# every asset a release publishes. RELEASING.md step 6.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read # the server artifacts of the release run
+  contents: write # uploading to the draft release and publishing it
+
+jobs:
+  sign-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Download the server build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version="$(jq -r .version mygo.json)"
+          id="$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --event workflow_dispatch --limit 20 \
+            --json databaseId,headSha --jq "[.[] | select(.headSha == \"$(git rev-parse HEAD)\")] | .[0].databaseId")"
+          [ -n "$id" ] || { echo "::error::no release run of $(git rev-parse HEAD)"; exit 1; }
+          echo "release run $id"
+          gh run download "$id" --repo "$GITHUB_REPOSITORY" -n server -D build/server
+          ls -l build/server
+      - name: Sign
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: go run ./internal/update/sign build/server/*.tar.gz build/server/*.zip
+      - name: Upload the server build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version mygo.json)"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+            build/server/*.tar.gz build/server/*.tar.gz.sig build/server/*.tar.gz.sha256 \
+            build/server/*.zip build/server/*.zip.sig build/server/*.zip.sha256 \
+            build/server/install-server.sh build/server/install-server.ps1
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version="$(jq -r .version mygo.json)"
+          names="$(gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          want="install-server.sh install-server.ps1 install-beacontower.sh install.sh"
+          for p in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64 windows-amd64 windows-arm64; do
+            ext=tar.gz
+            case "$p" in windows-*) ext=zip ;; esac
+            a="hyla-server-$version-$p.$ext"
+            b="beacontower-$version-$p.$ext"
+            want="$want $a $a.sig $a.sha256 $b $b.sha256"
+          done
+          for w in $want; do
+            echo "$names" | grep -qxF "$w" || { echo "::error::v$version has no $w"; exit 1; }
+          done
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version mygo.json)"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
