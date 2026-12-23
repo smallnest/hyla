@@ -78,4 +78,4 @@ curl -fsSL https://github.com/smallnest/hyla/releases/latest/download/install-be
 beacontower -listen :7474 -token your-relay-secret
 ```
 
-Then configure your relay endpoint (for example `your-vps:7474`, `tls://relay.example.com:7474`, or `wss://relay.example.com/ws`) under **Settings › Remote › BeaconTower** or via `hyla beacontower enable your-vps:7474 --token your-relay-secret`. See [BeaconTower Design](./beacontower-design.md) for the full protocol specification.
+Then configure your relay endpoint (for example `your-vps:7474`, `tls://relay.example.com:7474`, or `wss://relay.example.com/ws`) under **Settings › Remote › BeaconTower** or via `hyla beacontower enable your-vps:7474 --token your-relay-secret`. See [Deploy a BeaconTower Relay Server](./beacontower.md) for the full setup and [BeaconTower Design](./beacontower-design.md) for the protocol specification.

@@ -76,4 +76,4 @@ curl -fsSL https://github.com/smallnest/hyla/releases/latest/download/install-be
 beacontower -listen :7474 -token your-relay-secret
 ```
 
-随后在 **设置 › 远程连接 › BeaconTower** 中填入中继地址（支持 `your-vps:7474`、`tls://relay.example.com:7474` 或 `wss://relay.example.com/ws`）及可选令牌，开启服务后复制生成的 `beacontower://bt1_…` 配对码给其他设备即可（或执行 `hyla beacontower enable your-vps:7474 --token your-relay-secret`）。完整架构与协议细节见 [BeaconTower 设计文档](../beacontower-design.md)。
+随后在 **设置 › 远程连接 › BeaconTower** 中填入中继地址（支持 `your-vps:7474`、`tls://relay.example.com:7474` 或 `wss://relay.example.com/ws`）及可选令牌，开启服务后复制生成的 `beacontower://bt1_…` 配对码给其他设备即可（或执行 `hyla beacontower enable your-vps:7474 --token your-relay-secret`）。完整部署步骤见[部署 BeaconTower 中继服务器](./beacontower.md)，协议细节见 [BeaconTower 设计文档](../beacontower-design.md)。
