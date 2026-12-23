@@ -183,6 +183,9 @@ type Bot struct {
 	// answers.
 	wants  map[string]string
 	claims map[string]string
+	// pendingAsks are the IDs of the permissions the turn that runs may
+	// answer, which the asks' map prunes the old ones against.
+	pendingAsks map[string]bool
 	// noticeSend is where a message that names an event goes: a chat's,
 	// in place of an answer.
 	noticeSend func(receiveIDType, receiveID, text string) (string, error)
@@ -291,26 +294,27 @@ func New(c Config) *Bot {
 		c.Log = func(string, ...any) {}
 	}
 	b := &Bot{
-		cfg:      c.Settings,
-		yolo:     c.Yolo,
-		env:      c.Env,
-		api:      c.Luna,
-		me:       c.Secret.Me,
-		botID:    c.Secret.BotID,
-		botName:  c.Secret.BotName,
-		onBot:    c.OnBot,
-		logf:     c.Log,
-		chats:    map[string]*chat{},
-		bindings: map[string]binding{},
-		seen:     map[string]bool{},
-		notes:    map[string]record{},
-		heard:    map[string]int64{},
-		wants:    map[string]string{},
-		claims:   map[string]string{},
-		times:    map[string]turnTimes{},
-		pins:     map[string]string{},
-		answered: map[string]bool{},
-		began:    time.Now(),
+		cfg:         c.Settings,
+		yolo:        c.Yolo,
+		env:         c.Env,
+		api:         c.Luna,
+		me:          c.Secret.Me,
+		botID:       c.Secret.BotID,
+		botName:     c.Secret.BotName,
+		onBot:       c.OnBot,
+		logf:        c.Log,
+		chats:       map[string]*chat{},
+		bindings:    map[string]binding{},
+		seen:        map[string]bool{},
+		notes:       map[string]record{},
+		heard:       map[string]int64{},
+		wants:       map[string]string{},
+		claims:      map[string]string{},
+		times:       map[string]turnTimes{},
+		pins:        map[string]string{},
+		answered:    map[string]bool{},
+		pendingAsks: map[string]bool{},
+		began:       time.Now(),
 	}
 	b.lark, _ = larkClient(c.Secret.AppID, c.Secret.AppSecret)
 	b.msgs = &larkAPI{c: b.lark}
@@ -333,6 +337,7 @@ func New(c Config) *Bot {
 func (b *Bot) Run(ctx context.Context) error {
 	hylad = b.api
 	b.load()
+	b.loadNotes()
 	b.adoptProject()
 	b.fetchBot()
 	defer b.stopOpenCode()

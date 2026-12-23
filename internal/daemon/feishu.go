@@ -27,6 +27,9 @@ type bot struct {
 	app       string
 	cfgDigest string
 	err       error // why the last connection ended, if it did
+	// backoff is the wait before the connection comes back, which grows
+	// as the tries fail, and resets as one holds.
+	backoff time.Duration
 }
 
 // feishuConfig is what the bot connects with: the configuration's Feishu
@@ -147,7 +150,87 @@ func (d *Daemon) restartFeishu(force bool) {
 		}
 		d.mu.Unlock()
 		d.log.Printf("feishu: connection to %s ended: %v", cfg.secret.AppID, err)
+		// The SDK's client is terminal once its run ends: no Start of the
+		// same one connects again. The connection the settings name, and
+		// whose secret stays, comes back on its own, whatever ended it,
+		// with a wait that grows to five minutes, so that a hylad whose
+		// app is set up answers Feishu again by itself.
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(feishuRetryWait(&b.backoff)):
+			}
+			cfg = loadFeishuConfig()
+			if !settings.FeishuSet(&cfg.settings) || !cfg.hasSecret || cfg.secret.AppSecret == "" {
+				return // stopped, or unconfigured: restartFeishu answers for it
+			}
+			d.mu.Lock()
+			same := d.feishu == nil && d.bot == b
+			d.mu.Unlock()
+			if !same {
+				return // another bot took the app's connection
+			}
+			if err := feishuProbe(cfg.secret.AppID, cfg.secret.AppSecret); err != nil {
+				d.log.Printf("feishu: not connecting yet: %v", err)
+				continue
+			}
+			d.log.Printf("feishu: connecting app %s again", cfg.secret.AppID)
+			next := feishu.New(feishu.Config{
+				Settings: cfg.settings,
+				Yolo:     cfg.yolo,
+				Secret:   cfg.secret,
+				Luna:     &botLuna{d: d},
+				Log:      func(f string, a ...any) { d.log.Printf(f, a...) },
+				Env:      d.botEnv(),
+				OnBot:    settings.SaveFeishuBot,
+			})
+			next.Chats = func(ctx context.Context) ([]proto.FeishuChat, error) {
+				all, err := next.ChatsList(ctx)
+				return all.Chats, err
+			}
+			d.mu.Lock()
+			if d.feishu != nil || d.bot != b {
+				d.mu.Unlock()
+				return
+			}
+			d.feishu = next
+			b.err = nil
+			b.backoff = 0
+			d.mu.Unlock()
+			err = next.Run(ctx)
+			d.mu.Lock()
+			if d.feishu == next {
+				b.err = err
+				d.feishu = nil
+			}
+			d.mu.Unlock()
+			d.log.Printf("feishu: connection to %s ended: %v", cfg.secret.AppID, err)
+		}
 	}()
+}
+
+// feishuRetryWait is the wait before the connection comes back, which
+// doubles from a minute to five: long enough not to churn against
+// Feishu's limits, short enough that a chat's message waits minutes,
+// not a dead bot.
+func feishuRetryWait(backoff *time.Duration) time.Duration {
+	if *backoff == 0 {
+		*backoff = time.Minute
+		return *backoff
+	}
+	*backoff *= 2
+	if *backoff > 5*time.Minute {
+		*backoff = 5 * time.Minute
+	}
+	return *backoff
+}
+
+// feishuProbe takes a tenant access token, which tells a wrong app ID or
+// secret from a network's moment: a refused app does not come back until
+// the settings change, which restartFeishu answers for.
+func feishuProbe(appID, appSecret string) error {
+	return feishu.Probe(appID, appSecret)
 }
 
 // FeishuStatus tells the bot's app and whether it connects.

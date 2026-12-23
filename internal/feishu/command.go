@@ -403,8 +403,12 @@ func (b *Bot) turnCommand(agent, sid, resume, server string, told bool) []string
 		if settings.IsYolo(&b.cfg, b.yolo, agent) {
 			cmd = append(cmd, flag...)
 		}
+		// A conversation the CLI kept keeps with --resume: the CLI takes
+		// --session-id for a session of its own to start, and one whose
+		// ID it already kept answers "Session ID … is already in use",
+		// which leaves the turn nothing to say.
 		if again {
-			cmd = append(cmd, "-p", "--output-format", "text", "--session-id", resume)
+			cmd = append(cmd, "-p", "--output-format", "text", "--resume", resume)
 		} else {
 			cmd = append(cmd, "-p", "--output-format", "text", "--session-id", sid)
 		}

@@ -110,7 +110,7 @@ func (b *Bot) onMessage(clientCtx context.Context, e *larkim.P2MessageReceiveV1)
 	if group {
 		key = chatKey(chatID, deref(m.RootId))
 	}
-	text := b.textOf(parentOf(m), m)
+	text := b.textOf(chatID, m)
 	if text == "" {
 		return nil
 	}

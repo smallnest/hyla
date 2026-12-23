@@ -1160,6 +1160,19 @@ func TestCommandContinues(t *testing.T) {
 	if strings.Join(next, " ") != "codex exec --json resume th-1 --skip-git-repo-check again" {
 		t.Errorf("codex %q", next)
 	}
+	// Claude Code keeps a conversation it started under its ID, and one
+	// it kept goes on with --resume: a second turn with --session-id
+	// answers "Session ID … is already in use", and says nothing.
+	first = b.backgroundCommand("claude", "sid-1", "", "hi", false)
+	next = b.backgroundCommand("claude", "sid-2", "sid-1", "again", false)
+	if !strings.Contains(strings.Join(first, " "), "--session-id sid-1") ||
+		!strings.Contains(strings.Join(next, " "), "--resume sid-1") ||
+		strings.Contains(strings.Join(next, " "), "--session-id") {
+		t.Errorf("claude %q, %q", first, next)
+	}
+	if sid := conversation("claude", `{"session_id":"sid-1"}`, "sid-0"); sid != "sid-1" {
+		t.Errorf("claude continues %q", sid)
+	}
 	if sid := conversation("opencode", `{"type":"step_start","sessionID":"ses_7"}`, "x"); sid != "ses_7" {
 		t.Errorf("opencode continues %q", sid)
 	}

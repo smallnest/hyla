@@ -320,3 +320,14 @@ func TestFeishuDirectAndPaneAnswer(t *testing.T) {
 		t.Fatalf("pane.answer did not populate both fields: FeishuAnswer=%q AnswerDir=%q", ansLegacy, ansNew)
 	}
 }
+
+// The wait before a reconnect doubles, and stops at five minutes.
+func TestFeishuRetryWaitGrows(t *testing.T) {
+	var w time.Duration
+	want := []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute, 5 * time.Minute, 5 * time.Minute}
+	for i, exp := range want {
+		if got := feishuRetryWait(&w); got != exp {
+			t.Errorf("wait %d is %v, want %v", i+1, got, exp)
+		}
+	}
+}

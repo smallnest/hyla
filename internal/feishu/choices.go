@@ -36,7 +36,12 @@ type questionAsk struct {
 	question string
 	options  []string    // the options, as the buttons answer them
 	answers  chan string // the chat's answer, once
+	at       time.Time   // when the bot asked it, for the pruning of the old ones
 }
+
+// questionsCap is how many questions the bot keeps, before the ones of
+// the hour before go.
+const questionsCap = 64
 
 // maxOptions is how many options a question's card shows: Feishu's cards
 // are smaller with the buttons.
@@ -171,8 +176,19 @@ func (b *Bot) askOptions(c *choice) {
 	}
 	questions.next++
 	ask := &questionAsk{id: fmt.Sprintf("%d-%d", time.Now().UnixNano(), questions.next), key: c.key, chatID: c.chatID,
-		lang: langOf(c.msg), question: c.question, options: c.options, answers: make(chan string, 1)}
+		lang: langOf(c.msg), question: c.question, options: c.options, answers: make(chan string, 1), at: time.Now()}
 	questions.all[ask.id] = ask
+	// A question answered, or one whose turn ended, leaves: its card
+	// stays, and a click on it answers nothing. The ones of the last hour
+	// stay, so that a click Feishu delivers late still reaches one.
+	if len(questions.all) > questionsCap {
+		cut := time.Now().Add(-time.Hour)
+		for id, old := range questions.all {
+			if old.at.Before(cut) {
+				delete(questions.all, id)
+			}
+		}
+	}
 	questions.mu.Unlock()
 	if b.answerOnce(ask) {
 		return

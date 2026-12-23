@@ -63,11 +63,42 @@ func (b *Bot) newAsk(key, chatID, session, lang, tool string, input any) *permis
 	a := &permissionAsk{id: fmt.Sprintf("%d-%d", time.Now().UnixNano(), asks.next), key: key, chatID: chatID, session: session,
 		lang: lang, tool: tool, input: input, at: time.Now(), answer: make(chan permissionAnswer, 1)}
 	asks.all[a.id] = a
+	// Asks of the turns before, which the turn's end answered or refused,
+	// leave with their turn: their cards stay, and no click reaches a
+	// turn that no longer waits for the answer.
+	if len(asks.all) > asksCap {
+		live := map[string]bool{}
+		for _, id := range b.liveAsks() {
+			live[id] = true
+		}
+		for id, old := range asks.all {
+			if !live[id] && time.Since(old.at) > time.Hour {
+				delete(asks.all, id)
+			}
+		}
+	}
 	asks.mu.Unlock()
 	if _, ok := b.alwaysOf(key, tool); ok {
 		b.answerPermission(a.id, permissionAnswer{Allow: true})
 	}
 	return a
+}
+
+// asksCap is how many permissions the bot keeps waiting for, before the
+// ones of the turns before go.
+const asksCap = 64
+
+// liveAsks is the IDs of the asks the turn that runs answers from: the
+// ones its polling named since the turn began. b.mu is the caller's not
+// to hold: the asks' map is asks.mu's alone.
+func (b *Bot) liveAsks() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	ids := make([]string, 0, len(b.pendingAsks))
+	for id := range b.pendingAsks {
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 // ask sends the card of a permission, the first time: a turn's polling
@@ -126,6 +157,14 @@ func (b *Bot) answerPermission(id string, ans permissionAnswer) bool {
 	default:
 		return false
 	}
+}
+
+// expectAsk notes an ask the turn that runs answers from, which keeps it
+// out of the pruning that newAsk does of the old ones.
+func (b *Bot) expectAsk(id string) {
+	b.mu.Lock()
+	b.pendingAsks[id] = true
+	b.mu.Unlock()
 }
 
 // dropAsk forgets a permission once it is answered: its card stays as it
@@ -383,6 +422,7 @@ func (b *Bot) answerAsks(key, chatID, session string, stop time.Time, done <-cha
 		permits(part[:i], seen, func(id, tool string, in any) {
 			a := b.newAsk(key, chatID, session, lang, tool, in)
 			a.asked = id
+			b.expectAsk(a.id)
 			b.ask(a)
 			b.answerAsk(a)
 		})
@@ -410,6 +450,9 @@ func (b *Bot) answerAsk(a *permissionAsk) {
 	go func() {
 		ans := <-a.answer
 		dropAsk(a.id)
+		b.mu.Lock()
+		delete(b.pendingAsks, a.id)
+		b.mu.Unlock()
 		if err := b.sendAnswer(a.session, a.asked, ans); err != nil {
 			b.logf("feishu: answering a permission: %v", err)
 			b.reply(a.chatID, err.Error())

@@ -33,10 +33,15 @@ type openCodeServer struct {
 	url  string
 	pass string
 	cmd  *exec.Cmd
+	// next is when the bot may start the server again, after one whose
+	// start failed: zero while none failed.
+	next time.Time
 }
 
 // openCode gives the server's URL and password, starting it on the first
-// turn, or again after it went.
+// turn, or again after it went. A start that failed is held back for
+// a while, so that a turn of a machine OpenCode does not run on asks
+// its chat at once, rather than after five seconds of trying each time.
 func (b *Bot) openCode() (string, string, error) {
 	if b.noOC {
 		return "", "", errNoOpenCode
@@ -46,6 +51,9 @@ func (b *Bot) openCode() (string, string, error) {
 	defer s.mu.Unlock()
 	if s.url != "" && openCodeAlive(s.url, s.pass) {
 		return s.url, s.pass, nil
+	}
+	if !s.next.IsZero() && time.Now().Before(s.next) {
+		return "", "", errNoOpenCode
 	}
 	port, err := freePort()
 	if err != nil {
@@ -77,10 +85,14 @@ func (b *Bot) openCode() (string, string, error) {
 	url := s.url
 	for i := 0; i < 50; i++ {
 		if openCodeAlive(url, pass) {
+			s.next = time.Time{}
 			return url, pass, nil
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	// The start failed: the next asks wait a minute, and a turn says so
+	// at once, which its card takes, rather than the same wait again.
+	s.next = time.Now().Add(time.Minute)
 	return "", "", fmt.Errorf("opencode serve did not answer on %s", url)
 }
 
@@ -93,6 +105,7 @@ func (b *Bot) stopOpenCode() {
 		s.cmd.Process.Kill()
 	}
 	s.cmd, s.url, s.pass = nil, "", ""
+	s.next = time.Time{}
 }
 
 // openCodeAlive tells a server that answers, with the password that its
