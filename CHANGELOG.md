@@ -4,6 +4,11 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.53.0
+
+- **The Feishu bot comes back on its own, and answers the turn it is sent**: the bot's connection was over once it ended — the log shows a reconnection two hours and forty-three minutes after a disconnect — and a turn of Claude Code after the first asked for a session ID the CLI had already kept, which it refuses, so the turn said nothing. The connection now reconnects by itself, with a wait that grows from a minute to five, and Claude Code's turns after the first go on with `--resume`. A file or image message no longer sends its error to an invalid address; the cards the chat answers by their buttons are pruned, so a click on an old card answers nothing again; the "Open in Hyla" button works after a restart; and a machine OpenCode does not run on says so at once, instead of waiting five seconds each turn. (see [Feishu](./docs/feishu.md))
+- **Deploying a BeaconTower relay now has a page of its own**: [Deploy a BeaconTower Relay Server](./docs/beacontower.md) takes the whole path — install the binary on a VPS, run it bare, with TLS, behind Caddy or Nginx, or as a systemd service, then enable the host and add the pair code. It sits in the docs' sidebar beside [Remote Machines](./docs/remote.md), in English, Chinese and Japanese.
+
 ## 3.52.0
 
 - **Pigo joins the built-in agents**: Hyla now knows [Pigo](https://github.com/smallnest/pigo) beside Claude Code, Codex, OpenCode, Antigravity and Pi. `hyla skill setup` installs its skill and `SessionStart`, `PreToolUse` and `Stop` hooks into `~/.pigo/config.json` (following `PIGO_HOME`); the sidebar wears Pigo's mark, the screen rules tell working from idle, and a pane's session, timeline, chat and sessions pane read Pigo's own records under `~/.pigo/sessions`. Subagents shows the `task` calls Pigo published to `$PIGO_HOME/subagents`, with what a running one does now; fork and resume use `pigo --resume <id>` (`--fork-session` for a fork); Handoff, Arena and Cross-Review offer it; and Feishu chats run turns with `pigo --output-format stream-json`, whose events name the session and carry the answer, the model and the tokens.
