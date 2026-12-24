@@ -719,6 +719,8 @@ func run(args []string) error {
 
 	case "dream":
 		return dreamCmd(c, args)
+	case "universe":
+		return universeCmd(c, args)
 	case "arena":
 		return arenaCmd(c, st, args)
 

@@ -219,6 +219,15 @@ var commands = []command{
   hyla dream stop <id>`,
 	},
 	{
+		name: "universe", group: "agents",
+		summary: "preview live Arena worktrees side by side in a browser",
+		usage: `hyla universe start [--agents a,b] [--test cmd] <prompt…>
+  hyla universe preview <id> --cmd 'npm run dev -- --host 127.0.0.1 --port {port}'
+    Run a trusted foreground server in each worktree. Open the printed URL.
+    Sync is optional. Ctrl+C stops the servers. Use local test data.
+  hyla universe <ls|status|test|pick|close> [args…]   see hyla help arena`,
+	},
+	{
 		name: "arena", group: "agents",
 		summary: "race multiple coding agents in isolated worktrees",
 		usage: `hyla arena <start|ls|status|test|pick|close> [args…]
@@ -747,6 +756,7 @@ var subcommands = map[string][]string{
 	"completions": {"zsh", "bash", "fish"},
 	"browser":     {"open", "back", "forward", "reload", "text", "html", "snapshot", "click", "type", "wait", "eval", "screenshot", "cookies", "record", "replay"},
 	"dream":       {"start", "ls", "report", "stop"},
+	"universe":    {"start", "ls", "status", "test", "preview", "pick", "close"},
 	"arena":       {"start", "ls", "status", "test", "pick", "close"},
 	"mq":          {"add", "ls", "run", "approve", "reject", "remove", "clear"},
 	"claim":       {"add", "ls", "release", "check"},

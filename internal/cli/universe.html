@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Universe · Hyla</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#101618; color:#e8f1ef; font:14px/1.5 system-ui,sans-serif; height:100dvh; display:flex; flex-direction:column }
+header,section { display:flex; align-items:center; gap:1rem; padding:1rem; flex-wrap:wrap }
+header { padding:1.3rem 1.5rem }
+h1 { margin:0; font-size:1.15rem; letter-spacing:-.025em }
+code,small { color:#a7bab9; overflow-wrap:anywhere }
+label { margin-left:auto; cursor:pointer }
+input { accent-color:#85e3be }
+main { display:flex; flex:1; gap:12px; min-height:0; padding:0 14px 14px; overflow-x:auto }
+article { flex:1; min-width:350px; background:#1b2629; border:1px solid #324449; border-radius:12px; overflow:hidden; display:flex; flex-direction:column }
+section { gap:.5rem }
+strong,a { color:#85e3be }
+a { margin-left:auto }
+iframe { flex:1; width:100%; border:0; background:white }
+</style>
+<header>
+<h1>Parallel Universe</h1>
+<code>{{.ID}}</code>
+<label><input type="checkbox" id="sync" autocomplete="off"> Mirror scroll, clicks and marked searches from the first pane</label>
+</header>
+<main>
+{{range .Lanes}}
+<article>
+<section>
+<strong>{{.Contestant.Agent}}</strong>
+<code>{{.Contestant.SessionID}}</code>
+<a href="http://{{.Host}}/" target="_blank" rel="noopener">Open ↗</a>
+<small>{{.Contestant.Files}} files · +{{.Contestant.Added}} −{{.Contestant.Removed}} {{with .Contestant.CheckStatus}}· {{.}}{{end}}</small>
+<small class="state">Independent</small>
+</section>
+<iframe title="{{.Contestant.Agent}}" sandbox="allow-scripts allow-forms allow-same-origin" src="http://{{.Host}}/"></iframe>
+</article>
+{{end}}
+</main>
+<script>
+const frames = [...document.querySelectorAll("iframe")];
+const sync = document.querySelector("#sync");
+function deliver(frame, action) {
+  frame.contentWindow.postMessage(action, new URL(frame.src).origin);
+}
+function enable() {
+  deliver(frames[0], {type:"hyla-lead", enabled:sync.checked});
+}
+sync.addEventListener("change", enable);
+window.addEventListener("message", event => {
+  const frame = frames.find(f => f.contentWindow === event.source && event.origin === new URL(f.src).origin);
+  if (!frame || !event.data) return;
+  if (event.data.type === "hyla-ready") {
+    frame.parentNode.querySelector(".state").textContent = "· Sync available";
+    enable();
+  } else if (frame === frames[0] && sync.checked &&
+             ["hyla-scroll","hyla-click","hyla-search"].includes(event.data.type)) {
+    for (const follower of frames.slice(1)) deliver(follower, event.data);
+  }
+});
+</script>
+</html>
