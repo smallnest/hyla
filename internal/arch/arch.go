@@ -70,6 +70,7 @@ var layerNames = map[string]string{
 	"hyla/internal/daemon":              "daemon",
 	"hyla/internal/detach":              "base",
 	"hyla/internal/detect":              "base",
+	"hyla/internal/evolution":           "engine",
 	"hyla/internal/feishu":              "engine",
 	"hyla/internal/fileicons":           "base",
 	"hyla/internal/git":                 "base",

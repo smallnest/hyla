@@ -183,6 +183,8 @@ func run(args []string) error {
 		return usageErr("no command %q: hyla help lists them", cmd)
 	}
 	switch cmd {
+	case "evolve":
+		return evolveCmd(args)
 	case "dream":
 		if dreamDryRun(args) {
 			return dreamCmd(nil, args)

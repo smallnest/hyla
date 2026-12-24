@@ -196,6 +196,16 @@ var commands = []command{
 		usage:   `hyla feishu setup|status     (hyla feishu help)`,
 	},
 	{
+		name: "evolve", group: "agents",
+		summary: "test successive Go optimizations and keep the best patch",
+		usage: `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs]
+    [--generations 3] [--duration 30m] [--agent 'codex exec --sandbox workspace-write']
+    [--out new-directory] [--json]
+    Runs the package tests and compares three samples of one top-level benchmark.
+    Starts at HEAD. Each generation uses one agent call. Charges may apply.
+    Writes report.json and, on improvement, best.patch. Never applies the patch.`,
+	},
+	{
 		name: "dream", group: "agents",
 		summary: "explore a committed project overnight in isolated worktrees",
 		usage: `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing]
