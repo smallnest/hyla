@@ -73,6 +73,7 @@ var layerNames = map[string]string{
 	"hyla/internal/feishu":              "engine",
 	"hyla/internal/fileicons":           "base",
 	"hyla/internal/git":                 "base",
+	"hyla/internal/processgroup":        "base",
 	"hyla/internal/pets":                "engine",
 	"hyla/internal/platform":            "base",
 	"hyla/internal/plugins/daemonhost":  "engine",
