@@ -183,6 +183,8 @@ func run(args []string) error {
 		return usageErr("no command %q: hyla help lists them", cmd)
 	}
 	switch cmd {
+	case "goal":
+		return goalCmd(args)
 	case "evolve":
 		return evolveCmd(args)
 	case "dream":

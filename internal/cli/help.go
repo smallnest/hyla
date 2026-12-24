@@ -196,6 +196,19 @@ var commands = []command{
 		usage:   `hyla feishu setup|status     (hyla feishu help)`,
 	},
 	{
+		name: "goal", group: "agents",
+		summary: "install Goal Workflow and start or resume a goal in an agent session",
+		usage: `hyla goal install              run npx skills add smallnest/goal-workflow
+  hyla goal status [--trust-project]    inspect skills, contract and checkpoints
+    Review project scripts before allowing Python checkpoint checks.
+  hyla goal setup               prepare the repository contract for approval
+  hyla goal plan <goal…>        plan in chat
+  hyla goal execute <goal…>     select a workflow and work on the goal
+  hyla goal resume [--runner loop|graph]
+    setup, plan, execute and resume accept --agent codex|claude (default codex)
+    and --dry-run to print session arguments without starting the agent.`,
+	},
+	{
 		name: "evolve", group: "agents",
 		summary: "test successive Go optimizations and keep the best patch",
 		usage: `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs]
@@ -755,6 +768,7 @@ var subcommands = map[string][]string{
 	"feishu":      {"setup", "status"},
 	"completions": {"zsh", "bash", "fish"},
 	"browser":     {"open", "back", "forward", "reload", "text", "html", "snapshot", "click", "type", "wait", "eval", "screenshot", "cookies", "record", "replay"},
+	"goal":        {"install", "status", "setup", "plan", "execute", "resume"},
 	"dream":       {"start", "ls", "report", "stop"},
 	"universe":    {"start", "ls", "status", "test", "preview", "pick", "close"},
 	"arena":       {"start", "ls", "status", "test", "pick", "close"},
