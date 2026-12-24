@@ -226,11 +226,12 @@ func (d *Daemon) callOrchestration(c *controlConn, method string, raw json.RawMe
 		res, err := d.ruleAdd(p)
 		return res, err, true
 
-	case "factory.start":
+	case "factory.start", "dream.start":
 		var p proto.FactoryStartParams
 		if err := rpcDecode(raw, &p); err != nil {
 			return nil, err, true
 		}
+		p.Dream = method == "dream.start"
 		res, err := d.factoryStart(p)
 		return res, err, true
 

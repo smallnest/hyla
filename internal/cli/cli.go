@@ -183,6 +183,10 @@ func run(args []string) error {
 		return usageErr("no command %q: hyla help lists them", cmd)
 	}
 	switch cmd {
+	case "dream":
+		if dreamDryRun(args) {
+			return dreamCmd(nil, args)
+		}
 	case "version", "--version":
 		return versionCmd()
 	case "daemon":
@@ -711,6 +715,8 @@ func run(args []string) error {
 	case "browser":
 		return browserCmd(c, st, args)
 
+	case "dream":
+		return dreamCmd(c, args)
 	case "arena":
 		return arenaCmd(c, st, args)
 

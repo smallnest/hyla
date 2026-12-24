@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"hyla/internal/git"
+	"hyla/internal/processgroup"
 	"hyla/internal/proto"
 	"os/exec"
 	"strconv"
@@ -90,7 +91,18 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 		}
 	}
 
-	agent := strings.TrimSpace(strings.ToLower(p.Agent))
+	agent := strings.TrimSpace(p.Agent)
+	if p.Dream {
+		if !marksExit(userShell()) {
+			return proto.FactoryRun{}, errors.New("dream needs a shell that reports command exit codes, such as PowerShell or bash")
+		}
+		if len(p.Issues) > 0 || len(p.Tasks) > 6 || p.MaxParallel > 6 || p.MaxMinutes > 1440 || p.MaxDurationMs != 0 {
+			return proto.FactoryRun{}, errors.New("invalid dream task or time limits")
+		}
+		p.AutoEnqueue, p.FeishuChat = false, ""
+	} else {
+		agent = strings.ToLower(agent)
+	}
 	if agent == "" {
 		agent = "claude"
 	}
@@ -148,6 +160,9 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 			continue
 		}
 		title := prompt
+		if p.Dream {
+			title, _, _ = strings.Cut(prompt, "\n")
+		}
 		if len(title) > 64 {
 			title = title[:61] + "..."
 		}
@@ -164,6 +179,7 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 	}
 
 	run := &proto.FactoryRun{
+		Dream:           p.Dream,
 		ID:              runID,
 		Repo:            repo,
 		Base:            base,
@@ -243,7 +259,14 @@ func (d *Daemon) executeFactoryRun(ctx context.Context, run *proto.FactoryRun, m
 		delete(d.factoryCancels, run.ID)
 	}
 	feishuChat := run.FeishuChat
+	var report proto.FactoryRun
+	if run.Dream {
+		report = cloneFactoryRun(run)
+	}
 	d.mu.Unlock()
+	if report.Dream {
+		d.saveDream(report)
+	}
 	d.changed()
 
 	if feishuChat != "" {
@@ -264,13 +287,20 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	maxRepeatErrors := run.MaxRepeatErrors
 	d.mu.Unlock()
 
+	if ctx.Err() != nil {
+		return
+	}
+	command := agentPromptCommand(agent, task.Prompt)
+	if run.Dream {
+		command = dreamCommand(agent, task.Prompt)
+	}
 	started := time.Now()
 	sess, err := d.create(proto.CreateParams{
 		Dir:      repo,
 		Base:     base,
 		Worktree: task.Branch,
 		Name:     task.Title,
-		Command:  agentPromptCommand(agent, task.Prompt),
+		Command:  command,
 	})
 	if err != nil {
 		d.mu.Lock()
@@ -288,6 +318,11 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 		wtPath = sess.Worktree.Path
 	}
 	d.mu.Lock()
+	if run.Status == "stopped" {
+		d.mu.Unlock()
+		_ = d.closeSession(proto.CloseParams{ID: sess.ID})
+		return
+	}
 	run.Tasks[idx].Status = "running"
 	run.Tasks[idx].SessionID = sess.ID
 	run.Tasks[idx].PaneID = sess.Pane.ID
@@ -296,7 +331,18 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	d.mu.Unlock()
 	d.changed()
 
-	tripReason := d.monitorFactoryPane(ctx, started, sess.Pane.ID, maxDur, maxOutputKB, maxRepeatErrors)
+	tripReason, failure := d.monitorFactoryPane(ctx, started, sess.Pane.ID, maxDur, maxOutputKB, maxRepeatErrors)
+	if failure != nil {
+		d.mu.Lock()
+		if run.Tasks[idx].Status != "stopped" {
+			run.Tasks[idx].Status = "failed"
+			run.Tasks[idx].Error = failure.Error()
+			run.Tasks[idx].EndedAt = time.Now().UnixMilli()
+		}
+		d.mu.Unlock()
+		d.changed()
+		return
+	}
 	if tripReason != "" {
 		_ = d.closeSession(proto.CloseParams{ID: sess.ID})
 		d.mu.Lock()
@@ -316,12 +362,18 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	if checkCmd != "" && wtPath != "" {
 		chkCtx, chkCancel := context.WithTimeout(ctx, 5*time.Minute)
 		cmd := shellCmd(chkCtx, wtPath, checkCmd)
-		out, err := cmd.CombinedOutput()
+		processgroup.Configure(cmd)
+		var tail checkTail
+		cmd.Stdout, cmd.Stderr = &tail, &tail
+		err := cmd.Run()
 		chkCancel()
+		if ctx.Err() != nil {
+			return
+		}
 		if err != nil {
 			d.mu.Lock()
 			run.Tasks[idx].Status = "failed"
-			run.Tasks[idx].Error = tailString(out, 1500)
+			run.Tasks[idx].Error = tailString(tail, 1500)
 			if run.Tasks[idx].Error == "" {
 				run.Tasks[idx].Error = err.Error()
 			}
@@ -348,6 +400,10 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	}
 
 	d.mu.Lock()
+	if ctx.Err() != nil || run.Tasks[idx].Status == "stopped" {
+		d.mu.Unlock()
+		return
+	}
 	run.Tasks[idx].Status = "verified"
 	run.Tasks[idx].LaneID = laneID
 	run.Tasks[idx].EndedAt = time.Now().UnixMilli()
@@ -355,7 +411,7 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	d.changed()
 }
 
-func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, paneID string, maxDur time.Duration, maxOutputKB, maxRepeatErrors int) string {
+func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, paneID string, maxDur time.Duration, maxOutputKB, maxRepeatErrors int) (string, error) {
 	poll := 250 * time.Millisecond
 	if maxDur > 0 && maxDur < 2*time.Second {
 		poll = 40 * time.Millisecond
@@ -363,46 +419,46 @@ func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, pane
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
 
-	wasAwaiting := false
 	for {
 		select {
 		case <-ctx.Done():
-			return "stopped"
+			return "stopped", nil
 		case <-ticker.C:
 		}
 
 		pn := d.findPane(paneID)
 		if pn == nil {
-			return ""
+			return "", errors.New("agent pane disappeared")
 		}
-		var closed, awaiting, cmdDone bool
+
 		var histBytes int
 		pn.mu.Lock()
-		closed = pn.closed
-		awaiting = pn.awaiting
-		cmdDone = pn.info.CommandExit != nil
+		closed, exit := pn.closed || pn.info.Status == proto.Exited, pn.info.CommandExit
 		if pn.term != nil {
 			histBytes = len(pn.term.History())
 		}
 		pn.mu.Unlock()
 
-		if awaiting {
-			wasAwaiting = true
+		if exit != nil {
+			if *exit != 0 {
+				return "", fmt.Errorf("agent exited with status %d", *exit)
+			}
+			return "", nil
 		}
-		if closed || cmdDone || (wasAwaiting && !awaiting) {
-			return ""
+		if closed {
+			return "", errors.New("pane closed before agent reported an exit status")
 		}
 
 		if maxDur > 0 && time.Since(started) > maxDur {
-			return fmt.Sprintf("wall-clock limit exceeded (%s)", maxDur.Round(time.Millisecond))
+			return fmt.Sprintf("wall-clock limit exceeded (%s)", maxDur.Round(time.Millisecond)), nil
 		}
 		if maxOutputKB > 0 && histBytes > maxOutputKB*1024 {
-			return fmt.Sprintf("output runaway (%d KB > %d KB)", histBytes/1024, maxOutputKB)
+			return fmt.Sprintf("output runaway (%d KB > %d KB)", histBytes/1024, maxOutputKB), nil
 		}
 		if maxRepeatErrors > 0 {
 			text := pn.readText(true, 100)
 			if dup := repeatedErrorLine(text, maxRepeatErrors); dup != "" {
-				return fmt.Sprintf("repeated error loop (%dx): %s", maxRepeatErrors, dup)
+				return fmt.Sprintf("repeated error loop (%dx): %s", maxRepeatErrors, dup), nil
 			}
 		}
 	}

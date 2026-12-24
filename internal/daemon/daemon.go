@@ -258,6 +258,7 @@ func Run(opts Options) error {
 	d.initPlugins()
 	d.loadConversations()
 	d.loadArenas()
+	d.loadDreams()
 	d.loadMergeQueue()
 	d.loadContextBoards()
 	d.restore()

@@ -1519,6 +1519,7 @@ type (
 		EndedAt    int64  `json:"endedAt,omitempty"`
 	}
 	FactoryRun struct {
+		Dream           bool          `json:"dream,omitempty"`
 		ID              string        `json:"id"`
 		Repo            string        `json:"repo"`
 		Base            string        `json:"base"`
@@ -1538,6 +1539,7 @@ type (
 		Tasks           []FactoryTask `json:"tasks"`
 	}
 	FactoryStartParams struct {
+		Dream           bool     `json:"dream,omitempty"`
 		Repo            string   `json:"repo,omitempty"`
 		Base            string   `json:"base,omitempty"`
 		Agent           string   `json:"agent,omitempty"`

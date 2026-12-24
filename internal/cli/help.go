@@ -196,6 +196,19 @@ var commands = []command{
 		usage:   `hyla feishu setup|status     (hyla feishu help)`,
 	},
 	{
+		name: "dream", group: "agents",
+		summary: "explore a committed project overnight in isolated worktrees",
+		usage: `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing]
+    [--cmd check] [--max-minutes 45] [--max-parallel 1]
+    [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]
+    Modes: quality, testing, performance, architecture, feature, wild.
+    Limits apply per agent. The optional check has a separate five-minute limit.
+    Use --dry-run to see prompts without starting agents. No automatic merge.
+  hyla dream ls [--json]
+  hyla dream report [id] [--json]
+  hyla dream stop <id>`,
+	},
+	{
 		name: "arena", group: "agents",
 		summary: "race multiple coding agents in isolated worktrees",
 		usage: `hyla arena <start|ls|status|test|pick|close> [args…]
@@ -723,6 +736,7 @@ var subcommands = map[string][]string{
 	"feishu":      {"setup", "status"},
 	"completions": {"zsh", "bash", "fish"},
 	"browser":     {"open", "back", "forward", "reload", "text", "html", "snapshot", "click", "type", "wait", "eval", "screenshot", "cookies", "record", "replay"},
+	"dream":       {"start", "ls", "report", "stop"},
 	"arena":       {"start", "ls", "status", "test", "pick", "close"},
 	"mq":          {"add", "ls", "run", "approve", "reject", "remove", "clear"},
 	"claim":       {"add", "ls", "release", "check"},
