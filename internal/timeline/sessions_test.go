@@ -246,3 +246,134 @@ func TestCodexLatestSessionID(t *testing.T) {
 		t.Fatalf("expected empty ID for unmatched dir, got %q", got)
 	}
 }
+
+func TestOpenCodeLatestSessionID(t *testing.T) {
+	t.Run("legacy session table", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("OPENCODE_DATA_DIR", home)
+		targetDir := t.TempDir()
+		otherDir := t.TempDir()
+
+		db, err := sql.Open("sqlite", filepath.Join(home, "opencode.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		_, err = db.Exec(`create table session (id text primary key, parent_id text, title text, directory text, time_updated integer)`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range []struct {
+			id      string
+			parent  any
+			title   string
+			dir     string
+			updated int64
+		}{
+			{"ses_old", nil, "Old", targetDir, 1000},
+			{"ses_new", nil, "New", targetDir, 2000},
+			{"ses_sub", "ses_new", "Sub", targetDir, 3000},
+			{"ses_other", nil, "Other", otherDir, 4000},
+		} {
+			if _, err := db.Exec(`insert into session values (?, ?, ?, ?, ?)`, row.id, row.parent, row.title, row.dir, row.updated); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := OpenCodeLatestSessionID(targetDir); got != "ses_new" {
+			t.Fatalf("OpenCodeLatestSessionID(%q) = %q, want ses_new", targetDir, got)
+		}
+		if got := OpenCodeLatestSessionID(t.TempDir()); got != "" {
+			t.Fatalf("expected empty ID for unmatched dir, got %q", got)
+		}
+	})
+
+	t.Run("v2 session_v2 table", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("OPENCODE_DATA_DIR", home)
+		targetDir := t.TempDir()
+		otherDir := t.TempDir()
+
+		db, err := sql.Open("sqlite", filepath.Join(home, "opencode.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		_, err = db.Exec(`create table session_message (id text primary key); create table session_v2 (id text primary key, parent_id text, title text, directory text, time_updated integer)`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range []struct {
+			id      string
+			parent  any
+			title   string
+			dir     string
+			updated int64
+		}{
+			{"ses_v2_old", nil, "Old", targetDir, 1000},
+			{"ses_v2_new", nil, "New", targetDir, 2500},
+			{"ses_v2_sub", "ses_v2_new", "Sub", targetDir, 3500},
+			{"ses_v2_other", nil, "Other", otherDir, 4500},
+		} {
+			if _, err := db.Exec(`insert into session_v2 values (?, ?, ?, ?, ?)`, row.id, row.parent, row.title, row.dir, row.updated); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := OpenCodeLatestSessionID(targetDir); got != "ses_v2_new" {
+			t.Fatalf("OpenCodeLatestSessionID(%q) = %q, want ses_v2_new", targetDir, got)
+		}
+		if got := OpenCodeLatestSessionID(t.TempDir()); got != "" {
+			t.Fatalf("expected empty ID for unmatched dir, got %q", got)
+		}
+	})
+}
+
+func TestPiLatestSessionID(t *testing.T) {
+	write := func(root, rel, header string, mod time.Time) {
+		t.Helper()
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(header+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, mod, mod); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	base := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+
+	t.Run("PI_CODING_AGENT_SESSION_DIR", func(t *testing.T) {
+		sessionDir := t.TempDir()
+		t.Setenv("PI_CODING_AGENT_SESSION_DIR", sessionDir)
+		t.Setenv("PI_CODING_AGENT_DIR", t.TempDir())
+		targetDir := t.TempDir()
+		otherDir := t.TempDir()
+
+		write(sessionDir, "proj/older.jsonl", `{"type":"session","version":3,"id":"pi-old","cwd":"`+targetDir+`"}`, base.Add(1*time.Hour))
+		write(sessionDir, "proj/newer.jsonl", `{"type":"session","version":3,"id":"pi-new","cwd":"`+targetDir+`"}`, base.Add(3*time.Hour))
+		write(sessionDir, "proj/nonsession.jsonl", `{"type":"message","id":"pi-msg","cwd":"`+targetDir+`"}`, base.Add(4*time.Hour))
+		write(sessionDir, "other/other.jsonl", `{"type":"session","version":3,"id":"pi-other","cwd":"`+otherDir+`"}`, base.Add(5*time.Hour))
+
+		if got := PiLatestSessionID(targetDir); got != "pi-new" {
+			t.Fatalf("PiLatestSessionID(%q) = %q, want pi-new", targetDir, got)
+		}
+		if got := PiLatestSessionID(t.TempDir()); got != "" {
+			t.Fatalf("expected empty ID for unmatched dir, got %q", got)
+		}
+	})
+
+	t.Run("PI_CODING_AGENT_DIR", func(t *testing.T) {
+		agentDir := t.TempDir()
+		t.Setenv("PI_CODING_AGENT_SESSION_DIR", "")
+		t.Setenv("PI_CODING_AGENT_DIR", agentDir)
+		targetDir := t.TempDir()
+
+		write(filepath.Join(agentDir, "sessions"), "proj/s1.jsonl", `{"type":"session","version":3,"id":"pi-agent-dir","cwd":"`+targetDir+`"}`, base)
+
+		if got := PiLatestSessionID(targetDir); got != "pi-agent-dir" {
+			t.Fatalf("PiLatestSessionID(%q) = %q, want pi-agent-dir", targetDir, got)
+		}
+	})
+}

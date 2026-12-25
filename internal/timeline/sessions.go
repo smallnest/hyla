@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -323,6 +324,18 @@ func codexSessions() []AgentSessionInfo {
 	return newestFirst(out)
 }
 
+// sameDir reports whether a and b refer to the same directory, resolving
+// symlinks when both paths exist.
+func sameDir(a, b string) bool {
+	ca, cb := filepath.Clean(a), filepath.Clean(b)
+	if ca == cb {
+		return true
+	}
+	ea, errA := filepath.EvalSymlinks(ca)
+	eb, errB := filepath.EvalSymlinks(cb)
+	return errA == nil && errB == nil && ea == eb
+}
+
 // CodexLatestSessionID returns the session ID of the most recently modified
 // Codex rollout whose cwd matches dir, or "" when none matches. Files are
 // ordered by ModTime rather than filename timestamp because active sessions
@@ -348,15 +361,6 @@ func CodexLatestSessionID(dir string) string {
 	sort.SliceStable(entries, func(i, j int) bool {
 		return entries[i].mod.After(entries[j].mod)
 	})
-	sameDir := func(a, b string) bool {
-		ca, cb := filepath.Clean(a), filepath.Clean(b)
-		if ca == cb {
-			return true
-		}
-		ea, errA := filepath.EvalSymlinks(ca)
-		eb, errB := filepath.EvalSymlinks(cb)
-		return errA == nil && errB == nil && ea == eb
-	}
 	for _, e := range entries {
 		id, cwd, _ := codexMeta(e.path)
 		if id == "" || !sessionIDRe.MatchString(id) || cwd == "" {
@@ -514,6 +518,109 @@ func openCodeSessions() []AgentSessionInfo {
 		}
 	}
 	return out
+}
+
+// OpenCodeLatestSessionID returns the ID of the most recently updated
+// top-level OpenCode session whose directory matches dir, or "" when none
+// matches.
+func OpenCodeLatestSessionID(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	path := openCodeDB()
+	if path == "" {
+		return ""
+	}
+	db, err := openStore(path)
+	if err != nil {
+		return ""
+	}
+	defer db.Close()
+	v2, err := openCodeV2(db)
+	if err != nil {
+		return ""
+	}
+	table := "session"
+	if v2 {
+		table = "session_v2"
+	}
+	rows, err := db.Query(`select id, coalesce(directory, '') from ` + table + ` where parent_id is null order by time_updated desc limit 400`)
+	if err != nil {
+		return ""
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, rowDir string
+		if rows.Scan(&id, &rowDir) != nil {
+			continue
+		}
+		if sessionIDRe.MatchString(id) && rowDir != "" && sameDir(rowDir, dir) {
+			return id
+		}
+	}
+	return ""
+}
+
+func piSessionsDir() string {
+	if d := os.Getenv("PI_CODING_AGENT_SESSION_DIR"); d != "" {
+		return d
+	}
+	if d := os.Getenv("PI_CODING_AGENT_DIR"); d != "" {
+		return filepath.Join(d, "sessions")
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".pi", "agent", "sessions")
+}
+
+// PiLatestSessionID returns the ID of the most recently modified Pi session
+// JSONL whose cwd matches dir, or "" when none matches.
+func PiLatestSessionID(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	root := piSessionsDir()
+	type entry struct {
+		path string
+		mod  time.Time
+	}
+	var entries []entry
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".jsonl") {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil || !info.Mode().IsRegular() {
+			return nil
+		}
+		entries = append(entries, entry{path: p, mod: info.ModTime()})
+		return nil
+	})
+	sort.SliceStable(entries, func(i, j int) bool {
+		return entries[i].mod.After(entries[j].mod)
+	})
+	for _, e := range entries {
+		f, err := os.Open(e.path)
+		if err != nil {
+			continue
+		}
+		line, err := bufio.NewReader(f).ReadBytes('\n')
+		f.Close()
+		if len(line) == 0 && err != nil {
+			continue
+		}
+		var header struct {
+			Type string `json:"type"`
+			ID   string `json:"id"`
+			Cwd  string `json:"cwd"`
+		}
+		if json.Unmarshal(bytes.TrimSpace(line), &header) != nil {
+			continue
+		}
+		if header.Type == "session" && sessionIDRe.MatchString(header.ID) && header.Cwd != "" && sameDir(header.Cwd, dir) {
+			return header.ID
+		}
+	}
+	return ""
 }
 
 func findOpenCodeSession(id string) (AgentSessionInfo, bool) {

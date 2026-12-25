@@ -9,6 +9,7 @@ import (
 	"hyla/internal/proto"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -42,7 +43,15 @@ func TestCanForkSession(t *testing.T) {
 		{"exited claude without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "claude"}, false},
 		{"pigo without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "pigo"}, true},
 		{"exited pigo without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "pigo"}, false},
-		{"opencode without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "opencode"}, false},
+		{"opencode without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "opencode"}, true},
+		{"exited opencode without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "opencode"}, false},
+		{"pi without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "pi"}, true},
+		{"exited pi without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "pi"}, false},
+		{"agy without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "agy"}, true},
+		{"exited agy without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "agy"}, false},
+		{"antigravity without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "antigravity"}, true},
+		{"exited antigravity without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "antigravity"}, false},
+		{"unsupported agent dsh without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "dsh"}, false},
 		{"pi", &proto.Pane{ID: "p1", Status: proto.Waiting, AgentSession: &proto.AgentSession{Agent: "pi", ID: "0f3c2a1b-8e9d"}}, true},
 		{"pigo", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "pigo", ID: "20261222-100000-000001"}}, true},
 		{"opencode", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "opencode", ID: "ses_ea7b9b964ffemfrVYxK9yw55Gz"}}, true},
@@ -459,6 +468,185 @@ func TestPaneForkClaudeAndPigoFallbackRPC(t *testing.T) {
 			forked := ns.PaneByID(ns.Focus)
 			if got := strings.Join(forked.Command, " "); got != tc.want {
 				t.Errorf("forked command = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDefaultOpenCodeFork(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script fake opencode")
+	}
+	binDir := t.TempDir()
+	argsFile := filepath.Join(t.TempDir(), "args.txt")
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("FAKE_OC_ARGS", argsFile)
+
+	script := `#!/bin/sh
+printf '%s\n' "$@" > "$FAKE_OC_ARGS"
+case "$FAKE_OC_MODE" in
+  ok)
+    printf '{"data":{"id":"ses_child_456"}}\n'
+    exit 0
+    ;;
+  bad_payload)
+    printf '{"_tag":"InvalidRequestError","message":"Expected object","kind":"Payload"}\n'
+    printf 'HTTP 400 Bad Request\n' >&2
+    exit 1
+    ;;
+  legacy)
+    cat >&2 <<'EOF'
+Commands:
+  opencode [project]  start opencode tui
+  opencode session    manage sessions
+
+Options:
+  -s, --session  session id to continue
+      --fork     fork the session when continuing
+EOF
+    exit 1
+    ;;
+esac
+exit 1
+`
+	exe := filepath.Join(binDir, "opencode")
+	if err := os.WriteFile(exe, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("FAKE_OC_MODE", "ok")
+	gotID, err := defaultOpenCodeFork(context.Background(), "ses_parent_123", "")
+	if err != nil {
+		t.Fatalf("defaultOpenCodeFork ok failed: %v", err)
+	}
+	if gotID != "ses_child_456" {
+		t.Fatalf("gotID = %q, want ses_child_456", gotID)
+	}
+	rawArgs, err := os.ReadFile(argsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantArgs := []string{"api", "session.fork", "--param", "sessionID=ses_parent_123", "--data", "{}"}
+	gotArgs := strings.Split(strings.TrimSuffix(string(rawArgs), "\n"), "\n")
+	if !slices.Equal(gotArgs, wantArgs) {
+		t.Fatalf("argv = %q, want %q", gotArgs, wantArgs)
+	}
+
+	t.Setenv("FAKE_OC_MODE", "bad_payload")
+	_, err = defaultOpenCodeFork(context.Background(), "ses_parent_123", "")
+	if err == nil || !strings.Contains(err.Error(), "Expected object") {
+		t.Fatalf("bad_payload err = %v, want message containing %q", err, "Expected object")
+	}
+
+	t.Setenv("FAKE_OC_MODE", "legacy")
+	_, err = defaultOpenCodeFork(context.Background(), "ses_parent_123", "")
+	if !errors.Is(err, errOpenCodeLegacyCLI) {
+		t.Fatalf("legacy err = %v, want errOpenCodeLegacyCLI", err)
+	}
+}
+
+func TestPaneForkOpenCodePiAndAgyFallbackRPC(t *testing.T) {
+	origOC := openCodeLatestSession
+	origOCFork := runOpenCodeFork
+	origPi := piLatestSession
+	origAgy := startAgyFork
+	t.Cleanup(func() {
+		openCodeLatestSession = origOC
+		runOpenCodeFork = origOCFork
+		piLatestSession = origPi
+		startAgyFork = origAgy
+	})
+
+	d := testDaemon(t)
+	dir := d.projects[0].Dir
+	ses, err := d.create(proto.CreateParams{Project: "pr", Dir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.removeSession(ses.ID) })
+	pID := ses.Panes[0].ID
+	raw, _ := json.Marshal(proto.ForkParams{Pane: pID})
+
+	setAgent := func(agent string) {
+		pn := d.findPane(pID)
+		pn.mu.Lock()
+		pn.info.Agent = agent
+		pn.info.AgentSession = nil
+		pn.info.AgentSessionID = ""
+		pn.mu.Unlock()
+	}
+
+	// OpenCode without AgentSession: resolves latest session and forks it.
+	setAgent("opencode")
+	openCodeLatestSession = func(gotDir string) string {
+		if gotDir != dir {
+			t.Errorf("openCodeLatestSession dir = %q, want %q", gotDir, dir)
+		}
+		return "ses_parent_123"
+	}
+	runOpenCodeFork = func(_ context.Context, id, gotDir string) (string, error) {
+		if id != "ses_parent_123" || gotDir != dir {
+			t.Errorf("runOpenCodeFork = (%q, %q), want (ses_parent_123, %q)", id, gotDir, dir)
+		}
+		return "ses_child_456", nil
+	}
+	res, err := d.call(nil, "pane.fork", raw)
+	if err != nil {
+		t.Fatalf("pane.fork opencode fallback failed: %v", err)
+	}
+	ns := res.(proto.Session)
+	if got := strings.Join(ns.PaneByID(ns.Focus).Command, " "); got != "opencode --session ses_child_456" {
+		t.Errorf("opencode forked command = %q, want %q", got, "opencode --session ses_child_456")
+	}
+
+	openCodeLatestSession = func(string) string { return "" }
+	if _, err := d.call(nil, "pane.fork", raw); err == nil {
+		t.Fatal("expected opencode fallback with no session to fail")
+	}
+
+	// Pi without AgentSession: resolves latest session and forks it.
+	setAgent("pi")
+	piLatestSession = func(gotDir string) string {
+		if gotDir != dir {
+			t.Errorf("piLatestSession dir = %q, want %q", gotDir, dir)
+		}
+		return "01a09058-7307-77ef-92b8-12959a1a0e78"
+	}
+	res, err = d.call(nil, "pane.fork", raw)
+	if err != nil {
+		t.Fatalf("pane.fork pi fallback failed: %v", err)
+	}
+	ns = res.(proto.Session)
+	if got := strings.Join(ns.PaneByID(ns.Focus).Command, " "); got != "pi --fork 01a09058-7307-77ef-92b8-12959a1a0e78" {
+		t.Errorf("pi forked command = %q, want %q", got, "pi --fork 01a09058-7307-77ef-92b8-12959a1a0e78")
+	}
+
+	piLatestSession = func(string) string { return "" }
+	if _, err := d.call(nil, "pane.fork", raw); err == nil {
+		t.Fatal("expected pi fallback with no session to fail")
+	}
+
+	// agy and antigravity without AgentSession: continue and trigger /fork.
+	for _, ag := range []string{"agy", "antigravity"} {
+		t.Run(ag, func(t *testing.T) {
+			var triggered string
+			startAgyFork = func(pn *pane) {
+				if pn != nil {
+					triggered = pn.info.ID
+				}
+			}
+			setAgent(ag)
+			res, err := d.call(nil, "pane.fork", raw)
+			if err != nil {
+				t.Fatalf("pane.fork %s fallback failed: %v", ag, err)
+			}
+			ns := res.(proto.Session)
+			forked := ns.PaneByID(ns.Focus)
+			if got := strings.Join(forked.Command, " "); got != "agy --continue" {
+				t.Errorf("%s forked command = %q, want %q", ag, got, "agy --continue")
+			}
+			if triggered != forked.ID {
+				t.Errorf("%s startAgyFork triggered on %q, want %q", ag, triggered, forked.ID)
 			}
 		})
 	}

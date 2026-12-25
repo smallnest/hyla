@@ -37,17 +37,13 @@ func forkCommand(a *proto.AgentSession) []string {
 		return []string{"pi", "--fork", a.ID}
 	case "pigo":
 		return []string{"pigo", "--resume", a.ID, "--fork-session"}
-	case "agy", "antigravity":
+	case "agy", "antigravity", "gemini", "qwen":
 		return []string{"agy", "--resume", a.ID}
 	}
 	if meta, ok := agentreg.Provider(a.Agent); ok && len(meta.ForkArgv) > 0 {
 		return fillArgv(meta.ForkArgv, a.ID)
 	}
-	if len(a.ID) == 0 {
-		return nil
-	}
-	// An agy conversation is its own ID, and /fork branches it in the pane.
-	return []string{"agy", "--resume", a.ID}
+	return nil
 }
 
 // fillArgv replaces {session_id} and {id} in argv with id, or appends id when
@@ -201,7 +197,8 @@ func defaultOpenCodeFork(ctx context.Context, id, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	cmd := exec.CommandContext(ctx, exe, "api", "session.fork", "--param", "sessionID="+id)
+	// OpenCode v2 requires a JSON object body (empty object forks full history).
+	cmd := exec.CommandContext(ctx, exe, "api", "session.fork", "--param", "sessionID="+id, "--data", "{}")
 	if dir != "" {
 		cmd.Dir = dir
 	}
@@ -293,6 +290,14 @@ func resolveForkCommand(ctx context.Context, a *proto.AgentSession, dir string) 
 // a Codex pane has no hook-reported AgentSession. Overridden in tests.
 var codexLatestSession = timeline.CodexLatestSessionID
 
+// openCodeLatestSession finds the latest OpenCode session ID for a directory
+// when an OpenCode pane has no hook-reported AgentSession. Overridden in tests.
+var openCodeLatestSession = timeline.OpenCodeLatestSessionID
+
+// piLatestSession finds the latest Pi session ID for a directory when a Pi
+// pane has no hook-reported AgentSession. Overridden in tests.
+var piLatestSession = timeline.PiLatestSessionID
+
 // forkPane forks the pane's active agent session into a new split pane.
 func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 	d.mu.Lock()
@@ -344,6 +349,23 @@ func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 			cmd = []string{"claude", "--continue", "--fork-session"}
 		case "pigo":
 			cmd = []string{"pigo", "--continue", "--fork-session"}
+		case "opencode":
+			id := openCodeLatestSession(workDir)
+			if !agentreg.ValidSessionID(id) {
+				return proto.Session{}, fmt.Errorf("pane %s has no forkable agent session", atID)
+			}
+			cmd, err = resolveForkCommand(ctx, &proto.AgentSession{Agent: "opencode", ID: id}, workDir)
+			if err != nil {
+				return proto.Session{}, err
+			}
+		case "pi":
+			id := piLatestSession(workDir)
+			if !agentreg.ValidSessionID(id) {
+				return proto.Session{}, fmt.Errorf("pane %s has no forkable agent session", atID)
+			}
+			cmd = []string{"pi", "--fork", id}
+		case "agy", "antigravity":
+			cmd = []string{"agy", "--continue"}
 		default:
 			return proto.Session{}, fmt.Errorf("pane %s has no forkable agent session", atID)
 		}
@@ -366,7 +388,11 @@ func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 	}
 	// agy branches a resumed session by its /fork, whatever runs as agy,
 	// such as gemini and qwen.
-	if agyFork(as.Agent) {
+	forkAgent := agent
+	if hasSession {
+		forkAgent = as.Agent
+	}
+	if agyFork(forkAgent) {
 		if forked := d.findPane(ns.Focus); forked != nil {
 			startAgyFork(forked)
 		}

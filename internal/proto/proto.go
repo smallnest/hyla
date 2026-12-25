@@ -357,7 +357,7 @@ func (p *Pane) CanForkSession() bool {
 		return agentreg.CanFork(p.AgentSession.Agent) && agentreg.ValidSessionID(p.AgentSession.ID)
 	}
 	switch p.Agent {
-	case "codex", "claude", "pigo":
+	case "codex", "claude", "pigo", "opencode", "pi", "agy", "antigravity":
 		return true
 	}
 	return false
