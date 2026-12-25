@@ -294,11 +294,18 @@ var commands = []command{
 	{
 		name: "checkpoint", group: "agents",
 		summary: "time-travel snapshots per turn: list, create, restore, or fork",
-		usage: `hyla checkpoint <ls|create|restore|fork> [args…]
+		usage: `hyla checkpoint <ls|create|restore|fork|cherry-pick|rebase|bisect|replay|blame> [args…]
     ls [--target pane|repo]     list checkpoints (newest first)
     create [--target pane|dir] [--label text]
     restore <id> [--force]      restore working tree (saves pre-restore backup)
-    fork <id> [--branch name]   open an isolated worktree session from checkpoint`,
+    fork <id> [--branch name]   open an isolated worktree session from checkpoint
+    cherry-pick <id> [--target pane|dir]   apply one turn's changes to a working tree
+    rebase <to> [--from id] [--base rev] [--branch name]   replay a segment on a new base
+    bisect [--target pane|dir] [--from id] [--to id] --cmd 'test' [--timeout 5m]
+                                find the first checkpoint where the check fails
+    replay <id> [--agent name] [--prompt text] [--branch name]
+                                retry a recorded instruction in a worktree with an agent pane
+    blame <file>[:line] [--target pane|dir]  link a line to its checkpoint, instruction and session`,
 	},
 	{
 		name: "rule", group: "agents",
@@ -781,7 +788,7 @@ var subcommands = map[string][]string{
 	"mq":          {"add", "ls", "run", "approve", "reject", "remove", "clear"},
 	"claim":       {"add", "ls", "release", "check"},
 	"clash":       {"check"},
-	"checkpoint":  {"ls", "create", "restore", "fork"},
+	"checkpoint":  {"ls", "create", "restore", "fork", "cherry-pick", "rebase", "bisect", "replay", "blame"},
 	"rule":        {"add"},
 	"factory":     {"start", "ls", "status", "stop", "digest"},
 }

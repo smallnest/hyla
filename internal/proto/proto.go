@@ -850,6 +850,9 @@ type (
 		Rows        int               `json:"rows,omitempty"`
 		Worktree    string            `json:"worktree,omitempty"`
 		Base        string            `json:"base,omitempty"`
+		// RestoreTree is a git tree id to put in the new session's worktree
+		// before its command starts.
+		RestoreTree string `json:"restoreTree,omitempty"`
 	}
 	// BackgroundParams are a background command's: the id it is known by,
 	// as a chat's, and Out, the file its output goes to; the session is
@@ -1486,6 +1489,82 @@ type (
 		Session    Session    `json:"session"`
 		Checkpoint Checkpoint `json:"checkpoint"`
 		Branch     string     `json:"branch"`
+	}
+	CheckpointCherryPickParams struct {
+		ID     string `json:"id"`
+		Target string `json:"target,omitempty"` // pane/session or directory; default the checkpoint's repo
+	}
+	CheckpointCherryPickResult struct {
+		Checkpoint     Checkpoint `json:"checkpoint"`
+		Root           string     `json:"root"`
+		Patch          string     `json:"patch"`
+		Files          []string   `json:"files"`
+		SafetyBackupID string     `json:"safetyBackupId,omitempty"`
+	}
+	CheckpointRebaseParams struct {
+		From   string `json:"from,omitempty"` // checkpoint starting the segment; default the one before To
+		To     string `json:"to"`
+		Base   string `json:"base,omitempty"` // branch or commit to replay onto; default the repo's default branch
+		Branch string `json:"branch,omitempty"`
+	}
+	CheckpointRebaseResult struct {
+		Session Session    `json:"session"`
+		From    Checkpoint `json:"from"`
+		To      Checkpoint `json:"to"`
+		Branch  string     `json:"branch"`
+		Files   []string   `json:"files"`
+	}
+	CheckpointBisectParams struct {
+		Target    string `json:"target,omitempty"` // pane/session or directory
+		From      string `json:"from,omitempty"`   // oldest checkpoint id to test
+		To        string `json:"to,omitempty"`     // newest checkpoint id to test
+		Check     string `json:"check"`            // shell command: exit 0 is good, anything else is bad
+		TimeoutMs int    `json:"timeoutMs,omitempty"`
+	}
+	CheckpointBisectStep struct {
+		Checkpoint Checkpoint `json:"checkpoint"`
+		OK         bool       `json:"ok"`
+		ExitCode   int        `json:"exitCode"`
+		Output     string     `json:"output,omitempty"`
+	}
+	CheckpointBisectResult struct {
+		Total    int                    `json:"total"`
+		FirstBad *Checkpoint            `json:"firstBad,omitempty"`
+		LastGood *Checkpoint            `json:"lastGood,omitempty"`
+		Steps    []CheckpointBisectStep `json:"steps"`
+		AllGood  bool                   `json:"allGood,omitempty"`
+		AllBad   bool                   `json:"allBad,omitempty"`
+	}
+	CheckpointReplayParams struct {
+		ID     string `json:"id"`
+		Agent  string `json:"agent,omitempty"`  // default the checkpoint's agent
+		Prompt string `json:"prompt,omitempty"` // default the instruction recorded in the timeline
+		Branch string `json:"branch,omitempty"`
+	}
+	CheckpointReplayResult struct {
+		Session    Session    `json:"session"`
+		Checkpoint Checkpoint `json:"checkpoint"`
+		Branch     string     `json:"branch"`
+		Agent      string     `json:"agent"`
+		Prompt     string     `json:"prompt"`
+	}
+	CheckpointBlameParams struct {
+		Target string `json:"target,omitempty"` // pane/session or directory
+		Path   string `json:"path"`             // slash-separated, relative to the repo root
+		Line   int    `json:"line"`             // 1-based
+	}
+	CheckpointBlameResult struct {
+		Path           string      `json:"path"`
+		Line           int         `json:"line"`
+		Text           string      `json:"text"`
+		Checkpoint     *Checkpoint `json:"checkpoint,omitempty"`
+		Instruction    string      `json:"instruction,omitempty"`
+		InstructionAt  int64       `json:"instructionAt,omitempty"`
+		SessionID      string      `json:"sessionId,omitempty"`
+		PaneID         string      `json:"paneId,omitempty"`
+		Agent          string      `json:"agent,omitempty"`
+		AgentSessionID string      `json:"agentSessionId,omitempty"`
+		Decision       string      `json:"decision,omitempty"`
 	}
 	RuleAddParams struct {
 		Target  string `json:"target,omitempty"` // pane/session or dir

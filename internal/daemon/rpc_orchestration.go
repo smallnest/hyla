@@ -218,6 +218,46 @@ func (d *Daemon) callOrchestration(c *controlConn, method string, raw json.RawMe
 		res, err := d.checkpointFork(p)
 		return res, err, true
 
+	case "checkpoint.cherryPick":
+		var p proto.CheckpointCherryPickParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.checkpointCherryPick(p)
+		return res, err, true
+
+	case "checkpoint.rebase":
+		var p proto.CheckpointRebaseParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.checkpointRebase(p)
+		return res, err, true
+
+	case "checkpoint.bisect":
+		var p proto.CheckpointBisectParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.checkpointBisect(p)
+		return res, err, true
+
+	case "checkpoint.replay":
+		var p proto.CheckpointReplayParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.checkpointReplay(p)
+		return res, err, true
+
+	case "checkpoint.blame":
+		var p proto.CheckpointBlameParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.checkpointBlame(p)
+		return res, err, true
+
 	case "rule.add":
 		var p proto.RuleAddParams
 		if err := rpcDecode(raw, &p); err != nil {

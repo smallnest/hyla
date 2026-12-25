@@ -390,3 +390,65 @@ func (r Repo) local(p string) (string, error) {
 func binary(b []byte) bool {
 	return bytes.IndexByte(b[:min(len(b), 8000)], 0) >= 0
 }
+
+// EmptyTree returns the empty tree id of the repository's hash.
+func (r Repo) EmptyTree(ctx context.Context) (string, error) { return r.emptyTree(ctx) }
+
+// DiffTrees returns the patch that turns tree from into tree to, binary files
+// included. Either may be "" for the empty tree.
+func (r Repo) DiffTrees(ctx context.Context, from, to string) (string, error) {
+	if from == "" {
+		var err error
+		if from, err = r.emptyTree(ctx); err != nil {
+			return "", err
+		}
+	}
+	if to == "" {
+		return "", errors.New("diff trees: target tree is required")
+	}
+	out, err := run(ctx, r.Root, nil, "diff", "--no-ext-diff", "--no-textconv", "--binary", from, to)
+	return string(out), err
+}
+
+// ApplyPatch applies a patch to the working tree of r. It first tries a
+// plain apply; when a hunk does not match, it falls back to a three-way merge
+// against the blobs recorded in the patch, using a temporary index seeded
+// from the current working tree. The worktree's own index is left alone.
+func (r Repo) ApplyPatch(ctx context.Context, patch string) error {
+	if strings.TrimSpace(patch) == "" {
+		return errors.New("apply patch: patch is empty")
+	}
+	dir, err := os.MkdirTemp("", "hyla-patch-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	file := filepath.Join(dir, "patch.diff")
+	if err := os.WriteFile(file, []byte(patch), 0o600); err != nil {
+		return err
+	}
+	if _, err := run(ctx, r.Root, nil, "apply", "--whitespace=nowarn", file); err == nil {
+		return nil
+	}
+	tree, err := r.Snapshot(ctx)
+	if err != nil {
+		return err
+	}
+	index := filepath.Join(dir, "index")
+	env := []string{"GIT_INDEX_FILE=" + index}
+	if _, err := run(ctx, r.Root, env, "read-tree", tree); err != nil {
+		return err
+	}
+	_, err = run(ctx, r.Root, env, "apply", "--3way", "--whitespace=nowarn", file)
+	return err
+}
+
+// Blob returns the content of path in a tree, and false when it is not in
+// the tree.
+func (r Repo) Blob(ctx context.Context, tree, p string) ([]byte, bool) {
+	out, err := run(ctx, r.Root, nil, "cat-file", "blob", tree+":"+p)
+	if err != nil {
+		return nil, false
+	}
+	return out, true
+}

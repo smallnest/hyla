@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"hyla/internal/git"
 	"hyla/internal/proto"
 )
 
@@ -319,6 +321,17 @@ func (d *Daemon) create(p proto.CreateParams) (proto.Session, error) {
 			return proto.Session{}, err
 		}
 		dir = wt.Path
+	}
+	if p.RestoreTree != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		r, err := git.Open(ctx, dir)
+		if err == nil {
+			err = r.RestoreTree(ctx, p.RestoreTree)
+		}
+		cancel()
+		if err != nil {
+			return proto.Session{}, fmt.Errorf("restore tree: %w", err)
+		}
 	}
 	s := &session{id: newID(), project: project, name: strings.TrimSpace(p.Name), created: time.Now().UnixMilli(), worktree: wt}
 	pn, err := d.startPane(s.id, p, dir)
