@@ -132,3 +132,59 @@ func TestDreamReportWorktree(t *testing.T) {
 		}
 	}
 }
+
+func TestDreamReplayCommand(t *testing.T) {
+	var got proto.DreamReplayParams
+	var selected bool
+	run := proto.FactoryRun{Dream: true, ID: "fac_1", Status: "done", Tasks: []proto.FactoryTask{{ID: "ft_1", Title: "Hyla Dream / quality"}}}
+	call := func(method string, params, out any) error {
+		switch method {
+		case "factory.list":
+			*out.(*[]proto.FactoryRun) = []proto.FactoryRun{run}
+		case "dream.replay":
+			got = params.(proto.DreamReplayParams)
+			*out.(*proto.DreamReplayResult) = proto.DreamReplayResult{
+				Session: proto.Session{ID: "s1"}, PaneID: "p_replay", BriefPane: "p_brief",
+				Branch: "dream-replay/x-1", Agent: "codex",
+				Original: proto.FactoryTask{ID: "ft_1", Title: "Hyla Dream / quality"},
+			}
+		case "select":
+			selected = params.(proto.FocusParams).Pane == "p_replay"
+		default:
+			t.Fatalf("unexpected call %s", method)
+		}
+		return nil
+	}
+	if err := runDream(call, []string{"replay", "fac_1", "2", "--agent", "codex", "--prompt", "again", "--focus"}); err != nil {
+		t.Fatal(err)
+	}
+	if got.Run != "fac_1" || got.Task != "2" || got.Agent != "codex" || got.Prompt != "again" || !selected {
+		t.Fatalf("replay params %+v selected %v", got, selected)
+	}
+	if err := runDream(call, []string{"replay"}); !errors.Is(err, errUsage) {
+		t.Fatalf("replay without a run: %v", err)
+	}
+	if err := runDream(call, []string{"replay", "fac_1", "1", "extra"}); !errors.Is(err, errUsage) {
+		t.Fatalf("replay with extra arguments: %v", err)
+	}
+}
+
+func TestDreamReviewTable(t *testing.T) {
+	dir, head := newDreamRepo(t)
+	run := proto.FactoryRun{
+		Dream: true, ID: "fac_1", Base: head, Repo: dir, Agent: "claude", Status: "done", CheckCmd: "go test ./...",
+		Tasks: []proto.FactoryTask{
+			{Prompt: dreamMode("quality").prompt(), Status: "verified", Branch: "factory/x-task-1", Worktree: dir},
+			{Prompt: dreamMode("testing").prompt(), Status: "failed", Branch: "factory/x-task-2", Error: "test failed"},
+		},
+	}
+	if err := os.WriteFile(filepath.Join(dir, "candidate"), []byte("change"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got := dreamReviewTable(dreamReviewOf(run))
+	for _, want := range []string{"Review Dreams · fac_1 · done", "quality", "candidate", "replay: hyla dream replay fac_1 1 --agent claude", "review: git -C " + shellQuote(dir) + " diff " + head, "test failed"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q from %q", want, got)
+		}
+	}
+}

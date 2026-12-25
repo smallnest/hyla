@@ -298,3 +298,26 @@ func TestPetToggleInPalette(t *testing.T) {
 		t.Errorf("frog finds no %q; texts %q", locales.ActionTogglePet(), tt.Texts())
 	}
 }
+
+// A dream run puts the frog to sleep with the question it studies above its
+// head, and without one it wakes.
+func TestPetDreamQuestion(t *testing.T) {
+	a := testApp(t)
+	now := time.Now()
+	a.St.Sessions[0].Status, a.St.Sessions[0].Unread = proto.Idle, false
+	a.St.Dream = &proto.DreamState{RunID: "fac_1", Question: "Hyla Dream / quality", Tasks: 2}
+	a.Pet.LastActive, a.Pet.Since = now, now
+	if got, _ := petme.MoodNow(a.St.Sessions, a.Pet.LastActive, now); got != petme.Idle {
+		t.Fatalf("without a dream the sessions say %v, want idle", got)
+	}
+	tt := newUITester(t, petme.Window(a), petspot.W, petspot.H)
+	tt.Frame()
+	if !tt.HasText("Hyla Dream / quality") {
+		t.Errorf("the sleeping frog does not show its dream question; texts %q", tt.Texts())
+	}
+	a.St.Dream = nil
+	tt.Frame()
+	if tt.HasText("Hyla Dream / quality") {
+		t.Error("the dream question stays after the dream stopped")
+	}
+}

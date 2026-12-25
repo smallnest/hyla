@@ -1,7 +1,9 @@
 package petme
 
 import (
+	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -42,7 +44,20 @@ func view(a App, c *ui.Context) {
 	pal := theme.For(c)
 	now := c.Now()
 	mood, n := MoodNow(a.Sessions(), a.PetState().LastActive, now)
+	// A dream run being studied puts the frog to sleep with its question
+	// above its head.
+	question := ""
+	if d, ok := a.(Dreamer); ok {
+		question = strings.TrimSpace(d.DreamQuestion())
+	}
+	dreaming := question != ""
+	if dreaming {
+		mood = Asleep
+	}
 	label, fill, fg := speech(a, pal, mood, n)
+	if dreaming {
+		label, fill, fg = question, pal.Popover, pal.TextMuted
+	}
 	// The window is shorter than the pet and its speech when the screen
 	// leaves little room above the main window: the speech gives way, so
 	// that no half a bubble shows, and the pet shows whole.
@@ -53,7 +68,7 @@ func view(a App, c *ui.Context) {
 		bodyH = BodyH(a)
 	}
 	roomy := h >= bodyH+Top-1
-	showing := roomy && Says(now, a.PetState().Since, mood)
+	showing := roomy && (dreaming || Says(now, a.PetState().Since, mood))
 	var body ui.Element
 	clicked := false
 	ui.Column(c).Fill().Justify(ui.End).AlignItems(ui.Center).Children(func() {
@@ -73,6 +88,15 @@ func view(a App, c *ui.Context) {
 					ui.Text(c, label).FontSize(style.T(12)).FontWeight(600).TextColor(fg).SingleLine().Ellipsis("…")
 				})
 				ui.Box(c.Key("tail")).Width(12).Height(5).Draw(func(p *ui.Painter, r ui.Rect) {
+					if dreaming && showing {
+						// A thought bubble: dots drift down toward the sleeper.
+						for i := range 3 {
+							rad := float32(1.1 + float64(i)*0.6)
+							cy := r.Y + 1 + float32(i)*1.4 + 0.5*float32(math.Sin(float64(p.Now().UnixMilli())/900+float64(i)*1.3))
+							p.FillPath(ellipse(r.X+r.W/2, cy, rad, rad), fill)
+						}
+						return
+					}
 					tail := (&ui.Path{}).MoveTo(r.X, r.Y).LineTo(r.X+r.W, r.Y).LineTo(r.X+r.W/2, r.Y+r.H).Close()
 					p.FillPath(tail, fill)
 				})
@@ -100,7 +124,7 @@ func view(a App, c *ui.Context) {
 			if set != nil {
 				DrawView(a, p, r, set, state, FrameAt(a, state, since, p.Now()))
 			} else {
-				Draw(p, r, a.PetState(), a.Focused(), waitingNow(a), mood, hovered)
+				Draw(p, r, a.PetState(), a.Focused(), waitingNow(a), mood, hovered, dreaming)
 			}
 			p.After(tick(a))
 		})

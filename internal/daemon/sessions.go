@@ -46,7 +46,41 @@ func (d *Daemon) stateLocked() proto.State {
 	for _, s := range d.sessions {
 		st.Sessions = append(st.Sessions, d.sessionInfo(s))
 	}
+	st.Dream = d.dreamStateLocked()
 	return st
+}
+
+// dreamStateLocked describes the dream run in progress, if any: the task it
+// is studying now, or the next one it will study. d.mu is held.
+func (d *Daemon) dreamStateLocked() *proto.DreamState {
+	for i := len(d.factoryRuns) - 1; i >= 0; i-- {
+		run := d.factoryRuns[i]
+		if !run.Dream || run.Status != "running" {
+			continue
+		}
+		ds := &proto.DreamState{RunID: run.ID, Tasks: len(run.Tasks)}
+		var active, queued string
+		for _, t := range run.Tasks {
+			switch t.Status {
+			case "running":
+				if active == "" {
+					active = t.Title
+				}
+			case "queued":
+				if queued == "" {
+					queued = t.Title
+				}
+			default:
+				ds.Done++
+			}
+		}
+		ds.Question = active
+		if ds.Question == "" {
+			ds.Question = queued
+		}
+		return ds
+	}
+	return nil
 }
 
 // sessionInfo describes a session; d.mu is held.

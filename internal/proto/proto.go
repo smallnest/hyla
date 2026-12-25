@@ -185,6 +185,17 @@ type State struct {
 	// Ended are the agent sessions that ended, for the sidebar to offer
 	// to resume (hyla fork).
 	Ended []EndedSession `json:"ended,omitempty"`
+	// Dream is the dream run in progress, so the pet can sleep with the
+	// question it studies above its head.
+	Dream *DreamState `json:"dream,omitempty"`
+}
+
+// DreamState is what the pet knows of a running dream run.
+type DreamState struct {
+	RunID    string `json:"runId"`
+	Question string `json:"question,omitempty"` // the task title being studied
+	Tasks    int    `json:"tasks"`
+	Done     int    `json:"done"`
 }
 
 // FeishuProjectName names the project a Feishu chat's sessions go in, while
@@ -1278,16 +1289,16 @@ type (
 	}
 	ArenaCombineParams struct {
 		ID      string `json:"id"`
-		Request string `json:"request"`           // which parts of which lanes to take, e.g. "A's navigation bar, B's layout"
-		Agent   string `json:"agent,omitempty"`   // agent that synthesizes; default "claude"
+		Request string `json:"request"`         // which parts of which lanes to take, e.g. "A's navigation bar, B's layout"
+		Agent   string `json:"agent,omitempty"` // agent that synthesizes; default "claude"
 	}
 	ArenaCombineResult struct {
-		Session    Session `json:"session"`
-		PaneID     string  `json:"paneId"`
-		Branch     string  `json:"branch"`
-		Worktree   string  `json:"worktree"`
-		Agent      string  `json:"agent"`
-		Prompt     string  `json:"prompt"`
+		Session  Session `json:"session"`
+		PaneID   string  `json:"paneId"`
+		Branch   string  `json:"branch"`
+		Worktree string  `json:"worktree"`
+		Agent    string  `json:"agent"`
+		Prompt   string  `json:"prompt"`
 	}
 
 	CrossReviewParams struct {
@@ -1653,6 +1664,23 @@ type (
 	}
 	FactoryStopParams struct {
 		ID string `json:"id"`
+	}
+	DreamReplayParams struct {
+		Run    string `json:"run"`
+		Task   string `json:"task,omitempty"` // task id, 1-based index or branch; default 1
+		Agent  string `json:"agent,omitempty"`
+		Prompt string `json:"prompt,omitempty"`
+	}
+	DreamReplayResult struct {
+		Session   Session     `json:"session"`
+		PaneID    string      `json:"paneId"`
+		BriefPane string      `json:"briefPane,omitempty"`
+		BriefPath string      `json:"briefPath,omitempty"`
+		Branch    string      `json:"branch"`
+		Worktree  string      `json:"worktree"`
+		Agent     string      `json:"agent"`
+		Prompt    string      `json:"prompt"`
+		Original  FactoryTask `json:"original"`
 	}
 	FactoryDigestParams struct {
 		ID         string `json:"id"`

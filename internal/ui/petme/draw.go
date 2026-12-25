@@ -51,8 +51,8 @@ var (
 
 // look is where the frog is in its motion: offsets and expression.
 type look struct {
-	bob, sway, scan, blink, hop, shake, wave, sparkle, doze float32
-	happy, sad, wink, wide, tap                             bool
+	bob, sway, scan, blink, hop, shake, wave, sparkle, doze, breath float32
+	happy, sad, wink, wide, tap                                     bool
 }
 
 // LookAt works out the frog's pose for a mood, from the mood's start
@@ -82,6 +82,9 @@ func LookAt(st *State, focused, waiting bool, mood Mood, now time.Time) look {
 		l.doze = min(d/0.5, 1)
 		l.bob = petWave(t, 5.2) * 1.2
 		l.blink = 1
+		// Slow breathing and a gentle sway: the tree frog's sleep.
+		l.breath = petWave(t, 4.4) * 0.018
+		l.sway = petWave(t, 7.2) * 0.7
 	case Working:
 		l.bob = petWave(t, 1.5) * 2.2
 		l.scan = petWave(t, 2.6) * 3.4
@@ -125,9 +128,17 @@ func LookAt(st *State, focused, waiting bool, mood Mood, now time.Time) look {
 // scale is how the frog's art shows: drawn at 108, it stands this tall.
 const scale = 0.8
 
-func Draw(p *ui.Painter, r ui.Rect, st *State, focused, waiting bool, mood Mood, hovered bool) {
+func Draw(p *ui.Painter, r ui.Rect, st *State, focused, waiting bool, mood Mood, hovered bool, dreaming ...bool) {
 	l := LookAt(st, focused, waiting, mood, p.Now())
-	if hovered && mood == Asleep && !st.Calm {
+	dream := len(dreaming) > 0 && dreaming[0]
+	if dream && mood == Asleep && !st.Calm {
+		t := float32(max(p.Now().Sub(st.Since), 0).Seconds())
+		l.doze = 1
+		l.breath = petWave(t, 4.4) * 0.018
+		l.sway = petWave(t+1.3, 7.2) * 0.7
+		// In a dream the eyes stay shut, and the frog slowly shifts.
+		l.blink = 1
+	} else if hovered && mood == Asleep && !st.Calm {
 		l.blink = 0.35
 		l.doze = 0.4
 	}
@@ -135,7 +146,7 @@ func Draw(p *ui.Painter, r ui.Rect, st *State, focused, waiting bool, mood Mood,
 	bottom := r.Y + r.H
 	headY := bottom - 56 + l.bob - l.hop
 	draw := func(fn func()) {
-		p.Transform(ui.Scaling(scale, scale), cx, bottom, func() {
+		p.Transform(ui.Scaling(scale, scale*(1+l.breath)), cx, bottom, func() {
 			if l.sway != 0 {
 				p.Transform(ui.Rotation(l.sway), cx, bottom, fn)
 				return

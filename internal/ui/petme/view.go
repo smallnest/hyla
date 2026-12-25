@@ -49,6 +49,12 @@ type App interface {
 	SavePetSettings()
 }
 
+// Dreamer is an App that knows the question a dream run is studying now.
+// While there is one, the frog sleeps with that question above its head.
+type Dreamer interface {
+	DreamQuestion() string
+}
+
 // Pet sets are the pets on the window's edge beside Hyla, the tree frog:
 // Codex pets' spritesheets, which the pet shows frame by frame for each
 // mood, where Hyla, the tree frog is drawn (draw.go).

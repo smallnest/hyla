@@ -43,6 +43,15 @@ func (a *App) SetPetSet(v *petme.View) { a.PetSetView = v }
 
 func (a *App) PetState() *petme.State { return &a.Pet }
 
+// DreamQuestion is the question a running dream studies, for the frog's
+// sleep, or "" when no dream runs.
+func (a *App) DreamQuestion() string {
+	if a.St.Dream == nil {
+		return ""
+	}
+	return a.St.Dream.Question
+}
+
 func (a *App) PetListOf() *petme.List { return &a.PetList }
 
 func (a *App) Generation() int { return a.petsGen }

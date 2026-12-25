@@ -234,7 +234,11 @@ var commands = []command{
     Limits apply per agent. The optional check has a separate five-minute limit.
     Use --dry-run to see prompts without starting agents. No automatic merge.
   hyla dream ls [--json]
-  hyla dream report [id] [--json]
+  hyla dream report [id] [--pane]      morning report: found, fixed, failed
+  hyla dream review [id] [--pane]      Review Dreams: per-task verdict and changed files
+  hyla dream replay <id> [task|index] [--agent name] [--prompt text] [--focus]
+    Retry a dream task in a fresh worktree with another agent, beside the
+    original experiment's record in a file pane.
   hyla dream stop <id>`,
 	},
 	{

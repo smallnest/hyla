@@ -3,10 +3,13 @@ package cli
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"text/tabwriter"
 	"time"
 
 	"hyla/internal/client"
@@ -123,7 +126,7 @@ type dreamCall func(string, any, any) error
 
 func runDream(call dreamCall, args []string) error {
 	if len(args) == 0 {
-		return usageErr("hyla dream <start|ls|report|stop> [args…]")
+		return usageErr("hyla dream <start|ls|report|review|replay|stop> [args…]")
 	}
 	sub := args[0]
 	var valued map[string]string
@@ -135,7 +138,11 @@ func runDream(call dreamCall, args []string) error {
 			valued[name] = name
 		}
 		boolean["dry-run"] = "dry-run"
-	case "ls", "report":
+	case "ls", "report", "review":
+		boolean["pane"] = "pane"
+	case "replay":
+		valued = map[string]string{"agent": "agent", "prompt": "prompt", "task": "task"}
+		boolean["focus"] = "focus"
 	case "stop":
 		boolean = nil
 	default:
@@ -146,7 +153,11 @@ func runDream(call dreamCall, args []string) error {
 		return err
 	}
 	pos := append(f.pos, f.rest...)
-	if len(pos) > 1 || len(pos) == 1 && (sub == "start" || sub == "ls" || strings.TrimSpace(pos[0]) == "") {
+	if sub == "replay" {
+		if len(pos) > 2 || len(pos) == 0 || strings.TrimSpace(pos[0]) == "" {
+			return usageErr("hyla dream replay <id> [task] [--agent name] [--prompt text]")
+		}
+	} else if len(pos) > 1 || len(pos) == 1 && (sub == "start" || sub == "ls" || strings.TrimSpace(pos[0]) == "") {
 		return usageErr("unexpected dream %s arguments", sub)
 	}
 	if sub == "start" {
@@ -201,11 +212,199 @@ func runDream(call dreamCall, args []string) error {
 		}
 		run = dreams[len(dreams)-1]
 	}
+	switch sub {
+	case "replay":
+		return replayDream(call, run, f, pos)
+	case "review":
+		review := dreamReviewOf(run)
+		if f.set["json"] {
+			return printJSON(review)
+		}
+		fmt.Print(dreamReviewTable(review))
+		if f.set["pane"] {
+			return openDreamReport(call, run, dreamReport(run))
+		}
+		return nil
+	case "report":
+		if f.set["json"] {
+			return printJSON(run)
+		}
+		fmt.Print(dreamReport(run))
+		if f.set["pane"] {
+			return openDreamReport(call, run, dreamReport(run))
+		}
+		return nil
+	}
 	if f.set["json"] {
 		return printJSON(run)
 	}
-	fmt.Print(dreamReport(run))
 	return nil
+}
+
+// replayDream retries one task of a dream run with an agent chosen by the
+// user, beside the original experiment's record.
+func replayDream(call dreamCall, run proto.FactoryRun, f *flags, pos []string) error {
+	task := strings.TrimSpace(f.vals["task"])
+	if task == "" && len(pos) > 1 {
+		task = pos[1]
+	}
+	var res proto.DreamReplayResult
+	if err := call("dream.replay", proto.DreamReplayParams{
+		Run: run.ID, Task: task, Agent: f.vals["agent"], Prompt: f.vals["prompt"],
+	}, &res); err != nil {
+		return err
+	}
+	if f.set["focus"] {
+		_ = call("select", proto.FocusParams{Session: res.Session.ID, Pane: res.PaneID}, nil)
+	}
+	if f.set["json"] {
+		return printJSON(res)
+	}
+	fmt.Printf("replaying %s (%s) with %s as session %s (pane %s, branch %s)\n", res.Original.ID, res.Original.Title, res.Agent, res.Session.ID, res.PaneID, res.Branch)
+	if res.BriefPane != "" {
+		fmt.Printf("original experiment: pane %s (%s)\n", res.BriefPane, res.BriefPath)
+	}
+	fmt.Printf("worktree: %s\n", res.Worktree)
+	return nil
+}
+
+// openDreamReport writes the morning report to a file and shows it in a
+// Hyla file pane: beside the current pane inside Hyla, else in a new session.
+func openDreamReport(call dreamCall, run proto.FactoryRun, report string) error {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(cache, "hyla", "dreams")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	id := run.ID
+	if id == "" {
+		id = "dream"
+	}
+	path := filepath.Join(dir, id+"-morning.md")
+	if err := os.WriteFile(path, []byte(report), 0o600); err != nil {
+		return err
+	}
+	var sess proto.Session
+	if pane := os.Getenv("HYLA_PANE"); pane != "" {
+		err = call("split", proto.CreateParams{Split: pane, Direction: "down", Ratio: 0.5, File: path}, &sess)
+	} else {
+		err = call("create", proto.CreateParams{Dir: run.Repo, Name: "dream report", File: path}, &sess)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Printf("morning report: pane %s (%s)\n", sess.Focus, path)
+	return nil
+}
+
+// dreamReview is what Review Dreams shows for one run.
+type dreamReview struct {
+	Run   proto.FactoryRun `json:"run"`
+	Tasks []dreamTaskRow   `json:"tasks"`
+}
+
+type dreamTaskRow struct {
+	Index   int               `json:"index"`
+	Task    proto.FactoryTask `json:"task"`
+	Status  string            `json:"status"`
+	Verdict string            `json:"verdict"`
+	Files   int               `json:"files,omitempty"`
+	Added   int               `json:"added,omitempty"`
+	Removed int               `json:"removed,omitempty"`
+	Commits int               `json:"commits,omitempty"`
+	Changed []string          `json:"changed,omitempty"`
+}
+
+func dreamTaskStatus(run proto.FactoryRun, task proto.FactoryTask) string {
+	if task.Status != "verified" {
+		return task.Status
+	}
+	if run.CheckCmd == "" {
+		return "finished"
+	}
+	return "check passed"
+}
+
+func dreamReviewOf(run proto.FactoryRun) dreamReview {
+	review := dreamReview{Run: run}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for i, task := range run.Tasks {
+		if task.Title == "" {
+			task.Title, _, _ = strings.Cut(task.Prompt, "\n")
+		}
+		row := dreamTaskRow{Index: i + 1, Task: task, Status: dreamTaskStatus(run, task), Verdict: task.Status}
+		if task.Worktree != "" {
+			if repo, err := git.Open(ctx, task.Worktree); err == nil {
+				if st, err := repo.Status(ctx); err == nil {
+					row.Files, row.Added, row.Removed = st.Files, st.Added, st.Removed
+					row.Commits, row.Changed = aheadAndFiles(ctx, repo, run.Base)
+					if task.Status == "verified" {
+						if st.Files > 0 || row.Commits > 0 {
+							row.Verdict = "candidate"
+						} else {
+							row.Verdict = "clean"
+						}
+					}
+				}
+			}
+		}
+		review.Tasks = append(review.Tasks, row)
+	}
+	return review
+}
+
+// aheadAndFiles counts the commits a worktree's branch has since base, and
+// lists the files it changed.
+func aheadAndFiles(ctx context.Context, repo git.Repo, base string) (int, []string) {
+	out, err := execCommand(ctx, repo.Root, "git", "rev-list", "--count", base+"..HEAD")
+	if err != nil {
+		return 0, nil
+	}
+	n, _ := strconv.Atoi(strings.TrimSpace(string(out)))
+	names, _ := execCommand(ctx, repo.Root, "git", "diff", "--name-only", "-z", base+"...HEAD")
+	var files []string
+	for _, f := range strings.Split(strings.TrimSuffix(string(names), "\x00"), "\x00") {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	return n, files
+}
+
+func dreamReviewTable(review dreamReview) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Review Dreams · %s · %s\n", review.Run.ID, review.Run.Status)
+	w := tabwriter.NewWriter(&b, 0, 4, 2, ' ', 0)
+	fmt.Fprintln(w, "#\tTASK\tSTATUS\tVERDICT\tFILES\t+LINES\t-LINES\tCOMMITS\tBRANCH")
+	for _, row := range review.Tasks {
+		title := strings.TrimPrefix(row.Task.Title, "Hyla Dream / ")
+		fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%d\t+%d\t-%d\t%d\t%s\n", row.Index, title, row.Status, row.Verdict, row.Files, row.Added, row.Removed, row.Commits, row.Task.Branch)
+	}
+	_ = w.Flush()
+	for _, row := range review.Tasks {
+		if row.Status == "queued" || row.Task.Worktree == "" && row.Verdict == "clean" {
+			continue
+		}
+		fmt.Fprintf(&b, "\n%d. %s\n", row.Index, row.Task.Title)
+		if len(row.Changed) > 0 {
+			fmt.Fprintf(&b, "   changed: %s\n", strings.Join(row.Changed, ", "))
+		}
+		if row.Task.Error != "" {
+			fmt.Fprintf(&b, "   error: %s\n", row.Task.Error)
+		}
+		if row.Task.TripReason != "" {
+			fmt.Fprintf(&b, "   tripped: %s\n", row.Task.TripReason)
+		}
+		if row.Task.Worktree != "" {
+			fmt.Fprintf(&b, "   review: git -C %s diff %s\n", shellQuote(row.Task.Worktree), review.Run.Base)
+		}
+		fmt.Fprintf(&b, "   replay: hyla dream replay %s %d --agent %s\n", review.Run.ID, row.Index, review.Run.Agent)
+	}
+	return b.String()
 }
 
 func startDream(call dreamCall, f *flags) error {
@@ -249,15 +448,26 @@ func dreamReport(run proto.FactoryRun) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	review := dreamReviewOf(run)
+	candidates, clean, failed := 0, 0, 0
+	for _, row := range review.Tasks {
+		switch row.Verdict {
+		case "candidate":
+			candidates++
+		case "clean":
+			clean++
+		case "failed", "tripped":
+			failed++
+		}
+	}
+	fmt.Fprintf(&b, "\nFound: %d tasks · %d candidates · %d clean · %d failed\n", len(run.Tasks), candidates, clean, failed)
+	for _, row := range review.Tasks {
+		title := strings.TrimPrefix(row.Task.Title, "Hyla Dream / ")
+		fmt.Fprintf(&b, "  %d. %s · %s · %s · %d files +%d −%d\n", row.Index, title, row.Status, row.Verdict, row.Files, row.Added, row.Removed)
+	}
 	for _, task := range run.Tasks {
 		title, _, _ := strings.Cut(task.Prompt, "\n")
-		status := task.Status
-		if status == "verified" {
-			status = "finished"
-			if run.CheckCmd != "" {
-				status = "check passed"
-			}
-		}
+		status := dreamTaskStatus(run, task)
 		fmt.Fprintf(&b, "\n%s · %s · %s\n", title, status, task.Branch)
 		for _, detail := range []string{task.TripReason, task.Error} {
 			if detail != "" {
@@ -286,4 +496,10 @@ func dreamReport(run proto.FactoryRun) string {
 		}
 	}
 	return b.String()
+}
+
+func execCommand(ctx context.Context, dir, name string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = dir
+	return cmd.Output()
 }

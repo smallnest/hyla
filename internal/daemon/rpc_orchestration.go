@@ -301,6 +301,14 @@ func (d *Daemon) callOrchestration(c *controlConn, method string, raw json.RawMe
 		}
 		return true, d.factoryStop(p.ID), true
 
+	case "dream.replay":
+		var p proto.DreamReplayParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.dreamReplay(p)
+		return res, err, true
+
 	case "factory.digest":
 		var p proto.FactoryDigestParams
 		if err := rpcDecode(raw, &p); err != nil {
