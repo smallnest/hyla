@@ -963,7 +963,7 @@ func TestSidebarRowKeepsTime(t *testing.T) {
 	}
 }
 
-// A session's name starts where its project's does, past the badge.
+// A session's name sits RowChildIndent past its project's name.
 func TestSessionAlign(t *testing.T) {
 	a := testApp(t)
 	a.St.Projects[0].Name = "proj"
@@ -978,8 +978,8 @@ func TestSessionAlign(t *testing.T) {
 	if !ok {
 		t.Fatalf("no session name; texts %q", tt.Texts())
 	}
-	if s.X != p.X {
-		t.Errorf("the session's name starts at %v, the project's at %v", s.X, p.X)
+	if want := p.X + layout.RowChildIndent; s.X != want {
+		t.Errorf("the session's name starts at %v, want %v (project's %v + %v)", s.X, want, p.X, layout.RowChildIndent)
 	}
 }
 

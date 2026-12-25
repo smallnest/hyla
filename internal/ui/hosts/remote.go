@@ -466,7 +466,7 @@ func hostDisplayAddr(h *host.Host) string {
 // projects: how the app stands with it, and what the user may do about
 // it.
 func HostHeader(a App, c *ui.Context, pal *theme.Palette, h *host.Host, top float32) {
-	hdr := ui.Row(c.Key("remote-"+h.Name)).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, RowInset).Gap(6).AlignItems(ui.Center).Radius(6)
+	hdr := ui.Row(c.Key("remote-"+h.Name)).Height(26).Margin(top, 0, 2, 0).Padding(0, 6, 0, RowInset).Gap(6).AlignItems(ui.Center).Radius(6)
 	hovered := hdr.Hovered()
 	if hovered {
 		hdr.Background(pal.RowHover)

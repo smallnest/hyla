@@ -415,7 +415,7 @@ func hiddenSection(x App, c *ui.Context, pal *theme.Palette, top float32) {
 	if pal.Dark {
 		inset++
 	}
-	hdr := ui.Row(c.Key("hidden-projects")).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
+	hdr := ui.Row(c.Key("hidden-projects")).Height(26).Margin(top, 0, 2, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
 	if hdr.Clicked() {
 		*open = !*open
 		x.SavePrefs()
@@ -439,7 +439,7 @@ func hiddenSection(x App, c *ui.Context, pal *theme.Palette, top float32) {
 // click leaves it hidden, and only Show Project brings it back.
 func hiddenRow(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, inset float32) {
 	id := g.Project.ID
-	row := ui.Row(c.Key("hidden-"+id)).Height(28).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
+	row := ui.Row(c.Key("hidden-"+id)).Height(26).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
 	hovered := row.Hovered()
 	if hovered {
 		row.Background(pal.RowHover)
@@ -469,7 +469,7 @@ func dateHeader(x App, c *ui.Context, pal *theme.Palette, key, label string, cou
 	if pal.Dark {
 		inset++
 	}
-	ui.Row(c.Key(key)).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Children(func() {
+	ui.Row(c.Key(key)).Height(26).Margin(top, 0, 2, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, label).FontSize(style.T(12.5)).FontWeight(600).TextColor(pal.Group).SingleLine().Shrink(1)
 		ui.Textf(c, "%d", count).FontSize(style.T(12.5)).TextColor(pal.TextFaint).FontFeatures("tnum")
 	})
@@ -507,7 +507,7 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 	if pal.Dark {
 		inset++
 	}
-	hdr := ui.Row(c.Key("project-"+key)).Height(28).Margin(top, 0, 3, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
+	hdr := ui.Row(c.Key("project-"+key)).Height(26).Margin(top, 0, 2, 0).Padding(0, 6, 0, inset).Gap(6).AlignItems(ui.Center).Radius(6)
 	renaming := id != "" && x.RenameState().Project == id
 	// The name is the project's handle: dragged, it moves the project to
 	// another place under its host.
@@ -531,14 +531,14 @@ func groupView(x App, c *ui.Context, pal *theme.Palette, g sidebar.Group, top fl
 	if id != "" {
 		if d, over := ui.DragOver[sidebar.ProjectDrag](hdr); over && d.Host == g.Host && d.ID != id {
 			_, y, _ := hdr.PointerPosition()
-			after := y > 14
+			after := y > 13
 			x.Drag().At, x.Drag().After = id, after
 			hdr.Background(pal.RowHover)
 			sidebar.DragLine(hdr, pal, after)
 		}
 		if d, ok := ui.Drop[sidebar.ProjectDrag](hdr); ok && d.Host == g.Host && d.ID != id {
 			_, y, _ := hdr.PointerPosition()
-			after := y > 14
+			after := y > 13
 			if x.Drag().At == id {
 				// The side the insertion line last showed.
 				after = x.Drag().After
@@ -738,10 +738,14 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 	// and changes, a line of its own under the name.
 	detailed := x.Settings().SidebarRows != "compact"
 	h := float32(layout.RowH)
+	radius := float32(8)
 	if detailed {
 		h = layout.RowH2
+		radius = 10
 	}
-	row := ui.Row(c.Key(s.ID)).Height(h).Padding(0, 10, 0, inset).Gap(layout.RowGap).AlignItems(ui.Center).Radius(10).Margin(0, 0, 1, 0)
+	// Sessions sit a touch further right than their project's header, so
+	// the children read as nested under it rather than beside it.
+	row := ui.Row(c.Key(s.ID)).Height(h).Padding(0, 10, 0, inset+layout.RowChildIndent).Gap(layout.RowGap).AlignItems(ui.Center).Radius(radius).Margin(0, 0, 1, 0)
 	hovered := row.Hovered()
 	if pal.Dark {
 		// Room for the chosen row's edge in every row, so that choosing
@@ -919,7 +923,7 @@ func sessionRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, n *i
 			// The name, the time and the status over the line of what the
 			// session is at, on the row's whole width, so that a long
 			// branch reads as far as it can.
-			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					mark(8)
 					name()

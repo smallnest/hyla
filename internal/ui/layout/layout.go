@@ -20,11 +20,14 @@ const (
 	TopBar  = 2 * BarMid
 	HeaderH = 2 * (BarMid - CardGap)
 	CardGap = 8 // around the card
-	RowH    = 34
-	RowH2   = 48 // a detailed row, of two lines
+	RowH    = 28
+	RowH2   = 42 // a detailed row, of two lines
 	// RowInset is where a sidebar row's text starts: a project's name and
 	// its sessions', the badge telling the project from its children.
 	RowInset = 12
+	// RowChildIndent indents session rows under a group header so children
+	// read as nested rather than beside it.
+	RowChildIndent = 4
 	// ProjectBadge is the square before a project's name, with its first
 	// letter; ProjectBadgeGap is the room after it.
 	ProjectBadge    = 20
@@ -36,8 +39,8 @@ const (
 	// tells it from the rows above. FoldedGap is that room when the group
 	// above shows its header alone, folded: headers apart need less than
 	// a header and the rows it closes.
-	GroupGap  = 18
-	FoldedGap = 8
+	GroupGap  = 12
+	FoldedGap = 4
 )
 
 // Chrome is where the sidebar's animation puts things, in whole pixels so

@@ -17,6 +17,7 @@ import (
 	"hyla/internal/settings"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/glyph"
+	"hyla/internal/ui/layout"
 	"hyla/internal/ui/marks"
 	"hyla/internal/ui/paints"
 	"hyla/internal/ui/style"
@@ -448,7 +449,7 @@ func row(a App, c *ui.Context, pal *theme.Palette, index int) {
 	if detailed {
 		height = RowH2
 	}
-	r := ui.Row(c.Key("ssh-"+h.Addr)).Height(height).Margin(0, 0, 1, 0).Padding(0, 10, 0, inset).Gap(Gap).AlignItems(ui.Center).Radius(8)
+	r := ui.Row(c.Key("ssh-"+h.Addr)).Height(height).Margin(0, 0, 1, 0).Padding(0, 10, 0, inset+layout.RowChildIndent).Gap(Gap).AlignItems(ui.Center).Radius(8)
 	r.Border(1, ui.Transparent)
 	bg := ui.Transparent
 	switch {
@@ -537,7 +538,7 @@ func row(a App, c *ui.Context, pal *theme.Palette, index int) {
 		} else {
 			// The name and the address over the row's width, as a detailed
 			// session's row has its name and detail.
-			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					mark(Gap)
 					top()
@@ -564,7 +565,7 @@ func row(a App, c *ui.Context, pal *theme.Palette, index int) {
 // one, in place of a project's sessions.
 func empty(a App, c *ui.Context, pal *theme.Palette) {
 	inset := float32(RowInset)
-	r := ui.Row(c.Key("ssh-empty")).Height(RowH).Margin(0, 0, 1, 0).Padding(0, 10, 0, inset).Gap(Gap).AlignItems(ui.Center).Radius(8)
+	r := ui.Row(c.Key("ssh-empty")).Height(RowH).Margin(0, 0, 1, 0).Padding(0, 10, 0, inset+layout.RowChildIndent).Gap(Gap).AlignItems(ui.Center).Radius(8)
 	if r.Hovered() {
 		r.Background(pal.RowHover)
 	}
@@ -583,8 +584,8 @@ func empty(a App, c *ui.Context, pal *theme.Palette) {
 // inset and the gap between its parts, and the square before a project's
 // name with the room after it.
 const (
-	RowH     = 34
-	RowH2    = 48 // a detailed row, of two lines
+	RowH     = layout.RowH
+	RowH2    = layout.RowH2 // a detailed row, of two lines
 	RowInset = 12
 	Gap      = 10
 	Badge    = 20
