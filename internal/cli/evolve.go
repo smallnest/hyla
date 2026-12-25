@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/anmitsu/go-shlex"
@@ -16,7 +17,8 @@ import (
 func evolveCmd(args []string) error {
 	f, err := parse(args, map[string]string{
 		"bench": "bench", "generations": "generations", "duration": "duration",
-		"agent": "agent", "goal": "goal", "out": "out",
+		"agent": "agent", "agents": "agents", "goal": "goal", "out": "out",
+		"budget": "budget", "price": "price", "fuzz": "fuzz", "fuzztime": "fuzztime",
 	}, map[string]string{"json": "json"})
 	if err != nil {
 		return err
@@ -54,6 +56,39 @@ func evolveCmd(args []string) error {
 			return usageErr("invalid --agent: %v", err)
 		}
 	}
+	if v, ok := f.vals["agents"]; ok {
+		for part := range strings.SplitSeq(v, ";;") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			a, err := shlex.Split(part, true)
+			if err != nil {
+				return usageErr("invalid --agents: %v", err)
+			}
+			c.Agents = append(c.Agents, a)
+		}
+	}
+	if v, ok := f.vals["budget"]; ok {
+		c.Budget, err = strconv.ParseFloat(v, 64)
+		if err != nil {
+			return usageErr("invalid --budget %q", v)
+		}
+	}
+	if v, ok := f.vals["price"]; ok {
+		c.Price, err = strconv.ParseFloat(v, 64)
+		if err != nil {
+			return usageErr("invalid --price %q", v)
+		}
+	}
+	c.Fuzz = f.vals["fuzz"]
+	c.FuzzTime = 10 * time.Second
+	if v, ok := f.vals["fuzztime"]; ok {
+		c.FuzzTime, err = time.ParseDuration(v)
+		if err != nil {
+			return usageErr("invalid --fuzztime %q", v)
+		}
+	}
 	if err := c.Validate(); err != nil {
 		return usageErr("%v", err)
 	}
@@ -67,7 +102,14 @@ func evolveCmd(args []string) error {
 				fmt.Printf("%d  %s: %s\n", g.Number, g.Decision, g.Reason)
 				return
 			}
-			fmt.Printf("%d  %-10s %g %s\n", g.Number, g.Decision, g.Median, unit)
+			line := fmt.Sprintf("%d  %-10s %g %s", g.Number, g.Decision, g.Median, unit)
+			if g.Proposer > 0 {
+				line += fmt.Sprintf("  (agent %d)", g.Proposer+1)
+			}
+			if g.Cost > 0 {
+				line += fmt.Sprintf("  $%.2f", g.Cost)
+			}
+			fmt.Println(line)
 		}
 	}
 	r, err := evolution.Run(ctx, c, progress)
@@ -80,6 +122,13 @@ func evolveCmd(args []string) error {
 			fmt.Println("Results:", r.Out)
 			if r.Best > 0 {
 				fmt.Printf("Best generation %d saved as best.patch\n", r.Best)
+			}
+			if r.Spent > 0 || r.Budget > 0 {
+				if r.Budget > 0 {
+					fmt.Printf("Budget: $%.2f / $%.2f (%s)\n", r.Spent, r.Budget, r.StopReason)
+				} else {
+					fmt.Printf("Spent: $%.2f\n", r.Spent)
+				}
 			}
 		}
 	}

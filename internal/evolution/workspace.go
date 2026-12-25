@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"hyla/internal/processgroup"
 )
@@ -105,45 +106,49 @@ func checkout(ctx context.Context, repo string, r Report, patch []byte) (string,
 	return dir, nil
 }
 
-func propose(ctx context.Context, repo string, r Report, best []byte, agent []string, prompt string) ([]byte, error) {
+func propose(ctx context.Context, repo string, r Report, best []byte, agent []string, prompt string, price float64) ([]byte, float64, error) {
 	dir, err := checkout(ctx, repo, r, best)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer os.RemoveAll(dir)
-	if _, err := command(ctx, dir, nil, append(agent, prompt)...); err != nil {
-		return nil, err
+	out, err := command(ctx, dir, nil, append(agent, prompt)...)
+	cost := agentCost(out, price)
+	if err != nil {
+		return nil, cost, err
 	}
 	if _, err := command(ctx, dir, nil, "git", "add", "-A"); err != nil {
-		return nil, err
+		return nil, cost, err
 	}
 	list, err := command(ctx, dir, nil, "git", "diff", "--cached", "--no-renames", "--name-only", "-z", r.Base)
 	if err != nil {
-		return nil, err
+		return nil, cost, err
 	}
 	if len(list) == 0 {
-		return nil, errors.New("agent made no new changes")
+		return nil, cost, errors.New("agent made no new changes")
 	}
 	for file := range strings.SplitSeq(strings.TrimSuffix(string(list), "\x00"), "\x00") {
 		if path.Dir(file) != filepath.ToSlash(r.Package) || !strings.HasSuffix(file, ".go") || strings.HasSuffix(strings.ToLower(file), "_test.go") {
-			return nil, fmt.Errorf("only non-test Go files in the target package may change: %q", file)
+			return nil, cost, fmt.Errorf("only non-test Go files in the target package may change: %q", file)
 		}
 		info, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(file)))
 		if err != nil || !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("expected a regular source file: %q", file)
+			return nil, cost, fmt.Errorf("expected a regular source file: %q", file)
 		}
 	}
 	patch, err := command(ctx, dir, nil, "git", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", r.Base)
 	if err != nil {
-		return nil, err
+		return nil, cost, err
 	}
 	if len(patch) == 0 || bytes.Equal(patch, best) {
-		return nil, errors.New("agent made no new changes")
+		return nil, cost, errors.New("agent made no new changes")
 	}
-	return patch, nil
+	return patch, cost, nil
 }
 
-func measure(ctx context.Context, repo string, r Report, patch []byte) ([]float64, float64, error) {
+// measure validates behavior with the package tests, the race detector and an
+// optional fuzz run, then measures the requested goal.
+func measure(ctx context.Context, repo string, r Report, c Config, patch []byte) ([]float64, float64, error) {
 	dir, err := checkout(ctx, repo, r, patch)
 	if err != nil {
 		return nil, 0, err
@@ -153,9 +158,40 @@ func measure(ctx context.Context, repo string, r Report, patch []byte) ([]float6
 	if _, err := command(ctx, pkg, nil, "go", "test", "-run=.", "-count=1", "."); err != nil {
 		return nil, 0, err
 	}
+	if _, err := command(ctx, pkg, nil, "go", "test", "-race", "-run=.", "-count=1", "."); err != nil {
+		return nil, 0, err
+	}
+	if c.Fuzz != "" {
+		d := c.FuzzTime
+		if d <= 0 {
+			d = 10 * time.Second
+		}
+		if _, err := command(ctx, pkg, nil, "go", "test", "-run=^$", "-fuzz=^"+c.Fuzz+"$", "-fuzztime="+d.String(), "."); err != nil {
+			return nil, 0, err
+		}
+	}
+	if r.Unit == unit("binary") {
+		size, err := binarySize(ctx, pkg, dir)
+		if err != nil {
+			return nil, 0, err
+		}
+		return []float64{size}, size, nil
+	}
 	out, err := command(ctx, pkg, nil, "go", "test", "-run=^$", "-bench=^"+r.Bench+"$", "-benchmem", "-count="+strconv.Itoa(sampleCount), ".")
 	if err != nil {
 		return nil, 0, err
 	}
 	return parseBenchmark(string(out), r.Bench, r.Unit)
+}
+
+func binarySize(ctx context.Context, pkg, dir string) (float64, error) {
+	out := filepath.Join(dir, "pkg.test")
+	if _, err := command(ctx, pkg, nil, "go", "test", "-c", "-o", out, "."); err != nil {
+		return 0, err
+	}
+	info, err := os.Stat(out)
+	if err != nil {
+		return 0, err
+	}
+	return float64(info.Size()), nil
 }
