@@ -32,10 +32,8 @@ Parallel Universe 把同一个 prompt 同时交给多个 Agent。每个 Agent �
 hyla arena start --agents claude,codex,opencode --test "go test ./..." \
   "重新设计首页，给我三个完全不同的方案"
 
-# 运行测试命令（尚未运行时）并在 Hyla 浏览器 pane 中打开预览页
-hyla universe preview <arena-id> --pane
-
-# 每个 lane 需要一个启动命令；{port} 会按 lane 替换
+# 每个 lane 需要一个启动命令；{port} 会按 lane 替换。
+# 若各 lane 尚无检查结果，会自动执行 arena 的 --test 命令；也可用 --test "<cmd>" 显式指定。
 hyla universe preview <arena-id> --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --pane
 
 # 把你想要的部分合成第四个版本
@@ -54,7 +52,7 @@ hyla universe combine <arena-id> "A 的导航栏、B 的布局、C 的配色"
 $ hyla arena start --agents claude,codex --test "go test ./..." "给登录接口加限流"
 arena 3f2a91c0  status: running
 
-$ hyla universe preview 3f2a91c0 --test --pane
+$ hyla universe preview 3f2a91c0 --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --test "go test ./..." --pane
 tests: 2 lanes passed
 preview: http://127.0.0.1:49213/  (browser pane pane 9c4e1b2)
 ```

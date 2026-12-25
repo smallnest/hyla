@@ -32,10 +32,8 @@ Parallel Universe は 1 つのプロンプトを複数のエージェントに�
 hyla arena start --agents claude,codex,opencode --test "go test ./..." \
   "ホームページをまったく違う 3 案にデザインし直して"
 
-# テストコマンド（未実行なら）を実行し、Hyla のブラウザーペインでプレビューを開く
-hyla universe preview <arena-id> --pane
-
-# 各レーンに必要な起動コマンド。{port} はレーンごとに置き換えられる
+# 各レーンに必要な起動コマンド。{port} はレーンごとに置き換えられる。
+# 検証結果がまだなければアリーナの --test コマンドが自動実行される。--test "<cmd>" で明示指定もできる。
 hyla universe preview <arena-id> --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --pane
 
 # 欲しい部分を組み合わせて 4 つ目のバージョンを作る
@@ -54,7 +52,7 @@ hyla universe combine <arena-id> "A のナビゲーションバー、B のレイ
 $ hyla arena start --agents claude,codex --test "go test ./..." "ログインハンドラにレート制限を追加して"
 arena 3f2a91c0  status: running
 
-$ hyla universe preview 3f2a91c0 --test --pane
+$ hyla universe preview 3f2a91c0 --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --test "go test ./..." --pane
 tests: 2 lanes passed
 preview: http://127.0.0.1:49213/  (browser pane pane 9c4e1b2)
 ```

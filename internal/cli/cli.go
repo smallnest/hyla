@@ -185,8 +185,6 @@ func run(args []string) error {
 	switch cmd {
 	case "goal":
 		return goalCmd(args)
-	case "evolve":
-		return evolveCmd(args)
 	case "dream":
 		if dreamDryRun(args) {
 			return dreamCmd(nil, args)

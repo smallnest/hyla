@@ -32,10 +32,9 @@ When `HYLA_PANE` is set, `--pane` opens the preview in a browser pane split besi
 hyla arena start --agents claude,codex,opencode --test "go test ./..." \
   "Redesign the home page: give me three completely different approaches"
 
-# Run the test command (if not done yet) and open the preview page in a Hyla browser pane
-hyla universe preview <arena-id> --pane
-
-# Each lane needs a start command; {port} is replaced per lane
+# Each lane needs a start command; {port} is replaced per lane.
+# An arena's --test command runs automatically if no lane has a check result yet,
+# or pass --test "<cmd>" explicitly.
 hyla universe preview <arena-id> --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --pane
 
 # Combine the parts you want into a fourth version
@@ -54,7 +53,7 @@ In the preview page:
 $ hyla arena start --agents claude,codex --test "go test ./..." "Add rate limiting to the login handler"
 arena 3f2a91c0  status: running
 
-$ hyla universe preview 3f2a91c0 --test --pane
+$ hyla universe preview 3f2a91c0 --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --test "go test ./..." --pane
 tests: 2 lanes passed
 preview: http://127.0.0.1:49213/  (browser pane pane 9c4e1b2)
 ```

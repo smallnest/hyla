@@ -225,3 +225,42 @@ func TestDreamMorningReportPane(t *testing.T) {
 		t.Fatalf("opened %q content %q", opened, content)
 	}
 }
+
+func TestDreamReviewPane(t *testing.T) {
+	run := proto.FactoryRun{
+		Dream: true, ID: "fac_pane", Status: "done", Repo: t.TempDir(),
+		Tasks: []proto.FactoryTask{{ID: "ft_1", Title: "Hyla Dream / quality", Prompt: "Hyla Dream / quality\nInspect.", Status: "verified"}},
+	}
+	t.Setenv("HYLA_PANE", "")
+	var opened, content string
+	call := func(method string, params, out any) error {
+		switch method {
+		case "factory.status":
+			*out.(*proto.FactoryRun) = run
+			return nil
+		case "create":
+			p := params.(proto.CreateParams)
+			data, err := os.ReadFile(p.File)
+			if err != nil {
+				t.Fatalf("review file: %v", err)
+			}
+			content, opened = string(data), p.File
+			*out.(*proto.Session) = proto.Session{ID: "s1", Focus: "pane1"}
+			return nil
+		case "select":
+			return nil
+		default:
+			t.Fatalf("unexpected call %s", method)
+		}
+		return nil
+	}
+	if err := runDream(call, []string{"review", "fac_pane", "--pane"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(opened, "fac_pane-review.md") {
+		t.Fatalf("expected *-review.md path, got %q", opened)
+	}
+	if !strings.Contains(content, "Review Dreams · fac_pane") || !strings.Contains(content, "TASK") {
+		t.Fatalf("unexpected review pane content %q", content)
+	}
+}

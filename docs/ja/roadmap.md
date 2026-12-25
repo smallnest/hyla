@@ -1,11 +1,11 @@
 ---
 title: 機能ロードマップ
-description: Hyla が次に目指すもの——10 のアイデアと、それぞれが今どこまで実装されているか。
+description: Hyla が次に目指すもの——9 のアイデアと、それぞれが今どこまで実装されているか。
 ---
 
 # 機能ロードマップ
 
-Hyla はすでにマルチエージェント協働の基盤を持っています。Arena、Worktree、Browser、Replay、Merge Queue、Factory、クロスモデル Review、Pocket、Feishu ボット…… 以下の 10 のアイデアは、その次のステップ——プログラマーと AI の協働のしかたを再定義する——を探るものです。
+Hyla はすでにマルチエージェント協働の基盤を持っています。Arena、Worktree、Browser、Replay、Merge Queue、Factory、クロスモデル Review、Pocket、Feishu ボット…… 以下の 9 のアイデアは、その次のステップ——プログラマーと AI の協働のしかたを再定義する——を探るものです。
 
 各機能には現在の実装状況を記しています：
 
@@ -19,20 +19,19 @@ Hyla はすでにマルチエージェント協働の基盤を持っています
 
 | # | 機能 | 状態 | 場所 |
 | --- | --- | --- | --- |
-| 1 | Parallel Universe（並列宇宙プログラミング） | 実装済み | `hyla arena`、`hyla universe` |
-| 2 | Dream Mode（夢見モード） | 実装済み | `hyla dream` |
+| 1 | Parallel Universe（並列宇宙プログラミング） | 一部実装 | `hyla arena`、`hyla universe` · [ドキュメント](./universe.md) |
+| 2 | Dream Mode（夢見モード） | 一部実装 | `hyla dream` · [ドキュメント](./dream.md) |
 | 3 | Speculative Execution（投機的実行） | 未着手 | — |
-| 4 | Git for AI（AI 作業の Git） | 実装済み | `hyla checkpoint`、`hyla handoff`、`hyla review` |
+| 4 | Git for AI（AI 作業の Git） | 一部実装 | `hyla checkpoint`、`hyla handoff`、`hyla review` · [ドキュメント](./git-for-ai.md) |
 | 5 | Agent Stock Market（エージェント能力取引所） | 未着手 | — |
 | 6 | Agent Civilization（エージェント自治チーム） | 未着手 | — |
 | 7 | Living Software（自己修復するソフトウェア） | 未着手 | — |
 | 8 | Show Me（AI に指し示す） | 未着手 | — |
 | 9 | Agent Wormhole（マシン間の作業移行） | 未着手 | — |
-| 10 | Code Evolution（コードのダーウィン進化） | 実装済み | `hyla evolve` |
 
 ## 1. Parallel Universe（並列宇宙プログラミング）
 
-**状態：実装済み**
+**状態：一部実装**
 
 Write once. Explore every possibility.
 
@@ -47,17 +46,22 @@ Write once. Explore every possibility.
 **実装済み**
 
 - `hyla arena start`：複数エージェントを同じプロンプトで隔離 worktree の中で並列競走させる（[マルチエージェント・アリーナ & クロスレビュー](./arena.md) を参照）。
-- `hyla universe start` は `hyla arena start` の別名。
+- `hyla universe start` は `hyla arena start` の別名（[並列宇宙プログラミング](./universe.md) を参照）。
 - `hyla universe preview <id> --cmd '…'`：各 worktree でフォアグラウンドのサーバーを動かし、各レーンのライブプレビューを並べたページを開く。
 - そのページの「Mirror scroll, clicks and marked searches from the first pane」が操作同期の第一歩。
-- `hyla universe preview <id> --pane` はプレビューページを Hyla のブラウザーペインで開き（`HYLA_PANE` があれば現在のペインの隣に split、なければ新しいセッション）、`--test` はページを開く前にアリーナの検証コマンドを実行する。
+- `hyla universe preview <id> --cmd '…' --pane` はプレビューページを Hyla のブラウザーペインで開く（`HYLA_PANE` があれば現在のペインの隣に split、なければ新しいセッション）。検証結果がまだなければアリーナの `--test` コマンドが自動実行され、`--test "<cmd>"` で明示指定もできる。
 - メトリクスパネル：各レーンにテスト結果、メモリ（RSS）、レイテンシ、変更行数、コミット数を表示し、2 秒ごとに `/universe/metrics` から更新する。
 - リクエスト比較：ページから同じリクエスト（`/universe/request`）を各レーンへ送り、ステータス・レイテンシ・本文を並べて表示し、応答が同一かどうかを示す。
-- `Combine`：ページのフォーム（または `hyla universe combine <id> --request "…" [--agent …]`）が、エージェントにブランチ `arena/<id>/combine` で 4 つ目のバージョンを合成させ、新しい Hyla セッションとして開く。
+- `Combine`：ページのフォーム（または `hyla universe combine <id> "…" [--agent …]`）が、エージェントにブランチ `arena/<id>/combine` で 4 つ目のバージョンを合成させ、新しい Hyla セッションとして開く。
+
+**未実装**
+
+- 汎用的なフォーム入力同期（ログイン入力など）と SPA／URL 遷移の同期。現在はスクロール比率、一意な `button`/`a[href]` のクリック、明示マーク付きの `input[type="search"][data-hyla-sync][id]` のみを同期。
+- `--cmd` なしでビルド・起動コマンドを自動検出する機能。
 
 ## 2. Dream Mode（夢見モード）
 
-**状態：実装済み**
+**状態：一部実装**
 
 あなたが眠っている間に、Hyla が解決する価値のある問題を自分で見つけます。Factory がユーザーから Issue を受け取るのに対し、Dream Mode は自らタスクを見つけ、隔離環境で作業し、朝のレポートを残します。
 
@@ -78,11 +82,17 @@ Write once. Explore every possibility.
 
 - `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
 - `hyla dream ls`、`hyla dream report [id]`、`hyla dream stop <id>`。
-- 6 つのモードすべてが利用可能。各タスクは Factory の worktree で実行され、自動マージはしない（[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
+- 6 つのモードすべてが利用可能。各タスクは Factory の worktree で実行され、自動マージはしない（[Dream Mode](./dream.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
 - 朝のレポート：`hyla dream report [id]` は `Found: N tasks · N candidates · N clean · N failed` とタスクごとの 1 行要約を先頭に表示し、続けて詳細を並べる。`--pane` はレポートをファイルに書き、Hyla のファイルペインで開く（現在のペインの隣に split、または新しいセッション）。
-- `Review Dreams`：`hyla dream review [id] [--json] [--pane]` はタスクごとの状態、判定、変更ファイル、行数、コミット数、ブランチと review／replay コマンドを表示する。`--pane` はファイルペインで開く。
+- `Review Dreams`：`hyla dream review [id] [--json] [--pane]` はタスクごとの状態、判定、変更ファイル、行数、コミット数、ブランチと review／replay コマンドを表示する。`--pane` はレビュー表をファイルペインで開く。
 - 実験のリプレイ：`hyla dream replay <run> [task] [--agent …] [--prompt …]` は新しい worktree で実験を再実行し、元の実験の要約を表示するファイルペインを横に split で開く。
 - カエルの睡眠アニメーション：Dream の実行中、カエルは目を閉じて呼吸しながら眠り、頭上の思考バブルに研究中の問いを表示する（`petme`、`proto.State.Dream`）。
+
+**未実装**
+
+- トークン／費用予算と CPU／メモリ上限（現在の制限項目は分数、出力 KB、並列数、繰り返しエラー回数）。
+- 夜間やアイドル時の自動スケジュール実行。
+- ファイルペインとカエルの睡眠アニメーション以外の専用デスクトップレビュー UI。
 
 ## 3. Speculative Execution（投機的実行）
 
@@ -99,7 +109,7 @@ Your decisions can wait. Your agents don't have to.
 
 ## 4. Git for AI（AI 作業の Git）
 
-**状態：実装済み**
+**状態：一部実装**
 
 Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI によるコーディングの過程を、操作できる 1 本のツリーとして整理します。
 
@@ -131,7 +141,7 @@ Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI 
 
 **実装済み**
 
-- `hyla checkpoint ls|create|restore|fork`：ターンごとの working tree スナップショット——restore は working tree を戻し、fork はスナップショットから隔離 worktree のセッションを開く（[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
+- `hyla checkpoint ls|create|restore|fork`：ターンごとの working tree スナップショット——restore は working tree を戻し、fork はスナップショットから隔離 worktree のセッションを開く（[Git for AI](./git-for-ai.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
 - `hyla handoff`：ペインの直近のタイムラインのターン、git の変更、共有コンテキストボードを別のエージェントやペインへ渡す（[ペイン間の連携](./pane-collaboration.md) を参照）。
 - `hyla review`：ペインの隣に読み取り専用の対抗クロスレビューを split で開く。
 - `hyla checkpoint cherry-pick <id> [--target pane|dir]`：手動の安全スナップショットを取ってから、あるターンの変更を対象の working tree に適用する。
@@ -139,6 +149,14 @@ Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI 
 - `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'`：各チェックポイントのツリーに対して検証コマンドを実行し、最初の悪いターンと最後の良いターンを二分探索で見つける。
 - `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]`：チェックポイントのツリーを新しい worktree に復元し、そこでエージェントを起動する（既定のプロンプトはセッションのタイムラインから元の指示を取る）。
 - `hyla checkpoint blame <file>:<line> [--target pane|dir]`：その行を生んだターンと、そのセッション・ペイン・エージェント・意思決定ラベル・ユーザー指示を報告する。
+
+**未実装**
+
+- `cherry-pick`、`rebase`、`bisect`、`replay`、`blame` のデスクトップ UI（現在のチェックポイントダイアログは list/create/restore/fork のみ対応）。
+- 視覚的な分岐ツリー表示とエディター内クリック式 Blame。
+- 永続化された親子リンク付き DAG（現在はフラットなメモリ内リスト）。
+- ターン単位で再適用する Rebase（現在は 1 つのスカッシュ済み diff を適用）。
+- 行番号のずれに耐える Blame（現在は同じ行番号での完全一致テキストのみ照合）。
 
 ## 5. Agent Stock Market（エージェント能力取引所）
 
@@ -167,6 +185,8 @@ Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI 
 - 対立する案は実験で決め、本当に人間の判断が要る問題だけをあなたに上げる。
 - 全体をリアルタイム戦略ゲームのように眺められ、各エージェントの状態・依存・成果がリアルタイムに見える。
 - エージェントの会議室に入って、傍聴し、口を挟み、決定できる。
+
+既存の基盤：`hyla handoff`、共有コンテキストボード、クロスレビュー（[ペイン間の連携](./pane-collaboration.md)）、[サブエージェント](../subagents.md)。
 
 ## 7. Living Software（自己修復するソフトウェア）
 
@@ -237,69 +257,33 @@ Hyla は選択領域と関連する UI 情報を撮り、対応するアプリ�
 
 よくある場面：ノート PC の電池が切れそうなのでサーバーへ移す。Mac で書いて Windows で検証する。ローカルのリソースが足りないのでビルドとテストをリモートに任せる。会社から家に戻り、別の PC で同じタスクを続ける。最初の版では Git の状態・未コミットの変更・タスクの文脈・再開可能なセッション履歴を移し、移行先でエージェントを起動し直します。
 
-Hyla にはすでに daemon、Remote、Pocket、BeaconTower があり、この方向性とよく合っています。
-
-## 10. Code Evolution（コードのダーウィン進化）
-
-**状態：実装済み**
-
-関数やモジュールを選び、「動作を変えずにできるだけ速く。予算 10 ドル、2 時間」と伝えます。Hyla は進化実験を続けます：
-
-```text
-Generation 0    ████████████████████  1250 ns/op
-Generation 1    ████████████████       986 ns/op
-Generation 2    ████████████           751 ns/op
-Generation 3    ███████████            692 ns/op
-Generation 4    ███████                438 ns/op
-Generation 5    █████                  312 ns/op
-
-Best candidate: 4.0x faster
-Allocations:    12 → 0
-Tests:          328/328 passed
-Budget:         $7.21 / $10
-```
-
-各世代で複数のエージェントが最適化を提案し、ベンチマークを自動実行し、固定テストと差分テストで挙動を確認し、性能が悪化した案や挙動が壊れた案を捨て、次の世代が良い案を引き継ぎます。実験の履歴とレビュー可能なパッチはすべて残します。
-
-目標は、最小メモリ、最小バイナリ、最速起動、最低 CPU、最少ネットワーク要求、最低 P99 レイテンシにもできます。
-
-```sh
-hyla evolve ./internal/daemon \
-  --bench BenchmarkDispatch \
-  --goal latency \
-  --budget 10 \
-  --duration 2h
-```
-
-**実装済み**
-
-- `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs] [--generations 3] [--duration 30m] [--agent '…'] [--out dir] [--json]`
-- 各世代でエージェントに現在の最良パッチの上で最適化させ、トップレベルの benchmark を 3 回サンプルし、最良のパッチを `best.patch` として保存し、履歴を `report.json` に残す。パッケージのテストは通過する必要があり、パッチは自動適用されない。
-- `--budget <USD>`：消費額が予算に達したら停止する。`--price <100 万トークンあたり USD>` はトークン数から費用を換算し、Claude の `total_cost_usd` 出力はそのまま使う。`--duration` でも停止する。
-- `--agents 'agent1;;agent2'`：各世代で複数のエージェントが並列に提案し、同じベースラインから中央値が最小のものを選ぶ。
-- 各候補はベースラインと比較される：パッケージのテストは `-race` 付きで通過し、`go test -json` の各結果がベースラインと一致しなければならない（差分チェック）。`--fuzz <FuzzName> [--fuzztime 10s]` は各候補に fuzz ターゲットを実行する。
-- `--goal binary`：コンパイルされたパッケージテストのバイナリサイズを最小化する。`latency`、`bytes`、`allocs` と並ぶ目標。
+Hyla にはすでに daemon、[Remote](./remote.md)、[Pocket](./pocket.md)、[BeaconTower](./beacontower.md)、[Sync](./sync.md) があり、この方向性とよく合っています。
 
 ## 優先度
 
-下表は元のリストによる 10 のアイデアの主観的な順位で、難易度は最初の使える版の目安です。
+下表は元のリストによる 9 のアイデアの主観的な順位に現在の状態を併記したものです。難易度は最初の使える版の目安です。
 
-| 機能 | 目を引く度 | 実用性 | 実装難易度 |
-| --- | :---: | :---: | :---: |
-| 並列宇宙プログラミング | ★★★★★ | ★★★★★ | 中 |
-| 夢見モード | ★★★★★ | ★★★★ | 中 |
-| 投機的実行 | ★★★★★ | ★★★★★ | 中〜高 |
-| AI 作業の Git | ★★★★ | ★★★★★ | 高 |
-| エージェント能力取引所 | ★★★★ | ★★★★ | 中 |
-| エージェント自治チーム | ★★★★★ | ★★★★ | 高 |
-| 自己修復するソフトウェア | ★★★★★ | ★★★★★ | 高 |
-| AI に指し示す | ★★★★★ | ★★★★★ | 中〜高 |
-| マシン間の作業移行 | ★★★★ | ★★★★ | 高 |
-| コードのダーウィン進化 | ★★★★★ | ★★★★★ | 中 |
-
-賭けるなら：**Parallel Universe**、**Code Evolution**、**Dream Mode**——ちょうどすでに実装済みの 3 つです。3 つは Hyla 4.0 のテーマにまとめられます：
+| # | 機能 | 状態 | 目を引く度 | 実用性 | 実装難易度 |
+| --- | --- | --- | :---: | :---: | :---: |
+| 1 | 並列宇宙プログラミング | 一部実装 | ★★★★★ | ★★★★★ | 中 |
+| 2 | 夢見モード | 一部実装 | ★★★★★ | ★★★★ | 中 |
+| 3 | 投機的実行 | 未着手 | ★★★★★ | ★★★★★ | 中〜高 |
+| 4 | AI 作業の Git | 一部実装 | ★★★★ | ★★★★★ | 高 |
+| 5 | エージェント能力取引所 | 未着手 | ★★★★ | ★★★★ | 中 |
+| 6 | エージェント自治チーム | 未着手 | ★★★★★ | ★★★★ | 高 |
+| 7 | 自己修復するソフトウェア | 未着手 | ★★★★★ | ★★★★★ | 高 |
+| 8 | AI に指し示す | 未着手 | ★★★★★ | ★★★★★ | 中〜高 |
+| 9 | マシン間の作業移行 | 未着手 | ★★★★ | ★★★★ | 高 |
 
 > # Hyla 4.0 — Explore the possibilities.
 >
 > 昼は、あなたと AI がソフトウェアのいろいろな未来を探る。
 > 夜は、AI がソフトウェアをより良くする可能性を探し続ける。
+
+**Parallel Universe**、**Dream Mode**、**Git for AI** の CLI 基盤は動作しています。
+
+### 次の一手
+
+- **既存 3 機能の深化：** Git for AI のデスクトップ UI、Dream Mode のトークン予算と自動スケジュール、Parallel Universe の汎用フォーム・遷移同期。
+- **レバレッジが高い未着手項目：** **Agent Stock Market (#5)**（Arena・Dream の結果とコストデータを直接活用）と **Agent Wormhole (#9)**（daemon・Remote・Pocket・BeaconTower・Sync を直接活用）、次いで **Speculative Execution (#3)**。
+- **長期テーマ：** **Agent Civilization (#6)**、**Living Software (#7)**、**Show Me (#8)** は、より大規模なオーケストレーション、外部観測基盤、OS レベルの UI 連携を伴う。

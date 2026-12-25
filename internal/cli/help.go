@@ -209,22 +209,6 @@ var commands = []command{
     and --dry-run to print session arguments without starting the agent.`,
 	},
 	{
-		name: "evolve", group: "agents",
-		summary: "test successive Go optimizations and keep the best patch",
-		usage: `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs|binary]
-    [--generations 3] [--duration 30m] [--agent 'codex exec --sandbox workspace-write']
-    [--agents 'claude -p --output-format json;;codex exec'] [--budget 10] [--price 3]
-    [--fuzz FuzzName] [--fuzztime 10s] [--out new-directory] [--json]
-    Runs the package tests, the race detector and an optional fuzz target, then
-    compares three samples of one top-level benchmark. Starts at HEAD. Each
-    generation asks every agent (--agent and --agents, separated by ;;) in
-    parallel and keeps the best candidate. --budget caps estimated agent spend
-    in US dollars; --price is dollars per million tokens for agents that report
-    tokens but no cost. --goal binary measures the compiled test binary size.
-    Charges may apply. Writes report.json and, on improvement, best.patch.
-    Never applies the patch.`,
-	},
-	{
 		name: "dream", group: "agents",
 		summary: "explore a committed project overnight in isolated worktrees",
 		usage: `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing]

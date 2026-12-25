@@ -222,7 +222,7 @@ func runDream(call dreamCall, args []string) error {
 		}
 		fmt.Print(dreamReviewTable(review))
 		if f.set["pane"] {
-			return openDreamReport(call, run, dreamReport(run))
+			return openDreamPane(call, run, "review", "dream review", "dream review", dreamReviewTable(review))
 		}
 		return nil
 	case "report":
@@ -231,7 +231,7 @@ func runDream(call dreamCall, args []string) error {
 		}
 		fmt.Print(dreamReport(run))
 		if f.set["pane"] {
-			return openDreamReport(call, run, dreamReport(run))
+			return openDreamPane(call, run, "morning", "dream report", "morning report", dreamReport(run))
 		}
 		return nil
 	}
@@ -268,9 +268,9 @@ func replayDream(call dreamCall, run proto.FactoryRun, f *flags, pos []string) e
 	return nil
 }
 
-// openDreamReport writes the morning report to a file and shows it in a
-// Hyla file pane: beside the current pane inside Hyla, else in a new session.
-func openDreamReport(call dreamCall, run proto.FactoryRun, report string) error {
+// openDreamPane writes dream output to a file and shows it in a Hyla file
+// pane: beside the current pane inside Hyla, else in a new session.
+func openDreamPane(call dreamCall, run proto.FactoryRun, suffix, name, label, content string) error {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return err
@@ -283,20 +283,20 @@ func openDreamReport(call dreamCall, run proto.FactoryRun, report string) error 
 	if id == "" {
 		id = "dream"
 	}
-	path := filepath.Join(dir, id+"-morning.md")
-	if err := os.WriteFile(path, []byte(report), 0o600); err != nil {
+	path := filepath.Join(dir, id+"-"+suffix+".md")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		return err
 	}
 	var sess proto.Session
 	if pane := os.Getenv("HYLA_PANE"); pane != "" {
 		err = call("split", proto.CreateParams{Split: pane, Direction: "down", Ratio: 0.5, File: path}, &sess)
 	} else {
-		err = call("create", proto.CreateParams{Dir: run.Repo, Name: "dream report", File: path}, &sess)
+		err = call("create", proto.CreateParams{Dir: run.Repo, Name: name, File: path}, &sess)
 	}
 	if err != nil {
 		return err
 	}
-	fmt.Printf("morning report: pane %s (%s)\n", sess.Focus, path)
+	fmt.Printf("%s: pane %s (%s)\n", label, sess.Focus, path)
 	return nil
 }
 

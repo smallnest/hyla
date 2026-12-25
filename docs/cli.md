@@ -231,15 +231,12 @@ hyla dream report [run-id] --pane
 hyla dream review [run-id] [--pane] [--json]
 hyla dream replay <run-id> [task|index] [--agent codex]
 
-hyla evolve ./internal/daemon --bench BenchmarkDispatch --goal latency --budget 10 \
-  --agents 'claude -p;;codex exec' --fuzz FuzzEncode --out evolve-out
-
 hyla factory start --issues 17,20 --agent claude --cmd "go test ./..." --auto-enqueue
 hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-See [Multi-Agent Arena & Cross-Review](./arena.md), [Parallel Universe](./universe.md), [Dream Mode](./dream.md), [Git for AI](./git-for-ai.md), [Code Evolution](./evolution.md), [Merge Queue & Browser Verification Gate](./merge-queue.md), and [Guardrails, Checkpoints & Overnight Factory](./factory.md).
+See [Multi-Agent Arena & Cross-Review](./arena.md), [Parallel Universe](./universe.md), [Dream Mode](./dream.md), [Git for AI](./git-for-ai.md), [Merge Queue & Browser Verification Gate](./merge-queue.md), and [Guardrails, Checkpoints & Overnight Factory](./factory.md).
 
 ## Configuration and setup
 

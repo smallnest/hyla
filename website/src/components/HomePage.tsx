@@ -32,7 +32,7 @@ const featureLinks = [
   '/docs/pane-collaboration',
 ];
 
-// The four experimental features that shipped, listed under their names.
+// The three experimental features that shipped, listed under their names.
 type Frontier = {
   name: string;
   summary: string;
@@ -68,14 +68,6 @@ const frontiers: Record<Locale, Frontier[]> = {
       href: '/docs/git-for-ai',
       link: 'Git for AI guide',
     },
-    {
-      name: 'Code Evolution',
-      summary: 'Let the code evolve toward a goal: several agents propose optimizations in parallel while a dollar budget caps the run.',
-      points: ['--budget and --price cap spend', 'Differential test outcomes and --fuzz', 'Goals: latency, bytes, allocs, binary'],
-      cmd: '$ hyla evolve ./pkg --bench BenchmarkX --budget 10',
-      href: '/docs/evolution',
-      link: 'Code Evolution guide',
-    },
   ],
   ja: [
     {
@@ -101,14 +93,6 @@ const frontiers: Record<Locale, Frontier[]> = {
       cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
       href: '/docs/git-for-ai',
       link: 'Git for AI ガイド',
-    },
-    {
-      name: 'Code Evolution（コードのダーウィン進化）',
-      summary: 'コードを目標に向かって進化させます。複数のエージェントが並列に最適化を提案し、ドル予算が実行を制限します。',
-      points: ['--budget と --price で費用を制限', '差分テストの結果比較と --fuzz', '目標：latency、bytes、allocs、binary'],
-      cmd: '$ hyla evolve ./pkg --bench BenchmarkX --budget 10',
-      href: '/docs/evolution',
-      link: 'Code Evolution ガイド',
     },
   ],
   zh: [
@@ -136,14 +120,6 @@ const frontiers: Record<Locale, Frontier[]> = {
       href: '/docs/git-for-ai',
       link: 'Git for AI 指南',
     },
-    {
-      name: 'Code Evolution 代码达尔文进化',
-      summary: '让代码朝目标不断进化：多个智能体并行提出优化，美元预算限制花费。',
-      points: ['--budget 与 --price 控制花费', '差分测试结果与 --fuzz', '目标：latency、bytes、allocs、binary'],
-      cmd: '$ hyla evolve ./pkg --bench BenchmarkX --budget 10',
-      href: '/docs/evolution',
-      link: 'Code Evolution 指南',
-    },
   ],
 };
 
@@ -151,17 +127,17 @@ const frontierHead: Record<Locale, { kicker: string; title: string; lead: string
   en: {
     kicker: '07 — experimental features',
     title: 'Experimental features',
-    lead: 'Four new ideas, complete and built into Hyla. Each uses Hyla panes where it helps.',
+    lead: 'Three new ideas, built into Hyla. Each uses Hyla panes where it helps.',
   },
   ja: {
     kicker: '07 — 実験的な機能',
     title: '実験的な機能',
-    lead: 'Hyla に組み込まれた 4 つの新しいアイデア。必要な場面では Hyla のペインを使います。',
+    lead: 'Hyla に組み込まれた 3 つの新しいアイデア。必要な場面では Hyla のペインを使います。',
   },
   zh: {
     kicker: '07 — 实验特性',
     title: '实验特性',
-    lead: '四个已完成的 Hyla 新设想，并在合适的地方直接使用 Hyla 窗格。',
+    lead: '三个已落地的 Hyla 新设想，并在合适的地方直接使用 Hyla 窗格。',
   },
 };
 
@@ -1002,7 +978,7 @@ export default function HomePage(props: { locale: Locale }) {
         </div>
       </section>
 
-      {/* Experimental features: the four shipped ideas */}
+      {/* Experimental features: the three shipped ideas */}
       <section class="hx-section" id="frontiers">
         <div class="hx-wrap">
           <header class="hx-head hx-reveal">

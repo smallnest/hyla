@@ -222,7 +222,7 @@ hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-参见 [多智能体竞技场与交叉审查](./arena.md)、[Parallel Universe 平行宇宙编程](./universe.md)、[Dream Mode 做梦模式](./dream.md)、[Git for AI](./git-for-ai.md)、[Code Evolution 代码达尔文进化](./evolution.md)、[本地合并队列与浏览器回归门禁](./merge-queue.md) 与 [多智能体护栏、时间旅行与夜间工厂](./factory.md)。
+参见 [多智能体竞技场与交叉审查](./arena.md)、[Parallel Universe 平行宇宙编程](./universe.md)、[Dream Mode 做梦模式](./dream.md)、[Git for AI](./git-for-ai.md)、[本地合并队列与浏览器回归门禁](./merge-queue.md) 与 [多智能体护栏、时间旅行与夜间工厂](./factory.md)。
 
 ## 配置与设置
 
