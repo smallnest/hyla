@@ -189,6 +189,19 @@ func (d *Daemon) findPane(ref string) *pane {
 // the one that can only be the agent's, its only pane yet to tell a
 // session (or, of several, the only one in the agent's dir), else its
 // only pane; away tells it.
+func sameAgentDir(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	ca, cb := filepath.Clean(a), filepath.Clean(b)
+	if ca == cb {
+		return true
+	}
+	ea, errA := filepath.EvalSymlinks(ca)
+	eb, errB := filepath.EvalSymlinks(cb)
+	return errA == nil && errB == nil && ea == eb
+}
+
 func (d *Daemon) agentPane(pid int, agent, dir string) (found *pane, away bool) {
 	d.mu.Lock()
 	panes := make([]*pane, 0, len(d.panes))
@@ -197,7 +210,7 @@ func (d *Daemon) agentPane(pid int, agent, dir string) (found *pane, away bool) 
 	}
 	d.mu.Unlock()
 	byShell := make(map[int]*pane, len(panes))
-	var running, pending, inDir []*pane
+	var running, pending, pendingInDir, runningInDir []*pane
 	for _, p := range panes {
 		p.mu.Lock()
 		if p.info.Status != proto.Exited {
@@ -206,10 +219,14 @@ func (d *Daemon) agentPane(pid int, agent, dir string) (found *pane, away bool) 
 			}
 			if p.info.Agent == agent {
 				running = append(running, p)
+				inDir := sameAgentDir(p.info.WorkDir(), dir)
+				if inDir {
+					runningInDir = append(runningInDir, p)
+				}
 				if p.info.AgentSession == nil {
 					pending = append(pending, p)
-					if dir != "" && p.info.WorkDir() == dir {
-						inDir = append(inDir, p)
+					if inDir {
+						pendingInDir = append(pendingInDir, p)
 					}
 				}
 			}
@@ -222,14 +239,19 @@ func (d *Daemon) agentPane(pid int, agent, dir string) (found *pane, away bool) 
 		}
 		pid = procParent(pid)
 	}
+	if dir != "" {
+		switch {
+		case len(pendingInDir) == 1:
+			return pendingInDir[0], true
+		case len(pendingInDir) == 0 && len(runningInDir) == 1:
+			return runningInDir[0], true
+		}
+		return nil, true
+	}
 	switch {
 	case len(pending) == 1:
 		return pending[0], true
-	case len(pending) > 1:
-		if len(inDir) == 1 {
-			return inDir[0], true
-		}
-	case len(running) == 1:
+	case len(pending) == 0 && len(running) == 1:
 		return running[0], true
 	}
 	return nil, true

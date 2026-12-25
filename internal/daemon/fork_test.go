@@ -36,6 +36,8 @@ func TestCanForkSession(t *testing.T) {
 		{"unsupported agent vim", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "vim", ID: "sess-1"}}, false},
 		{"claude", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "claude", ID: "13b997c3-f8b3-4b3e-bb8a-ca1b5d1b9787"}}, true},
 		{"codex", &proto.Pane{ID: "p1", Status: proto.Working, AgentSession: &proto.AgentSession{Agent: "codex", ID: "019a2b3c-4d5e"}}, true},
+		{"codex without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Working, Agent: "codex"}, true},
+		{"exited codex without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "codex"}, false},
 		{"pi", &proto.Pane{ID: "p1", Status: proto.Waiting, AgentSession: &proto.AgentSession{Agent: "pi", ID: "0f3c2a1b-8e9d"}}, true},
 		{"pigo", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "pigo", ID: "20261222-100000-000001"}}, true},
 		{"opencode", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "opencode", ID: "ses_ea7b9b964ffemfrVYxK9yw55Gz"}}, true},
@@ -361,5 +363,56 @@ func TestPaneForkAgyRPC(t *testing.T) {
 	}
 	if triggeredPaneID != forked.ID {
 		t.Errorf("startAgyFork triggered on %q, want %q", triggeredPaneID, forked.ID)
+	}
+}
+
+func TestPaneForkCodexFallbackRPC(t *testing.T) {
+	orig := codexLatestSession
+	t.Cleanup(func() { codexLatestSession = orig })
+
+	d := testDaemon(t)
+	dir := d.projects[0].Dir
+	ses, err := d.create(proto.CreateParams{Project: "pr", Dir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.removeSession(ses.ID) })
+	pID := ses.Panes[0].ID
+
+	pn := d.findPane(pID)
+	pn.mu.Lock()
+	pn.info.Agent = "codex"
+	pn.info.AgentSession = nil
+	pn.info.AgentSessionID = ""
+	pn.mu.Unlock()
+
+	// 1. Latest rollout found on disk: forks that exact session ID.
+	codexLatestSession = func(gotDir string) string {
+		if gotDir != dir {
+			t.Errorf("codexLatestSession dir = %q, want %q", gotDir, dir)
+		}
+		return "019a2b3c-4d5e-7000-8000-123456789abc"
+	}
+	raw, _ := json.Marshal(proto.ForkParams{Pane: pID})
+	res, err := d.call(nil, "pane.fork", raw)
+	if err != nil {
+		t.Fatalf("pane.fork codex rollout fallback failed: %v", err)
+	}
+	ns := res.(proto.Session)
+	forked := ns.PaneByID(ns.Focus)
+	if want := "codex fork 019a2b3c-4d5e-7000-8000-123456789abc"; strings.Join(forked.Command, " ") != want {
+		t.Errorf("forked command = %q, want %q", strings.Join(forked.Command, " "), want)
+	}
+
+	// 2. No matching rollout found on disk: falls back to `codex fork --last`.
+	codexLatestSession = func(string) string { return "" }
+	res2, err := d.call(nil, "pane.fork", raw)
+	if err != nil {
+		t.Fatalf("pane.fork codex --last fallback failed: %v", err)
+	}
+	ns2 := res2.(proto.Session)
+	forked2 := ns2.PaneByID(ns2.Focus)
+	if want := "codex fork --last"; strings.Join(forked2.Command, " ") != want {
+		t.Errorf("forked command = %q, want %q", strings.Join(forked2.Command, " "), want)
 	}
 }

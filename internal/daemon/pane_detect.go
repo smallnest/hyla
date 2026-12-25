@@ -122,6 +122,7 @@ func (s *pane) tick(now time.Time) (changed bool) {
 			}
 			if s.info.AgentSession != nil {
 				s.info.AgentSession = nil
+				s.info.AgentSessionID = ""
 			}
 			// An agent that went ends its pane, when the configuration says
 			// so, as a shell that went does: the shell goes with it, and

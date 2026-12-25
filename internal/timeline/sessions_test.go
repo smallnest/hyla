@@ -209,3 +209,40 @@ func TestAgentSessionsUnknownAgent(t *testing.T) {
 		t.Error("found a session of an unknown agent")
 	}
 }
+
+func TestCodexLatestSessionID(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	targetDir := t.TempDir()
+	otherDir := t.TempDir()
+
+	write := func(rel, id, cwd string, mod time.Time) {
+		t.Helper()
+		p := filepath.Join(home, "sessions", rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		line := `{"timestamp":"2026-12-24T10:00:00Z","type":"session_meta","payload":{"id":"` + id + `","cwd":"` + cwd + `"}}` + "\n"
+		if err := os.WriteFile(p, []byte(line), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, mod, mod); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	base := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+	// Older filename date, but most recently modified for targetDir.
+	write("2026/12/24/rollout-2026-12-24T10-00-00-sess-active.jsonl", "sess-active", targetDir, base.Add(3*time.Hour))
+	// Newer filename date for targetDir, but older ModTime.
+	write("2026/12/25/rollout-2026-12-25T09-00-00-sess-stale.jsonl", "sess-stale", targetDir, base.Add(1*time.Hour))
+	// Even newer ModTime, but for a different cwd.
+	write("2026/12/25/rollout-2026-12-25T12-00-00-sess-other.jsonl", "sess-other", otherDir, base.Add(5*time.Hour))
+
+	if got := CodexLatestSessionID(targetDir); got != "sess-active" {
+		t.Fatalf("CodexLatestSessionID(%q) = %q, want sess-active", targetDir, got)
+	}
+	if got := CodexLatestSessionID(t.TempDir()); got != "" {
+		t.Fatalf("expected empty ID for unmatched dir, got %q", got)
+	}
+}

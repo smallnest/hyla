@@ -323,6 +323,52 @@ func codexSessions() []AgentSessionInfo {
 	return newestFirst(out)
 }
 
+// CodexLatestSessionID returns the session ID of the most recently modified
+// Codex rollout whose cwd matches dir, or "" when none matches. Files are
+// ordered by ModTime rather than filename timestamp because active sessions
+// can span multiple days.
+func CodexLatestSessionID(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	root := filepath.Join(codexHome(), "sessions")
+	type entry struct {
+		path string
+		mod  time.Time
+	}
+	files := codexFiles(root)
+	entries := make([]entry, 0, len(files))
+	for _, p := range files {
+		st, err := os.Stat(p)
+		if err != nil || !st.Mode().IsRegular() {
+			continue
+		}
+		entries = append(entries, entry{path: p, mod: st.ModTime()})
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		return entries[i].mod.After(entries[j].mod)
+	})
+	sameDir := func(a, b string) bool {
+		ca, cb := filepath.Clean(a), filepath.Clean(b)
+		if ca == cb {
+			return true
+		}
+		ea, errA := filepath.EvalSymlinks(ca)
+		eb, errB := filepath.EvalSymlinks(cb)
+		return errA == nil && errB == nil && ea == eb
+	}
+	for _, e := range entries {
+		id, cwd, _ := codexMeta(e.path)
+		if id == "" || !sessionIDRe.MatchString(id) || cwd == "" {
+			continue
+		}
+		if sameDir(cwd, dir) {
+			return id
+		}
+	}
+	return ""
+}
+
 func findCodexSession(id string) (AgentSessionInfo, bool) {
 	root := filepath.Join(codexHome(), "sessions")
 	p := codexByID(root, id)

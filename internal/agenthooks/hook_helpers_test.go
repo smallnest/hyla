@@ -87,3 +87,24 @@ func TestUserPromptSubmitContextDelta(t *testing.T) {
 		}
 	}
 }
+
+func TestShouldRunSessionStart(t *testing.T) {
+	cases := []struct {
+		name                         string
+		agent, pane, event, agentID  string
+		session                      string
+		want                         bool
+	}{
+		{"codex empty HYLA_PANE with session", "codex", "", "SessionStart", "", "019a-sess", true},
+		{"codex empty HYLA_PANE without session", "codex", "", "SessionStart", "", "", false},
+		{"claude empty HYLA_PANE with session", "claude", "", "SessionStart", "", "sess-1", false},
+		{"claude with HYLA_PANE", "claude", "p1", "SessionStart", "", "sess-1", true},
+		{"codex subagent skipped", "codex", "", "SessionStart", "sub-1", "019a-sess", false},
+		{"non-SessionStart skipped", "codex", "", "Stop", "", "019a-sess", false},
+	}
+	for _, tc := range cases {
+		if got := shouldRunSessionStart(tc.agent, tc.pane, tc.event, tc.agentID, tc.session); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

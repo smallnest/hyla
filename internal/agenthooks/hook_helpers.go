@@ -64,7 +64,7 @@ func HookCmd(args []string) error {
 	if in.Event == "SubagentStart" || in.Event == "SubagentStop" {
 		return subagentHook(agent, in.Event, in.AgentID, in.AgentType, in.Prompt, in.TrPath, in.Session, in.Cwd)
 	}
-	if pane == "" || in.Event != "SessionStart" || in.AgentID != "" {
+	if !shouldRunSessionStart(agent, pane, in.Event, in.AgentID, in.Session) {
 		return nil
 	}
 	if t := os.Getenv("CODEX_THREAD_ID"); t != "" && in.Session != "" && t != in.Session {
@@ -73,6 +73,9 @@ func HookCmd(args []string) error {
 	sid, away := os.Getenv("HYLA_SESSION"), false
 	c, err := client.Connect(true)
 	if err != nil {
+		if pane == "" {
+			return nil
+		}
 		c = nil
 	} else {
 		defer c.Close()
@@ -96,6 +99,20 @@ func HookCmd(args []string) error {
 	}
 	_, err = os.Stdout.Write(append(out, '\n'))
 	return err
+}
+
+// shouldRunSessionStart reports whether HookCmd should handle a SessionStart
+// event. Codex's shared app-server --managed-daemon may run hooks without
+// HYLA_PANE when started outside Hyla, so Codex events carrying a session_id
+// still ask hylad to match them to a pane.
+func shouldRunSessionStart(agent, pane, event, agentID, session string) bool {
+	if event != "SessionStart" || agentID != "" {
+		return false
+	}
+	if pane == "" && (agent != "codex" || session == "") {
+		return false
+	}
+	return true
 }
 
 // sessionStartOutput is the SessionStart hook's JSON, in the shape the

@@ -350,10 +350,13 @@ type AgentSession struct {
 // CanForkSession reports whether the pane is running a live coding agent
 // session that supports forking.
 func (p *Pane) CanForkSession() bool {
-	if p == nil || p.Shown() || p.Status == Exited || p.AgentSession == nil {
+	if p == nil || p.Shown() || p.Status == Exited {
 		return false
 	}
-	return agentreg.CanFork(p.AgentSession.Agent) && agentreg.ValidSessionID(p.AgentSession.ID)
+	if p.AgentSession != nil {
+		return agentreg.CanFork(p.AgentSession.Agent) && agentreg.ValidSessionID(p.AgentSession.ID)
+	}
+	return p.Agent == "codex"
 }
 
 // Conversation is a coding agent's conversation that ran in one of

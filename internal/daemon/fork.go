@@ -4,6 +4,7 @@ import (
 	agentreg "hyla/internal/agents"
 
 	"hyla/internal/paths"
+	"hyla/internal/timeline"
 
 	"bytes"
 	"context"
@@ -284,6 +285,10 @@ func resolveForkCommand(ctx context.Context, a *proto.AgentSession, dir string) 
 	return cmd, nil
 }
 
+// codexLatestSession finds the latest Codex rollout ID for a directory when
+// a Codex pane has no hook-reported AgentSession. Overridden in tests.
+var codexLatestSession = timeline.CodexLatestSessionID
+
 // forkPane forks the pane's active agent session into a new split pane.
 func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 	d.mu.Lock()
@@ -300,9 +305,11 @@ func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 	at.mu.Lock()
 	atID := at.info.ID
 	workDir := at.info.WorkDir()
+	agent := at.info.Agent
 	canFork := at.info.CanForkSession()
 	var as proto.AgentSession
-	if at.info.AgentSession != nil {
+	hasSession := at.info.AgentSession != nil
+	if hasSession {
 		as = *at.info.AgentSession
 	}
 	at.mu.Unlock()
@@ -314,9 +321,21 @@ func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	cmd, err := resolveForkCommand(ctx, &as, workDir)
-	if err != nil {
-		return proto.Session{}, err
+	var cmd []string
+	var err error
+	if hasSession {
+		cmd, err = resolveForkCommand(ctx, &as, workDir)
+		if err != nil {
+			return proto.Session{}, err
+		}
+	} else if agent == "codex" {
+		if id := codexLatestSession(workDir); agentreg.ValidSessionID(id) {
+			cmd = []string{"codex", "fork", id}
+		} else {
+			cmd = []string{"codex", "fork", "--last"}
+		}
+	} else {
+		return proto.Session{}, fmt.Errorf("pane %s has no forkable agent session", atID)
 	}
 
 	direction := p.Direction

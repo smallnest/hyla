@@ -259,13 +259,31 @@ func TestAgentPane(t *testing.T) {
 
 	a := add("a", "codex", "/repo", true)
 	check("its only pane, telling a new session", 0, "", "a", true)
+	check("single running pane does not match unrelated external dir", 0, "/external", "none", true)
 	add("b", "codex", "/repo", false)
 	check("its only pane yet to tell", 0, "", "b", true)
+	check("single pending pane does not match unrelated external dir", 0, "/external", "none", true)
 	add("c", "codex", "/other", false)
 	check("of two yet to tell, the one in its dir", 0, "/other", "c", true)
 	check("two yet to tell, in a dir neither is in", 0, "/worktree", "none", true)
 	add("d", "claude", "/repo", false)
 	check("two yet to tell, no dir", 0, "", "none", true)
+
+	// Two running Codex panes that already have sessions: match by dir.
+	d.panes["b"].mu.Lock()
+	d.panes["b"].info.AgentSession = &proto.AgentSession{Agent: "codex", ID: "sess-b"}
+	d.panes["b"].mu.Unlock()
+	d.panes["c"].mu.Lock()
+	d.panes["c"].info.AgentSession = &proto.AgentSession{Agent: "codex", ID: "sess-c"}
+	d.panes["c"].mu.Unlock()
+	check("two running codex panes with sessions match /other by dir", 0, "/other", "c", true)
+	check("two running codex panes with sessions do not match ambiguous /repo", 0, "/repo", "none", true)
+	d.panes["b"].mu.Lock()
+	d.panes["b"].info.AgentSession = nil
+	d.panes["b"].mu.Unlock()
+	d.panes["c"].mu.Lock()
+	d.panes["c"].info.AgentSession = nil
+	d.panes["c"].mu.Unlock()
 
 	// Run under a pane's shell: that pane, whatever the others.
 	a.shellPID = os.Getppid()
