@@ -1,11 +1,11 @@
 ---
 title: 功能路线图
-description: Hyla 接下来可能成为的样子——九个功能设想，以及每一项目前实现到了什么程度。
+description: Hyla 接下来可能成为的样子——五个功能设想，以及每一项目前实现到了什么程度。
 ---
 
 # 功能路线图
 
-Hyla 已经有多 Agent 协作的基础设施：Arena、Worktree、Browser、Replay、Merge Queue、Factory、跨模型 Review、Pocket、飞书机器人…… 下面九个设想探索下一步——重新定义程序员和 AI 协作的方式。
+Hyla 已经有多 Agent 协作的基础设施：Arena、Worktree、Browser、Replay、Merge Queue、Factory、跨模型 Review、Pocket、飞书机器人…… 下面五个设想探索下一步——重新定义程序员和 AI 协作的方式。
 
 每项功能都标明了目前的实现状态：
 
@@ -21,13 +21,9 @@ Hyla 已经有多 Agent 协作的基础设施：Arena、Worktree、Browser、Rep
 | --- | --- | --- | --- |
 | 1 | Parallel Universe 平行宇宙编程 | 部分实现 | `hyla arena`、`hyla universe` · [文档](./universe.md) |
 | 2 | Dream Mode 做梦模式 | 部分实现 | `hyla dream` · [文档](./dream.md) |
-| 3 | Speculative Execution 推测式编程 | 未开始 | — |
-| 4 | Git for AI · AI 工作过程的 Git | 部分实现 | `hyla checkpoint`、`hyla handoff`、`hyla review` · [文档](./git-for-ai.md) |
-| 5 | Agent Stock Market · Agent 能力交易所 | 未开始 | — |
-| 6 | Agent Civilization · Agent 自组织团队 | 未开始 | — |
-| 7 | Living Software 会自我修复的软件 | 未开始 | — |
-| 8 | Show Me 指给 AI 看 | 未开始 | — |
-| 9 | Agent Wormhole 跨机器工作迁移 | 未开始 | — |
+| 3 | Git for AI · AI 工作过程的 Git | 部分实现 | `hyla checkpoint`、`hyla handoff`、`hyla review` · [文档](./git-for-ai.md) |
+| 4 | Show Me 指给 AI 看 | 未开始 | — |
+| 5 | Agent Wormhole 跨机器工作迁移 | 未开始 | — |
 
 ## 1. Parallel Universe 平行宇宙编程
 
@@ -98,20 +94,7 @@ Hyla 自动启动三个 Agent，各自在独立的 worktree 中实现、编译�
 - 夜间或空闲时段自动调度运行。
 - 除 file pane 和青蛙睡觉动画外的独立桌面评审 UI。
 
-## 3. Speculative Execution 推测式编程
-
-**状态：未开始**
-
-灵感来自 CPU 的分支预测和推测执行。当 Agent 遇到需要人类决策的问题时，同时探索多个答案。例如 Agent 问「缓存应该使用 Redis 还是本地内存？」而你暂时没有回答，Hyla 就同时分叉出 Redis、本地内存、混合方案三条分支；你回来时面对的是几个带实验结果的方案，只需做选择。
-
-- Agent 可以预测你接下来可能要求的功能，在后台低优先级实现候选方案。
-- 你确认方向后，直接接管对应分支。
-- 设置最大分叉深度和花费上限。
-- 遇到权限、付款、部署等需要明确授权的操作仍然等待。
-
-Your decisions can wait. Your agents don't have to.
-
-## 4. Git for AI · AI 工作过程的 Git
+## 3. Git for AI · AI 工作过程的 Git
 
 **状态：部分实现**
 
@@ -162,69 +145,7 @@ Your decisions can wait. Your agents don't have to.
 - 逐轮重放的 Rebase（当前为合并后的单个 diff 补丁）。
 - 容忍行号漂移的 Blame（当前仅在相同行号处匹配完全一致的行文本）。
 
-## 5. Agent Stock Market · Agent 能力交易所
-
-**状态：未开始**
-
-根据真实历史任务建立能力画像，让 Hyla 逐渐学会你的项目里什么任务应该交给哪个模型。
-
-| 任务类型 | Claude | Codex | OpenCode | Pigo |
-| --- | ---: | ---: | ---: | ---: |
-| Go 并发问题 | 89% | 96% | 78% | 85% |
-| 前端设计 | 94% | 82% | 85% | 76% |
-| 重构 | 91% | 95% | 80% | 87% |
-| 文档 | 97% | 88% | 91% | 85% |
-| 平均成本 | $2.31 | $1.87 | $0.63 | $0.42 |
-
-然后只需输入 `hyla solve "修复 daemon 偶发的死锁"`，Hyla 根据任务特征、历史成功率、当前额度、成本、耗时自动选择 Agent。策略可选：最快完成、最低成本、最高成功率、综合最优、不计成本。评价依据包括测试结果、用户采纳、后续返工和回滚情况，同时区分任务难度与样本数量。使用得越久，Hyla 越了解你的项目。
-
-## 6. Agent Civilization · Agent 自组织团队
-
-**状态：未开始**
-
-让多个 Agent 像真正的开发团队一样协作。你只说一句「给这个项目增加一个插件系统」，Hyla 创建一个临时团队：Tech Lead、Architect、Developer、Tester 和 Reviewer，共享一块 Board。
-
-- Agent 之间可以主动发起技术讨论，请求另一个 Agent 提供接口。
-- 协商修改范围和接口契约，发现依赖后调整任务顺序。
-- 对有分歧的方案发起实验，真正需要人类判断的问题提交给你。
-- 整个过程可以像看即时战略游戏一样，实时呈现各个 Agent 的状态、依赖和工作成果。
-- 有一个 Agent 会议室，你随时进去旁听、插话、做决定。
-
-已有基础：`hyla handoff`、共享上下文板、交叉审查（见 [窗格间协同交互](./pane-collaboration.md)）和 [子智能体](../subagents.md)。
-
-## 7. Living Software 会自我修复的软件
-
-**状态：未开始**
-
-让 Hyla 连接开发环境、测试环境与经过授权的运行日志。
-
-```
-线上出现异常
-     ↓
-Hyla 获取脱敏后的异常信息
-     ↓
-创建隔离的复现环境
-     ↓
-编写能够复现问题的失败测试
-     ↓
-多个 Agent 尝试修复
-     ↓
-验证修复与回归测试
-     ↓
-生成候选补丁
-     ↓
-手机通知你审核
-```
-
-手机上收到：
-
-> 🐸 Hyla 发现了一个昨天引入的问题。已定位到 commit a71c3f2，生成了稳定复现测试，完成修复，全部 328 个测试通过。
->
-> [查看复现] [查看补丁] [创建 PR]
-
-整个过程有完整的证据链，生产环境保持只读，发布仍由人授权。
-
-## 8. Show Me 指给 AI 看
+## 4. Show Me 指给 AI 看
 
 **状态：未开始**
 
@@ -245,7 +166,7 @@ Hyla 捕获选中区域及相关界面信息，在支持的应用中定位 DOM�
 
 也可以录制一段操作（「你看，我点这里，再点这里，程序就卡住了，帮我修复」），把操作记录、日志和截图一起交给 Agent，尝试生成回归测试。对 Hyla 自己这样的原生 GUI 项目，可以通过 MyGo 的调试信息建立界面元素与源码之间的映射。
 
-## 9. Agent Wormhole 跨机器工作迁移
+## 5. Agent Wormhole 跨机器工作迁移
 
 **状态：未开始**
 
@@ -267,19 +188,15 @@ Hyla 已经有 daemon、[Remote](./remote.md)、[Pocket](./pocket.md)、[BeaconT
 
 ## 优先级
 
-下表保留原清单对这九个设想的主观排序，并补充当前状态；难度按首个可用版本估算。
+下表保留原清单对这五个设想的主观排序，并补充当前状态；难度按首个可用版本估算。
 
 | # | 特性 | 状态 | 惊艳程度 | 实用价值 | 实现难度 |
 | --- | --- | --- | :---: | :---: | :---: |
 | 1 | 平行宇宙编程 | 部分实现 | ★★★★★ | ★★★★★ | 中 |
 | 2 | 做梦模式 | 部分实现 | ★★★★★ | ★★★★ | 中 |
-| 3 | 推测式编程 | 未开始 | ★★★★★ | ★★★★★ | 中高 |
-| 4 | AI 工作过程 Git | 部分实现 | ★★★★ | ★★★★★ | 高 |
-| 5 | Agent 能力交易所 | 未开始 | ★★★★ | ★★★★ | 中 |
-| 6 | Agent 自组织团队 | 未开始 | ★★★★★ | ★★★★ | 高 |
-| 7 | 软件自我修复 | 未开始 | ★★★★★ | ★★★★★ | 高 |
-| 8 | 指给 AI 看 | 未开始 | ★★★★★ | ★★★★★ | 中高 |
-| 9 | 跨机器工作迁移 | 未开始 | ★★★★ | ★★★★ | 高 |
+| 3 | AI 工作过程 Git | 部分实现 | ★★★★ | ★★★★★ | 高 |
+| 4 | 指给 AI 看 | 未开始 | ★★★★★ | ★★★★★ | 中高 |
+| 5 | 跨机器工作迁移 | 未开始 | ★★★★ | ★★★★ | 高 |
 
 > # Hyla 4.0 — Explore the possibilities.
 >
@@ -291,5 +208,4 @@ Hyla 已经有 daemon、[Remote](./remote.md)、[Pocket](./pocket.md)、[BeaconT
 ### 下一步方向
 
 - **深化已落地的三项基础：** 为 Git for AI 补齐桌面端 UI，为 Dream Mode 增加 token 预算与空闲调度，为 Parallel Universe 补齐通用表单与跳转同步。
-- **杠杆最高的未开始项：** **Agent Stock Market (#5)**（直接复用 Arena 和 Dream 的结果与成本数据）和 **Agent Wormhole (#9)**（直接复用 daemon、Remote、Pocket、BeaconTower 与 Sync），其次是 **Speculative Execution (#3)**。
-- **长期方向：** **Agent Civilization (#6)**、**Living Software (#7)** 和 **Show Me (#8)** 涉及更重的多 Agent 编排、外部可观测性或系统级 UI 集成。
+- **接下来值得投入的两项：** **Agent Wormhole (#5)**（直接复用 daemon、Remote、Pocket、BeaconTower 与 Sync）和 **Show Me (#4)**（先从 Hyla 内置浏览器窗格出发，将截图、DOM 与日志直接交给 Agent，降低 UI 问题的描述成本）。
