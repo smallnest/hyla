@@ -19,20 +19,20 @@ Each feature is marked with what is built today:
 
 | # | Feature | Status | Where |
 | --- | --- | --- | --- |
-| 1 | Parallel Universe | Partly implemented | `hyla arena`, `hyla universe` |
-| 2 | Dream Mode | Partly implemented | `hyla dream` |
+| 1 | Parallel Universe | Implemented | `hyla arena`, `hyla universe` |
+| 2 | Dream Mode | Implemented | `hyla dream` |
 | 3 | Speculative Execution | Not started | — |
-| 4 | Git for AI | Partly implemented | `hyla checkpoint`, `hyla handoff`, `hyla review` |
+| 4 | Git for AI | Implemented | `hyla checkpoint`, `hyla handoff`, `hyla review` |
 | 5 | Agent Stock Market | Not started | — |
 | 6 | Agent Civilization | Not started | — |
 | 7 | Living Software | Not started | — |
 | 8 | Show Me | Not started | — |
 | 9 | Agent Wormhole | Not started | — |
-| 10 | Code Evolution | Partly implemented | `hyla evolve` |
+| 10 | Code Evolution | Implemented | `hyla evolve` |
 
 ## 1. Parallel Universe
 
-**Status: Partly implemented**
+**Status: Implemented**
 
 Write once. Explore every possibility. Let a programmer experience several futures of a product at once. Give a prompt like "redesign this project's home page, give me three completely different approaches"; Hyla starts three agents, each in an isolated worktree, implementing, building and starting the result, then shows the results side by side.
 
@@ -48,16 +48,14 @@ Write once. Explore every possibility. Let a programmer experience several futur
 - `hyla universe start` is an alias of `hyla arena start`.
 - `hyla universe preview <id> --cmd '…'` runs a foreground server in each worktree and opens a page with a live preview of each lane side by side.
 - "Mirror scroll, clicks and marked searches from the first pane" in that page is the first form of synced actions.
-
-**Still missing**
-
-- A metrics panel comparing performance, memory and test results per lane.
-- A `Combine` action that synthesizes a fourth version from parts of the others.
-- Sending the same request to several back-end implementations and comparing responses.
+- `hyla universe preview <id> --pane` opens the preview in a Hyla browser pane (split beside the current pane when `HYLA_PANE` is set, else a new session), and `--test` runs the arena check before the page opens.
+- Live metrics panel: each lane shows its test result, memory (RSS), latency, changed lines and commits, refreshed every two seconds from `/universe/metrics`.
+- Request comparison: the page posts one request (`/universe/request`) to every lane and shows status, latency and body side by side, flagging identical responses.
+- `Combine`: the page form (or `hyla universe combine <id> --request "…" [--agent …]`) asks an agent to synthesize a fourth version on branch `arena/<id>/combine` and opens it as a new Hyla session.
 
 ## 2. Dream Mode
 
-**Status: Partly implemented**
+**Status: Implemented**
 
 While you sleep, Hyla finds problems worth solving. Where Factory needs an Issue from you, Dream Mode picks its own tasks, works in isolation, and leaves a morning report.
 
@@ -79,12 +77,10 @@ All experiments run in isolated environments with token, time and resource budge
 - `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
 - `hyla dream ls`, `hyla dream report [id]`, `hyla dream stop <id>`.
 - All six modes exist; each task runs in a Factory worktree and never merges automatically.
-
-**Still missing**
-
-- A morning-report view that summarizes what was found and fixed.
-- A `Review Dreams` UI and an experiment replay view.
-- The frog's sleeping animation.
+- Morning report: `hyla dream report [id]` starts with `Found: N tasks · N candidates · N clean · N failed` and lists each task; `--pane` opens the report in a Hyla file pane (split beside the current pane or a new session).
+- `Review Dreams`: `hyla dream review [id] [--json] [--pane]` shows each task's status, verdict, changed files, lines, commits and branch, plus review and replay commands; `--pane` opens the review in a Hyla file pane.
+- Experiment replay: `hyla dream replay <run> [task] [--agent …] [--prompt …]` restarts one experiment in a fresh worktree and splits an original-experiment brief file pane beside it.
+- The frog sleeps while a dream runs: it closes its eyes, breathes, drifts off and shows the question it is studying in a thought bubble (`petme`, `proto.State.Dream`).
 
 ## 3. Speculative Execution
 
@@ -101,7 +97,7 @@ Your decisions can wait. Your agents don't have to.
 
 ## 4. Git for AI
 
-**Status: Partly implemented**
+**Status: Implemented**
 
 Hyla's Checkpoints grow into a complete history of AI work: every AI coding session organized as a tree you can operate on.
 
@@ -136,11 +132,11 @@ Git records how code changed. This records why.
 - `hyla checkpoint ls|create|restore|fork` — per-turn snapshots of the working tree: restore puts the working tree back, fork opens an isolated worktree session from a checkpoint (`docs/factory.md`).
 - `hyla handoff` routes a pane's recent timeline turns, git changes and shared context board to another agent or pane (`docs/pane-collaboration.md`).
 - `hyla review` opens an adversarial cross-review split beside a pane.
-
-**Still missing**
-
-- Cherry-pick, rebase, bisect and replay of agent turns.
-- Line-level blame that links a line to its instruction, session and decision records.
+- `hyla checkpoint cherry-pick <id> [--target pane|dir]` applies the changes of one turn to the target working tree, after a manual safety snapshot.
+- `hyla checkpoint rebase <id> [--from <id>] [--base ref] [--branch name]` replays a range of turns on a new base in a new worktree session.
+- `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'` runs a check against each checkpoint tree and reports the first bad turn and the last good one.
+- `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]` restores the checkpoint tree into a new worktree and starts an agent there (default: the original instruction from the session timeline).
+- `hyla checkpoint blame <file>:<line> [--target pane|dir]` reports the turn that introduced the line, its session, pane, agent, decision label and the user instruction.
 
 ## 5. Agent Stock Market
 
@@ -239,7 +235,7 @@ Hyla already has the daemon, Remote, Pocket and BeaconTower; this fits those wel
 
 ## 10. Code Evolution
 
-**Status: Partly implemented**
+**Status: Implemented**
 
 The most technically daring idea: pick a function or module and say "make it as fast as possible while keeping behaviour identical; budget $10, run two hours". Hyla runs a continuous evolution experiment:
 
@@ -273,13 +269,10 @@ hyla evolve ./internal/daemon \
 
 - `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs] [--generations 3] [--duration 30m] [--agent '…'] [--out dir] [--json]`
 - Each generation asks an agent to improve the best patch so far, measures three samples of one top-level benchmark, and keeps the best patch as `best.patch` with a `report.json` history. The package tests must pass. The patch is never applied automatically.
-
-**Still missing**
-
-- A dollar budget (`--budget`).
-- Multiple agents proposing in parallel each generation.
-- Differential and fuzz testing of behaviour.
-- Goals other than `latency`, `bytes` and `allocs`.
+- `--budget <usd>` stops the run when the spent cost reaches the budget; `--price <usd per 1M tokens>` converts token counts, and Claude `total_cost_usd` output is used directly. `--duration` also stops the run.
+- `--agents 'agent1;;agent2'` runs several proposers in parallel each generation and keeps the lowest median from the same baseline.
+- Every candidate is checked against the baseline: the package tests must pass with `-race`, and every `go test -json` outcome must match the baseline (differential check). `--fuzz <FuzzName> [--fuzztime 10s]` runs a fuzz target on each candidate.
+- `--goal binary` minimizes the compiled package test binary size, beside `latency`, `bytes` and `allocs`.
 
 ## Priority
 
@@ -298,4 +291,4 @@ The table below is the original list's subjective ranking of the ideas, with imp
 | Agent Wormhole | ★★★★ | ★★★★ | High |
 | Code Evolution | ★★★★★ | ★★★★★ | Medium |
 
-The three to bet on: **Parallel Universe**, **Code Evolution**, **Dream Mode** — the three that are already partly built. Together they suggest Hyla 4.0: *Explore the possibilities.* By day you explore different futures of software with AI; by night the AI keeps hunting for ways to make the software better.
+The three to bet on: **Parallel Universe**, **Code Evolution**, **Dream Mode** — which are now built and share one theme. Together they suggest Hyla 4.0: *Explore the possibilities.* By day you explore different futures of software with AI; by night the AI keeps hunting for ways to make the software better.

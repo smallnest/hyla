@@ -19,20 +19,20 @@ Hyla 已经有多 Agent 协作的基础设施：Arena、Worktree、Browser、Rep
 
 | # | 功能 | 状态 | 在哪里 |
 | --- | --- | --- | --- |
-| 1 | Parallel Universe 平行宇宙编程 | 部分实现 | `hyla arena`、`hyla universe` |
-| 2 | Dream Mode 做梦模式 | 部分实现 | `hyla dream` |
+| 1 | Parallel Universe 平行宇宙编程 | 已实现 | `hyla arena`、`hyla universe` |
+| 2 | Dream Mode 做梦模式 | 已实现 | `hyla dream` |
 | 3 | Speculative Execution 推测式编程 | 未开始 | — |
-| 4 | Git for AI · AI 工作过程的 Git | 部分实现 | `hyla checkpoint`、`hyla handoff`、`hyla review` |
+| 4 | Git for AI · AI 工作过程的 Git | 已实现 | `hyla checkpoint`、`hyla handoff`、`hyla review` |
 | 5 | Agent Stock Market · Agent 能力交易所 | 未开始 | — |
 | 6 | Agent Civilization · Agent 自组织团队 | 未开始 | — |
 | 7 | Living Software 会自我修复的软件 | 未开始 | — |
 | 8 | Show Me 指给 AI 看 | 未开始 | — |
 | 9 | Agent Wormhole 跨机器工作迁移 | 未开始 | — |
-| 10 | Code Evolution 代码达尔文进化 | 部分实现 | `hyla evolve` |
+| 10 | Code Evolution 代码达尔文进化 | 已实现 | `hyla evolve` |
 
 ## 1. Parallel Universe 平行宇宙编程
 
-**状态：部分实现**
+**状态：已实现**
 
 Write once. Explore every possibility.
 
@@ -54,16 +54,14 @@ Hyla 自动启动三个 Agent，各自在独立的 worktree 中实现、编译�
 - `hyla universe start` 是 `hyla arena start` 的别名。
 - `hyla universe preview <id> --cmd '…'`：在每个 worktree 里运行前台服务，打开一个页面并排显示各 lane 的实时预览。
 - 该页面里的「Mirror scroll, clicks and marked searches from the first pane」是动作同步的第一版。
-
-**尚未实现**
-
-- 每个 lane 的性能、内存、测试指标对比面板。
-- 从各版本部分结果合成第四版的 `Combine` 操作。
-- 向后端多个实现发送同一请求并对比响应。
+- `hyla universe preview <id> --pane` 在 Hyla 的 browser pane 中打开预览页（设置了 `HYLA_PANE` 时在当前 pane 旁 split，否则新建会话），`--test` 在打开页面之前先跑 arena 的检查命令。
+- 指标面板：每个 lane 显示测试结果、内存（RSS）、延迟、改动行数和提交数，页面每两秒从 `/universe/metrics` 刷新。
+- 请求对比：页面把同一个请求（`/universe/request`）发给每个 lane，并排显示状态码、延迟和响应体，并标出响应是否一致。
+- `Combine`：页面表单（或 `hyla universe combine <id> --request "…" [--agent …]`）让 Agent 在分支 `arena/<id>/combine` 上合成第四个版本，并作为新的 Hyla 会话打开。
 
 ## 2. Dream Mode 做梦模式
 
-**状态：部分实现**
+**状态：已实现**
 
 你睡觉的时候，Hyla 自己寻找值得解决的问题。Factory 需要你提供 Issue，而 Dream Mode 会主动发现任务、在隔离环境中完成，并留下一份晨报。
 
@@ -85,12 +83,10 @@ Hyla 自动启动三个 Agent，各自在独立的 worktree 中实现、编译�
 - `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
 - `hyla dream ls`、`hyla dream report [id]`、`hyla dream stop <id>`。
 - 六种模式全部可用；每个 task 在 Factory worktree 中运行，不会自动合并（见 [多智能体护栏、时间旅行与夜间工厂](./factory.md)）。
-
-**尚未实现**
-
-- 汇总发现与修复的晨报视图。
-- `Review Dreams` 界面与实验回放。
-- 青蛙睡觉动画。
+- 晨报：`hyla dream report [id]` 先输出 `Found: N tasks · N candidates · N clean · N failed` 和每个 task 的一行摘要，再列出每个 task 的详情；`--pane` 把晨报写到文件并在 Hyla file pane 中打开（在当前 pane 旁 split 或新建会话）。
+- `Review Dreams`：`hyla dream review [id] [--json] [--pane]` 显示每个 task 的状态、结论、改动文件、行数、提交数、分支，以及 review 和 replay 命令；`--pane` 在 Hyla file pane 中打开。
+- 实验回放：`hyla dream replay <run> [task] [--agent …] [--prompt …]` 在新的 worktree 中重跑某个实验，并在旁边 split 出一个显示原实验摘要的 file pane。
+- 青蛙睡觉动画：有 dream 在运行时，青蛙闭上眼睛、呼吸并慢慢睡着，头顶的思考气泡显示它正在研究的问题（`petme`、`proto.State.Dream`）。
 
 ## 3. Speculative Execution 推测式编程
 
@@ -107,7 +103,7 @@ Your decisions can wait. Your agents don't have to.
 
 ## 4. Git for AI · AI 工作过程的 Git
 
-**状态：部分实现**
+**状态：已实现**
 
 把 Hyla 已有的 Checkpoint 发展成完整的 AI 工作历史：每一次 AI 编程过程组织成一棵可以操作的树。
 
@@ -142,11 +138,11 @@ Your decisions can wait. Your agents don't have to.
 - `hyla checkpoint ls|create|restore|fork`：按轮次保存工作树快照——restore 还原工作树，fork 从快照打开一个隔离 worktree 的会话（见 [多智能体护栏、时间旅行与夜间工厂](./factory.md)）。
 - `hyla handoff`：把一个 pane 的近期时间线回合、git 改动和共享上下文板传给另一个 Agent 或 pane（见 [窗格间协同交互](./pane-collaboration.md)）。
 - `hyla review`：在 pane 旁 split 出一个只读的对抗交叉审查。
-
-**尚未实现**
-
-- Agent 回合的 cherry-pick、rebase、bisect 和 replay。
-- 行级别的 blame：把某行代码关联到产生它的用户指令、会话和决策记录。
+- `hyla checkpoint cherry-pick <id> [--target pane|dir]`：先做一次手动安全快照，再把某一轮 Agent 的改动应用到目标工作树。
+- `hyla checkpoint rebase <id> [--from <id>] [--base ref] [--branch name]`：在新的 base 上、新的 worktree 会话里重放一段回合。
+- `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'`：对每个 checkpoint 的树运行检查命令，二分找出第一个坏的回合和最后一个好的回合。
+- `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]`：把 checkpoint 的树恢复到新 worktree，并在那里启动 Agent（默认 prompt 取原标题记录中对应的用户指令）。
+- `hyla checkpoint blame <file>:<line> [--target pane|dir]`：找出引入这一行的回合，以及它的会话、pane、Agent、决策标签和用户指令。
 
 ## 5. Agent Stock Market · Agent 能力交易所
 
@@ -251,7 +247,7 @@ Hyla 已经有 daemon、Remote、Pocket、BeaconTower，这个方向和现有能
 
 ## 10. Code Evolution 代码达尔文进化
 
-**状态：部分实现**
+**状态：已实现**
 
 选中一个函数或者模块，告诉 Hyla：「在保证行为一致的情况下，让它尽可能快。预算 10 美元，运行两小时。」Hyla 启动持续进化实验：
 
@@ -285,13 +281,10 @@ hyla evolve ./internal/daemon \
 
 - `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs] [--generations 3] [--duration 30m] [--agent '…'] [--out dir] [--json]`
 - 每一代让 Agent 在当前最佳补丁的基础上继续优化，对一个顶层 benchmark 采样三次，把最佳补丁保存为 `best.patch`，历史记录在 `report.json`。包测试必须通过，补丁不会自动应用。
-
-**尚未实现**
-
-- 美元预算（`--budget`）。
-- 每一代由多个 Agent 并行提案。
-- 行为差分测试与模糊测试。
-- 除 `latency`、`bytes`、`allocs` 之外的优化目标。
+- `--budget <美元>`：已花费用达到预算时停止；`--price <每百万 token 美元>` 用于把 token 数换算成费用，Claude 输出的 `total_cost_usd` 直接采用；`--duration` 也会让运行停止。
+- `--agents 'agent1;;agent2'`：每一代由多个 Agent 并行提案，从同一基线中选取中位数最低的方案。
+- 每个候选都要与基线对比：包测试必须在 `-race` 下通过，且每个 `go test -json` 结果都要与基线一致（差分检查）。`--fuzz <FuzzName> [--fuzztime 10s]` 会对每个候选运行指定的 fuzz 目标。
+- `--goal binary`：最小化编译出的包测试二进制体积，与 `latency`、`bytes`、`allocs` 并列。
 
 ## 优先级
 
@@ -310,7 +303,7 @@ hyla evolve ./internal/daemon \
 | 跨机器工作迁移 | ★★★★ | ★★★★ | 高 |
 | 代码达尔文进化 | ★★★★★ | ★★★★★ | 中 |
 
-押注的三个：**Parallel Universe**、**Code Evolution**、**Dream Mode**——恰好也是已经部分实现的三个。三者可以统一成 Hyla 4.0 的主题：
+押注的三个：**Parallel Universe**、**Code Evolution**、**Dream Mode**——恰好也是已经完全实现的三个。三者可以统一成 Hyla 4.0 的主题：
 
 > # Hyla 4.0 — Explore the possibilities.
 >

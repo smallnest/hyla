@@ -19,20 +19,20 @@ Hyla はすでにマルチエージェント協働の基盤を持っています
 
 | # | 機能 | 状態 | 場所 |
 | --- | --- | --- | --- |
-| 1 | Parallel Universe（並列宇宙プログラミング） | 一部実装 | `hyla arena`、`hyla universe` |
-| 2 | Dream Mode（夢見モード） | 一部実装 | `hyla dream` |
+| 1 | Parallel Universe（並列宇宙プログラミング） | 実装済み | `hyla arena`、`hyla universe` |
+| 2 | Dream Mode（夢見モード） | 実装済み | `hyla dream` |
 | 3 | Speculative Execution（投機的実行） | 未着手 | — |
-| 4 | Git for AI（AI 作業の Git） | 一部実装 | `hyla checkpoint`、`hyla handoff`、`hyla review` |
+| 4 | Git for AI（AI 作業の Git） | 実装済み | `hyla checkpoint`、`hyla handoff`、`hyla review` |
 | 5 | Agent Stock Market（エージェント能力取引所） | 未着手 | — |
 | 6 | Agent Civilization（エージェント自治チーム） | 未着手 | — |
 | 7 | Living Software（自己修復するソフトウェア） | 未着手 | — |
 | 8 | Show Me（AI に指し示す） | 未着手 | — |
 | 9 | Agent Wormhole（マシン間の作業移行） | 未着手 | — |
-| 10 | Code Evolution（コードのダーウィン進化） | 一部実装 | `hyla evolve` |
+| 10 | Code Evolution（コードのダーウィン進化） | 実装済み | `hyla evolve` |
 
 ## 1. Parallel Universe（並列宇宙プログラミング）
 
-**状態：一部実装**
+**状態：実装済み**
 
 Write once. Explore every possibility.
 
@@ -50,16 +50,14 @@ Write once. Explore every possibility.
 - `hyla universe start` は `hyla arena start` の別名。
 - `hyla universe preview <id> --cmd '…'`：各 worktree でフォアグラウンドのサーバーを動かし、各レーンのライブプレビューを並べたページを開く。
 - そのページの「Mirror scroll, clicks and marked searches from the first pane」が操作同期の第一歩。
-
-**未実装**
-
-- レーンごとの性能・メモリ・テスト結果を比べるメトリクスパネル。
-- 他のバージョンの一部を組み合わせて 4 つ目を作る `Combine`。
-- バックエンドの複数実装に同じリクエストを送り、応答を比較する機能。
+- `hyla universe preview <id> --pane` はプレビューページを Hyla のブラウザーペインで開き（`HYLA_PANE` があれば現在のペインの隣に split、なければ新しいセッション）、`--test` はページを開く前にアリーナの検証コマンドを実行する。
+- メトリクスパネル：各レーンにテスト結果、メモリ（RSS）、レイテンシ、変更行数、コミット数を表示し、2 秒ごとに `/universe/metrics` から更新する。
+- リクエスト比較：ページから同じリクエスト（`/universe/request`）を各レーンへ送り、ステータス・レイテンシ・本文を並べて表示し、応答が同一かどうかを示す。
+- `Combine`：ページのフォーム（または `hyla universe combine <id> --request "…" [--agent …]`）が、エージェントにブランチ `arena/<id>/combine` で 4 つ目のバージョンを合成させ、新しい Hyla セッションとして開く。
 
 ## 2. Dream Mode（夢見モード）
 
-**状態：一部実装**
+**状態：実装済み**
 
 あなたが眠っている間に、Hyla が解決する価値のある問題を自分で見つけます。Factory がユーザーから Issue を受け取るのに対し、Dream Mode は自らタスクを見つけ、隔離環境で作業し、朝のレポートを残します。
 
@@ -81,12 +79,10 @@ Write once. Explore every possibility.
 - `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
 - `hyla dream ls`、`hyla dream report [id]`、`hyla dream stop <id>`。
 - 6 つのモードすべてが利用可能。各タスクは Factory の worktree で実行され、自動マージはしない（[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
-
-**未実装**
-
-- 見つけた問題と修正をまとめた朝のレポート表示。
-- `Review Dreams` の UI と実験のリプレイ。
-- カエルが眠るアニメーション。
+- 朝のレポート：`hyla dream report [id]` は `Found: N tasks · N candidates · N clean · N failed` とタスクごとの 1 行要約を先頭に表示し、続けて詳細を並べる。`--pane` はレポートをファイルに書き、Hyla のファイルペインで開く（現在のペインの隣に split、または新しいセッション）。
+- `Review Dreams`：`hyla dream review [id] [--json] [--pane]` はタスクごとの状態、判定、変更ファイル、行数、コミット数、ブランチと review／replay コマンドを表示する。`--pane` はファイルペインで開く。
+- 実験のリプレイ：`hyla dream replay <run> [task] [--agent …] [--prompt …]` は新しい worktree で実験を再実行し、元の実験の要約を表示するファイルペインを横に split で開く。
+- カエルの睡眠アニメーション：Dream の実行中、カエルは目を閉じて呼吸しながら眠り、頭上の思考バブルに研究中の問いを表示する（`petme`、`proto.State.Dream`）。
 
 ## 3. Speculative Execution（投機的実行）
 
@@ -103,7 +99,7 @@ Your decisions can wait. Your agents don't have to.
 
 ## 4. Git for AI（AI 作業の Git）
 
-**状態：一部実装**
+**状態：実装済み**
 
 Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI によるコーディングの過程を、操作できる 1 本のツリーとして整理します。
 
@@ -138,11 +134,11 @@ Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI 
 - `hyla checkpoint ls|create|restore|fork`：ターンごとの working tree スナップショット——restore は working tree を戻し、fork はスナップショットから隔離 worktree のセッションを開く（[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
 - `hyla handoff`：ペインの直近のタイムラインのターン、git の変更、共有コンテキストボードを別のエージェントやペインへ渡す（[ペイン間の連携](./pane-collaboration.md) を参照）。
 - `hyla review`：ペインの隣に読み取り専用の対抗クロスレビューを split で開く。
-
-**未実装**
-
-- エージェントのターンの cherry-pick、rebase、bisect、replay。
-- 行レベルの blame：行を、その生まれた指示・セッション・意思決定記録に結びつける。
+- `hyla checkpoint cherry-pick <id> [--target pane|dir]`：手動の安全スナップショットを取ってから、あるターンの変更を対象の working tree に適用する。
+- `hyla checkpoint rebase <id> [--from <id>] [--base ref] [--branch name]`：新しいベースの上に、新しい worktree セッションでターンの範囲を再適用する。
+- `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'`：各チェックポイントのツリーに対して検証コマンドを実行し、最初の悪いターンと最後の良いターンを二分探索で見つける。
+- `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]`：チェックポイントのツリーを新しい worktree に復元し、そこでエージェントを起動する（既定のプロンプトはセッションのタイムラインから元の指示を取る）。
+- `hyla checkpoint blame <file>:<line> [--target pane|dir]`：その行を生んだターンと、そのセッション・ペイン・エージェント・意思決定ラベル・ユーザー指示を報告する。
 
 ## 5. Agent Stock Market（エージェント能力取引所）
 
@@ -245,7 +241,7 @@ Hyla にはすでに daemon、Remote、Pocket、BeaconTower があり、この�
 
 ## 10. Code Evolution（コードのダーウィン進化）
 
-**状態：一部実装**
+**状態：実装済み**
 
 関数やモジュールを選び、「動作を変えずにできるだけ速く。予算 10 ドル、2 時間」と伝えます。Hyla は進化実験を続けます：
 
@@ -279,13 +275,10 @@ hyla evolve ./internal/daemon \
 
 - `hyla evolve [./pkg] --bench BenchmarkName [--goal latency|bytes|allocs] [--generations 3] [--duration 30m] [--agent '…'] [--out dir] [--json]`
 - 各世代でエージェントに現在の最良パッチの上で最適化させ、トップレベルの benchmark を 3 回サンプルし、最良のパッチを `best.patch` として保存し、履歴を `report.json` に残す。パッケージのテストは通過する必要があり、パッチは自動適用されない。
-
-**未実装**
-
-- ドル予算（`--budget`）。
-- 各世代で複数エージェントが並列に提案する仕組み。
-- 挙動の差分テストとファジング。
-- `latency`、`bytes`、`allocs` 以外の最適化目標。
+- `--budget <USD>`：消費額が予算に達したら停止する。`--price <100 万トークンあたり USD>` はトークン数から費用を換算し、Claude の `total_cost_usd` 出力はそのまま使う。`--duration` でも停止する。
+- `--agents 'agent1;;agent2'`：各世代で複数のエージェントが並列に提案し、同じベースラインから中央値が最小のものを選ぶ。
+- 各候補はベースラインと比較される：パッケージのテストは `-race` 付きで通過し、`go test -json` の各結果がベースラインと一致しなければならない（差分チェック）。`--fuzz <FuzzName> [--fuzztime 10s]` は各候補に fuzz ターゲットを実行する。
+- `--goal binary`：コンパイルされたパッケージテストのバイナリサイズを最小化する。`latency`、`bytes`、`allocs` と並ぶ目標。
 
 ## 優先度
 
@@ -304,7 +297,7 @@ hyla evolve ./internal/daemon \
 | マシン間の作業移行 | ★★★★ | ★★★★ | 高 |
 | コードのダーウィン進化 | ★★★★★ | ★★★★★ | 中 |
 
-賭けるなら：**Parallel Universe**、**Code Evolution**、**Dream Mode**——ちょうどすでに一部実装済みの 3 つです。3 つは Hyla 4.0 のテーマにまとめられます：
+賭けるなら：**Parallel Universe**、**Code Evolution**、**Dream Mode**——ちょうどすでに実装済みの 3 つです。3 つは Hyla 4.0 のテーマにまとめられます：
 
 > # Hyla 4.0 — Explore the possibilities.
 >
