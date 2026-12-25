@@ -32,6 +32,152 @@ const featureLinks = [
   '/docs/pane-collaboration',
 ];
 
+// The four ideas that moved from partly built to shipped.
+type Frontier = {
+  tag: string;
+  title: string;
+  body: string;
+  points: string[];
+  cmd: string;
+  href: string;
+  link: string;
+};
+
+const frontiers: Record<Locale, Frontier[]> = {
+  en: [
+    {
+      tag: 'Parallel Universe',
+      title: 'Run three futures. Keep the best parts.',
+      body: 'Give one prompt to several agents in isolated worktrees, then compare live metrics and back-end responses side by side.',
+      points: ['Memory, latency, tests and changes per lane', 'Send one request to every lane and compare', 'Combine the parts you like into a fourth version'],
+      cmd: '$ hyla universe preview <arena-id> --pane',
+      href: '/docs/universe',
+      link: 'Parallel Universe guide',
+    },
+    {
+      tag: 'Dream Mode',
+      title: 'While you sleep, the frog finds the work.',
+      body: 'Dreams pick their own tasks, run in isolated worktrees, and leave a morning report you can replay.',
+      points: ['Morning report with candidates and verdicts', 'Review Dreams: files, lines and commands', 'Replay a task beside its original record'],
+      cmd: '$ hyla dream start --modes quality,testing',
+      href: '/docs/dream',
+      link: 'Dream Mode guide',
+    },
+    {
+      tag: 'Git for AI',
+      title: 'A history of why the code changed.',
+      body: 'Per-turn checkpoints become a history you can operate on: cherry-pick a turn, rebase a range, bisect a failure, blame a line.',
+      points: ['First bad turn from a check command', 'Replay an instruction with another agent', 'Link a line to its instruction and session'],
+      cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
+      href: '/docs/git-for-ai',
+      link: 'Git for AI guide',
+    },
+    {
+      tag: 'Code Evolution',
+      title: 'Let the code evolve toward a goal.',
+      body: 'Several agents propose optimizations in parallel; tests, differential checks and fuzz targets guard behaviour, and a dollar budget caps the run.',
+      points: ['--budget and --price cap spend', 'Differential test outcomes and --fuzz', 'Goals: latency, bytes, allocs, binary'],
+      cmd: '$ hyla evolve ./pkg --bench BenchmarkX --budget 10',
+      href: '/docs/evolution',
+      link: 'Code Evolution guide',
+    },
+  ],
+  ja: [
+    {
+      tag: 'Parallel Universe',
+      title: '3 つの未来を試し、欲しい部分を残す。',
+      body: '1 つのプロンプトを隔離された worktree の複数エージェントに渡し、リアルタイムのメトリクスとバックエンドの応答を並べて比べます。',
+      points: ['レーンごとのメモリ・レイテンシ・テスト・変更', '同じリクエストを全レーンに送って比較', '気に入った部分を 4 つ目のバージョンへ合成'],
+      cmd: '$ hyla universe preview <arena-id> --pane',
+      href: '/docs/universe',
+      link: 'Parallel Universe ガイド',
+    },
+    {
+      tag: 'Dream Mode',
+      title: '眠っている間に、カエルが仕事を見つける。',
+      body: 'Dream Mode はタスクを自分で選び、隔離された worktree で実行し、リプレイできる朝のレポートを残します。',
+      points: ['候補と判定をまとめた朝のレポート', 'Review Dreams：変更ファイル・行数・コマンド', '元の記録の隣でタスクをリプレイ'],
+      cmd: '$ hyla dream start --modes quality,testing',
+      href: '/docs/dream',
+      link: 'Dream Mode ガイド',
+    },
+    {
+      tag: 'Git for AI',
+      title: 'コードがなぜ変わったかの履歴。',
+      body: 'ターンごとのチェックポイントが、操作できる履歴になります。1 ターンの cherry-pick、区間の rebase、失敗の bisect、行の blame。',
+      points: ['検証コマンドから最初の悪いターンを特定', '別のエージェントで指示をリプレイ', '行を元の指示とセッションへ結びつける'],
+      cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
+      href: '/docs/git-for-ai',
+      link: 'Git for AI ガイド',
+    },
+    {
+      tag: 'Code Evolution',
+      title: 'コードを目標に向かって進化させる。',
+      body: '複数のエージェントが並列に最適化を提案し、テスト・差分チェック・ファジングが挙動を守り、ドル予算が実行を制限します。',
+      points: ['--budget と --price で費用を制限', '差分テストの結果比較と --fuzz', '目標：latency、bytes、allocs、binary'],
+      cmd: '$ hyla evolve ./pkg --bench BenchmarkX --budget 10',
+      href: '/docs/evolution',
+      link: 'Code Evolution ガイド',
+    },
+  ],
+  zh: [
+    {
+      tag: 'Parallel Universe',
+      title: '同时跑三个未来，留下最好的部分。',
+      body: '把同一个 prompt 交给隔离 worktree 中的多个智能体，并排对比实时指标与后端响应。',
+      points: ['每个 lane 的内存、延迟、测试与改动', '向每个 lane 发送同一请求并对比', '把喜欢的部分合成第四个版本'],
+      cmd: '$ hyla universe preview <arena-id> --pane',
+      href: '/docs/universe',
+      link: 'Parallel Universe 指南',
+    },
+    {
+      tag: 'Dream Mode',
+      title: '你睡觉时，青蛙自己找活干。',
+      body: '做梦模式自己挑选任务、在隔离 worktree 中完成，并留下一份可以回放的晨报。',
+      points: ['汇总候选与结论的晨报', 'Review Dreams：改动文件、行数与命令', '在原实验记录旁回放任务'],
+      cmd: '$ hyla dream start --modes quality,testing',
+      href: '/docs/dream',
+      link: 'Dream Mode 指南',
+    },
+    {
+      tag: 'Git for AI',
+      title: '记录代码为什么这样变化。',
+      body: '每一轮的 checkpoint 变成可以操作的历史：cherry-pick 某一轮、rebase 一段、bisect 找失败、blame 一行。',
+      points: ['用检查命令找出第一个坏轮次', '换一个智能体重试历史指令', '把一行代码关联到指令与会话'],
+      cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
+      href: '/docs/git-for-ai',
+      link: 'Git for AI 指南',
+    },
+    {
+      tag: 'Code Evolution',
+      title: '让代码朝目标不断进化。',
+      body: '多个智能体并行提出优化，测试、差分检查和 fuzz 守住行为，美元预算限制花费。',
+      points: ['--budget 与 --price 控制花费', '差分测试结果与 --fuzz', '目标：latency、bytes、allocs、binary'],
+      cmd: '$ hyla evolve ./pkg --bench BenchmarkX --budget 10',
+      href: '/docs/evolution',
+      link: 'Code Evolution 指南',
+    },
+  ],
+};
+
+const frontierHead: Record<Locale, { kicker: string; title: string; lead: string }> = {
+  en: {
+    kicker: '04 — new frontiers',
+    title: 'Four ideas, now shipped',
+    lead: 'Parallel Universe, Dream Mode, Git for AI and Code Evolution are complete — each uses Hyla panes where it helps.',
+  },
+  ja: {
+    kicker: '04 — 新しい地平',
+    title: '4 つのアイデアが、実装された',
+    lead: 'Parallel Universe、Dream Mode、Git for AI、Code Evolution が完成しました。必要な場面では Hyla のペインを使います。',
+  },
+  zh: {
+    kicker: '04 — 新前沿',
+    title: '四个设想，已经落地',
+    lead: 'Parallel Universe、Dream Mode、Git for AI、Code Evolution 已全部实现，并在合适的地方直接使用 Hyla 窗格。',
+  },
+};
+
 // Every machine Hyla drives, or is made of: the ticker between the hero and
 // the window.
 const ticker = [
@@ -790,6 +936,37 @@ export default function HomePage(props: { locale: Locale }) {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* New frontiers: the four shipped ideas */}
+      <section class="hx-section" id="frontiers">
+        <div class="hx-wrap">
+          <header class="hx-head hx-reveal">
+            <div class="hx-head__copy">
+              <span class="hx-kicker">{frontierHead[props.locale].kicker}</span>
+              <h2 class="hx-title2">{frontierHead[props.locale].title}</h2>
+              <p class="hx-sub">{frontierHead[props.locale].lead}</p>
+            </div>
+          </header>
+          <div class="hx-frontiers">
+            <For each={frontiers[props.locale]}>
+              {(f) => (
+                <article class="hx-frontier hx-reveal">
+                  <span class="hx-card__tag hx-card__tag--hyla">{f.tag}</span>
+                  <h3>{f.title}</h3>
+                  <p>{f.body}</p>
+                  <pre class="hx-collab__cmd">{f.cmd}</pre>
+                  <ul class="hx-card__list">
+                    <For each={f.points}>{(pt) => <li>{pt}</li>}</For>
+                  </ul>
+                  <Link href={to(f.href)} class="hx-card__go">
+                    {f.link} <ArrowUpRightIcon size={13} />
+                  </Link>
+                </article>
+              )}
+            </For>
           </div>
         </div>
       </section>

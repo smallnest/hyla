@@ -211,6 +211,11 @@ hyla checkpoint ls
 hyla checkpoint create --label "before refactor"
 hyla checkpoint restore <checkpoint-id>
 hyla checkpoint fork <checkpoint-id> --branch exp/alt
+hyla checkpoint cherry-pick <checkpoint-id> [--target pane|dir]
+hyla checkpoint rebase <to-id> [--from <id>] [--base main] [--branch name]
+hyla checkpoint bisect --cmd "go test ./..." [--from <id>] [--to <id>] [--timeout 5m]
+hyla checkpoint replay <checkpoint-id> [--agent codex] [--prompt "…"]
+hyla checkpoint blame internal/daemon/factory.go:154
 hyla rule add "生 SQL 連結を禁止" --file internal/db/query.go
 
 hyla factory start --issues 17,20 --agent claude --cmd "go test ./..." --auto-enqueue
@@ -218,7 +223,7 @@ hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-[マルチエージェント・アリーナ & クロスレビュー](./arena.md)、[マージキュー & ブラウザ検証ゲート](./merge-queue.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照してください。
+[マルチエージェント・アリーナ & クロスレビュー](./arena.md)、[Parallel Universe（並列宇宙プログラミング）](./universe.md)、[Dream Mode（夢見モード）](./dream.md)、[Git for AI](./git-for-ai.md)、[Code Evolution（コードのダーウィン進化）](./evolution.md)、[マージキュー & ブラウザ検証ゲート](./merge-queue.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照してください。
 
 ## 構成とセットアップ
 

@@ -845,6 +845,75 @@
   color: var(--hx-orange-2);
 }
 
+/* ---------- New frontiers ---------- */
+
+.hx-frontiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 14px;
+}
+
+.hx-frontier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block: 26px;
+  padding-inline: 24px;
+  border: 1px solid var(--hx-line);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255, 255, 255, 0.04), transparent 55%),
+    var(--hx-panel);
+  transition: border-color 0.25s;
+}
+
+.hx-frontier h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.hx-frontier p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--hx-dim);
+  overflow-wrap: break-word;
+}
+
+.hx-frontier .hx-collab__cmd {
+  margin: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hx-frontier:hover {
+    border-color: rgba(251, 111, 2, 0.45);
+  }
+
+  .hx-frontier:hover .hx-card__go {
+    color: var(--hx-orange-2);
+  }
+}
+
+.hx-frontier .hx-card__go {
+  margin-inline-start: 0;
+  padding-block-start: 4px;
+  border-block-start: 0;
+  color: var(--hx-dim);
+}
+
+.hx-frontier a.hx-card__go:focus-visible {
+  outline: max(2px, 0.08em) solid currentColor;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 /* ---------- Pane collaboration ---------- */
 
 .hx-collab {

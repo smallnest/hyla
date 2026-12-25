@@ -216,14 +216,30 @@ hyla checkpoint ls
 hyla checkpoint create --label "before refactor"
 hyla checkpoint restore <checkpoint-id>
 hyla checkpoint fork <checkpoint-id> --branch exp/alt
+hyla checkpoint cherry-pick <checkpoint-id> [--target pane|dir]
+hyla checkpoint rebase <to-id> [--from <id>] [--base main] [--branch name]
+hyla checkpoint bisect --cmd "go test ./..." [--from <id>] [--to <id>] [--timeout 5m]
+hyla checkpoint replay <checkpoint-id> [--agent codex] [--prompt "…"]
+hyla checkpoint blame internal/daemon/factory.go:154
 hyla rule add "Never bypass SQL params" --file internal/db/query.go
+
+hyla universe preview <arena-id> --cmd "npm run dev -- --port {port}" --pane
+hyla universe combine <arena-id> "A's navigation bar, B's layout"
+
+hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream report [run-id] --pane
+hyla dream review [run-id] [--pane] [--json]
+hyla dream replay <run-id> [task|index] [--agent codex]
+
+hyla evolve ./internal/daemon --bench BenchmarkDispatch --goal latency --budget 10 \
+  --agents 'claude -p;;codex exec' --fuzz FuzzEncode --out evolve-out
 
 hyla factory start --issues 17,20 --agent claude --cmd "go test ./..." --auto-enqueue
 hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-See [Multi-Agent Arena & Cross-Review](./arena.md), [Merge Queue & Browser Verification Gate](./merge-queue.md), and [Guardrails, Checkpoints & Overnight Factory](./factory.md).
+See [Multi-Agent Arena & Cross-Review](./arena.md), [Parallel Universe](./universe.md), [Dream Mode](./dream.md), [Git for AI](./git-for-ai.md), [Code Evolution](./evolution.md), [Merge Queue & Browser Verification Gate](./merge-queue.md), and [Guardrails, Checkpoints & Overnight Factory](./factory.md).
 
 ## Configuration and setup
 
