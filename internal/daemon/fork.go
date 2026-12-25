@@ -74,13 +74,17 @@ func fillArgv(argv []string, id string) []string {
 // conversation SQLite DB).
 func agyConversationFromPath(path string) (string, int) {
 	p := filepath.ToSlash(path)
-	if strings.Contains(p, "/presence/") && strings.HasSuffix(p, ".lock") {
+	if !strings.Contains(p, "/antigravity-cli/") {
+		return "", 0
+	}
+	dir := filepath.Base(filepath.Dir(p))
+	if dir == "presence" && strings.HasSuffix(p, ".lock") {
 		id := strings.TrimSuffix(filepath.Base(p), ".lock")
 		if agentreg.ValidSessionID(id) {
 			return id, 2
 		}
 	}
-	if strings.Contains(p, "/conversations/") && strings.HasSuffix(p, ".db") {
+	if dir == "conversations" && strings.HasSuffix(p, ".db") {
 		id := strings.TrimSuffix(filepath.Base(p), ".db")
 		if agentreg.ValidSessionID(id) {
 			return id, 1
@@ -328,14 +332,21 @@ func (d *Daemon) forkPane(p proto.ForkParams) (proto.Session, error) {
 		if err != nil {
 			return proto.Session{}, err
 		}
-	} else if agent == "codex" {
-		if id := codexLatestSession(workDir); agentreg.ValidSessionID(id) {
-			cmd = []string{"codex", "fork", id}
-		} else {
-			cmd = []string{"codex", "fork", "--last"}
-		}
 	} else {
-		return proto.Session{}, fmt.Errorf("pane %s has no forkable agent session", atID)
+		switch agent {
+		case "codex":
+			if id := codexLatestSession(workDir); agentreg.ValidSessionID(id) {
+				cmd = []string{"codex", "fork", id}
+			} else {
+				cmd = []string{"codex", "fork", "--last"}
+			}
+		case "claude":
+			cmd = []string{"claude", "--continue", "--fork-session"}
+		case "pigo":
+			cmd = []string{"pigo", "--continue", "--fork-session"}
+		default:
+			return proto.Session{}, fmt.Errorf("pane %s has no forkable agent session", atID)
+		}
 	}
 
 	direction := p.Direction

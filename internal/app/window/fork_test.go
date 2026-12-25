@@ -24,7 +24,10 @@ func TestMatchesWhenAgentForkable(t *testing.T) {
 	}{
 		{"nil pane", nil, false},
 		{"plain shell", &proto.Pane{ID: "p1", Shell: "zsh"}, false},
-		{"agent without session", &proto.Pane{ID: "p1", Agent: "claude"}, false},
+		{"opencode without session", &proto.Pane{ID: "p1", Agent: "opencode"}, false},
+		{"claude without session", &proto.Pane{ID: "p1", Agent: "claude"}, true},
+		{"codex without session", &proto.Pane{ID: "p1", Agent: "codex"}, true},
+		{"pigo without session", &proto.Pane{ID: "p1", Agent: "pigo"}, true},
 		{"unsupported agent", &proto.Pane{ID: "p1", Agent: "dsh", AgentSession: &proto.AgentSession{Agent: "dsh", ID: "sess-1"}}, false},
 		{"exited agent", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "claude", AgentSession: &proto.AgentSession{Agent: "claude", ID: "sess-1"}}, false},
 		{"claude with session", &proto.Pane{ID: "p1", Agent: "claude", AgentSession: &proto.AgentSession{Agent: "claude", ID: "sess-1"}}, true},

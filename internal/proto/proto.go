@@ -356,7 +356,11 @@ func (p *Pane) CanForkSession() bool {
 	if p.AgentSession != nil {
 		return agentreg.CanFork(p.AgentSession.Agent) && agentreg.ValidSessionID(p.AgentSession.ID)
 	}
-	return p.Agent == "codex"
+	switch p.Agent {
+	case "codex", "claude", "pigo":
+		return true
+	}
+	return false
 }
 
 // Conversation is a coding agent's conversation that ran in one of

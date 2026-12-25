@@ -38,6 +38,11 @@ func TestCanForkSession(t *testing.T) {
 		{"codex", &proto.Pane{ID: "p1", Status: proto.Working, AgentSession: &proto.AgentSession{Agent: "codex", ID: "019a2b3c-4d5e"}}, true},
 		{"codex without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Working, Agent: "codex"}, true},
 		{"exited codex without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "codex"}, false},
+		{"claude without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Working, Agent: "claude"}, true},
+		{"exited claude without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "claude"}, false},
+		{"pigo without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "pigo"}, true},
+		{"exited pigo without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Exited, Agent: "pigo"}, false},
+		{"opencode without hook AgentSession", &proto.Pane{ID: "p1", Status: proto.Idle, Agent: "opencode"}, false},
 		{"pi", &proto.Pane{ID: "p1", Status: proto.Waiting, AgentSession: &proto.AgentSession{Agent: "pi", ID: "0f3c2a1b-8e9d"}}, true},
 		{"pigo", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "pigo", ID: "20261222-100000-000001"}}, true},
 		{"opencode", &proto.Pane{ID: "p1", Status: proto.Idle, AgentSession: &proto.AgentSession{Agent: "opencode", ID: "ses_ea7b9b964ffemfrVYxK9yw55Gz"}}, true},
@@ -273,6 +278,9 @@ func TestAgyConversationFromPath(t *testing.T) {
 		wantPrio int
 	}{
 		{"/Users/u/.gemini/antigravity-cli/presence/2859d64d-df68-4d7c-ac4c-1e1cb49256ad.lock", "2859d64d-df68-4d7c-ac4c-1e1cb49256ad", 2},
+		{"/Users/presence/.gemini/antigravity-cli/presence/531fdd28-a20e-4fbc-9b17-1d984e1c74b6.lock", "531fdd28-a20e-4fbc-9b17-1d984e1c74b6", 2},
+		{"/Users/presence/ai/hyla/bun.lock", "", 0},
+		{"/Users/presence/.codex/auth.lock", "", 0},
 		{"/Users/u/.gemini/antigravity-cli/conversations/2859d64d-df68-4d7c-ac4c-1e1cb49256ad.db", "2859d64d-df68-4d7c-ac4c-1e1cb49256ad", 1},
 		{"/Users/u/.gemini/antigravity-cli/conversation_summaries.db", "", 0},
 		{"/Users/u/.gemini/antigravity-cli/conversations/2859d64d-df68-4d7c-ac4c-1e1cb49256ad.db-wal", "", 0},
@@ -414,5 +422,44 @@ func TestPaneForkCodexFallbackRPC(t *testing.T) {
 	forked2 := ns2.PaneByID(ns2.Focus)
 	if want := "codex fork --last"; strings.Join(forked2.Command, " ") != want {
 		t.Errorf("forked command = %q, want %q", strings.Join(forked2.Command, " "), want)
+	}
+}
+
+func TestPaneForkClaudeAndPigoFallbackRPC(t *testing.T) {
+	for _, tc := range []struct {
+		agent string
+		want  string
+	}{
+		{"claude", "claude --continue --fork-session"},
+		{"pigo", "pigo --continue --fork-session"},
+	} {
+		t.Run(tc.agent, func(t *testing.T) {
+			d := testDaemon(t)
+			dir := d.projects[0].Dir
+			ses, err := d.create(proto.CreateParams{Project: "pr", Dir: dir})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { d.removeSession(ses.ID) })
+			pID := ses.Panes[0].ID
+
+			pn := d.findPane(pID)
+			pn.mu.Lock()
+			pn.info.Agent = tc.agent
+			pn.info.AgentSession = nil
+			pn.info.AgentSessionID = ""
+			pn.mu.Unlock()
+
+			raw, _ := json.Marshal(proto.ForkParams{Pane: pID})
+			res, err := d.call(nil, "pane.fork", raw)
+			if err != nil {
+				t.Fatalf("pane.fork %s fallback failed: %v", tc.agent, err)
+			}
+			ns := res.(proto.Session)
+			forked := ns.PaneByID(ns.Focus)
+			if got := strings.Join(forked.Command, " "); got != tc.want {
+				t.Errorf("forked command = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
