@@ -168,6 +168,7 @@ func Run(ctx context.Context, c Config, progress func(Generation, string)) (Repo
 	r = Report{Base: base, Package: pkg, Bench: c.Bench, Unit: unit(c.Goal), Out: dir, Budget: c.Budget}
 	var best []byte
 	var rejected error
+	var baseline map[string]string
 	for n := 0; n <= c.Generations; n++ {
 		if err := ctx.Err(); err != nil {
 			r.StopReason = "duration"
@@ -187,10 +188,14 @@ func Run(ctx context.Context, c Config, progress func(Generation, string)) (Repo
 				prev := r.Generations[n-1]
 				prompt += fmt.Sprintf(" Last experiment: %s (%g %s). Try a different optimization.", prev.Decision, prev.Median, r.Unit)
 			}
-			g.Proposer, g.Cost, patch, roundErr = runRound(ctx, repo, r, c, best, agents, prompt, &r.Spent)
+			g.Proposer, g.Cost, patch, roundErr = runRound(ctx, repo, r, c, baseline, best, agents, prompt, &r.Spent)
 		}
 		if roundErr == nil {
-			g.Samples, g.Median, roundErr = measure(ctx, repo, r, c, patch)
+			var outcomes map[string]string
+			g.Samples, g.Median, outcomes, roundErr = measure(ctx, repo, r, c, patch, baseline)
+			if n == 0 && roundErr == nil {
+				baseline = outcomes
+			}
 		}
 		switch {
 		case roundErr != nil:
@@ -258,7 +263,7 @@ type proposeResult struct {
 
 // runRound asks every proposer for a candidate, measures each one and returns
 // the best. Cost is charged for every proposer that ran.
-func runRound(ctx context.Context, repo string, r Report, c Config, best []byte, agents [][]string, prompt string, spent *float64) (int, float64, []byte, error) {
+func runRound(ctx context.Context, repo string, r Report, c Config, baseline map[string]string, best []byte, agents [][]string, prompt string, spent *float64) (int, float64, []byte, error) {
 	results := make([]proposeResult, len(agents))
 	var wg sync.WaitGroup
 	for i := range agents {
@@ -286,7 +291,7 @@ func runRound(ctx context.Context, repo string, r Report, c Config, best []byte,
 			}
 			continue
 		}
-		_, median, err := measure(ctx, repo, r, c, res.patch)
+		_, median, _, err := measure(ctx, repo, r, c, res.patch, baseline)
 		if err != nil {
 			res.err = err
 			if firstErr == nil {

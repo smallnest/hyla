@@ -124,3 +124,29 @@ func TestEvolutionFuzz(t *testing.T) {
 		t.Fatalf("%+v: %v", r, err)
 	}
 }
+
+func TestDifferentialOutcomes(t *testing.T) {
+	out := []byte(`{"Action":"run","Test":"TestSize"}
+{"Action":"pass","Test":"TestSize"}
+{"Action":"skip","Test":"TestOther"}
+{"Action":"fail","Test":"TestSize/sub"}
+{"Action":"pass"}
+`)
+	got := parseTestOutcomes(out)
+	if len(got) != 3 || got["TestSize"] != "pass" || got["TestOther"] != "skip" || got["TestSize/sub"] != "fail" {
+		t.Fatalf("outcomes %v", got)
+	}
+	base := map[string]string{"TestSize": "pass", "TestOther": "skip"}
+	if err := diffOutcomes(base, map[string]string{"TestSize": "pass", "TestOther": "skip"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, cand := range map[string]map[string]string{
+		"changed": {"TestSize": "skip", "TestOther": "skip"},
+		"missing": {"TestSize": "pass"},
+		"added":   {"TestSize": "pass", "TestOther": "skip", "TestNew": "pass"},
+	} {
+		if err := diffOutcomes(base, cand); err == nil {
+			t.Errorf("%s: expected a behaviour change error", name)
+		}
+	}
+}

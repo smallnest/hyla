@@ -146,20 +146,27 @@ func propose(ctx context.Context, repo string, r Report, best []byte, agent []st
 	return patch, cost, nil
 }
 
-// measure validates behavior with the package tests, the race detector and an
-// optional fuzz run, then measures the requested goal.
-func measure(ctx context.Context, repo string, r Report, c Config, patch []byte) ([]float64, float64, error) {
+// measure validates behaviour, then measures the requested goal. Behaviour
+// checks are the package's tests (each test outcome must match the baseline
+// when one is given: a differential test), the race detector and an optional
+// fuzz run. It returns the candidate's test outcomes.
+func measure(ctx context.Context, repo string, r Report, c Config, patch []byte, baseline map[string]string) ([]float64, float64, map[string]string, error) {
 	dir, err := checkout(ctx, repo, r, patch)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 	defer os.RemoveAll(dir)
 	pkg := filepath.Join(dir, r.Package)
-	if _, err := command(ctx, pkg, nil, "go", "test", "-run=.", "-count=1", "."); err != nil {
-		return nil, 0, err
+	out, err := command(ctx, pkg, nil, "go", "test", "-json", "-run=.", "-count=1", ".")
+	if err != nil {
+		return nil, 0, nil, err
+	}
+	outcomes := parseTestOutcomes(out)
+	if err := diffOutcomes(baseline, outcomes); err != nil {
+		return nil, 0, outcomes, err
 	}
 	if _, err := command(ctx, pkg, nil, "go", "test", "-race", "-run=.", "-count=1", "."); err != nil {
-		return nil, 0, err
+		return nil, 0, outcomes, err
 	}
 	if c.Fuzz != "" {
 		d := c.FuzzTime
@@ -167,21 +174,22 @@ func measure(ctx context.Context, repo string, r Report, c Config, patch []byte)
 			d = 10 * time.Second
 		}
 		if _, err := command(ctx, pkg, nil, "go", "test", "-run=^$", "-fuzz=^"+c.Fuzz+"$", "-fuzztime="+d.String(), "."); err != nil {
-			return nil, 0, err
+			return nil, 0, outcomes, err
 		}
 	}
 	if r.Unit == unit("binary") {
 		size, err := binarySize(ctx, pkg, dir)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, outcomes, err
 		}
-		return []float64{size}, size, nil
+		return []float64{size}, size, outcomes, nil
 	}
-	out, err := command(ctx, pkg, nil, "go", "test", "-run=^$", "-bench=^"+r.Bench+"$", "-benchmem", "-count="+strconv.Itoa(sampleCount), ".")
+	bench, err := command(ctx, pkg, nil, "go", "test", "-run=^$", "-bench=^"+r.Bench+"$", "-benchmem", "-count="+strconv.Itoa(sampleCount), ".")
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, outcomes, err
 	}
-	return parseBenchmark(string(out), r.Bench, r.Unit)
+	samples, median, err := parseBenchmark(string(bench), r.Bench, r.Unit)
+	return samples, median, outcomes, err
 }
 
 func binarySize(ctx context.Context, pkg, dir string) (float64, error) {

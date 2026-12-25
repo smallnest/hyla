@@ -188,3 +188,40 @@ func TestDreamReviewTable(t *testing.T) {
 		}
 	}
 }
+
+func TestDreamMorningReportPane(t *testing.T) {
+	run := proto.FactoryRun{
+		Dream: true, ID: "fac_pane", Status: "done", Repo: t.TempDir(),
+		Tasks: []proto.FactoryTask{{ID: "ft_1", Title: "Hyla Dream / quality", Prompt: "Hyla Dream / quality\nInspect.", Status: "verified"}},
+	}
+	t.Setenv("HYLA_PANE", "")
+	var opened string
+	var content string
+	call := func(method string, params, out any) error {
+		switch method {
+		case "factory.status":
+			*out.(*proto.FactoryRun) = run
+			return nil
+		case "create":
+			p := params.(proto.CreateParams)
+			data, err := os.ReadFile(p.File)
+			if err != nil {
+				t.Fatalf("report file: %v", err)
+			}
+			content, opened = string(data), p.File
+			*out.(*proto.Session) = proto.Session{ID: "s1", Focus: "pane1"}
+			return nil
+		case "select":
+			return nil
+		default:
+			t.Fatalf("unexpected call %s", method)
+		}
+		return nil
+	}
+	if err := runDream(call, []string{"report", "fac_pane", "--pane"}); err != nil {
+		t.Fatal(err)
+	}
+	if opened == "" || !strings.Contains(content, "Found:") || !strings.Contains(content, "Hyla Dream / quality") {
+		t.Fatalf("opened %q content %q", opened, content)
+	}
+}
