@@ -97,6 +97,14 @@ func (d *Daemon) callOrchestration(c *controlConn, method string, raw json.RawMe
 		}
 		return true, d.arenaClose(p), true
 
+	case "arena.combine":
+		var p proto.ArenaCombineParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.arenaCombine(p)
+		return res, err, true
+
 	case "mq.add":
 		var p proto.MergeQueueAddParams
 		if err := rpcDecode(raw, &p); err != nil {

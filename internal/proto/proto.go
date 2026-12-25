@@ -1276,6 +1276,19 @@ type (
 		ID    string `json:"id"`
 		Force bool   `json:"force,omitempty"`
 	}
+	ArenaCombineParams struct {
+		ID      string `json:"id"`
+		Request string `json:"request"`           // which parts of which lanes to take, e.g. "A's navigation bar, B's layout"
+		Agent   string `json:"agent,omitempty"`   // agent that synthesizes; default "claude"
+	}
+	ArenaCombineResult struct {
+		Session    Session `json:"session"`
+		PaneID     string  `json:"paneId"`
+		Branch     string  `json:"branch"`
+		Worktree   string  `json:"worktree"`
+		Agent      string  `json:"agent"`
+		Prompt     string  `json:"prompt"`
+	}
 
 	CrossReviewParams struct {
 		Pane      string `json:"pane"`

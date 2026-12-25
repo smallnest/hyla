@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 
 	"io"
 	"net"
@@ -28,7 +29,19 @@ func TestUniverseServer(t *testing.T) {
 	if err := os.WriteFile("server", []byte(addr), 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Fatal(http.ListenAndServe(addr, http.FileServer(http.Dir("."))))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/echo", func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		dir, _ := os.Getwd()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"agent": filepath.Base(dir), "method": r.Method, "body": string(body)})
+	})
+	mux.HandleFunc("/api/same", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+	mux.Handle("/", http.FileServer(http.Dir(".")))
+	t.Fatal(http.ListenAndServe(addr, mux))
 }
 
 func universeFixture(t *testing.T) (proto.Arena, []string) {
@@ -129,5 +142,75 @@ func TestUniverseExit(t *testing.T) {
 	err := previewUniverse(ctx, a, args, func(string) { t.Fatal("unexpected launch") })
 	if err == nil || !strings.Contains(err.Error(), "preview exited") {
 		t.Fatalf("expected early exit: %v", err)
+	}
+}
+
+func TestUniverseMetricsRequestAndCombine(t *testing.T) {
+	a, argv := universeFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	var combined string
+	var started bool
+	err := previewUniverse(ctx, a, argv, func(url string) {
+		started = true
+		defer cancel()
+		getJSON := func(method, path string, body string, out any) int {
+			t.Helper()
+			var rd io.Reader
+			if body != "" {
+				rd = strings.NewReader(body)
+			}
+			req, err := http.NewRequestWithContext(ctx, method, url+strings.TrimPrefix(path, "/"), rd)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			if out != nil {
+				if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+					t.Fatalf("%s %s: %v", method, path, err)
+				}
+			}
+			return resp.StatusCode
+		}
+		var metrics universeMetricsResponse
+		if code := getJSON(http.MethodGet, "/universe/metrics", "", &metrics); code != 200 || len(metrics.Lanes) != 2 {
+			t.Fatalf("metrics: %d %+v", code, metrics)
+		}
+		for i, m := range metrics.Lanes {
+			if !m.Reachable || m.SessionID != a.Contestants[i].SessionID || m.MemoryMB <= 0 {
+				t.Fatalf("lane %d metrics: %+v", i, m)
+			}
+		}
+		var diff universeRequestResponse
+		if code := getJSON(http.MethodPost, "/universe/request", `{"method":"POST","path":"/api/echo","body":"hi"}`, &diff); code != 200 || len(diff.Lanes) != 2 {
+			t.Fatalf("request: %d %+v", code, diff)
+		}
+		if diff.Same || diff.Lanes[0].Status != 200 || !strings.Contains(diff.Lanes[0].Body, `"hi"`) || diff.Lanes[0].Body == diff.Lanes[1].Body {
+			t.Fatalf("expected differing echoes: %+v", diff)
+		}
+		var same universeRequestResponse
+		if code := getJSON(http.MethodPost, "/universe/request", `{"path":"/api/same"}`, &same); code != 200 || !same.Same {
+			t.Fatalf("expected identical responses: %d %+v", code, same)
+		}
+		if code := getJSON(http.MethodPost, "/universe/combine", `{"request":""}`, nil); code != 400 {
+			t.Fatalf("empty combine request returned %d", code)
+		}
+		var res proto.ArenaCombineResult
+		if code := getJSON(http.MethodPost, "/universe/combine", `{"request":"alpha's nav"}`, &res); code != 200 || res.Branch != "combined-branch" || res.Prompt != "alpha's nav" {
+			t.Fatalf("combine: %d %+v", code, res)
+		}
+		if combined != "alpha's nav" {
+			t.Fatalf("combine callback got %q", combined)
+		}
+	}, universeOptions{Combine: func(request string) (proto.ArenaCombineResult, error) {
+		combined = request
+		return proto.ArenaCombineResult{Branch: "combined-branch", PaneID: "p1", Agent: "claude", Prompt: request}, nil
+	}})
+	if err != nil || !started {
+		t.Fatalf("preview did not run: %v", err)
 	}
 }

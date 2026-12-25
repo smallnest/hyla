@@ -4,20 +4,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parallel Universe · Hyla</title>
 <style>
-* { box-sizing:border-box }
-body { margin:0; background:#101618; color:#e8f1ef; font:14px/1.5 system-ui,sans-serif; height:100dvh; display:flex; flex-direction:column }
-header,section { display:flex; align-items:center; gap:1rem; padding:1rem; flex-wrap:wrap }
-header { padding:1.3rem 1.5rem }
-h1 { margin:0; font-size:1.15rem; letter-spacing:-.025em }
-code,small { color:#a7bab9; overflow-wrap:anywhere }
-label { margin-left:auto; cursor:pointer }
-input { accent-color:#85e3be }
-main { display:flex; flex:1; gap:12px; min-height:0; padding:0 14px 14px; overflow-x:auto }
-article { flex:1; min-width:350px; background:#1b2629; border:1px solid #324449; border-radius:12px; overflow:hidden; display:flex; flex-direction:column }
-section { gap:.5rem }
-strong,a { color:#85e3be }
-a { margin-left:auto }
-iframe { flex:1; width:100%; border:0; background:white }
+:root {
+  color-scheme: dark;
+  --bg: oklch(0.19 0.02 195);
+  --panel: oklch(0.25 0.025 200);
+  --line: oklch(0.36 0.03 200);
+  --field: oklch(0.22 0.02 198);
+  --fg: oklch(0.95 0.01 180);
+  --muted: oklch(0.78 0.02 190);
+  --accent: oklch(0.84 0.12 165);
+  --bad: oklch(0.72 0.15 25);
+}
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; height: 100dvh; display: flex; flex-direction: column }
+header, section, form { display: flex; align-items: center; gap: 1rem; padding: 1rem; flex-wrap: wrap }
+header { padding: 1.3rem 1.5rem }
+h1 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em }
+h2 { margin: 0; font-size: 1rem }
+p { margin: 0; color: var(--muted) }
+code, small { color: var(--muted); overflow-wrap: anywhere }
+label { margin-inline-start: auto; cursor: pointer }
+input, select, textarea, button { font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem }
+input[type="checkbox"] { accent-color: var(--accent) }
+textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace }
+button { cursor: pointer; background: var(--accent); color: oklch(0.2 0.02 180); border-color: transparent; font-weight: 600 }
+:focus-visible { outline: max(2px, .08em) solid currentColor; outline-offset: 2px }
+@media (hover: hover) and (pointer: fine) {
+  button:hover { filter: brightness(1.08) }
+  a:hover { text-decoration: underline }
+}
+main { display: flex; flex: 1; gap: 12px; min-height: 0; padding: 0 14px 14px; overflow-x: auto }
+article { flex: 1; min-width: 350px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column }
+section.lane-head { gap: .5rem }
+strong, a { color: var(--accent) }
+a { margin-inline-start: auto }
+iframe { flex: 1; width: 100%; border: 0; background: white }
+dl.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: .5rem; margin: 0; padding: 0 .5rem; width: 100% }
+dl.metrics div { display: flex; flex-direction: column }
+dl.metrics dt { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em }
+dl.metrics dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.bad { color: var(--bad) }
+.tools { padding: 0 14px 14px; align-items: stretch }
+.tool { flex: 1 1 24rem; flex-direction: column; align-items: stretch; gap: .6rem; padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px }
+.row { display: flex; gap: .5rem; flex-wrap: wrap }
+.row input { flex: 1 1 12rem }
+.result { display: flex; gap: .6rem; flex-wrap: wrap; width: 100% }
+.result:empty { display: none }
+.card { flex: 1 1 16rem; min-width: 0; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: .6rem }
+.card pre { margin: .4rem 0 0; max-height: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospace, monospace }
+.pill { display: inline-block; padding-block: .05rem; padding-inline: .45rem; border-radius: 999px; font-size: .75rem; background: var(--accent); color: oklch(0.2 0.02 180) }
+.pill.bad { background: var(--bad); color: var(--fg) }
 </style>
 <header>
 <h1>Parallel Universe</h1>
@@ -25,19 +61,49 @@ iframe { flex:1; width:100%; border:0; background:white }
 <label><input type="checkbox" id="sync" autocomplete="off"> Mirror scroll, clicks and marked searches from the first pane</label>
 </header>
 <main>
-{{range .Lanes}}
-<article>
-<section>
+{{range $i, $lane := .Lanes}}
+<article data-lane="{{$i}}">
+<section class="lane-head">
 <strong>{{.Contestant.Agent}}</strong>
 <code>{{.Contestant.SessionID}}</code>
 <a href="http://{{.Host}}/" target="_blank" rel="noopener">Open ↗</a>
-<small>{{.Contestant.Files}} files · +{{.Contestant.Added}} −{{.Contestant.Removed}} {{with .Contestant.CheckStatus}}· {{.}}{{end}}</small>
+<dl class="metrics">
+  <div><dt>Tests</dt><dd data-m="test">{{with .Contestant.CheckStatus}}{{.}}{{else}}—{{end}}</dd></div>
+  <div><dt>Memory</dt><dd data-m="memory">—</dd></div>
+  <div><dt>Latency</dt><dd data-m="latency">—</dd></div>
+  <div><dt>Changes</dt><dd data-m="changes">{{.Contestant.Files}} files · +{{.Contestant.Added}} −{{.Contestant.Removed}}</dd></div>
+  <div><dt>Commits</dt><dd data-m="commits">{{.Contestant.Commits}}</dd></div>
+</dl>
 <small class="state">Independent</small>
 </section>
 <iframe title="{{.Contestant.Agent}}" sandbox="allow-scripts allow-forms allow-same-origin" src="http://{{.Host}}/"></iframe>
 </article>
 {{end}}
 </main>
+<section class="tools">
+<form id="request-form" class="tool">
+  <h2>Compare a request</h2>
+  <p>Send the same request to every lane's server and compare status, latency and body.</p>
+  <div class="row">
+    <select name="method" aria-label="HTTP method">
+      <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+    </select>
+    <input name="path" value="/" placeholder="/api/echo" aria-label="Request path" autocomplete="off">
+    <button type="submit">Send</button>
+  </div>
+  <textarea name="body" rows="2" placeholder='{"hello":"world"}' aria-label="Request body"></textarea>
+  <div id="request-result" class="result" aria-live="polite"></div>
+</form>
+<form id="combine-form" class="tool">
+  <h2>Combine</h2>
+  <p>Ask an agent to synthesize a fourth version from parts of the others.</p>
+  <div class="row">
+    <input name="request" placeholder="A's navigation bar, B's layout and C's colour scheme" aria-label="Parts to combine" required autocomplete="off">
+    <button type="submit">Combine</button>
+  </div>
+  <div id="combine-result" class="result" aria-live="polite"></div>
+</form>
+</section>
 <script>
 const frames = [...document.querySelectorAll("iframe")];
 const sync = document.querySelector("#sync");
@@ -57,6 +123,102 @@ window.addEventListener("message", event => {
   } else if (frame === frames[0] && sync.checked &&
              ["hyla-scroll","hyla-click","hyla-search"].includes(event.data.type)) {
     for (const follower of frames.slice(1)) deliver(follower, event.data);
+  }
+});
+
+const fmt = (v, unit, digits=1) => (v > 0 ? v.toFixed(digits) + unit : "—");
+function renderMetrics(data) {
+  data.lanes.forEach((m, i) => {
+    const article = document.querySelector(`article[data-lane="${i}"]`);
+    if (!article) return;
+    const set = (key, text, bad) => {
+      const el = article.querySelector(`[data-m="${key}"]`);
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle("bad", !!bad);
+    };
+    set("test", m.testStatus ? `${m.testStatus} · ${fmt(m.testDurationMs, " ms", 0)}` : "—", m.testStatus === "failed");
+    set("memory", fmt(m.memoryMB, " MB"));
+    set("latency", m.reachable ? fmt(m.latencyMs, " ms") + " · " + (m.bytes/1024).toFixed(1) + " kB" : "unreachable", !m.reachable);
+    set("changes", `${m.files} files · +${m.added} −${m.removed}`);
+    set("commits", String(m.commits));
+  });
+}
+async function refreshMetrics() {
+  try {
+    const res = await fetch("/universe/metrics", {cache:"no-store"});
+    if (res.ok) renderMetrics(await res.json());
+  } catch (e) {}
+}
+refreshMetrics();
+setInterval(refreshMetrics, 2000);
+
+function card(title, bodyText, meta, bad) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const head = document.createElement("div");
+  const strong = document.createElement("strong");
+  strong.textContent = title;
+  head.append(strong);
+  if (meta) {
+    const pill = document.createElement("span");
+    pill.className = "pill" + (bad ? " bad" : "");
+    pill.textContent = meta;
+    head.append(" ", pill);
+  }
+  const pre = document.createElement("pre");
+  pre.textContent = bodyText;
+  el.append(head, pre);
+  return el;
+}
+document.querySelector("#request-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const out = document.querySelector("#request-result");
+  out.textContent = "Sending…";
+  out.setAttribute("aria-busy", "true");
+  try {
+    const res = await fetch("/universe/request", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        method: form.elements.method.value,
+        path: form.elements.path.value,
+        body: form.elements.body.value,
+      }),
+    });
+    const data = await res.json();
+    out.textContent = "";
+    if (data.error) { out.append(card("Error", data.error, "failed", true)); return; }
+    if (data.same) out.append(card("Same response in every lane", "", "identical", false));
+    for (const lane of data.lanes) {
+      const failed = !!lane.error || (lane.status && lane.status >= 400);
+      const meta = lane.error ? "error" : `${lane.status} · ${fmt(lane.latencyMs, " ms")}${lane.truncated ? " · truncated" : ""}`;
+      out.append(card(lane.agent, lane.error || lane.body, meta, failed));
+    }
+  } catch (e) {
+    out.textContent = String(e);
+  } finally {
+    out.removeAttribute("aria-busy");
+  }
+});
+document.querySelector("#combine-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const out = document.querySelector("#combine-result");
+  out.textContent = "Starting an agent…";
+  try {
+    const res = await fetch("/universe/combine", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({request: form.elements.request.value}),
+    });
+    const data = await res.json();
+    out.textContent = "";
+    if (data.error) { out.append(card("Combine failed", data.error, "failed", true)); return; }
+    out.append(card(`${data.agent || "agent"} · session ${data.session?.id || ""} · pane ${data.paneId || ""}`, `branch ${data.branch || ""}\nworktree ${data.worktree || ""}\n\n${data.prompt || ""}`, "started", false));
+  } catch (e) {
+    out.textContent = String(e);
   }
 });
 </script>

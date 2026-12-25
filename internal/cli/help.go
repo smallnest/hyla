@@ -242,8 +242,14 @@ var commands = []command{
 		summary: "preview live Arena worktrees side by side in a browser",
 		usage: `hyla universe start [--agents a,b] [--test cmd] <prompt…>
   hyla universe preview <id> --cmd 'npm run dev -- --host 127.0.0.1 --port {port}'
+        [--test cmd] [--pane]
     Run a trusted foreground server in each worktree. Open the printed URL.
+    The page shows a live metrics panel (tests, memory, latency, changes) and
+    has Compare a request and Combine forms. --test runs the check in each
+    lane for the panel. --pane opens the page in a Hyla browser pane.
     Sync is optional. Ctrl+C stops the servers. Use local test data.
+  hyla universe combine <id> <what to take from which lane…> [--agent claude]
+    Start an agent that synthesizes a fourth version from the existing lanes.
   hyla universe <ls|status|test|pick|close> [args…]   see hyla help arena`,
 	},
 	{
