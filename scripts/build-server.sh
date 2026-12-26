@@ -4,7 +4,12 @@
 # on Windows the ConPTY of resources/windows-*, and the marker of an
 # install that updates itself (update.Marker), a .zip for Windows, else a
 # .tar.gz, named as update.Asset names it; and the install scripts, with
-# the version of mygo.json in them. It needs go, jq, curl and zip.
+# the version of mygo.json in them. It needs go, jq, curl, zip and upx.
+#
+# The release keeps every archive to 20 MB. A Linux or a Windows one is
+# packed with UPX, which restores the binary into memory as it starts, so
+# what runs is its own code at its own speed; macOS kills a packed
+# Mach-O, so its builds are made smaller where they are built, with -l.
 #
 #   sh scripts/build-server.sh [os/arch ...]
 set -eu
@@ -56,9 +61,25 @@ for p in $platforms; do
 		exe=hyla.exe
 	fi
 	echo "Building Hyla $version for $os/$arch"
-	CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+	# -l turns inlining off: it trims the code and the pclntab that names
+	# it, which is what keeps a darwin archive under 20 MB without UPX.
+	gcflags=
+	if [ "$os" = darwin ]; then
+		gcflags="-gcflags=all=-l"
+	fi
+	# shellcheck disable=SC2086: $gcflags is empty, or one argument.
+	CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath $gcflags \
 		-ldflags "-s -w -X main.version=$version -X github.com/egoist/mygo.production=1" \
 		-o "$stage/$exe" ./cmd/hyla-server
+	case "$os" in
+	linux | windows)
+		if ! command -v upx >/dev/null 2>&1; then
+			echo "upx is not installed: it packs the $os build, and the archive of one unpacked is over 20 MB (https://upx.github.io)" >&2
+			exit 1
+		fi
+		upx --best --lzma "$stage/$exe"
+		;;
+	esac
 	# libghostty-vt, which the archive carries, as the app does: hyla finds
 	# it beside itself, and downloads none.
 	file="$(jq -c ".libraries[] | select(.name == \"libghostty-vt\") | .files[\"$os-$arch\"]" "$manifest")"
@@ -99,7 +120,11 @@ for p in $platforms; do
 		rm -f "$out/hyla-server-$version-$os-$arch.zip"
 		(cd "$stage" && zip -q -X "../hyla-server-$version-$os-$arch.zip" "$exe" "$lib" $extra .hyla-server)
 	else
-		tar -C "$stage" -czf "$out/hyla-server-$version-$os-$arch.tar.gz" "$exe" "$lib" .hyla-server
+		# gzip -9, not tar's own -z: its levels are the default ones, and
+		# the smallest is what keeps a darwin archive under 20 MB.
+		tar -C "$stage" -cf "$stage/.archive.tar" "$exe" "$lib" .hyla-server
+		gzip -9 -c "$stage/.archive.tar" >"$out/hyla-server-$version-$os-$arch.tar.gz"
+		rm -f "$stage/.archive.tar"
 	fi
 done
 

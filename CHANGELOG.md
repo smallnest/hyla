@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## Unreleased
+
+- **The server build's downloads are smaller**: every `hyla-server` archive a release publishes is under 20 MB. A Linux or Windows build is packed with UPX, which restores the executable into memory as it starts, so what runs is its own code at its own speed; a macOS build is made smaller where it is built, with inlining off, since macOS kills a packed Mach-O. A `.tar.gz` archive is written with `gzip -9`, and making one needs `upx` on `PATH`.
+
 ## 3.54.0
 
 - **AI Workspace** (Cmd/Ctrl+Shift+I) suggests prompts for four workflows (Swarm, Wormhole, Universe and Dream). Skill setup preserves conflicting third-party skills, and the retired AI history and screen selection workflows are gone.

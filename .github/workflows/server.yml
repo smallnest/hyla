@@ -36,6 +36,17 @@ jobs:
         if: inputs.parallel
         with:
           workload: server-${{ matrix.target }}
+      # The version is pinned, and its SHA-256 checked: the archives it
+      # packs are the release's, so what packs them does not move with
+      # the runner image.
+      - name: Install UPX, which packs the Linux and Windows builds
+        run: |
+          curl -fsSL -o /tmp/upx.tar.xz \
+            https://github.com/upx/upx/releases/download/v5.3.0/upx-5.3.0-amd64_linux.tar.xz
+          echo "79cea8a50b6fa102d10c7b79a419cd77dead3cc2d78661de2dc5e5815dc505c1  /tmp/upx.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/upx.tar.xz -C /tmp
+          sudo install -m 0755 /tmp/upx-5.3.0-amd64_linux/upx /usr/local/bin/upx
+          upx --version
       - name: Build
         shell: bash
         env:
