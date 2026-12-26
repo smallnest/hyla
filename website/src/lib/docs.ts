@@ -1,45 +1,56 @@
 import type { Heading } from '../../plugins/markdown';
 import sidebarJson from '../../../docs/sidebar.json';
+import meta from 'virtual:docs-meta';
 import { localize, locales, t, type Locale } from './i18n';
 
 // The docs live in ../docs, a workspace package of their own, in English,
-// with the Japanese in ../docs/ja and the Chinese in ../docs/zh. plugins/markdown compiles each file into
-// its HTML, frontmatter and headings.
-type DocModule = {
-  html: string;
-  frontmatter: { title?: string; description?: string };
-  headings: Heading[];
-};
+// with the Japanese in ../docs/ja and the Chinese in ../docs/zh. plugins/markdown
+// compiles each file into its HTML, frontmatter and headings; this module
+// carries only each page's title, description and place in the sidebar, and
+// fetches a page's HTML and headings on demand, so the docs route ships the
+// reader's language and page rather than every doc.
+type DocMeta = { title: string; description: string };
+export type DocContent = { html: string; headings: Heading[] };
 
-const modules = import.meta.glob<DocModule>('../../../docs/**/*.md', { eager: true, import: 'default' });
+const modules = import.meta.glob<DocContent>('../../../docs/**/*.md', { import: 'default' });
 
 export type Doc = {
   slug: string; // "" for the docs' index
   href: string;
   title: string;
   description: string;
-  headings: Heading[];
-  html: string;
 };
 
 // The docs of each locale by slug. A page not yet translated shows in English.
 export const docs: Record<Locale, Map<string, Doc>> = { en: new Map(), ja: new Map(), zh: new Map() };
-for (const [file, mod] of Object.entries(modules)) {
+// The source file of each page, for loadDoc: its own translation, or English.
+const sources: Record<Locale, Map<string, string>> = { en: new Map(), ja: new Map(), zh: new Map() };
+for (const [file, mod] of Object.entries(meta as Record<string, DocMeta>)) {
   const { locale, name } = docPath(file);
   const slug = name === 'index' ? '' : name.replace(/\/index$/, '');
   docs[locale].set(slug, {
     slug,
     href: localize(slug ? `/docs/${slug}` : '/docs', locale),
-    title: mod.frontmatter.title ?? mod.headings.find((h) => h.depth === 1)?.text ?? name,
-    description: mod.frontmatter.description ?? '',
-    headings: mod.headings,
-    html: mod.html,
+    title: mod.title,
+    description: mod.description,
   });
+  sources[locale].set(slug, file);
 }
 for (const locale of locales.filter((l) => l !== 'en')) {
   for (const [slug, doc] of docs.en) {
-    if (!docs[locale].has(slug)) docs[locale].set(slug, { ...doc, href: localize(doc.href, locale) });
+    if (docs[locale].has(slug)) continue;
+    docs[locale].set(slug, { ...doc, href: localize(doc.href, locale) });
+    sources[locale].set(slug, sources.en.get(slug)!);
   }
+}
+
+// The page's compiled HTML and headings, loaded when its route visits it.
+export async function loadDoc(locale: Locale, slug: string): Promise<DocContent> {
+  const file = sources[locale].get(slug);
+  const load = file && modules[file];
+  if (!load) throw new Error(`docs page not found: ${locale}/${slug || 'index'}`);
+  const { html, headings } = await load();
+  return { html, headings };
 }
 
 // A file of ../docs to its locale and its name there: ja/cli.md is cli in ja.

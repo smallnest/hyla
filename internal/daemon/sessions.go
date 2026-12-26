@@ -507,6 +507,7 @@ func (d *Daemon) removePane(id string) error {
 	}
 	d.mu.Unlock()
 	p.close()
+	d.onSwarmPaneClosed(id)
 	os.Remove(d.historyPath(id))
 	d.changed()
 	d.log.Printf("pane %s closed", id)
@@ -574,6 +575,7 @@ func (d *Daemon) removeSession(ref string) error {
 		os.Remove(d.historyPath(p.info.ID))
 	}
 	d.removeContextBoard(s.id)
+	d.onSwarmSessionClosed(s.id)
 	d.changed()
 	d.log.Printf("session %s closed", s.id)
 	return nil

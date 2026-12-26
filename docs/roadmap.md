@@ -1,11 +1,11 @@
 ---
 title: Feature Roadmap
-description: Five ideas for what Hyla can become next, and how far each one is built today.
+description: Four ideas for what Hyla can become next, and how far each one is built today.
 ---
 
 # Feature Roadmap
 
-Hyla already has the infrastructure for multi-agent work: Arena, worktrees, Browser, Replay, Merge Queue, Factory, cross-model review, Pocket and the Feishu bot. The five ideas below explore the next step — redefining how programmers and AI work together.
+[AI Workspace](./agents.md) · Press Cmd/Ctrl+Shift+I and type “compare three search designs”. Copy the suggested prompt into your agent. These examples follow the current source.
 
 Each feature is marked with what is built today:
 
@@ -21,9 +21,8 @@ Each feature is marked with what is built today:
 | --- | --- | --- | --- |
 | 1 | Parallel Universe | Partly implemented | `hyla arena`, `hyla universe` · [docs](./universe.md) |
 | 2 | Dream Mode | Partly implemented | `hyla dream` · [docs](./dream.md) |
-| 3 | Git for AI | Partly implemented | `hyla checkpoint`, `hyla handoff`, `hyla review` · [docs](./git-for-ai.md) |
-| 4 | Show Me | Not started | — |
-| 5 | Agent Wormhole | Not started | — |
+| 3 | Agent Wormhole | Partly implemented | `hyla wormhole` · [Agent Wormhole](./wormhole.md) |
+| 4 | Hyla Swarm | Implemented | `hyla swarm` · [docs](./swarm.md) |
 
 ## 1. Parallel Universe
 
@@ -41,17 +40,12 @@ Write once. Explore every possibility. Let a programmer experience several futur
 
 - `hyla arena start` runs multiple agents on one prompt in isolated worktrees ([Arena](./arena.md)).
 - `hyla universe start` is an alias of `hyla arena start` ([Parallel Universe](./universe.md)).
-- `hyla universe preview <id> --cmd '…'` runs a foreground server in each worktree and opens a page with a live preview of each lane side by side.
-- "Mirror scroll, clicks and marked searches from the first pane" in that page is the first form of synced actions.
+- `hyla universe preview <id> [--cmd '…']` runs a foreground server in each worktree and opens a page with a live preview of each lane side by side. Without `--cmd` the dev command is read from the worktree (`package.json`, `deno.json`, `Makefile`, Django, Cargo, Go, or a lone `index.html`), and the reserved port reaches it in `PORT` and `HOST`.
+- "Mirror scroll, clicks, typing and navigation from the first pane" in that page syncs scroll ratio, clicks on unique `button`/`a[href]` controls, eligible form fields by id, name or DOM path (with focus), and the route each pane moves to, `pushState` included.
 - `hyla universe preview <id> --cmd '…' --pane` opens the preview in a Hyla browser pane (split beside the current pane when `HYLA_PANE` is set, else a new session). An arena's existing `--test` command runs automatically when no lane has a check result yet; `--test "<cmd>"` runs a check command explicitly.
 - Live metrics panel: each lane shows its test result, memory (RSS), latency, changed lines and commits, refreshed every two seconds from `/universe/metrics`.
 - Request comparison: the page posts one request (`/universe/request`) to every lane and shows status, latency and body side by side, flagging identical responses.
 - `Combine`: the page form (or `hyla universe combine <id> "…" [--agent …]`) asks an agent to synthesize a fourth version on branch `arena/<id>/combine` and opens it as a new Hyla session.
-
-**Not yet built**
-
-- General form-input sync (for example, typing into login fields) and SPA/URL navigation sync; mirroring currently covers scroll ratio, clicks on unique `button`/`a[href]` controls, and opt-in `input[type="search"][data-hyla-sync][id]`.
-- Auto-detecting build and start commands so preview can run without `--cmd`.
 
 ## 2. Dream Mode
 
@@ -74,93 +68,24 @@ All experiments run in isolated environments with token, time and resource budge
 
 **Built today**
 
-- `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
+- `hyla dream start [--at HH:MM] [--max-tokens N] [--max-cost-usd N] [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--max-memory-mb N] [--max-cpu-percent N] [--dry-run] [--json]`
 - `hyla dream ls`, `hyla dream report [id]`, `hyla dream stop <id>`.
 - All six modes exist; each task runs in a Factory worktree and never merges automatically ([Dream Mode](./dream.md), [Factory](./factory.md)).
 - Morning report: `hyla dream report [id]` starts with `Found: N tasks · N candidates · N clean · N failed` and lists each task; `--pane` opens the report in a Hyla file pane (split beside the current pane or a new session).
 - `Review Dreams`: `hyla dream review [id] [--json] [--pane]` shows each task's status, verdict, changed files, lines, commits and branch, plus review and replay commands; `--pane` opens the review table in a Hyla file pane.
 - Experiment replay: `hyla dream replay <run> [task] [--agent …] [--prompt …]` restarts one experiment in a fresh worktree and splits an original-experiment brief file pane beside it.
 - The frog sleeps while a dream runs: it closes its eyes, breathes, drifts off and shows the question it is studying in a thought bubble (`petme`, `proto.State.Dream`).
+- Resource caps: `--max-memory-mb N` and `--max-cpu-percent N` trip a task whose process tree passes the cap, as the minute and output limits do.
 
-**Not yet built**
+- Use `hyla dream start --at 23:00 --max-tokens 80000 --max-cost-usd 2` to queue one run for the next local 23:00. Keep the daemon running. Cancel with `hyla dream stop <id>`. Each Claude task has its own budget. Claude enforces the dollar limit. Hyla checks reported input, output and cache tokens after messages, so the final message can exceed the token budget. Open **Session → Review Dreams** to see task states, branches, reported usage and replay actions.
 
-- Token/dollar budgets and CPU/memory caps (limits currently cover minutes, output KB, concurrency, and repeated errors).
-- Overnight or idle-time automatic scheduling.
-- A dedicated desktop review UI beyond the file pane and the sleeping frog.
-
-## 3. Git for AI
+## 3. Agent Wormhole
 
 **Status: Partly implemented**
 
-Hyla's Checkpoints grow into a complete history of AI work: every AI coding session organized as a tree you can operate on.
+Run `hyla wormhole pack ../transfer --from <pane> --task "Continue the review"`. Inspect the private directory, then transfer it securely. It includes HEAD history, staged and unstaged changes, non-ignored untracked files and selected timeline turns. Omit `--from` to skip the timeline. On the target, run `hyla wormhole open ./transfer ./new-project` in a trusted environment. Add `--agent claude` to start a fresh session with the context. The source stays running. Submodule working trees, credentials and running processes are not migrated separately.
 
-```
-● Start implementing user authentication
-│
-├── ● Claude implements JWT
-│   ├── ● Add refresh mechanism
-│   │   └── ● Tests fail
-│   └── ● Switch to short-lived tokens
-│       └── ● Tests pass
-│
-└── ● Codex implements sessions
-    ├── ● Redis storage
-    └── ● SQLite storage
-        └── ★ Current version
-```
-
-Support for:
-
-- **Fork** — continue from any history node.
-- **Cherry-pick** — pick the changes of one agent turn.
-- **Rebase** — replay a segment of work on a new base.
-- **Bisect** — find which turn introduced a bug.
-- **Replay** — retry a historical task with another model.
-- **Blame** — click a line of code to see the user instruction, agent session and decision that produced it.
-
-Git records how code changed. This records why.
-
-**Built today**
-
-- `hyla checkpoint ls|create|restore|fork` — per-turn snapshots of the working tree: restore puts the working tree back, fork opens an isolated worktree session from a checkpoint ([Git for AI](./git-for-ai.md), [Factory](./factory.md)).
-- `hyla handoff` routes a pane's recent timeline turns, git changes and shared context board to another agent or pane ([Pane Collaboration](./pane-collaboration.md)).
-- `hyla review` opens an adversarial cross-review split beside a pane.
-- `hyla checkpoint cherry-pick <id> [--target pane|dir]` applies the changes of one turn to the target working tree, after a manual safety snapshot.
-- `hyla checkpoint rebase <id> [--from <id>] [--base ref] [--branch name]` replays a range of turns on a new base in a new worktree session.
-- `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'` runs a check against each checkpoint tree and reports the first bad turn and the last good one.
-- `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]` restores the checkpoint tree into a new worktree and starts an agent there (default: the original instruction from the session timeline).
-- `hyla checkpoint blame <file>:<line> [--target pane|dir]` reports the turn that introduced the line, its session, pane, agent, decision label and the user instruction.
-
-**Not yet built**
-
-- Desktop UI for `cherry-pick`, `rebase`, `bisect`, `replay`, and `blame` (the checkpoint dialog currently covers list, create, restore, and fork).
-- Visual branching tree view and clickable in-editor Blame.
-- A persistent parent-linked DAG (checkpoints are currently stored as a flat in-memory list).
-- Turn-by-turn rebase replay (rebase currently applies a single squashed diff).
-- Line-shift-tolerant Blame (currently matches exact line text at the same line number).
-
-## 4. Show Me
-
-**Status: Not started**
-
-Press a shortcut and draw a region on screen, then say what you want:
-
-```
-┌──────────────────────────────────────┐
-│      ┌───────────────────────┐       │
-│      │ This button is ugly   │ ←─── circle
-│      └───────────────────────┘       │
-│                                      │
-│    🎙 Round the corners, nudge it    │
-│       left, and add a hover shadow.  │
-└──────────────────────────────────────┘
-```
-
-Hyla captures the region and related UI information, locates the DOM, component or source in it, hands screenshot, annotation and request to an agent, applies the change with hot reload, and shows the before and after in place. Recording a sequence of actions ("see, I click here, then here, and the app hangs; fix it") gives the agent the action log, logs and screenshots to write a regression test. For native GUI projects like Hyla itself, MyGo's debug info can map UI elements back to source.
-
-## 5. Agent Wormhole
-
-**Status: Not started**
+**Future direction**
 
 Move a running coding task from one machine to another by dragging it:
 
@@ -178,25 +103,41 @@ Typical cases: the laptop is running out of battery, move the task to a server; 
 
 Hyla already has the daemon, [Remote](./remote.md), [Pocket](./pocket.md), [BeaconTower](./beacontower.md) and [Sync](./sync.md); this fits those well.
 
+## 4. Hyla Swarm
+
+**Status: Implemented**
+
+Built on Antigravity's `/swarm` orchestration model, Hyla Swarm keeps your **current coding agent (`$HYLA_PANE`) as `@coordinator`** and spawns heterogeneous coding agents (`claude`, `codex`, `agy`, `opencode`, `pi`, `pigo`) into sibling panes to execute distinct roles over a shared `#seq` message board ([Hyla Swarm](./swarm.md)).
+
+**Built today**
+
+- `hyla swarm init [title…] [--goal text] [--role role]` anchors the current pane as `@coordinator` (idempotent; auto-initialized on the first `add`).
+- Built-in `/pane-swarm` skill (`~/.claude/skills/pane-swarm`, `~/.agents/skills/pane-swarm`), installed and kept in sync by `hyla skill setup`, inspectable via `hyla skill show pane-swarm`.
+- `hyla swarm add <name> [--role …] [--agent …] [--model …] [--workspace inherit|worktree] [--base ref] [--fork member] [--files a,b] [--channels c1,c2] [--direction …] [--anchor …] [--count N | --tasks a,b] <brief…>` tiles sibling panes, writes standalone worker briefs, injects `HYLA_SWARM`/`HYLA_SWARM_MEMBER`/`HYLA_SWARM_ROLE`, registers path claims on shared checkouts, isolates workers in git worktrees when requested, and falls back to structured handoff briefs for cross-agent forks.
+- Sequenced `#seq` board with `@mention` routing and `#channel` scoping: `hyla swarm post`, `hyla swarm send` (wakes idle non-coordinator worker panes safely), `hyla swarm board [--unread|--mentions|--channel|--peek]`, and blocking `hyla swarm wait [--mentions|--worker|--idle]`.
+- Antigravity-style stall detection (`unread_coordinator`, `unanswered_mention`, `exited_silent`, `all_idle`) in `hyla swarm status`, `wait`, and `overview`.
+- `hyla swarm overview [--open]` renders Markdown roster/board status and opens or reuses a file pane; `SessionStart` hooks (and Claude Code's `UserPromptSubmit` hook) inject roster and unread swarm posts incrementally.
+- Helper-scoped permissions: workers may add helpers and kill only their own helpers; `done` and `close` clean up workers while keeping the coordinator pane alive.
+
+- **Session → Swarm Board** lists active groups, members and recent messages. Refresh to load new posts or post directly from the board.
+
 ## Priority
 
-The table below keeps the original subjective ranking of the five ideas, alongside current status and implementation difficulty for a first usable version.
+The table below keeps the original subjective ranking of the ideas, alongside current status and implementation difficulty for a first usable version.
 
 | # | Feature | Status | Impact | Usefulness | Difficulty |
 | --- | --- | --- | :---: | :---: | :---: |
 | 1 | Parallel Universe | Partly implemented | ★★★★★ | ★★★★★ | Medium |
 | 2 | Dream Mode | Partly implemented | ★★★★★ | ★★★★ | Medium |
-| 3 | Git for AI | Partly implemented | ★★★★ | ★★★★★ | High |
-| 4 | Show Me | Not started | ★★★★★ | ★★★★★ | Medium–High |
-| 5 | Agent Wormhole | Not started | ★★★★ | ★★★★ | High |
+| 3 | Agent Wormhole | Partly implemented | ★★★★ | ★★★★ | High |
+| 4 | Hyla Swarm | Implemented | ★★★★★ | ★★★★★ | Medium |
 
 > # Hyla 4.0 — Explore the possibilities.
 >
 > By day you explore different futures of software with AI; by night the AI keeps hunting for ways to make the software better.
 
-The CLI foundations of **Parallel Universe**, **Dream Mode**, and **Git for AI** are now in place.
+The [Hyla skill](./agents.md) covers all four workflows, and each has a standalone guide, so `/universe`, `/dream`, `/wormhole` and `/pane-swarm` work on their own. Check available commands with `hyla skill show hyla`.
 
 ### What's next
 
-- **Deepen the three shipped foundations:** add desktop UI for Git for AI, token budgets and idle scheduling for Dream Mode, and general form and navigation sync for Parallel Universe.
-- **Next two unstarted bets:** **Agent Wormhole (#5)** (builds directly on the daemon, Remote, Pocket, BeaconTower, and Sync) and **Show Me (#4)** (starts from Hyla's built-in browser pane with screenshot plus DOM/log context to cut friction on visual UI bugs).
+Remaining work includes idle detection, automatic preview builds for projects with custom build steps, and direct host-to-host transfer.

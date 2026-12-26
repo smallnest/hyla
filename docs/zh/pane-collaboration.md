@@ -16,6 +16,7 @@ description: Hyla 中多窗格与异构智能体之间的 5 种上下文互通�
 | **3. 分叉智能体会话** | 保留完整原始对话，在同款智能体里开辟支线尝试 | 同款智能体 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd> | — |
 | **4. 异构交叉审查** | 叫另一款不同的智能体以只读模式审核当前改动 | 支持 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | `hyla review` |
 | **5. CLI 互操作与路径认领** | 读屏、发指令、等待测试，以及用路径锁防止互相覆盖文件 | 支持 | — | `hyla read` / `prompt` / `claim` |
+| **6. Hyla Swarm** | 主协调智能体通过 `#seq` 消息板，在多个窗格中带领按角色分工的 worker | 支持 | — | `hyla swarm` · [文档](./swarm.md) |
 
 ---
 

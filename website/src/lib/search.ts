@@ -1,4 +1,5 @@
 import { create, insert, search as zbsearch } from 'zbsearch';
+import headingsByPage from 'virtual:docs-headings';
 import { docPath, docs, ordered } from './docs';
 import type { Locale } from './i18n';
 
@@ -47,7 +48,7 @@ function entries(locale: Locale): SearchEntry[] {
 
     // The compiled headings carry the slugs the page renders; match them,
     // in order, to the source's ## and ### lines outside code blocks.
-    const headings = doc.headings.filter((h) => h.depth === 2 || h.depth === 3);
+    const headings = (headingsByPage[file] ?? []).filter((h) => h.depth === 2 || h.depth === 3);
     const body = source.replace(/^---\n[\s\S]*?\n---\n/, '');
     const parts: { heading?: (typeof headings)[number]; lines: string[] }[] = [{ lines: [] }];
     let fenced = false;

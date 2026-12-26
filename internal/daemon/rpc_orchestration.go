@@ -55,6 +55,101 @@ func (d *Daemon) callOrchestration(c *controlConn, method string, raw json.RawMe
 		res, err := d.contextDelta(p)
 		return res, err, true
 
+	case "swarm.init":
+		var p proto.SwarmInitParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmInit(p)
+		return res, err, true
+
+	case "swarm.add":
+		var p proto.SwarmAddParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmAdd(p)
+		return res, err, true
+
+	case "swarm.post":
+		var p proto.SwarmPostParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmPost(p)
+		return res, err, true
+
+	case "swarm.board":
+		var p proto.SwarmBoardParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmBoard(p)
+		return res, err, true
+
+	case "swarm.wait":
+		var p proto.SwarmWaitParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmWait(c, p)
+		return res, err, true
+
+	case "swarm.status":
+		var p proto.SwarmStatusParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmStatus(p)
+		return res, err, true
+
+	case "swarm.list":
+		var p proto.SwarmListParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		return d.swarmList(p), nil, true
+
+	case "swarm.title":
+		var p proto.SwarmTitleParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmTitle(p)
+		return res, err, true
+
+	case "swarm.kill":
+		var p proto.SwarmKillParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmKill(p)
+		return res, err, true
+
+	case "swarm.done":
+		var p proto.SwarmDoneParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmDone(p)
+		return res, err, true
+
+	case "swarm.close":
+		var p proto.SwarmCloseParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmClose(p)
+		return res, err, true
+
+	case "swarm.overview":
+		var p proto.SwarmOverviewParams
+		if err := rpcDecode(raw, &p); err != nil {
+			return nil, err, true
+		}
+		res, err := d.swarmOverview(p)
+		return res, err, true
+
 	case "arena.start":
 		var p proto.ArenaStartParams
 		if err := rpcDecode(raw, &p); err != nil {
@@ -193,77 +288,6 @@ func (d *Daemon) callOrchestration(c *controlConn, method string, raw json.RawMe
 			return nil, err, true
 		}
 		res, err := d.clashCheck(p)
-		return res, err, true
-
-	case "checkpoint.list":
-		var p proto.CheckpointListParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		return d.checkpointList(p), nil, true
-
-	case "checkpoint.create":
-		var p proto.CheckpointCreateParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointCreate(p)
-		return res, err, true
-
-	case "checkpoint.restore":
-		var p proto.CheckpointRestoreParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointRestore(p)
-		return res, err, true
-
-	case "checkpoint.fork":
-		var p proto.CheckpointForkParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointFork(p)
-		return res, err, true
-
-	case "checkpoint.cherryPick":
-		var p proto.CheckpointCherryPickParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointCherryPick(p)
-		return res, err, true
-
-	case "checkpoint.rebase":
-		var p proto.CheckpointRebaseParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointRebase(p)
-		return res, err, true
-
-	case "checkpoint.bisect":
-		var p proto.CheckpointBisectParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointBisect(p)
-		return res, err, true
-
-	case "checkpoint.replay":
-		var p proto.CheckpointReplayParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointReplay(p)
-		return res, err, true
-
-	case "checkpoint.blame":
-		var p proto.CheckpointBlameParams
-		if err := rpcDecode(raw, &p); err != nil {
-			return nil, err, true
-		}
-		res, err := d.checkpointBlame(p)
 		return res, err, true
 
 	case "rule.add":

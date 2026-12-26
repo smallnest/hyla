@@ -15,12 +15,24 @@ bun run dev          # http://localhost:3000, hot reload
 
 ```sh
 bun run build        # dist/client (the site) + dist/server (unused here)
+bun run check:docs   # rerun the documentation checks on the last build
 bun run preview      # serve the build: http://localhost:4173
 ```
 
 `dist/client` is the site: `index.html`, `docs/…`, `assets/…` (content-hashed),
 and everything in `public/`. `dist/server` is kept because the Cloudflare
 plugin builds it; nothing here needs it.
+
+## Update a workflow
+
+Update the guide under `docs/`, `docs/zh/` and `docs/ja/` at the repository
+root. Register its slug in `docs/sidebar.json`. The website uses the same
+Markdown for navigation, search and prerendering. Keep the examples in
+`cli.md` and `agents.md` aligned with the bundled skills.
+
+The build checks the six workflow links on each homepage, the corresponding
+guides and CLI examples, internal links, anchors, sitemap and robots.txt.
+Run `bun run typecheck` to check the components as well.
 
 ## Deploy
 

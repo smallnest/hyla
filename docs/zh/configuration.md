@@ -52,10 +52,11 @@ hyla config check             # 报告未知的配置项和无效的值
 | `confirm-close`         | `true`    | 关闭仍有程序在运行的窗格前先确认                              |
 | `restore-sessions`      | `true`    | hylad 重启后（例如开机后）重新启动之前的会话                   |
 | `resume-agents`         | `true`    | 会话重新启动时，恢复每个窗格中智能体的对话                    |
-| `quit-ends-sessions`    | `false`   | 退出 Hyla（点关闭按钮、按 ⌘Q 或使用菜单）时，结束本机的全部会话及其中的程序并停止 hylad，与“退出并结束所有会话”相同；有程序在运行时，按 `confirm-close` 的设置先确认。其他机器上的会话继续运行（[详情](./sessions.md#退出)） |
+| `quit-ends-sessions`    | `false`   | 退出 Hyla（点关闭按钮、按 ⌘Q 或使用菜单）时，结束本机的全部会话及其中的程序并停止 hylad，与“退出并结束所有会话…”相同；有程序在运行时，按 `confirm-close` 的设置先确认。其他机器上的会话继续运行（[详情](./sessions.md#quitting)） |
 | `session-history`       | `false`   | 在侧边栏中列出智能体已结束的对话，可恢复或归档（[详情](./sessions.md#ended-sessions)） |
 | `macos-show-app-icon`   | `dock-and-menubar` | 在 macOS 上显示 Hyla 图标的位置：`dock-and-menubar`、`dock` 或 `menubar`。图标显示在菜单栏时，关闭窗口后 Hyla 会继续在那里运行。Windows 和 Linux 上始终显示在通知区域，关闭窗口后同样会继续运行 |
 
+<a id="appearance"></a>
 ## 外观
 
 | 配置项               | 默认值   | 说明                                                            |
@@ -70,7 +71,7 @@ hyla config check             # 报告未知的配置项和无效的值
 | `sidebar-image`      |          | 左边栏会话后面的一张图片：高度为整个左边栏的 80%，垂直居中，靠左且与左边留一点距离；留空则不显示 |
 | `sidebar-image-opacity` | `0.35` | 左边栏背景图的可见程度，0（不显示）到 1（完全不透明） |
 | `pane-image`        |          | 终端卡片里的图片，在文字后面，替代窗口背景：与终端同宽，从顶部开始；留空则不显示 |
-| `pane-image-opacity` | `0.6`   | 终端背景图的可见程度，0（不显示）到 1（完全不透明） |
+| `pane-image-opacity` | `1`     | 终端背景图的可见程度，0（不显示）到 1（完全不透明） |
 | `pane-image-fit`    | `fill`   | 终端背景图如何铺满卡片，与 macOS 桌面图片的选项相同：`fill` 与卡片同宽、从顶部开始；`fit` 完整显示；`stretch` 拉伸到边缘；`center` 按原始大小居中；`tile` 以原始大小拼贴 |
 | `session-switch`      | `dissolve` | 一个会话替换另一个时的进入效果，与幻灯片切换相同：`dissolve` 淡入、旧会话淡出；`slide` 从右侧滑入；`push`、`cover` 也是从右侧滑入；`zoom` 由小放大到位；`none` 立即显示|
 | `pane-opacity`       | `0.82`   | 窗口半透明时，终端中显示多少窗口背景，0 到 1，与 `window-opacity` 相同：为 0 时直接看到桌面；文字始终不透明 |
@@ -81,6 +82,7 @@ hyla config check             # 报告未知的配置项和无效的值
 | `pet-set`            | `hyla`   | 窗口上沿显示的宠物：`hyla` 小树蛙、`codex` 表示 Codex 应用当前启用的宠物，或 `~/.codex/pets` 中某个宠物目录的名字
 | `pet-size`           | `1.5`    | Codex 宠物的显示高度，相对 Codex 应用的大小：0.5 到 3
 
+<a id="terminal"></a>
 ## 终端
 
 | 配置项                | 默认值  | 说明                                                                     |
@@ -130,6 +132,7 @@ hyla config check             # 报告未知的配置项和无效的值
 | ---------------- | ------- | --------------------------------------------------- |
 | `remote-control` | `true`  | 允许 `hyla do` 和 `hyla focus` 操控应用             |
 
+<a id="hosts"></a>
 ## 主机
 
 

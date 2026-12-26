@@ -17,7 +17,7 @@ Parallel Universe gives a prompt to several agents at once. Each agent works in 
 
 ## How it works
 
-Each lane is an agent session in its own worktree (`arena/<id>/<agent>`). The `hyla universe preview` page mirrors scroll, clicks and marked searches between the lanes. The page also adds:
+Each lane is an agent session in its own worktree (`arena/<id>/<agent>`). The `hyla universe preview` page mirrors scroll, clicks, typing and navigation between the lanes. The page also adds:
 
 - **Metrics panel.** Each lane shows its test result, memory (RSS), latency, changed lines and commits. The panel refreshes every two seconds from `/universe/metrics`.
 - **Request comparison.** Enter a method, path and optional body. Hyla sends the request to every lane and shows status, latency and the response body side by side. It marks responses that are identical in every lane.
@@ -32,7 +32,10 @@ When `HYLA_PANE` is set, `--pane` opens the preview in a browser pane split besi
 hyla arena start --agents claude,codex,opencode --test "go test ./..." \
   "Redesign the home page: give me three completely different approaches"
 
-# Each lane needs a start command; {port} is replaced per lane.
+# --cmd sets each lane's dev server; {port} is replaced per lane. Without --cmd
+# Hyla reads the dev command from the worktree (package.json, deno.json,
+# Makefile, Django, Cargo, Go, or a lone index.html) and passes the port in
+# PORT and HOST.
 # An arena's --test command runs automatically if no lane has a check result yet,
 # or pass --test "<cmd>" explicitly.
 hyla universe preview <arena-id> --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --pane
@@ -43,9 +46,10 @@ hyla universe combine <arena-id> "A's navigation bar, B's layout, C's colours"
 
 In the preview page:
 
-1. Compare the **Tests**, **Memory**, **Latency**, **Changes** and **Commits** cells in each lane card.
-2. To compare back ends, fill **Request** with `GET /api/health` (or a method, path and body) and click **Send**.
-3. In **Combine**, write what to take from each lane and click **Combine**. Hyla prints the new session, pane, branch and worktree.
+1. Tick **Mirror scroll, clicks, typing and navigation from the first pane** to repeat the first lane's actions, form input and route in the others. Password, hidden and file inputs are excluded. Use `data-hyla-sync="off"` to exclude a field or form. Only enable mirroring with trusted lanes and test data. Routes include the query string and fragment.
+2. Compare the **Tests**, **Memory**, **Latency**, **Changes** and **Commits** cells in each lane card.
+3. To compare back ends, fill **Request** with `GET /api/health` (or a method, path and body) and click **Send**.
+4. In **Combine**, write what to take from each lane and click **Combine**. Hyla prints the new session, pane, branch and worktree.
 
 ## Example
 

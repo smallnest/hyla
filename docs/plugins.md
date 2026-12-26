@@ -546,7 +546,7 @@ cd inspector-webview
 hyla plugin link . --grant-all
 ```
 
-In Hyla, open the **Plugins** menu or Command Palette (`Cmd+K`) and run **Open inspector-webview**. The HTML page inside `web/index.html` automatically inherits Hyla's live theme via `/_hyla/theme.css` and calls `await window.hyla.rpc("ping", { hello: "hyla" })` over `/_hyla/bridge.js`, handled by `src/plugin.ts`'s `webview.rpc` listener.
+In Hyla, open the **Plugins** menu or the command palette (<kbd>⌘</kbd> <kbd>P</kbd>) and run **Open inspector-webview**. The HTML page inside `web/index.html` automatically inherits Hyla's live theme via `/_hyla/theme.css` and calls `await window.hyla.rpc("ping", { hello: "hyla" })` over `/_hyla/bridge.js`, handled by `src/plugin.ts`'s `webview.rpc` listener.
 
 ---
 

@@ -183,15 +183,15 @@ func agentsPage(x App, c *ui.Context, pal *theme.Palette) {
 		}
 		for _, st := range states {
 			name := map[string]string{"claude": "Claude Code", "agents": "Codex, OpenCode, Pi, Pigo"}[st.Agent]
-			detail := map[string]string{"current": locales.SetSkillInstalled(), "outdated": locales.SetSkillOutdated(), "missing": locales.SetSkillMissing()}[st.State] + " · " + paths.ShortDir(st.Dir)
+			detail := map[string]string{"current": locales.SetSkillInstalled(), "outdated": locales.SetSkillOutdated(), "missing": locales.SetSkillMissing(), "conflict": locales.SetSkillConflict()}[st.State] + " · " + paths.ShortDir(st.Dir)
 			kit.Row(c, pal, name, detail, func() {
 				agent := st.Agent
-				if st.State != "missing" && style.Button(c, "rm-"+agent, locales.CommonRemove(), "", false, pal) {
+				if st.State != "missing" && st.State != "conflict" && style.Button(c, "rm-"+agent, locales.CommonRemove(), "", false, pal) {
 					if err := cli.RemoveSkill(agent); err != nil {
 						c.Toast(err.Error())
 					}
 				}
-				if st.State != "current" {
+				if st.State != "current" && st.State != "conflict" {
 					label := locales.CommonInstall()
 					if st.State == "outdated" {
 						label = locales.CommonUpdate()

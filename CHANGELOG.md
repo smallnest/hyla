@@ -4,6 +4,16 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## Unreleased
+
+- **AI Workspace** (Cmd/Ctrl+Shift+I) suggests prompts for four workflows. Skill setup preserves conflicting third-party skills.
+
+- `hyla wormhole pack` and `open` transfer a Git checkout and optional task history through a private directory.
+- Dream runs support one-time scheduling and per-task Claude budgets. The Session menu now includes Review Dreams and Swarm Board.
+
+- **Parallel Universe previews start themselves and mirror more**: `hyla universe preview <id>` reads the dev command from each worktree when `--cmd` is omitted (`package.json` scripts with the lockfile's package manager, `deno.json` tasks, a `Makefile` dev/serve/start target, Django, Cargo, Go, or a lone `index.html`), and passes the reserved port in `PORT` and `HOST` (`--port` for Vite). "Mirror" now syncs eligible form fields by id, name or DOM path with focus, and the route each pane moves to, `pushState` included. (see [Parallel Universe](./docs/universe.md))
+- **A dream can cap memory and CPU**: `hyla dream start --max-memory-mb N --max-cpu-percent N` trips a task whose process tree passes the cap, as the minute, output, concurrency and repeated-error limits do. (see [Dream Mode](./docs/dream.md))
+
 ## 3.53.0
 
 - **The Feishu bot comes back on its own, and answers the turn it is sent**: the bot's connection was over once it ended — the log shows a reconnection two hours and forty-three minutes after a disconnect — and a turn of Claude Code after the first asked for a session ID the CLI had already kept, which it refuses, so the turn said nothing. The connection now reconnects by itself, with a wait that grows from a minute to five, and Claude Code's turns after the first go on with `--resume`. A file or image message no longer sends its error to an invalid address; the cards the chat answers by their buttons are pruned, so a click on an old card answers nothing again; the "Open in Hyla" button works after a restart; and a machine OpenCode does not run on says so at once, instead of waiting five seconds each turn. (see [Feishu](./docs/feishu.md))
@@ -211,7 +221,7 @@ number; the notes of the upstream releases it includes follow its own.
 
 ## 3.28.0
 
-- **Time-Travel Checkpoints & Deny-to-Teach**: **Session › Time-Travel Checkpoints…** (`Cmd+Shift+H` on macOS, `Ctrl+Alt+H` elsewhere) and `hyla checkpoint` capture per-turn and manual git snapshots with safe pre-restore backups and worktree forking; **Deny & Teach** in the **Changes** panel (`hyla rule add`) reverts a hunk and saves a permanent rule to `AGENTS.md` or `.hyla/rules.md`.
+- **Deny-to-Teach**: **Deny & Teach** in the **Changes** panel (`hyla rule add`) reverts a hunk and saves a permanent rule to `AGENTS.md` or `.hyla/rules.md`.
 - **Cross-Agent Path Claims & Clash Radar**: `hyla claim` reserves files or globs in `warn` or `block` mode (integrated into `PreToolUse` agent hooks), and `hyla clash check` runs disposable trial merges with optional test commands across parallel branches.
 - **Overnight Autonomous Factory & Runaway Circuit-Breaker**: `hyla factory` runs queued GitHub issues or prompts across isolated worktrees with wall-clock, output-size, and repeated-error circuit-breakers, auto-enqueues verified branches into the Merge Queue, and sends morning digest cards to Feishu.
 - **Web Games Plugin (`hyla.webgames`)**: first-party WebView plugin in the plugin market with 5 built-in games (2048, Snake, Tetris, Breakout, Minesweeper), custom URL bookmarks, high scores, and automatic pause when a coding agent finishes its turn.

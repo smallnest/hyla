@@ -1,11 +1,11 @@
 ---
 title: 功能路线图
-description: Hyla 接下来可能成为的样子——五个功能设想，以及每一项目前实现到了什么程度。
+description: Hyla 接下来可能成为的样子——四个功能设想，以及每一项目前实现到了什么程度。
 ---
 
 # 功能路线图
 
-Hyla 已经有多 Agent 协作的基础设施：Arena、Worktree、Browser、Replay、Merge Queue、Factory、跨模型 Review、Pocket、飞书机器人…… 下面五个设想探索下一步——重新定义程序员和 AI 协作的方式。
+[AI 工作台](./agents.md) · 按 Cmd/Ctrl+Shift+I，输入“给我三个搜索方案”，复制推荐的提示词，粘贴给智能体。以下示例对应当前源码。
 
 每项功能都标明了目前的实现状态：
 
@@ -21,9 +21,8 @@ Hyla 已经有多 Agent 协作的基础设施：Arena、Worktree、Browser、Rep
 | --- | --- | --- | --- |
 | 1 | Parallel Universe 平行宇宙编程 | 部分实现 | `hyla arena`、`hyla universe` · [文档](./universe.md) |
 | 2 | Dream Mode 做梦模式 | 部分实现 | `hyla dream` · [文档](./dream.md) |
-| 3 | Git for AI · AI 工作过程的 Git | 部分实现 | `hyla checkpoint`、`hyla handoff`、`hyla review` · [文档](./git-for-ai.md) |
-| 4 | Show Me 指给 AI 看 | 未开始 | — |
-| 5 | Agent Wormhole 跨机器工作迁移 | 未开始 | — |
+| 3 | Agent Wormhole 跨机器工作迁移 | 部分实现 | `hyla wormhole` · [Agent Wormhole](./wormhole.md) |
+| 4 | Hyla Swarm 多智能体协作群 | 已实现 | `hyla swarm` · [文档](./swarm.md) |
 
 ## 1. Parallel Universe 平行宇宙编程
 
@@ -47,17 +46,12 @@ Hyla 自动启动三个 Agent，各自在独立的 worktree 中实现、编译�
 
 - `hyla arena start`：多个 Agent 在同一 prompt 上、在隔离 worktree 中并行竞速（见 [多智能体竞技场与交叉审查](./arena.md)）。
 - `hyla universe start` 是 `hyla arena start` 的别名（见 [平行宇宙编程](./universe.md)）。
-- `hyla universe preview <id> --cmd '…'`：在每个 worktree 里运行前台服务，打开一个页面并排显示各 lane 的实时预览。
-- 该页面里的「Mirror scroll, clicks and marked searches from the first pane」是动作同步的第一版。
+- `hyla universe preview <id> [--cmd '…']`：在每个 worktree 里运行前台服务，打开一个页面并排显示各 lane 的实时预览；不传 `--cmd` 时会从 worktree 里读启动命令（`package.json`、`deno.json`、`Makefile`、Django、Cargo、Go，或只有一个 `index.html`），并用 `PORT`/`HOST` 把预留端口交给它。
+- 该页面里的「Mirror scroll, clicks, typing and navigation from the first pane」会同步滚动比例、唯一 `button`/`a[href]` 的点击、按 id/name/DOM 路径定位的可同步的表单字段（含焦点），以及各 pane 的跳转（`pushState` 也在内）。
 - `hyla universe preview <id> --cmd '…' --pane` 在 Hyla 的 browser pane 中打开预览页（设置了 `HYLA_PANE` 时在当前 pane 旁 split，否则新建会话）；若各 lane 尚无检查结果，会自动执行 arena 的 `--test` 命令，也可用 `--test "<cmd>"` 显式指定。
 - 指标面板：每个 lane 显示测试结果、内存（RSS）、延迟、改动行数和提交数，页面每两秒从 `/universe/metrics` 刷新。
 - 请求对比：页面把同一个请求（`/universe/request`）发给每个 lane，并排显示状态码、延迟和响应体，并标出响应是否一致。
 - `Combine`：页面表单（或 `hyla universe combine <id> "…" [--agent …]`）让 Agent 在分支 `arena/<id>/combine` 上合成第四个版本，并作为新的 Hyla 会话打开。
-
-**尚未实现**
-
-- 通用表单输入同步（如登录输入框）与 SPA/URL 跳转同步；当前仅同步滚动比例、唯一 `button`/`a[href]` 点击，以及显式标记的 `input[type="search"][data-hyla-sync][id]`。
-- 自动探测构建与启动命令（当前仍需传入 `--cmd`）。
 
 ## 2. Dream Mode 做梦模式
 
@@ -80,95 +74,24 @@ Hyla 自动启动三个 Agent，各自在独立的 worktree 中实现、编译�
 
 **已实现**
 
-- `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
+- `hyla dream start [--at HH:MM] [--max-tokens N] [--max-cost-usd N] [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--max-memory-mb N] [--max-cpu-percent N] [--dry-run] [--json]`
 - `hyla dream ls`、`hyla dream report [id]`、`hyla dream stop <id>`。
-- 六种模式全部可用；每个 task 在 Factory worktree 中运行，不会自动合并（见 [Dream Mode](./dream.md)、[多智能体护栏、时间旅行与夜间工厂](./factory.md)）。
+- 六种模式全部可用；每个 task 在 Factory worktree 中运行，不会自动合并（见 [Dream Mode](./dream.md)、[多智能体护栏、否决并立规与夜间工厂](./factory.md)）。
 - 晨报：`hyla dream report [id]` 先输出 `Found: N tasks · N candidates · N clean · N failed` 和每个 task 的一行摘要，再列出每个 task 的详情；`--pane` 把晨报写到文件并在 Hyla file pane 中打开（在当前 pane 旁 split 或新建会话）。
 - `Review Dreams`：`hyla dream review [id] [--json] [--pane]` 显示每个 task 的状态、结论、改动文件、行数、提交数、分支，以及 review 和 replay 命令；`--pane` 在 Hyla file pane 中打开评审表。
 - 实验回放：`hyla dream replay <run> [task] [--agent …] [--prompt …]` 在新的 worktree 中重跑某个实验，并在旁边 split 出一个显示原实验摘要的 file pane。
 - 青蛙睡觉动画：有 dream 在运行时，青蛙闭上眼睛、呼吸并慢慢睡着，头顶的思考气泡显示它正在研究的问题（`petme`、`proto.State.Dream`）。
+- 资源上限：`--max-memory-mb N` 与 `--max-cpu-percent N` 会在某个 task 的进程树越过上限时中断它，与分钟数和输出上限一样。
 
-**尚未实现**
+- 运行 `hyla dream start --at 23:00 --max-tokens 80000 --max-cost-usd 2`，在本地时间下一个 23:00 启动一次。等待期间需保持 daemon 运行，用 `hyla dream stop <id>` 取消。每个 Claude 任务各有一份预算。费用上限由 Claude 执行，Hyla 根据消息中报告的输入、输出及缓存 token 检查用量，最后一条消息可能超额。打开「会话 → 梦境评审」查看任务状态、分支和用量，或重放实验。
 
-- Token/费用预算与 CPU/内存上限（当前限制项为分钟数、输出 KB、并发数与重复错误次数）。
-- 夜间或空闲时段自动调度运行。
-- 除 file pane 和青蛙睡觉动画外的独立桌面评审 UI。
-
-## 3. Git for AI · AI 工作过程的 Git
+## 3. Agent Wormhole 跨机器工作迁移
 
 **状态：部分实现**
 
-把 Hyla 已有的 Checkpoint 发展成完整的 AI 工作历史：每一次 AI 编程过程组织成一棵可以操作的树。
+运行 `hyla wormhole pack ../transfer --from <窗格> --task "继续评审"`，检查生成的私有目录后通过安全渠道传输。其中包含 HEAD 历史、暂存和未暂存的修改、未被忽略的未跟踪文件、所选窗格的时间线回合。省略 `--from` 可跳过时间线。在目标机可信环境运行 `hyla wormhole open ./transfer ./new-project`，可加 `--agent claude` 在新会话中读取上下文继续。源任务保持运行。子模块工作区、登录凭证和运行中的进程不会单独迁移。
 
-```
-● 开始实现用户认证
-│
-├── ● Claude 实现 JWT
-│   ├── ● 增加刷新机制
-│   │   └── ● 测试失败
-│   └── ● 改用短期 Token
-│       └── ● 测试通过
-│
-└── ● Codex 实现 Session
-    ├── ● Redis 存储
-    └── ● SQLite 存储
-        └── ★ 当前版本
-```
-
-支持：
-
-- **Fork**——从任意历史节点继续工作。
-- **Cherry-pick**——挑选某一轮 Agent 产生的改动。
-- **Rebase**——将一段任务迁移到新的代码基础上重新执行。
-- **Bisect**——自动定位哪一轮 Agent 引入了 Bug。
-- **Replay**——换一个模型重新尝试历史任务。
-- **Blame**——点击某一行代码，查看产生它的用户指令、Agent 会话和相关决策。
-
-传统 Git 记录了代码如何变化。这里还能记录代码为什么这样变化。
-
-**已实现**
-
-- `hyla checkpoint ls|create|restore|fork`：按轮次保存工作树快照——restore 还原工作树，fork 从快照打开一个隔离 worktree 的会话（见 [Git for AI](./git-for-ai.md)、[多智能体护栏、时间旅行与夜间工厂](./factory.md)）。
-- `hyla handoff`：把一个 pane 的近期时间线回合、git 改动和共享上下文板传给另一个 Agent 或 pane（见 [窗格间协同交互](./pane-collaboration.md)）。
-- `hyla review`：在 pane 旁 split 出一个只读的对抗交叉审查。
-- `hyla checkpoint cherry-pick <id> [--target pane|dir]`：先做一次手动安全快照，再把某一轮 Agent 的改动应用到目标工作树。
-- `hyla checkpoint rebase <id> [--from <id>] [--base ref] [--branch name]`：在新的 base 上、新的 worktree 会话里重放一段回合。
-- `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'`：对每个 checkpoint 的树运行检查命令，二分找出第一个坏的回合和最后一个好的回合。
-- `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]`：把 checkpoint 的树恢复到新 worktree，并在那里启动 Agent（默认 prompt 取原时间线记录中对应的用户指令）。
-- `hyla checkpoint blame <file>:<line> [--target pane|dir]`：找出引入这一行的回合，以及它的会话、pane、Agent、决策标签和用户指令。
-
-**尚未实现**
-
-- `cherry-pick`、`rebase`、`bisect`、`replay`、`blame` 的桌面端 UI（当前检查点弹窗仅支持 list/create/restore/fork）。
-- 可视化分支树与编辑器内点击式 Blame。
-- 持久化的父子指针 DAG（当前为扁平的内存列表）。
-- 逐轮重放的 Rebase（当前为合并后的单个 diff 补丁）。
-- 容忍行号漂移的 Blame（当前仅在相同行号处匹配完全一致的行文本）。
-
-## 4. Show Me 指给 AI 看
-
-**状态：未开始**
-
-用户按下快捷键，在屏幕上直接圈选一个区域，然后说要求：
-
-```
-┌──────────────────────────────────────┐
-│      ┌───────────────────────┐       │
-│      │   这个按钮太丑了       │ ←─── 手绘圈选
-│      └───────────────────────┘       │
-│                                      │
-│    🎙 改成圆角，往左移一点，          │
-│       鼠标经过的时候增加阴影。         │
-└──────────────────────────────────────┘
-```
-
-Hyla 捕获选中区域及相关界面信息，在支持的应用中定位 DOM、组件或源码，把截图、标注和要求交给 Agent，修改代码并热更新，然后在原位置展示修改前后的对比。
-
-也可以录制一段操作（「你看，我点这里，再点这里，程序就卡住了，帮我修复」），把操作记录、日志和截图一起交给 Agent，尝试生成回归测试。对 Hyla 自己这样的原生 GUI 项目，可以通过 MyGo 的调试信息建立界面元素与源码之间的映射。
-
-## 5. Agent Wormhole 跨机器工作迁移
-
-**状态：未开始**
+**后续设想**
 
 把在一台机器上运行的编程任务，直接拖到另一台机器上继续：
 
@@ -186,26 +109,42 @@ Hyla 捕获选中区域及相关界面信息，在支持的应用中定位 DOM�
 
 Hyla 已经有 daemon、[Remote](./remote.md)、[Pocket](./pocket.md)、[BeaconTower](./beacontower.md) 和 [Sync](./sync.md)，这个方向和现有能力很契合。
 
+## 4. Hyla Swarm 多智能体协作群
+
+**状态：已实现**
+
+以 Antigravity 的 `/swarm` 斜杠命令机制为基础，Hyla Swarm 将**当前窗格的 coding agent（`$HYLA_PANE`）作为主 Agent（`@coordinator`）**，在相邻窗格中调用多个不同模型和角色的 coding agent（`claude`、`codex`、`agy`、`opencode`、`pi`、`pigo`），通过带序号的 `#seq` 共享消息板协同工作（见 [Hyla Swarm](./swarm.md)）。
+
+**已实现**
+
+- `hyla swarm init [title…] [--goal text] [--role role]` 将当前窗格登记为 `@coordinator`（幂等；首次 `add` 也会自动初始化）。
+- 内置独立 `/pane-swarm` skill（`~/.claude/skills/pane-swarm`、`~/.agents/skills/pane-swarm`），通过 `hyla skill setup` 安装并自动同步，可用 `hyla skill show pane-swarm` 查看。
+- `hyla swarm add <name> [--role …] [--agent …] [--model …] [--workspace inherit|worktree] [--base ref] [--fork member] [--files a,b] [--channels c1,c2] [--direction …] [--anchor …] [--count N | --tasks a,b] <brief…>` 自动分屏并生成独立 brief，注入 `HYLA_SWARM`/`HYLA_SWARM_MEMBER`/`HYLA_SWARM_ROLE`，在共享工作区自动注册 Path Claim，支持 git worktree 隔离与跨 Agent fork 降级交接。
+- 带 `#seq` 序号、`@mention` 与 `#channel` 的消息板：`hyla swarm post`、`hyla swarm send`（仅唤醒空闲非主窗格）、`hyla swarm board [--unread|--mentions|--channel|--peek]` 与阻塞式 `hyla swarm wait [--mentions|--worker|--idle]`。
+- Antigravity `swarm_monitor` 风格的停滞检测（`unread_coordinator`、`unanswered_mention`、`exited_silent`、`all_idle`）。
+- `hyla swarm overview [--open]` 输出 Markdown 总览并在相邻 file pane 中打开或复用；`SessionStart` 与 `UserPromptSubmit` hook 自动增量注入 swarm 成员与未读消息。
+- Helper 权限边界：worker 可启动自己的 helper 并仅可关闭自己启动的 helper；`done` / `close` 会清理 worker 并保留主 Agent 窗格。
+
+- 「会话 → Swarm 消息板」展示活跃协作群、成员状态和最近消息。可刷新或直接发帖。
+
 ## 优先级
 
-下表保留原清单对这五个设想的主观排序，并补充当前状态；难度按首个可用版本估算。
+下表保留原清单对这些设想的主观排序，并补充当前状态；难度按首个可用版本估算。
 
 | # | 特性 | 状态 | 惊艳程度 | 实用价值 | 实现难度 |
 | --- | --- | --- | :---: | :---: | :---: |
 | 1 | 平行宇宙编程 | 部分实现 | ★★★★★ | ★★★★★ | 中 |
 | 2 | 做梦模式 | 部分实现 | ★★★★★ | ★★★★ | 中 |
-| 3 | AI 工作过程 Git | 部分实现 | ★★★★ | ★★★★★ | 高 |
-| 4 | 指给 AI 看 | 未开始 | ★★★★★ | ★★★★★ | 中高 |
-| 5 | 跨机器工作迁移 | 未开始 | ★★★★ | ★★★★ | 高 |
+| 3 | 跨机器工作迁移 | 部分实现 | ★★★★ | ★★★★ | 高 |
+| 4 | Hyla Swarm 多智能体协作群 | 已实现 | ★★★★★ | ★★★★★ | 中 |
 
 > # Hyla 4.0 — Explore the possibilities.
 >
 > 白天，你和 AI 一起探索软件的不同未来。
 > 夜晚，AI 继续寻找让软件变得更好的可能。
 
-**Parallel Universe**、**Dream Mode** 和 **Git for AI** 的 CLI 基础已经落地。
+[Hyla 技能](./agents.md)覆盖四项工作流，每项也有独立技能，`/universe`、`/dream`、`/wormhole`、`/pane-swarm` 均可单独调用。运行 `hyla skill show hyla` 可查看当前安装版本的指南。
 
 ### 下一步方向
 
-- **深化已落地的三项基础：** 为 Git for AI 补齐桌面端 UI，为 Dream Mode 增加 token 预算与空闲调度，为 Parallel Universe 补齐通用表单与跳转同步。
-- **接下来值得投入的两项：** **Agent Wormhole (#5)**（直接复用 daemon、Remote、Pocket、BeaconTower 与 Sync）和 **Show Me (#4)**（先从 Hyla 内置浏览器窗格出发，将截图、DOM 与日志直接交给 Agent，降低 UI 问题的描述成本）。
+后续工作包括空闲检测、自定义构建步骤的自动执行和主机间直传。

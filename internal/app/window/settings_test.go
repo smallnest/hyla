@@ -61,6 +61,11 @@ func TestRecordShortcut(t *testing.T) {
 	a.Ss.Page = "keyboard"
 	tt := newUITester(t, uisettings.View(a), 820, 1300)
 	tt.Frame()
+	// The session actions above the split shortcuts extend beyond the viewport.
+	tt.Scroll(500, 300, 0, 380)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
 	if err := tt.Click("Shortcut for Split Right"); err != nil {
 		t.Fatal(err)
 	}

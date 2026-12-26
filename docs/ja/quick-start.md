@@ -25,7 +25,7 @@ Windows では、セッションは PowerShell 7 がインストールされて�
 
 ### コマンドラインツールのインストール
 
-**Hyla › コマンドラインツールをインストール…** を選ぶと、`hyla` が `PATH` に入ります: macOS では `/usr/local/bin` に、Linux では `~/.local/bin` にリンクが作られ、Windows では Hyla の `bin` フォルダがユーザーの `PATH` に追加されます（それ以降に開いたターミナルで有効）。どのターミナルでも、次のコマンドで確認できます:
+**Hyla › コマンドラインツールをインストール…** を選ぶと、`hyla` が `PATH` に入ります: macOS では `/opt/homebrew/bin` または `/usr/local/bin` に、Linux では `~/.local/bin` にリンクが作られ、Windows では Hyla の `bin` フォルダがユーザーの `PATH` に追加されます（それ以降に開いたターミナルで有効）。どのターミナルでも、次のコマンドで確認できます:
 
 ```sh
 hyla help
@@ -68,3 +68,5 @@ hyla new -n fix-login -- claude
 
 - [ペイン](./panes.md): セッションを分割して、エージェントの横で開発サーバーを動かす
 - [コーディングエージェント](./agents.md): `hyla skill setup` を実行して、エージェントに Hyla の使い方を覚えさせる
+- **セッション → AI ワークスペース** · Cmd/Ctrl+Shift+I で「検索画面の案を3つ比較」と入力し、おすすめの指示をエージェントに貼り付けます。例は現在のソースに対応しています。 [Skills](./agents.md)
+- `hyla skill show hyla` で内蔵の手順を、`hyla skill show pane-swarm` で[調整役のガイド](./swarm.md)を確認します。

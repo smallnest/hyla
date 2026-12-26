@@ -15,8 +15,8 @@ import (
 	"hyla/internal/service"
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
+	"hyla/internal/ui/boardsdialog"
 	"hyla/internal/ui/changesview"
-	"hyla/internal/ui/checkpointdialog"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/layout"
@@ -104,8 +104,12 @@ func (a *App) Arena(c *ui.Context, pal *theme.Palette) {
 func (a *App) MergeQueue(c *ui.Context, pal *theme.Palette) {
 	mqdialog.View(a, c, pal, a.MQAsk)
 }
-func (a *App) Checkpoint(c *ui.Context, pal *theme.Palette) {
-	checkpointdialog.View(a, c, pal, a.CheckpointAsk)
+func (a *App) AIWorkspace(c *ui.Context, pal *theme.Palette) {
+	a.Workspace.View(a, c, pal)
+}
+
+func (a *App) Boards(c *ui.Context, pal *theme.Palette) {
+	boardsdialog.View(a, c, pal, a.BoardsAsk)
 }
 func (a *App) Handoff(c *ui.Context, pal *theme.Palette) {
 	handoffdialog.View(a, c, pal, a.HandoffAsk)

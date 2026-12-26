@@ -7,6 +7,7 @@ export const locales: Locale[] = ['en', 'ja', 'zh'];
 
 export const htmlLang: Record<Locale, string> = { en: 'en', ja: 'ja', zh: 'zh-CN' };
 export const localeName: Record<Locale, string> = { en: 'English', ja: '日本語', zh: '中文' };
+export const ogLocale: Record<Locale, string> = { en: 'en_US', ja: 'ja_JP', zh: 'zh_CN' };
 
 export function localeOf(pathname: string): Locale {
   return locales.find((l) => l !== 'en' && new RegExp(`^/${l}(/|$)`).test(pathname)) ?? 'en';
@@ -32,6 +33,9 @@ export function useLocale() {
 // with its own), and the canonical and alternate links follow.
 const SITE_URL = (import.meta.env?.VITE_SITE_URL as string | undefined)?.replace(/\/$/, '') ?? 'https://hyla.rpcx.io';
 
+// The social preview image, absolute so a site that embeds a link can fetch it.
+const OG_IMAGE = { url: `${SITE_URL}/hyla.jpg`, width: 2750, height: 1652 };
+
 // The page's title and description, the address it is published at, and links
 // to the page in each locale.
 export function pageHead(locale: Locale, path: string, title: string, description: string) {
@@ -40,13 +44,24 @@ export function pageHead(locale: Locale, path: string, title: string, descriptio
     meta: [
       { title },
       { name: 'description', content: description },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:site_name', content: 'Hyla' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:url', content: here },
+      { property: 'og:locale', content: ogLocale[locale] },
+      { property: 'og:image', content: OG_IMAGE.url },
+      { property: 'og:image:width', content: String(OG_IMAGE.width) },
+      { property: 'og:image:height', content: String(OG_IMAGE.height) },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: title },
+      { name: 'twitter:description', content: description },
+      { name: 'twitter:image', content: OG_IMAGE.url },
     ],
     links: [
       { rel: 'canonical', href: here },
       ...locales.map((l) => ({ rel: 'alternate', hrefLang: htmlLang[l], href: `${SITE_URL}${localize(path, l)}` })),
+      { rel: 'alternate', hrefLang: 'x-default', href: `${SITE_URL}${localize(path, 'en')}` },
     ],
   };
 }

@@ -32,6 +32,8 @@ func factoryCmd(c *client.Client, _ proto.State, args []string) error {
 				"max-minutes":       "minutes",
 				"max-output-kb":     "outkb",
 				"max-repeat-errors": "repeats",
+				"max-memory-mb":     "memmb",
+				"max-cpu-percent":   "cpupct",
 			},
 			map[string]string{"auto-enqueue": "enqueue", "json": "json"})
 		if err != nil {
@@ -62,6 +64,14 @@ func factoryCmd(c *client.Client, _ proto.State, args []string) error {
 		maxMinutes, _ := strconv.Atoi(f.vals["minutes"])
 		maxOutputKB, _ := strconv.Atoi(f.vals["outkb"])
 		maxRepeatErrors, _ := strconv.Atoi(f.vals["repeats"])
+		maxMemoryMB, err := strconv.Atoi(f.vals["memmb"])
+		if _, set := f.vals["memmb"]; set && (err != nil || maxMemoryMB < 1 || maxMemoryMB > 1048576) {
+			return usageErr("--max-memory-mb must be between 1 and 1048576")
+		}
+		maxCPUPercent, err := strconv.Atoi(f.vals["cpupct"])
+		if _, set := f.vals["cpupct"]; set && (err != nil || maxCPUPercent < 1 || maxCPUPercent > 10000) {
+			return usageErr("--max-cpu-percent must be between 1 and 10000")
+		}
 
 		var run proto.FactoryRun
 		if err := c.Call("factory.start", proto.FactoryStartParams{
@@ -77,6 +87,8 @@ func factoryCmd(c *client.Client, _ proto.State, args []string) error {
 			MaxMinutes:      maxMinutes,
 			MaxOutputKB:     maxOutputKB,
 			MaxRepeatErrors: maxRepeatErrors,
+			MaxMemoryMB:     maxMemoryMB,
+			MaxCPUPercent:   maxCPUPercent,
 			AutoEnqueue:     f.set["enqueue"],
 		}, &run); err != nil {
 			return err

@@ -57,9 +57,14 @@ func (d *Daemon) saveLoop() {
 	}
 }
 
+// Local history stays outside exported profiles.
+type diskState struct {
+	savedState
+}
+
 func (d *Daemon) saveState() {
 	d.mu.Lock()
-	st := d.snapshotLocked()
+	st := diskState{d.snapshotLocked()}
 	d.mu.Unlock()
 	data, err := json.MarshalIndent(st, "", "  ")
 	if err != nil {
@@ -153,7 +158,7 @@ func (d *Daemon) restore() {
 	if err != nil {
 		return
 	}
-	var st savedState
+	var st diskState
 	if json.Unmarshal(data, &st) != nil {
 		return
 	}

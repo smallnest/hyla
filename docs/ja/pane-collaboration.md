@@ -14,6 +14,7 @@ description: Hyla で複数のペインや異なるエージェントが文脈�
 | **3. セッション分岐 (Fork)** | 同じエージェントの会話履歴そのまま別ルートを試す | 同一エージェント | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd> | — |
 | **4. クロスレビュー** | 別のエージェントに差分を読み取り専用で厳しく監査させる | 対応 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | `hyla review` |
 | **5. CLI 連携とパス占有 (Claims)** | 他ペインの起動・出力読取・競合ファイルのロック | 対応 | — | `hyla read` / `prompt` / `claim` |
+| **6. Hyla Swarm** | コーディネーターエージェントが `#seq` ボードで役割分担したワーカーを複数ペインに率いる | 対応 | — | `hyla swarm` · [ドキュメント](./swarm.md) |
 
 ---
 

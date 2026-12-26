@@ -32,8 +32,9 @@ const featureLinks = [
   '/docs/pane-collaboration',
 ];
 
-// The three experimental features that shipped, listed under their names.
+// Keep each workflow linked to the guide in the active language.
 type Frontier = {
+  prompt: string;
   name: string;
   summary: string;
   points: string[];
@@ -46,98 +47,137 @@ const frontiers: Record<Locale, Frontier[]> = {
   en: [
     {
       name: 'Parallel Universe',
-      summary: 'Write once, explore every possibility: race several agents on one prompt and combine the best parts into a fourth version.',
-      points: ['Memory, latency, tests and changes per lane', 'Send one request to every lane and compare', 'Combine the parts you like into a fourth version'],
-      cmd: '$ hyla universe preview <arena-id> --pane',
+      summary: 'Give several agents the same prompt in separate worktrees. Preview the results side by side and combine the parts you prefer.',
+      points: ['Detect the preview server in each worktree', 'Mirror clicks, typing and navigation', 'Compare tests, memory and response times'],
+      prompt: '/universe Compare three search designs',
+      cmd: '$ hyla universe preview <id> --pane',
       href: '/docs/universe',
       link: 'Parallel Universe guide',
     },
     {
       name: 'Dream Mode',
-      summary: 'While you sleep, the frog finds the work: dreams pick their own tasks in isolated worktrees and leave a morning report.',
-      points: ['Morning report with candidates and verdicts', 'Review Dreams: files, lines and commands', 'Replay a task beside its original record'],
-      cmd: '$ hyla dream start --modes quality,testing',
+      summary: 'Schedule a one-time run in isolated worktrees. In the morning, inspect the results and decide which changes to keep.',
+      points: ['Limit time, CPU and memory per task', 'Set token and cost budgets for Claude', 'Review and replay tasks in the desktop app'],
+      prompt: '/dream Plan a test run for 23:00',
+      cmd: '$ hyla dream start --at 23:00 --dry-run',
       href: '/docs/dream',
       link: 'Dream Mode guide',
     },
     {
-      name: 'Git for AI · Git of AI work',
-      summary: 'Per-turn checkpoints become a history you can operate on: cherry-pick a turn, rebase a range, bisect a failure, blame a line.',
-      points: ['First bad turn from a check command', 'Replay an instruction with another agent', 'Link a line to its instruction and session'],
-      cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
-      href: '/docs/git-for-ai',
-      link: 'Git for AI guide',
+      name: 'Agent Wormhole',
+      summary: 'Move a work in progress to another machine. Pack a private directory, transfer it securely and restore into a fresh checkout.',
+      points: ['Keep staged and unstaged edits separate', 'Choose which pane supplies task context', 'Continue in a new agent session'],
+      prompt: '/wormhole Continue on my laptop',
+      cmd: '$ hyla help wormhole',
+      href: '/docs/wormhole',
+      link: 'Agent Wormhole guide',
+    },
+    {
+      name: 'Hyla Swarm',
+      summary: 'Keep the current agent as coordinator and assign roles to workers in adjacent panes. Follow the conversation on the shared board.',
+      points: ['Use path claims or isolated worktrees', 'Route messages with mentions and channels', 'Review members and post from Swarm Board'],
+      prompt: '/pane-swarm Split API and test work',
+      cmd: '$ hyla swarm board --unread',
+      href: '/docs/swarm',
+      link: 'Hyla Swarm guide',
     },
   ],
   ja: [
     {
-      name: 'Parallel Universe（並列宇宙プログラミング）',
-      summary: 'Write once. Explore every possibility. 1 つのプロンプトを複数のエージェントに渡し、良かった部分を 4 つ目のバージョンへ合成します。',
-      points: ['レーンごとのメモリ・レイテンシ・テスト・変更', '同じリクエストを全レーンに送って比較', '気に入った部分を 4 つ目のバージョンへ合成'],
-      cmd: '$ hyla universe preview <arena-id> --pane',
+      name: 'Parallel Universe',
+      summary: '同じ依頼を複数のエージェントに渡し、別々の作業ツリーで作った結果を並べて比較します。',
+      points: ['起動コマンドを自動検出', 'クリック、入力、ページ遷移を同期', 'テスト結果、メモリ、応答時間を比較'],
+      prompt: '/universe 検索画面の案を3つ比較',
+      cmd: '$ hyla universe preview <id> --pane',
       href: '/docs/universe',
       link: 'Parallel Universe ガイド',
     },
     {
-      name: 'Dream Mode（夢見モード）',
-      summary: 'あなたが眠っている間に、カエルが自分でタスクを見つけ、隔離された worktree で実行し、朝のレポートを残します。',
-      points: ['候補と判定をまとめた朝のレポート', 'Review Dreams：変更ファイル・行数・コマンド', '元の記録の隣でタスクをリプレイ'],
-      cmd: '$ hyla dream start --modes quality,testing',
+      name: 'Dream Mode',
+      summary: '夜間の実行を予約し、独立した作業ツリーで改善案を試します。翌朝に結果を確認して採用する変更を選べます。',
+      points: ['時間、CPU、メモリの上限を設定', 'Claude のトークンと費用を管理', 'デスクトップで確認して再実行'],
+      prompt: '/dream 今夜23時のテストを計画',
+      cmd: '$ hyla dream start --at 23:00 --dry-run',
       href: '/docs/dream',
       link: 'Dream Mode ガイド',
     },
     {
-      name: 'Git for AI（AI 作業の Git）',
-      summary: 'ターンごとのチェックポイントが、操作できる履歴になります。cherry-pick、rebase、bisect、blame。',
-      points: ['検証コマンドから最初の悪いターンを特定', '別のエージェントで指示をリプレイ', '行を元の指示とセッションへ結びつける'],
-      cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
-      href: '/docs/git-for-ai',
-      link: 'Git for AI ガイド',
+      name: 'Agent Wormhole',
+      summary: '作業中のプロジェクトを非公開ディレクトリにまとめます。安全に転送し、別のマシンで復元できます。',
+      points: ['ステージ済みと未ステージの変更を区別', '必要なペインの作業履歴を選択', '新しいセッションで作業を再開'],
+      prompt: '/wormhole 別のマシンで続ける',
+      cmd: '$ hyla help wormhole',
+      href: '/docs/wormhole',
+      link: 'Agent Wormhole ガイド',
+    },
+    {
+      name: 'Hyla Swarm',
+      summary: '今のエージェントが調整役となり、隣のペインに役割を割り当てます。進捗は共有ボードで確認できます。',
+      points: ['パスの予約や作業ツリーで分担', 'メンションとチャンネルで連絡', 'デスクトップでメンバーを確認して投稿'],
+      prompt: '/pane-swarm API とテストを分担',
+      cmd: '$ hyla swarm board --unread',
+      href: '/docs/swarm',
+      link: 'Hyla Swarm ガイド',
     },
   ],
   zh: [
     {
       name: 'Parallel Universe 平行宇宙编程',
-      summary: '写一次，探索所有可能：同一个 prompt 交给多个隔离 worktree 中的智能体，把喜欢的部分合成第四个版本。',
-      points: ['每个 lane 的内存、延迟、测试与改动', '向每个 lane 发送同一请求并对比', '把喜欢的部分合成第四个版本'],
-      cmd: '$ hyla universe preview <arena-id> --pane',
+      summary: '把同一份需求交给多个智能体，在独立工作树中并排预览各自的实现，再把喜欢的部分合成新版本。',
+      points: ['自动识别各工作树的启动命令', '同步点击、输入与页面跳转', '比较测试结果、内存和响应时间'],
+      prompt: '/universe 给我三个搜索方案并比较',
+      cmd: '$ hyla universe preview <id> --pane',
       href: '/docs/universe',
       link: 'Parallel Universe 指南',
     },
     {
       name: 'Dream Mode 做梦模式',
-      summary: '你睡觉时，青蛙自己找活干：做梦模式在隔离 worktree 中挑选任务完成，并留下一份晨报。',
-      points: ['汇总候选与结论的晨报', 'Review Dreams：改动文件、行数与命令', '在原实验记录旁回放任务'],
-      cmd: '$ hyla dream start --modes quality,testing',
+      summary: '预约夜间任务，让智能体在独立工作树中尝试改进。第二天查看晨报，决定保留哪些修改。',
+      points: ['限制每个任务的时间、CPU 和内存', '为 Claude 设置 token 和费用预算', '在桌面评审并重放实验'],
+      prompt: '/dream 今晚 23 点跑测试，先预演',
+      cmd: '$ hyla dream start --at 23:00 --dry-run',
       href: '/docs/dream',
       link: 'Dream Mode 指南',
     },
     {
-      name: 'Git for AI · AI 工作过程的 Git',
-      summary: '每一轮的 checkpoint 变成可以操作的历史：cherry-pick 某一轮、rebase 一段、bisect 找失败、blame 一行。',
-      points: ['用检查命令找出第一个坏轮次', '换一个智能体重试历史指令', '把一行代码关联到指令与会话'],
-      cmd: '$ hyla checkpoint bisect --cmd "go test ./..."',
-      href: '/docs/git-for-ai',
-      link: 'Git for AI 指南',
+      name: 'Agent Wormhole 跨机器工作迁移',
+      summary: '将手头的工作打包到私有目录。安全传输后，在另一台机器的新目录中继续开发。',
+      points: ['保留暂存和未暂存修改的区别', '按需携带指定窗格的任务上下文', '从新的智能体会话继续'],
+      prompt: '/wormhole 换台电脑继续开发',
+      cmd: '$ hyla help wormhole',
+      href: '/docs/wormhole',
+      link: 'Agent Wormhole 指南',
+    },
+    {
+      name: 'Hyla Swarm 多智能体协作群',
+      summary: '让当前智能体负责协调，在相邻窗格里按角色分工。你可以在共享消息板上跟进每个人的进度。',
+      points: ['认领文件路径或使用独立工作树', '用提及和频道分发消息', '在桌面查看成员状态并发帖'],
+      prompt: '/pane-swarm 把接口和测试分工并行开发',
+      cmd: '$ hyla swarm board --unread',
+      href: '/docs/swarm',
+      link: 'Hyla Swarm 指南',
     },
   ],
 };
 
-const frontierHead: Record<Locale, { kicker: string; title: string; lead: string }> = {
+const frontierHead: Record<Locale, { kicker: string; title: string; lead: string; more: string }> = {
   en: {
     kicker: '07 — experimental features',
-    title: 'Experimental features',
-    lead: 'Three new ideas, built into Hyla. Each uses Hyla panes where it helps.',
+    title: 'Agent workflows',
+    lead: 'Session → AI Workspace · Press Cmd/Ctrl+Shift+I and type “compare three search designs”. Copy the suggested prompt into your agent. These examples follow the current source.',
+    more: 'View the roadmap',
   },
   ja: {
     kicker: '07 — 実験的な機能',
-    title: '実験的な機能',
-    lead: 'Hyla に組み込まれた 3 つの新しいアイデア。必要な場面では Hyla のペインを使います。',
+    title: 'エージェントの使い方',
+    lead: 'セッション → AI ワークスペース · Cmd/Ctrl+Shift+I で「検索画面の案を3つ比較」と入力し、おすすめの指示をエージェントに貼り付けます。例は現在のソースに対応しています。',
+    more: 'ロードマップを見る',
   },
   zh: {
     kicker: '07 — 实验特性',
-    title: '实验特性',
-    lead: '三个已落地的 Hyla 新设想，并在合适的地方直接使用 Hyla 窗格。',
+    title: '智能体工作流',
+    lead: '会话 → AI 工作台 · 按 Cmd/Ctrl+Shift+I，输入“给我三个搜索方案”，复制推荐的提示词，粘贴给智能体。以下示例对应当前源码。',
+    more: '查看功能路线图',
   },
 };
 
@@ -978,7 +1018,7 @@ export default function HomePage(props: { locale: Locale }) {
         </div>
       </section>
 
-      {/* Experimental features: the three shipped ideas */}
+      {/* Agent workflows */}
       <section class="hx-section" id="frontiers">
         <div class="hx-wrap">
           <header class="hx-head hx-reveal">
@@ -987,6 +1027,9 @@ export default function HomePage(props: { locale: Locale }) {
               <h2 class="hx-title2">{frontierHead[props.locale].title}</h2>
               <p class="hx-sub">{frontierHead[props.locale].lead}</p>
             </div>
+            <Link href={to('/docs/roadmap')} class="hx-btn">
+              {frontierHead[props.locale].more} <ArrowUpRightIcon size={15} />
+            </Link>
           </header>
           <div class="hx-frontiers">
             <For each={frontiers[props.locale]}>
@@ -994,6 +1037,7 @@ export default function HomePage(props: { locale: Locale }) {
                 <article class="hx-frontier hx-reveal">
                   <h3>{f.name}</h3>
                   <p>{f.summary}</p>
+                  <pre class="hx-collab__cmd">{f.prompt}</pre>
                   <pre class="hx-collab__cmd">{f.cmd}</pre>
                   <ul class="hx-card__list">
                     <For each={f.points}>{(pt) => <li>{pt}</li>}</For>
@@ -1016,6 +1060,7 @@ export default function HomePage(props: { locale: Locale }) {
           <p class="hx-cta__lead">{c().ctaLead}</p>
           <pre class="hx-cmdbox">
             <span>$</span> hyla skill setup{'\n'}
+            <span>$</span> hyla skill show hyla{'\n'}
             <span>$</span> hyla new -n my-task -- claude
           </pre>
           <div class="hx-actions">

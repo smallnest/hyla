@@ -6,8 +6,8 @@ import (
 
 	"hyla/internal/settings"
 	"hyla/internal/ui/arenadialog"
+	"hyla/internal/ui/boardsdialog"
 	"hyla/internal/ui/changesview"
-	"hyla/internal/ui/checkpointdialog"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/k8sdialog"
@@ -72,7 +72,7 @@ func TestHasModalOpenAndSidebarTakesFilesExclusivity(t *testing.T) {
 		{"k8s", func(a *App) { a.K8sAsk = &k8sdialog.Ask{Open: true} }},
 		{"arena", func(a *App) { a.ArenaAsk = &arenadialog.Ask{Open: true} }},
 		{"mq", func(a *App) { a.MQAsk = &mqdialog.Ask{Open: true} }},
-		{"checkpoint", func(a *App) { a.CheckpointAsk = &checkpointdialog.Ask{Open: true} }},
+		{"boards", func(a *App) { a.BoardsAsk = &boardsdialog.State{Open: true} }},
 		{"handoff", func(a *App) { a.HandoffAsk = &handoffdialog.Ask{Open: true} }},
 		{"replay", func(a *App) { a.ReplayAsk = &webpane.ReplayAsk{Open: true} }},
 		{"deny", func(a *App) { a.Side.Changes.Deny = &changesview.DenyAsk{} }},

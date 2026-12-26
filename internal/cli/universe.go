@@ -65,9 +65,15 @@ func universePreviewCmd(c *client.Client, args []string) error {
 	if err != nil {
 		return err
 	}
-	argv, err := shlex.Split(f.vals["cmd"], true)
-	if err != nil || len(argv) == 0 || argv[0] == "" || len(f.pos) != 1 || len(f.rest) > 0 {
-		return usageErr("hyla universe preview <arena-id> --cmd 'npm run dev -- --host 127.0.0.1 --port {port}' [--test cmd] [--pane]")
+	const previewUsage = "hyla universe preview <arena-id> [--cmd 'npm run dev'] [--test cmd] [--pane]"
+	var argv []string
+	if raw := strings.TrimSpace(f.vals["cmd"]); raw != "" {
+		if argv, err = shlex.Split(raw, true); err != nil || len(argv) == 0 || argv[0] == "" {
+			return usageErr("%s", previewUsage)
+		}
+	}
+	if len(f.pos) != 1 || len(f.rest) > 0 {
+		return usageErr("%s", previewUsage)
 	}
 	var arena proto.Arena
 	if err := c.Call("arena.status", proto.ArenaStatusParams{ID: f.pos[0]}, &arena); err != nil {
@@ -176,8 +182,16 @@ func previewUniverse(parent context.Context, arena proto.Arena, argv []string, r
 	}
 	for i, lane := range lanes {
 		_, p, _ := net.SplitHostPort(lane.upstream)
-		args := make([]string, len(argv))
-		for j, arg := range argv {
+		laneArgv := argv
+		if len(laneArgv) == 0 {
+			detected, derr := detectPreviewCommand(lane.Contestant.Worktree)
+			if derr != nil {
+				return fmt.Errorf("%s: %w", lane.Contestant.Agent, derr)
+			}
+			laneArgv = detected
+		}
+		args := make([]string, len(laneArgv))
+		for j, arg := range laneArgv {
 			args[j] = strings.ReplaceAll(arg, "{port}", p)
 		}
 		cmd := exec.CommandContext(ctx, args[0], args[1:]...)

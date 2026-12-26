@@ -18,7 +18,7 @@ import (
 // installs, from this binary, so that it follows hyla's updates.
 const skillGuide = `---
 name: hyla
-description: Drive terminal sessions in Hyla — start agents and commands in their own sessions or panes, here or on another machine, give each subagent of a swarm a pane of its own, type into them, wait for them, read their screens, and report your own status. Use when running inside Hyla ($HYLA_PANE is set) and the task needs another terminal, a long-running process, a parallel agent or swarm, or the user's attention.
+description: Use inside Hyla ($HYLA_PANE) to drive sessions, run tests and servers, coordinate a Pane Swarm, compare implementations in Parallel Universe, schedule Dream Mode tasks, or transfer work with Agent Wormhole.
 ---
 
 # Hyla
@@ -60,29 +60,44 @@ or start it with --wait, which exits with the command's status:
     hyla wait "$pane" --exit || hyla read "$pane" -n 80
     hyla split --down --wait -- make build    # the same, in one step
 
-## Hand work to another machine
+## Choose a workflow
 
-The user may have added other machines to Hyla, each with a hylad of its
-own: ` + "`hyla ls --all`" + ` lists the sessions here and on every one of them,
-under the name that ` + "`-H`" + ` takes, before the command:
+Check hyla help <command> for available flags and hyla actions for desktop
+actions. If the installed CLI lacks a command or the daemon reports an
+unknown method, explain the version mismatch. Run commands on the machine
+that owns the pane, over SSH when remote. Use the existing daemon.
 
-    hyla ls --all [--json]                    # every machine's sessions; a host out of reach says why
-    hyla hosts                                # the machines, and their addresses
-    hyla -H build new -n tests -d ~/code/app -- go test ./...
-    hyla -H build new -n review -- claude     # an agent there
-    hyla -H build prompt review "run the tests and fix them"
-    hyla -H build wait review
-    hyla -H build read review -n 80
-    hyla -H build close review
+Match the user's intent in their language, even without a slash command.
+Recommend the matching guide and explain the next step. Session → AI Workspace
+can copy a prompt. Treat a request for advice as planning only.
 
-Every command acting on sessions takes -H. An id or a name is of its own
-machine's sessions: give the same -H each time you act on one. With -H,
-your own session is no default target, so name one each time, even for
-split or notify. Paths there are that machine's, and without -d a session
-starts in its project's directory, or in the home. hyla focus, hyla do
-and hyla browser drive the user's app, which a host may do only with its
-Remote Control on, in Settings › Hosts: if it is off, say so rather than
-work around it.
+- /universe — compare independent attempts at the same task (“给我三个方案”).
+- /pane-swarm — divide complementary work (“帮我分工并行开发”).
+- /dream — schedule isolated checks (“晚上帮我找问题”). Preview first.
+- /wormhole — resume elsewhere (“换台机器继续”). Confirm scope before transfer.
+
+If a guide is unavailable or belongs to another tool, read hyla skill show
+<name> for Hyla's built-in instructions. Launch agents only within the user's
+authorized scope. Replace placeholders such as <arena> with actual IDs.
+
+## Agent Wormhole — continue a task on another machine
+
+On the source, choose a new package directory outside the repository:
+
+    hyla wormhole pack ../transfer --from "$HYLA_PANE" --task "Finish the failing login test"
+
+For Git state alone, omit --from and pass --repo /path/to/project.
+Inspect the package before any authorized transfer. It includes HEAD history,
+staged and unstaged changes, non-ignored untracked files and optionally
+timeline turns. These may contain secrets. Transfer the private directory
+through an approved channel. On the destination, use a trusted package
+and a new directory:
+
+    hyla wormhole open ./transfer ./new-project
+
+Append --agent claude to that command to start a fresh agent using
+.git/hyla-context.json. The source keeps running. Coordinate edits to
+avoid divergent copies. Running processes and submodule checkouts stay behind.
 
 ## Use a web page
 
@@ -109,6 +124,39 @@ With no target, hyla browser drives your session's browser pane; name
 one (hyla browser <target> text) when there are several. It needs the app
 open and Remote Control on, in Settings › Agents.
 
+## Parallel Universe — compare alternatives
+
+    hyla universe start --agents claude,codex --test "go test ./..." "Redesign the search page"
+    hyla universe status <arena>
+    hyla universe preview <arena> --pane
+    hyla universe combine <arena> "Use A's filters with B's layout" --agent codex
+
+Review the lane worktrees before running their scripts. Preview detects
+the server or accepts --cmd 'npm run dev -- --port {port}'. Keep preview
+running in a separate terminal. Compare checks, RSS, latency and responses.
+Mirror only trusted lanes with test inputs. Clicks and requests can change
+state, and URLs may include sensitive query strings. Ctrl+C stops preview.
+Combine starts another worktree. Pick merges a winner and close discards
+worktrees, so confirm the user's intent before either operation.
+
+## Dream Mode — schedule isolated experiments
+
+    hyla dream start --modes quality,testing --cmd "go test ./..." --at 23:00 --dry-run
+    hyla dream ls
+    hyla dream report <run> --pane
+    hyla dream review <run> --json
+    hyla dream replay <run> 1 --agent codex
+    hyla dream stop <run>
+
+Inspect the dry run first. Remove --dry-run to queue one run at the next
+local 23:00 or omit --at to start now. Keep the daemon running. Tasks use
+committed code in isolated worktrees and the agent's configured permissions.
+Set --max-parallel and --max-minutes. With compatible ps, --max-memory-mb
+and --max-cpu-percent sample each process tree. Claude alone supports
+--max-tokens and --max-cost-usd per task. Token checks follow messages
+and may overshoot. Review changes before integration. Replay starts a new
+experiment. Session → Review Dreams shows task status, usage and branches.
+
 ## Tell the user
 
     hyla report working "Migrating the database" --progress 40
@@ -130,28 +178,32 @@ Report blocked only when you truly cannot go on without them.
 Entries on the session context board are injected incrementally into sibling
 agent panes when context changes.
 
-## Swarm: a pane for each subagent
+## Swarm: coordinate role workers across panes
 
-When a job splits into parts that several subagents can do at the same
-time, give each subagent a pane of its own rather than one pane taking
-turns — one pane per subagent, each running its own agent:
+When a job splits into distinct roles or parallel tracks, keep your current
+pane ($HYLA_PANE) as the coordinator and run a Hyla Swarm across sibling panes:
 
-    a=$(hyla split --down -- claude)          # one pane per subagent; prints its id
-    b=$(hyla split "$a" --right -- claude)
-    c=$(hyla split "$b" --right -- codex)
-    hyla send "$a" "Own the API: …" --enter
-    hyla send "$b" "Own the UI: …" --enter
-    hyla send "$c" "Own the tests: …" --enter
-    hyla wait "$a" --timeout 20m
-    hyla read "$a" -n 60
-    hyla close "$a"
+    hyla swarm init "Refactor auth" --goal "Migrate sessions to JWT with tests"
+    hyla swarm add api --role "Backend Engineer" --agent claude --files "internal/auth/*" "Implement JWT signing and middleware"
+    hyla swarm add ui --role "Frontend Engineer" --agent codex --workspace worktree "Update login flow"
+    hyla swarm add qa --role "Verifier" --agent agy "Run go test and report failures"
+    hyla swarm status
+    hyla swarm wait --mentions --timeout 20m
+    hyla swarm board --unread
+    hyla swarm send api "Switch expiry to 15m and re-run tests"
+    hyla swarm overview --open
+    hyla swarm done "Merged auth migration and verified tests"
 
-Each brief stands alone — what to do, which files are its own, what to
-report back — as a subagent in a pane has not seen your conversation.
-Put what all of them must agree on the session context board (hyla context),
-and claim the files each owns (hyla claim add), so they do not edit the same
-ones. Wait for each, read what it reports, and close the panes when the
-swarm is done with them.
+For the desktop roster and recent posts, open Session → Swarm Board.
+Refresh there or post as the user. For worker roles, stalls and cleanup,
+see hyla skill show pane-swarm. Review and preserve worker changes before
+closing panes or removing worktrees.
+
+Every worker receives a standalone brief and its own pane (or worktree with
+--workspace worktree), and shares a sequenced #seq message board with @mentions
+and channels. Claim files with --files so sibling workers do not collide.
+Workers report back with ` + "`hyla swarm post \"@coordinator ...\"`" + `. Close the
+swarm with ` + "`hyla swarm done`" + ` (which keeps your coordinator pane open).
 
 ## Etiquette
 
@@ -159,6 +211,49 @@ swarm is done with them.
 - Never type into a pane you did not start unless the user asked.
 - Exit status 3 means no such target, 4 that Hyla is not running.
 `
+
+type builtinSkill struct {
+	name  string
+	guide string
+}
+
+var builtinSkills = []builtinSkill{
+	{name: "hyla", guide: skillGuide},
+	{name: "pane-swarm", guide: swarmSkillGuide},
+	workflowSkill("universe", "Parallel Universe", "Compare competing implementations of one request in separate Hyla worktrees. Use for alternatives, not complementary roles.", "Agree on a shared check and available agents. For a request for ideas alone, outline options without launching workers."),
+	workflowSkill("dream", "Dream Mode", "Plan or review a one-time Hyla experiment, such as overnight testing or quality checks.", "Confirm the local time, repository, checks and budget. Show a dry run before scheduling. For a review, list existing runs first."),
+	workflowSkill("wormhole", "Agent Wormhole", "Package or reopen a Hyla task to continue development on another machine.", "Determine which machine and direction the user means. Confirm what may leave the source. Packing does not send anything."),
+}
+
+// Share the command examples with the main skill so the guides stay in sync.
+func workflowSkill(name, section, description, first string) builtinSkill {
+	_, body, ok := strings.Cut(skillGuide, "\n## "+section+" — ")
+	if !ok {
+		panic("missing skill section " + section)
+	}
+	body, _, _ = strings.Cut(body, "\n## ")
+	title, steps, _ := strings.Cut(body, "\n")
+	intro := first + " Run hyla help " + name + " on the pane's host to check compatibility. Use real IDs and adapt examples to this project. Only launch agents or change files within the user's authorized scope."
+	return builtinSkill{name, "---\nname: " + name + "\ndescription: " + description + "\n---\n\n<!-- hyla-managed:" + name + " -->\n# " + section + " — " + title + "\n\n" + intro + "\n" + steps}
+}
+
+func skillNames() string {
+	var names []string
+	for _, sk := range builtinSkills {
+		names = append(names, sk.name)
+	}
+	return strings.Join(names, "|")
+}
+
+func lookupBuiltinSkill(name string) (builtinSkill, bool) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	for _, sk := range builtinSkills {
+		if sk.name == name {
+			return sk, true
+		}
+	}
+	return builtinSkill{}, false
+}
 
 func skillCmd(args []string) error {
 	f, err := parse(args, map[string]string{"agent": "agent"}, map[string]string{"dry-run": "dry", "n": "dry"})
@@ -170,35 +265,54 @@ func skillCmd(args []string) error {
 		sub = f.pos[0]
 	}
 	agent := strings.ToLower(f.vals["agent"])
-	dirs, hooks := skillDirs(agent), hooksFor(agent)
+	hooks := hooksFor(agent)
 	switch sub {
 	case "show":
-		fmt.Print(skillGuide)
+		name := "hyla"
+		if len(f.pos) > 1 {
+			name = f.pos[1]
+		}
+		if len(f.pos) > 2 {
+			return usageErr("hyla skill show [%s]", skillNames())
+		}
+		sk, ok := lookupBuiltinSkill(name)
+		if !ok {
+			return usageErr("unknown skill %q: want %s", name, skillNames())
+		}
+		fmt.Print(sk.guide)
 		return nil
 	case "status":
-		for _, name := range sortedKeys(dirs) {
-			fmt.Printf("%-8s skill  %-9s %s\n", name, skillState(dirs[name]), paths.ShortDir(dirs[name]))
+		for _, sk := range builtinSkills {
+			dirs := skillDirsFor(agent, sk.name)
+			for _, name := range sortedKeys(dirs) {
+				fmt.Printf("%-8s %-10s %-9s %s\n", name, sk.name, skillStateFor(dirs[name], sk), paths.ShortDir(dirs[name]))
+			}
 		}
 		for _, h := range hooks {
-			fmt.Printf("%-8s hook   %-9s %s\n", h.Name(), h.State(), paths.ShortDir(h.Path()))
+			fmt.Printf("%-8s %-10s %-9s %s\n", h.Name(), "hook", h.State(), paths.ShortDir(h.Path()))
 		}
 		return nil
 	case "setup", "remove":
-		for _, name := range sortedKeys(dirs) {
-			dir := dirs[name]
-			switch {
-			case f.set["dry"]:
-				fmt.Printf("would %s %s (%s)\n", sub, paths.ShortDir(dir), name)
-			case sub == "remove":
-				if err := os.RemoveAll(dir); err != nil {
-					return err
+		for _, sk := range builtinSkills {
+			dirs := skillDirsFor(agent, sk.name)
+			for _, name := range sortedKeys(dirs) {
+				dir := dirs[name]
+				switch {
+				case skillConflict(dir, sk):
+					fmt.Printf("skipped %s (conflict)\n", paths.ShortDir(dir))
+				case f.set["dry"]:
+					fmt.Printf("would %s %s (%s)\n", sub, paths.ShortDir(dir), name)
+				case sub == "remove":
+					if err := removeSkillFor(dir, sk); err != nil {
+						return err
+					}
+					fmt.Printf("removed %s\n", paths.ShortDir(dir))
+				default:
+					if err := writeSkillFor(dir, sk); err != nil {
+						return err
+					}
+					fmt.Printf("installed %s (%s)\n", paths.ShortDir(dir), name)
 				}
-				fmt.Printf("removed %s\n", paths.ShortDir(dir))
-			default:
-				if err := writeSkill(dir); err != nil {
-					return err
-				}
-				fmt.Printf("installed %s (%s)\n", paths.ShortDir(dir), name)
 			}
 		}
 		for _, h := range hooks {
@@ -218,12 +332,15 @@ func skillCmd(args []string) error {
 			}
 		}
 		if !f.set["dry"] {
+			if sub == "setup" {
+				cleanupLegacySwarmSkill(agent)
+			}
 			if err := applyPluginAgentIntegrations(manifest.DefaultStore(), agent, sub != "remove"); err != nil {
 				return err
 			}
 		}
 		if sub == "setup" && !f.set["dry"] && len(hooks) > 0 {
-			fmt.Println("\nAgents started from now on in Hyla learn which session they're in.")
+			fmt.Println("\nAgents started from now on in Hyla learn which session they're in and can use the installed workflow skills.")
 			for _, h := range hooks {
 				if note := map[string]string{
 					"claude":   "Claude Code runs hooks only in folders you trust.",
@@ -236,7 +353,7 @@ func skillCmd(args []string) error {
 		}
 		return nil
 	}
-	return usageErr("hyla skill setup|show|status|remove [--agent claude|codex|pi|opencode|pigo|agents] [--dry-run]")
+	return usageErr("hyla skill setup|show [%s]|status|remove [--agent claude|codex|pi|opencode|pigo|agents] [--dry-run]", skillNames())
 }
 
 func sortedKeys(m map[string]string) []string {
@@ -249,50 +366,135 @@ func sortedKeys(m map[string]string) []string {
 }
 
 func skillState(dir string) string {
+	return skillStateFor(dir, builtinSkills[0])
+}
+
+// A skill directory may belong to another provider, even when its name
+// matches a built-in. Shared directories can expose an existing Hyla link,
+// but we must never create or remove files through a directory symlink.
+func skillConflict(dir string, sk builtinSkill) bool {
+	info, err := os.Lstat(dir)
+	if os.IsNotExist(err) {
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	p := filepath.Join(dir, "SKILL.md")
+	if info.Mode()&os.ModeSymlink != 0 {
+		target, e := os.Readlink(p)
+		return e != nil || target != skillFileFor(sk.name)
+	}
+	if !info.IsDir() {
+		return true
+	}
+	info, err = os.Lstat(p)
+	if os.IsNotExist(err) {
+		entries, e := os.ReadDir(dir)
+		return e != nil || len(entries) > 0
+	}
+	if err != nil {
+		return true
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		t, e := os.Readlink(p)
+		return e != nil || t != skillFileFor(sk.name)
+	}
+	if !info.Mode().IsRegular() {
+		return true
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return true
+	}
+	body := string(b)
+	if body == sk.guide || strings.Contains(body, "\n<!-- hyla-managed:"+sk.name+" -->\n") {
+		return false
+	}
+	// Pre-marker copies shipped by older Hyla builds.
+	return !(sk.name == "hyla" && strings.Contains(body, "\n# Hyla\n") && strings.Contains(body, "$HYLA_PANE") ||
+		sk.name == "pane-swarm" && strings.Contains(body, "# Hyla Pane Swarm (/pane-swarm)"))
+}
+
+func removeSkillFor(dir string, sk builtinSkill) error {
+	if skillConflict(dir, sk) {
+		return nil
+	}
+	if info, err := os.Lstat(dir); err == nil && !info.IsDir() {
+		return nil
+	}
+	err := os.Remove(filepath.Join(dir, "SKILL.md"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_ = os.Remove(dir) // only if empty
+	return nil
+}
+
+func skillStateFor(dir string, sk builtinSkill) string {
+	if skillConflict(dir, sk) {
+		return "conflict"
+	}
 	b, err := os.ReadFile(filepath.Join(dir, "SKILL.md"))
 	switch {
 	case err != nil:
 		return "missing"
-	case string(b) != skillGuide:
+	case string(b) != sk.guide:
 		return "outdated"
 	}
 	return "current"
 }
 
-// skillFile is Hyla's own copy of the skill, in Hyla's directory, which
-// each hyla rewrites as it runs (SyncSkill): the agents' SKILL.md links to
-// it, so they read the skill of the Hyla installed, as it updates.
-func skillFile() string { return filepath.Join(appdir.Dir(), "skills", "hyla", "SKILL.md") }
+// skillFileFor is Hyla's own copy of a built-in skill, in Hyla's directory,
+// which each hyla rewrites as it runs (SyncSkill): the agents' SKILL.md links
+// to it, so they read the skill of the Hyla installed, as it updates.
+func skillFileFor(name string) string { return filepath.Join(appdir.Dir(), "skills", name, "SKILL.md") }
 
-// syncSkillFile writes Hyla's own copy of the skill, unless it is current.
-func syncSkillFile() error {
-	if b, err := os.ReadFile(skillFile()); err == nil && string(b) == skillGuide {
+func skillFile() string { return skillFileFor("hyla") }
+
+// syncSkillFileFor writes Hyla's own copy of sk, unless it is current.
+func syncSkillFileFor(sk builtinSkill) error {
+	p := skillFileFor(sk.name)
+	if b, err := os.ReadFile(p); err == nil && string(b) == sk.guide {
 		return nil
 	}
-	return agenthooks.WriteFileAtomic(skillFile(), []byte(skillGuide))
+	return agenthooks.WriteFileAtomic(p, []byte(sk.guide))
 }
 
-// writeSkill installs the skill in an agent's directory: its SKILL.md a
-// link to Hyla's own copy. The directory is a real one, as agents list
-// theirs and may pass over links to directories.
 func writeSkill(dir string) error {
-	if err := syncSkillFile(); err != nil {
+	return writeSkillFor(dir, builtinSkills[0])
+}
+
+// writeSkillFor installs sk in an agent's directory: its SKILL.md a link to
+// Hyla's own copy. The directory is a real one, as agents list theirs and may
+// pass over links to directories.
+func writeSkillFor(dir string, sk builtinSkill) error {
+	if skillConflict(dir, sk) {
+		return fmt.Errorf("skill conflict at %s", dir)
+	}
+	if err := syncSkillFileFor(sk); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
+	target := skillFileFor(sk.name)
 	p := filepath.Join(dir, "SKILL.md")
-	if t, err := os.Readlink(p); err == nil && t == skillFile() {
+	if t, err := os.Readlink(p); err == nil && t == target {
 		return nil
 	}
-	os.Remove(p) // a copy, as older hylas wrote, or a link to another's
-	if os.Symlink(skillFile(), p) == nil {
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if os.Symlink(target, p) == nil {
 		return nil
 	}
 	// Where links need a right the user lacks (Windows, out of Developer
 	// Mode): a copy, which SyncSkill keeps current.
-	return agenthooks.WriteFileAtomic(p, []byte(skillGuide))
+	return agenthooks.WriteFileAtomic(p, []byte(sk.guide))
 }
 
 // SyncSkill keeps what agents load of Hyla current with this hyla.
@@ -307,16 +509,50 @@ func SyncSkillPreload() *manifest.Snapshot {
 }
 
 func syncSkillWithSnap(snap *manifest.Snapshot) *manifest.Snapshot {
-	for _, dir := range skillDirs("") {
-		p := filepath.Join(dir, "SKILL.md")
-		if t, err := os.Readlink(p); err == nil {
-			if t == skillFile() {
-				syncSkillFile()
-			}
-			continue // or another Hyla's
+	primary := builtinSkills[0]
+	for _, agent := range []string{"claude", "agents"} {
+		dir := skillDirsFor(agent, primary.name)[agent]
+		if skillConflict(dir, primary) {
+			continue
 		}
-		if b, err := os.ReadFile(p); err == nil && string(b) != skillGuide && adoptCopies() {
-			writeSkill(dir)
+		p := filepath.Join(dir, "SKILL.md")
+		ours := false
+		if t, err := os.Readlink(p); err == nil {
+			if t == skillFileFor(primary.name) {
+				syncSkillFileFor(primary)
+				ours = true
+			}
+		} else if b, err := os.ReadFile(p); err == nil && adoptCopies() {
+			ours = true
+			if string(b) != primary.guide {
+				writeSkillFor(dir, primary)
+			}
+		}
+		for _, sk := range builtinSkills[1:] {
+			cdir := skillDirsFor(agent, sk.name)[agent]
+			if skillConflict(cdir, sk) {
+				continue
+			}
+			cp := filepath.Join(cdir, "SKILL.md")
+			if t, err := os.Readlink(cp); err == nil {
+				if t == skillFileFor(sk.name) {
+					syncSkillFileFor(sk)
+				}
+				continue // another Hyla's link
+			}
+			if !ours {
+				continue // never install into an unconfigured agent dir
+			}
+			if b, err := os.ReadFile(cp); err == nil {
+				if string(b) != sk.guide && adoptCopies() {
+					writeSkillFor(cdir, sk)
+				}
+				continue
+			}
+			writeSkillFor(cdir, sk)
+		}
+		if ours {
+			cleanupLegacySwarmSkill(agent)
 		}
 	}
 	for _, it := range agenthooks.Hooks(paths.Home(), "") {
@@ -349,17 +585,22 @@ func hooksFor(agent string) []agenthooks.Integration {
 	return nil
 }
 
-// skillDirs returns where agents read skills: Claude Code's, and the
-// shared one of Codex, OpenCode and others.
+// skillDirs returns where agents read Hyla's primary skill.
 func skillDirs(agent string) map[string]string {
+	return skillDirsFor(agent, "hyla")
+}
+
+// skillDirsFor returns where agents read skillName: Claude Code's, and the
+// shared one of Codex, OpenCode, Antigravity and others.
+func skillDirsFor(agent, skillName string) map[string]string {
 	home := paths.Home()
 	claude := os.Getenv("CLAUDE_CONFIG_DIR")
 	if claude == "" {
 		claude = filepath.Join(home, ".claude")
 	}
 	all := map[string]string{
-		"claude": filepath.Join(claude, "skills", "hyla"),
-		"agents": filepath.Join(home, ".agents", "skills", "hyla"),
+		"claude": filepath.Join(claude, "skills", skillName),
+		"agents": filepath.Join(home, ".agents", "skills", skillName),
 	}
 	if agent = strings.ToLower(agent); agent != "" {
 		if d, ok := all[agent]; ok {
@@ -377,16 +618,19 @@ func skillDirs(agent string) map[string]string {
 type SkillState struct {
 	Agent string // "claude", or "agents" (Codex, OpenCode, Pi…)
 	Dir   string
-	State string // "current", "outdated" (or partly installed) or "missing"
+	State string // "current", "outdated" (or partly installed), "conflict" or "missing"
 }
 
-// SkillStates returns the state of hyla's skill and hooks for each kind
-// of agent.
+// SkillStates returns the state of hyla's built-in skills and hooks for each
+// kind of agent.
 func SkillStates() []SkillState {
 	var out []SkillState
 	for _, agent := range []string{"claude", "agents"} {
 		dir := skillDirs(agent)[agent]
-		states := []string{skillState(dir)}
+		var states []string
+		for _, sk := range builtinSkills {
+			states = append(states, skillStateFor(skillDirsFor(agent, sk.name)[agent], sk))
+		}
 		for _, h := range hooksFor(agent) {
 			states = append(states, h.State())
 		}
@@ -394,6 +638,8 @@ func SkillStates() []SkillState {
 		switch {
 		case !slices.ContainsFunc(states, func(s string) bool { return s != "current" }):
 			st = "current"
+		case slices.Contains(states, "conflict"):
+			st = "conflict"
 		case !slices.ContainsFunc(states, func(s string) bool { return s != "missing" }):
 			st = "missing"
 		}
@@ -402,25 +648,56 @@ func SkillStates() []SkillState {
 	return out
 }
 
-// InstallSkill installs, or updates, hyla's skill and hooks for a kind of
-// agent.
+// InstallSkill installs, or updates, hyla's built-in skills and hooks for a
+// kind of agent.
 func InstallSkill(agent string) error {
 	dir := skillDirs(agent)[agent]
 	if dir == "" {
 		return fmt.Errorf("no agent %q", agent)
 	}
-	if err := writeSkill(dir); err != nil {
-		return err
+	var conflicts []string
+	for _, sk := range builtinSkills {
+		target := skillDirsFor(agent, sk.name)[agent]
+		if skillConflict(target, sk) {
+			conflicts = append(conflicts, sk.name)
+			continue
+		}
+		if err := writeSkillFor(target, sk); err != nil {
+			return err
+		}
 	}
 	for _, h := range hooksFor(agent) {
 		if err := h.Install(); err != nil {
 			return err
 		}
 	}
-	return applyPluginAgentIntegrations(manifest.DefaultStore(), agent, true)
+	cleanupLegacySwarmSkill(agent)
+	if err := applyPluginAgentIntegrations(manifest.DefaultStore(), agent, true); err != nil {
+		return err
+	}
+	if len(conflicts) > 0 {
+		return fmt.Errorf("skipped conflicting skills: %s", strings.Join(conflicts, ", "))
+	}
+	return nil
 }
 
-// RemoveSkill removes hyla's skill and hooks for a kind of agent.
+// cleanupLegacySwarmSkill removes the old ~/.claude/skills/swarm and
+// ~/.agents/skills/swarm symlinks that an earlier Hyla created, leaving any
+// user- or third-party-owned swarm skill untouched.
+func cleanupLegacySwarmSkill(agent string) {
+	legacyTarget := skillFileFor("swarm")
+	for _, dir := range skillDirsFor(agent, "swarm") {
+		p := filepath.Join(dir, "SKILL.md")
+		if t, err := os.Readlink(p); err == nil && t == legacyTarget {
+			_ = os.Remove(p)
+			_ = os.Remove(dir) // removes dir only when empty
+		}
+	}
+	_ = os.Remove(legacyTarget)
+	_ = os.Remove(filepath.Dir(legacyTarget))
+}
+
+// RemoveSkill removes hyla's built-in skills and hooks for a kind of agent.
 func RemoveSkill(agent string) error {
 	dir := skillDirs(agent)[agent]
 	if dir == "" {
@@ -434,5 +711,10 @@ func RemoveSkill(agent string) error {
 			return err
 		}
 	}
-	return os.RemoveAll(dir)
+	for _, sk := range builtinSkills {
+		if err := removeSkillFor(skillDirsFor(agent, sk.name)[agent], sk); err != nil {
+			return err
+		}
+	}
+	return nil
 }

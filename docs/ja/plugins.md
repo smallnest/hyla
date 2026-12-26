@@ -187,6 +187,7 @@ CUSTOM_FLAG = "1"
 
 `[[actions]]` のアクションは自動で `<plugin-id>.<action-id>` に修飾されます（`id` がすでに `<plugin-id>.` か `plugin.` で始まる場合はそのまま）。グローバルのアクションやショートカットは、Hyla の静的アクション表を触らずにこの ID を参照できます。
 
+<a id="permission-scopes"></a>
 ### 権限スコープ
 
 プラグインからホストへの呼び出しはすべてホストの RPC ゲートウェイを通り、`plugins.json` の `grantedPermissions` を検査します。許可がなければ JSON-RPC エラー `-32001`（`ErrCodePermissionDenied`）を返します。
@@ -546,7 +547,7 @@ cd inspector-webview
 hyla plugin link . --grant-all
 ```
 
-Hyla の **プラグイン**メニューかコマンドパレット（`Cmd+K`）で **Open inspector-webview** を実行します。`web/index.html` のページは `/_hyla/theme.css` で Hyla のライブテーマを引き継ぎ、`/_hyla/bridge.js` 経由で `await window.hyla.rpc("ping", { hello: "hyla" })` を呼び、`src/plugin.ts` の `webview.rpc` が答えいます。
+Hyla の **プラグイン**メニューかコマンドパレット（<kbd>⌘</kbd> <kbd>P</kbd>）で **Open inspector-webview** を実行します。`web/index.html` のページは `/_hyla/theme.css` で Hyla のライブテーマを引き継ぎ、`/_hyla/bridge.js` 経由で `await window.hyla.rpc("ping", { hello: "hyla" })` を呼び、`src/plugin.ts` の `webview.rpc` が答えいます。
 
 ---
 
@@ -582,7 +583,7 @@ hyla plugin logs <id> [-n N]                    ログの末尾（hylad がい�
 
 ### 公式の外部プラグイン
 
-Hyla は**プラグインマーケットプレイス**で公式の外部プラグインを提供しています（ソースは [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins)）。その一つ:
+Hyla は**プラグインマーケット**で公式の外部プラグインを提供しています（ソースは [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins)）。その一つ:
 - **`hyla.magpie`**（[`plugins/magpie`](https://github.com/smallnest/hyla-plugins/tree/master/plugins/magpie)）: Magpie のコーディングエージェント向けゲートウェイの指標を表示（`info.card` スロット + `Refresh Magpie Usage` パレットアクション + 設定できるゲートウェイ URL）。
 
 Feishu は Hyla 自身の機能で、プラグインではありません。ボットは hylad で動き、**設定 › Feishu** で設定します。3.17.0 の `hyla.feishu` プラグインで設定していた場合は、その設定が残り、この版の初回起動で Feishu の設定へ移してからプラグインを削除します。

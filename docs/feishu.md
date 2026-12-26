@@ -121,7 +121,7 @@ Without the file that the bot gives the pane, `hyla answer` does nothing. Outsid
 
 ## The Chat view
 
-The chat shows in a session's pane, in place of its terminal. To open it, click **Chat** on the session's menu, or the chat button in the pane's header. The pane shows alone, so that the chat has its place. The button in the header turns the pane back to its terminal. The chat shows the chat that the session is in:
+The chat shows in a session's pane, in place of its terminal. To open it, choose **Toggle Chat** in the command palette (<kbd>⌘</kbd> <kbd>P</kbd>); choose it again to turn the pane back to its terminal. The pane shows alone, so that the chat has its place. The chat shows the chat that the session is in:
 
 - the prompts that the user wrote, to the right, on the accent's bubbles;
 - the agent's thoughts, in faint text;

@@ -186,9 +186,10 @@ var commands = []command{
 	},
 	{
 		name: "skill", group: "agents",
-		summary: "teach coding agents to use hyla",
-		usage: `hyla skill setup|status|show|remove
-    --agent <claude|codex|pi|opencode>   set up one agent only`,
+		summary: "teach coding agents Hyla and six workflows",
+		usage: `hyla skill setup|status|show [` + skillNames() + `]|remove
+    setup installs the hyla skill and workflow guides plus agent hooks
+    --agent <claude|codex|pi|opencode|pigo|agents>   set up one agent only`,
 	},
 	{
 		name: "feishu", group: "agents",
@@ -209,13 +210,20 @@ var commands = []command{
     and --dry-run to print session arguments without starting the agent.`,
 	},
 	{
+		name: "wormhole", group: "agents", summary: "transfer Git history, local edits and task context",
+		usage: `hyla wormhole pack <package> [--repo dir] [--from pane] [--task text]
+  hyla wormhole open <package> <new-dir> [--agent name]`,
+	}, {
 		name: "dream", group: "agents",
 		summary: "explore a committed project overnight in isolated worktrees",
-		usage: `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing]
+		usage: `hyla dream start [--at HH:MM] [--max-tokens N] [--max-cost-usd amount]
+    [--repo dir] [--agent claude] [--modes quality,testing]
     [--cmd check] [--max-minutes 45] [--max-parallel 1]
     [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]
+    [--max-memory-mb N] [--max-cpu-percent N]
     Modes: quality, testing, performance, architecture, feature, wild.
     Limits apply per agent. The optional check has a separate five-minute limit.
+    A memory or CPU cap trips the task whose process tree passes it.
     Use --dry-run to see prompts without starting agents. No automatic merge.
   hyla dream ls [--json]
   hyla dream report [id] [--pane]      morning report: found, fixed, failed
@@ -229,13 +237,15 @@ var commands = []command{
 		name: "universe", group: "agents",
 		summary: "preview live Arena worktrees side by side in a browser",
 		usage: `hyla universe start [--agents a,b] [--test cmd] <prompt…>
-  hyla universe preview <id> --cmd 'npm run dev -- --host 127.0.0.1 --port {port}'
-        [--test cmd] [--pane]
+  hyla universe preview <id> [--cmd 'npm run dev'] [--test cmd] [--pane]
     Run a trusted foreground server in each worktree. Open the printed URL.
+    Without --cmd the project is read for its dev command (package.json,
+    deno.json, Makefile), and the port is passed in PORT and HOST.
     The page shows a live metrics panel (tests, memory, latency, changes) and
     has Compare a request and Combine forms. --test runs the check in each
     lane for the panel. --pane opens the page in a Hyla browser pane.
-    Sync is optional. Ctrl+C stops the servers. Use local test data.
+    Sync is optional; it mirrors scroll, clicks, typing and navigation from
+    the first lane. Ctrl+C stops the servers. Use local test data.
   hyla universe combine <id> <what to take from which lane…> [--agent claude]
     Start an agent that synthesizes a fourth version from the existing lanes.
   hyla universe <ls|status|test|pick|close> [args…]   see hyla help arena`,
@@ -286,22 +296,6 @@ var commands = []command{
 		usage:   `hyla clash check [--repo path] [--base branch] [--branches a,b] [--cmd cmd]`,
 	},
 	{
-		name: "checkpoint", group: "agents",
-		summary: "time-travel snapshots per turn: list, create, restore, or fork",
-		usage: `hyla checkpoint <ls|create|restore|fork|cherry-pick|rebase|bisect|replay|blame> [args…]
-    ls [--target pane|repo]     list checkpoints (newest first)
-    create [--target pane|dir] [--label text]
-    restore <id> [--force]      restore working tree (saves pre-restore backup)
-    fork <id> [--branch name]   open an isolated worktree session from checkpoint
-    cherry-pick <id> [--target pane|dir]   apply one turn's changes to a working tree
-    rebase <to> [--from id] [--base rev] [--branch name]   replay a segment on a new base
-    bisect [--target pane|dir] [--from id] [--to id] --cmd 'test' [--timeout 5m]
-                                find the first checkpoint where the check fails
-    replay <id> [--agent name] [--prompt text] [--branch name]
-                                retry a recorded instruction in a worktree with an agent pane
-    blame <file>[:line] [--target pane|dir]  link a line to its checkpoint, instruction and session`,
-	},
-	{
 		name: "rule", group: "agents",
 		summary: "append guardrail rules into AGENTS.md or .hyla/rules.md",
 		usage:   `hyla rule add <reason> [--dir path] [--file path] [--dest agents|hyla]`,
@@ -334,6 +328,29 @@ var commands = []command{
     rm <key>                    remove an entry
     clear                       clear the session's context board
     auto <on|off>               toggle automatic turn-summary sync`,
+	},
+	{
+		name: "swarm", group: "agents",
+		summary: "coordinate multi-agent role workers in sibling panes",
+		usage: `hyla swarm <init|add|status|ls|board|post|send|wait|title|overview|kill|done|close> [args…]
+    init [title…] [--goal text] [--role role]
+                                start a swarm led by the current pane
+    add <name> [--role role] [--agent claude|codex|agy|opencode|pi|pigo]
+        [--model m] [--workspace inherit|worktree] [--base ref] [--fork member]
+        [--files a,b] [--channels c1,c2] [--direction right|down|left|up]
+        [--anchor member|pane] [--count N | --tasks a,b] <brief…> [-- cmd…]
+    status [id] [--json]        show roster, board head, and stall state
+    ls [--all] [--json]         list active (or all) swarms
+    board [id] [--since N] [--unread] [--channel c] [--all-channels] [--mentions] [--peek]
+    post [--to m] [--channel c] [--wake] <message…>
+    send <worker> [--channel c] <message…>
+                                post @worker message and wake an idle pane
+    wait [id] [--since N] [--mentions] [--worker w] [--idle] [-t 10m]
+    title [--goal text] <title…>
+    overview [id] [--open]      render Markdown overview (--open opens a file pane)
+    kill <worker|all> [--remove-worktree] [--force]
+    done [--keep-panes] [--remove-worktrees] [--force] [summary…]
+    close [--remove-worktrees] [--force]`,
 	},
 
 	{
@@ -782,9 +799,9 @@ var subcommands = map[string][]string{
 	"mq":          {"add", "ls", "run", "approve", "reject", "remove", "clear"},
 	"claim":       {"add", "ls", "release", "check"},
 	"clash":       {"check"},
-	"checkpoint":  {"ls", "create", "restore", "fork", "cherry-pick", "rebase", "bisect", "replay", "blame"},
 	"rule":        {"add"},
 	"factory":     {"start", "ls", "status", "stop", "digest"},
+	"swarm":       {"init", "add", "status", "ls", "board", "post", "send", "wait", "title", "overview", "kill", "done", "close"},
 }
 
 // completionsCmd prints a completion script for a shell: the commands of the

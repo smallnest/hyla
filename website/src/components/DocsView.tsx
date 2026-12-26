@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { useRouter } from '@tanstack/solid-router';
 import { Link } from './Link';
-import { docs, ordered, sidebar } from '../lib/docs';
+import { docs, ordered, sidebar, type DocContent } from '../lib/docs';
 import { pageHead, t, type Locale } from '../lib/i18n';
 import { ArrowLeftIcon, ArrowRightIcon, MenuIcon } from './Icons';
 
@@ -12,14 +12,14 @@ export function docHead(locale: Locale, slug: string) {
   return pageHead(locale, slug ? `/docs/${slug}` : '/docs', `${doc.title} | Hyla`, doc.description);
 }
 
-export default function DocsView(props: { slug: string; locale: Locale }) {
+export default function DocsView(props: { slug: string; locale: Locale } & DocContent) {
   const doc = createMemo(() => docs[props.locale].get(props.slug)!);
   const s = () => t(props.locale);
   const index = () => ordered[props.locale].indexOf(doc());
   const prev = () => ordered[props.locale][index() - 1];
   const next = () => ordered[props.locale][index() + 1];
   const section = () => sidebar[props.locale].find((s) => s.items.includes(doc()));
-  const toc = () => doc().headings.filter((h) => h.depth === 2 || h.depth === 3);
+  const toc = () => props.headings.filter((h) => h.depth === 2 || h.depth === 3);
   const active = useActiveHeading(() => toc().map((h) => h.slug));
 
   let menu: HTMLDetailsElement | undefined;
@@ -46,7 +46,7 @@ export default function DocsView(props: { slug: string; locale: Locale }) {
       <main class="docs-main">
         <article class="docs-article">
           <Show when={section()}>{(s) => <p class="eyebrow">{s().title}</p>}</Show>
-          <div class="markdown" innerHTML={doc().html} {...useContentEvents()} />
+          <div class="markdown" innerHTML={props.html} {...useContentEvents()} />
         </article>
         <nav class="docs-pager" aria-label={s().pagination}>
           <Show when={prev()} fallback={<span />}>

@@ -5058,6 +5058,16 @@ func (msgs Messages) SetSkillOutdated() string {
 	return Catalog.Format(msgs.locale, "setSkillOutdated", nil)
 }
 
+// SetSkillConflict says "In use by another provider"
+// in the language the app shows.
+func SetSkillConflict() string { return In(i18n.Locale()).SetSkillConflict() }
+
+// SetSkillConflict says "In use by another provider"
+// in the language of msgs.
+func (msgs Messages) SetSkillConflict() string {
+	return Catalog.Format(msgs.locale, "setSkillConflict", nil)
+}
+
 // SetSkillMissing says "Not installed"
 // in the language the app shows.
 func SetSkillMissing() string { return In(i18n.Locale()).SetSkillMissing() }
@@ -11268,134 +11278,164 @@ func (msgs Messages) ChangesDenySaved(path string) string {
 	return Catalog.Format(msgs.locale, "changesDenySaved", map[string]any{"path": path})
 }
 
-// ActionCheckpointOpen says "Time-Travel Checkpoints…"
+// DreamBoard says "Review Dreams"
 // in the language the app shows.
-func ActionCheckpointOpen() string { return In(i18n.Locale()).ActionCheckpointOpen() }
+func DreamBoard() string { return In(i18n.Locale()).DreamBoard() }
 
-// ActionCheckpointOpen says "Time-Travel Checkpoints…"
+// DreamBoard says "Review Dreams"
 // in the language of msgs.
-func (msgs Messages) ActionCheckpointOpen() string {
-	return Catalog.Format(msgs.locale, "actionCheckpointOpen", nil)
+func (msgs Messages) DreamBoard() string {
+	return Catalog.Format(msgs.locale, "dreamBoard", nil)
 }
 
-// CpTitle says "Time-Travel Checkpoints"
+// WorkspaceRecommended says "Suggested"
 // in the language the app shows.
-func CpTitle() string { return In(i18n.Locale()).CpTitle() }
+func WorkspaceRecommended() string { return In(i18n.Locale()).WorkspaceRecommended() }
 
-// CpTitle says "Time-Travel Checkpoints"
+// WorkspaceRecommended says "Suggested"
 // in the language of msgs.
-func (msgs Messages) CpTitle() string {
-	return Catalog.Format(msgs.locale, "cpTitle", nil)
+func (msgs Messages) WorkspaceRecommended() string {
+	return Catalog.Format(msgs.locale, "workspaceRecommended", nil)
 }
 
-// CpSubtitle says "Inspect per-turn snapshots, save manual checkpoints, roll back safely, or fork an experiment."
+// WorkspaceTitle says "AI Workspace"
 // in the language the app shows.
-func CpSubtitle() string { return In(i18n.Locale()).CpSubtitle() }
+func WorkspaceTitle() string { return In(i18n.Locale()).WorkspaceTitle() }
 
-// CpSubtitle says "Inspect per-turn snapshots, save manual checkpoints, roll back safely, or fork an experiment."
+// WorkspaceTitle says "AI Workspace"
 // in the language of msgs.
-func (msgs Messages) CpSubtitle() string {
-	return Catalog.Format(msgs.locale, "cpSubtitle", nil)
+func (msgs Messages) WorkspaceTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceTitle", nil)
 }
 
-// CpSaveLabelPlaceholder says "Checkpoint label (optional)"
+// WorkspaceHint says "Describe a task, e.g. compare three search designs"
 // in the language the app shows.
-func CpSaveLabelPlaceholder() string { return In(i18n.Locale()).CpSaveLabelPlaceholder() }
+func WorkspaceHint() string { return In(i18n.Locale()).WorkspaceHint() }
 
-// CpSaveLabelPlaceholder says "Checkpoint label (optional)"
+// WorkspaceHint says "Describe a task, e.g. compare three search designs"
 // in the language of msgs.
-func (msgs Messages) CpSaveLabelPlaceholder() string {
-	return Catalog.Format(msgs.locale, "cpSaveLabelPlaceholder", nil)
+func (msgs Messages) WorkspaceHint() string {
+	return Catalog.Format(msgs.locale, "workspaceHint", nil)
 }
 
-// CpSave says "Save Checkpoint"
+// WorkspaceHelp says "Copy a prompt into your agent. Buttons on the right open tools separately."
 // in the language the app shows.
-func CpSave() string { return In(i18n.Locale()).CpSave() }
+func WorkspaceHelp() string { return In(i18n.Locale()).WorkspaceHelp() }
 
-// CpSave says "Save Checkpoint"
+// WorkspaceHelp says "Copy a prompt into your agent. Buttons on the right open tools separately."
 // in the language of msgs.
-func (msgs Messages) CpSave() string {
-	return Catalog.Format(msgs.locale, "cpSave", nil)
+func (msgs Messages) WorkspaceHelp() string {
+	return Catalog.Format(msgs.locale, "workspaceHelp", nil)
 }
 
-// CpRestore says "Restore"
+// WorkspaceCopy says "Copy prompt"
 // in the language the app shows.
-func CpRestore() string { return In(i18n.Locale()).CpRestore() }
+func WorkspaceCopy() string { return In(i18n.Locale()).WorkspaceCopy() }
 
-// CpRestore says "Restore"
+// WorkspaceCopy says "Copy prompt"
 // in the language of msgs.
-func (msgs Messages) CpRestore() string {
-	return Catalog.Format(msgs.locale, "cpRestore", nil)
+func (msgs Messages) WorkspaceCopy() string {
+	return Catalog.Format(msgs.locale, "workspaceCopy", nil)
 }
 
-// CpFork says "Fork"
+// WorkspaceCopied says "Prompt copied. Paste it into your agent."
 // in the language the app shows.
-func CpFork() string { return In(i18n.Locale()).CpFork() }
+func WorkspaceCopied() string { return In(i18n.Locale()).WorkspaceCopied() }
 
-// CpFork says "Fork"
+// WorkspaceCopied says "Prompt copied. Paste it into your agent."
 // in the language of msgs.
-func (msgs Messages) CpFork() string {
-	return Catalog.Format(msgs.locale, "cpFork", nil)
+func (msgs Messages) WorkspaceCopied() string {
+	return Catalog.Format(msgs.locale, "workspaceCopied", nil)
 }
 
-// CpEmpty says "No checkpoints recorded yet for this session."
+// WorkspaceGuide says "Copy CLI help"
 // in the language the app shows.
-func CpEmpty() string { return In(i18n.Locale()).CpEmpty() }
+func WorkspaceGuide() string { return In(i18n.Locale()).WorkspaceGuide() }
 
-// CpEmpty says "No checkpoints recorded yet for this session."
+// WorkspaceGuide says "Copy CLI help"
 // in the language of msgs.
-func (msgs Messages) CpEmpty() string {
-	return Catalog.Format(msgs.locale, "cpEmpty", nil)
+func (msgs Messages) WorkspaceGuide() string {
+	return Catalog.Format(msgs.locale, "workspaceGuide", nil)
 }
 
-// CpAutoBadge says "auto"
+// WorkspaceUniverse says "Compare three search designs"
 // in the language the app shows.
-func CpAutoBadge() string { return In(i18n.Locale()).CpAutoBadge() }
+func WorkspaceUniverse() string { return In(i18n.Locale()).WorkspaceUniverse() }
 
-// CpAutoBadge says "auto"
+// WorkspaceUniverse says "Compare three search designs"
 // in the language of msgs.
-func (msgs Messages) CpAutoBadge() string {
-	return Catalog.Format(msgs.locale, "cpAutoBadge", nil)
+func (msgs Messages) WorkspaceUniverse() string {
+	return Catalog.Format(msgs.locale, "workspaceUniverse", nil)
 }
 
-// CpManualBadge says "manual"
+// WorkspaceDream says "Plan an overnight test run"
 // in the language the app shows.
-func CpManualBadge() string { return In(i18n.Locale()).CpManualBadge() }
+func WorkspaceDream() string { return In(i18n.Locale()).WorkspaceDream() }
 
-// CpManualBadge says "manual"
+// WorkspaceDream says "Plan an overnight test run"
 // in the language of msgs.
-func (msgs Messages) CpManualBadge() string {
-	return Catalog.Format(msgs.locale, "cpManualBadge", nil)
+func (msgs Messages) WorkspaceDream() string {
+	return Catalog.Format(msgs.locale, "workspaceDream", nil)
 }
 
-// CpRestoredToast says "Restored checkpoint (safety backup {backup})"
+// WorkspaceTransfer says "Continue on another machine"
 // in the language the app shows.
-func CpRestoredToast(backup string) string { return In(i18n.Locale()).CpRestoredToast(backup) }
+func WorkspaceTransfer() string { return In(i18n.Locale()).WorkspaceTransfer() }
 
-// CpRestoredToast says "Restored checkpoint (safety backup {backup})"
+// WorkspaceTransfer says "Continue on another machine"
 // in the language of msgs.
-func (msgs Messages) CpRestoredToast(backup string) string {
-	return Catalog.Format(msgs.locale, "cpRestoredToast", map[string]any{"backup": backup})
+func (msgs Messages) WorkspaceTransfer() string {
+	return Catalog.Format(msgs.locale, "workspaceTransfer", nil)
 }
 
-// CpForkedToast says "Forked session on branch {branch}"
+// WorkspaceTeam says "Split implementation and tests across agents"
 // in the language the app shows.
-func CpForkedToast(branch string) string { return In(i18n.Locale()).CpForkedToast(branch) }
+func WorkspaceTeam() string { return In(i18n.Locale()).WorkspaceTeam() }
 
-// CpForkedToast says "Forked session on branch {branch}"
+// WorkspaceTeam says "Split implementation and tests across agents"
 // in the language of msgs.
-func (msgs Messages) CpForkedToast(branch string) string {
-	return Catalog.Format(msgs.locale, "cpForkedToast", map[string]any{"branch": branch})
+func (msgs Messages) WorkspaceTeam() string {
+	return Catalog.Format(msgs.locale, "workspaceTeam", nil)
 }
 
-// CpSavedToast says "Saved checkpoint {id}"
+// SwarmBoard says "Swarm Board"
 // in the language the app shows.
-func CpSavedToast(id string) string { return In(i18n.Locale()).CpSavedToast(id) }
+func SwarmBoard() string { return In(i18n.Locale()).SwarmBoard() }
 
-// CpSavedToast says "Saved checkpoint {id}"
+// SwarmBoard says "Swarm Board"
 // in the language of msgs.
-func (msgs Messages) CpSavedToast(id string) string {
-	return Catalog.Format(msgs.locale, "cpSavedToast", map[string]any{"id": id})
+func (msgs Messages) SwarmBoard() string {
+	return Catalog.Format(msgs.locale, "swarmBoard", nil)
+}
+
+// BoardEmpty says "No entries yet"
+// in the language the app shows.
+func BoardEmpty() string { return In(i18n.Locale()).BoardEmpty() }
+
+// BoardEmpty says "No entries yet"
+// in the language of msgs.
+func (msgs Messages) BoardEmpty() string {
+	return Catalog.Format(msgs.locale, "boardEmpty", nil)
+}
+
+// BoardPost says "Post"
+// in the language the app shows.
+func BoardPost() string { return In(i18n.Locale()).BoardPost() }
+
+// BoardPost says "Post"
+// in the language of msgs.
+func (msgs Messages) BoardPost() string {
+	return Catalog.Format(msgs.locale, "boardPost", nil)
+}
+
+// BoardMessage says "Message"
+// in the language the app shows.
+func BoardMessage() string { return In(i18n.Locale()).BoardMessage() }
+
+// BoardMessage says "Message"
+// in the language of msgs.
+func (msgs Messages) BoardMessage() string {
+	return Catalog.Format(msgs.locale, "boardMessage", nil)
 }
 
 // ActionHandoff says "Handoff to Another Agent…"

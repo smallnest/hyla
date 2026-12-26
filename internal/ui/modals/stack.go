@@ -3,8 +3,9 @@
 package modals
 
 import (
+	"hyla/internal/ui/aiworkspace"
 	"hyla/internal/ui/arenadialog"
-	"hyla/internal/ui/checkpointdialog"
+	"hyla/internal/ui/boardsdialog"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/k8sdialog"
@@ -19,17 +20,18 @@ import (
 // Stack is the modal state of the main window. Its fields are the dialogs'
 // own states; nil pointer or Open false means closed.
 type Stack struct {
-	Pal           palette.State
-	Picker        picker.State // the folders of a host, to open a project in
-	Confirm       *confirm.Ask
-	WtAsk         *worktree.Ask    // the new session's branch, while asked
-	SshAsk        *sshdialog.Ask   // the sidebar's add-a-host-over-SSH dialog
-	K8sAsk        *k8sdialog.Ask   // the sidebar's add-a-kubectl-exec-pod dialog
-	ArenaAsk      *arenadialog.Ask // the Multi-Agent Arena dialog
-	MQAsk         *mqdialog.Ask    // the Local Merge Queue dialog
-	CheckpointAsk *checkpointdialog.Ask
-	HandoffAsk    *handoffdialog.Ask
-	ReplayAsk     *webpane.ReplayAsk
+	Pal        palette.State
+	Picker     picker.State // the folders of a host, to open a project in
+	Confirm    *confirm.Ask
+	WtAsk      *worktree.Ask    // the new session's branch, while asked
+	SshAsk     *sshdialog.Ask   // the sidebar's add-a-host-over-SSH dialog
+	K8sAsk     *k8sdialog.Ask   // the sidebar's add-a-kubectl-exec-pod dialog
+	ArenaAsk   *arenadialog.Ask // the Multi-Agent Arena dialog
+	MQAsk      *mqdialog.Ask    // the Local Merge Queue dialog
+	Workspace  aiworkspace.State
+	BoardsAsk  *boardsdialog.State // the Dream and Swarm boards
+	HandoffAsk *handoffdialog.Ask
+	ReplayAsk  *webpane.ReplayAsk
 }
 
 // AnyOpen reports whether any modal overlay or dialog in the stack is open.
@@ -42,7 +44,8 @@ func (s *Stack) AnyOpen() bool {
 		(s.K8sAsk != nil && s.K8sAsk.Open) ||
 		(s.ArenaAsk != nil && s.ArenaAsk.Open) ||
 		(s.MQAsk != nil && s.MQAsk.Open) ||
-		(s.CheckpointAsk != nil && s.CheckpointAsk.Open) ||
+		s.Workspace.Open ||
+		(s.BoardsAsk != nil && s.BoardsAsk.Open) ||
 		(s.HandoffAsk != nil && s.HandoffAsk.Open) ||
 		(s.ReplayAsk != nil && s.ReplayAsk.Open)
 }

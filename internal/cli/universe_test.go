@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -122,8 +123,9 @@ func TestUniversePreview(t *testing.T) {
 }
 
 func TestUniverseInvalid(t *testing.T) {
-	if err := universeCmd(nil, []string{"preview", "test"}); err == nil {
-		t.Fatal("expected missing command error")
+	// --cmd is optional now, so the arena id is what must be named.
+	if err := universeCmd(nil, []string{"preview"}); err == nil {
+		t.Fatal("expected missing arena id error")
 	}
 	a, args := universeFixture(t)
 	a.Contestants[1].Worktree = ""
@@ -212,5 +214,38 @@ func TestUniverseMetricsRequestAndCombine(t *testing.T) {
 	}})
 	if err != nil || !started {
 		t.Fatalf("preview did not run: %v", err)
+	}
+}
+
+func TestUniverseBridge(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node unavailable")
+	}
+	if out, err := exec.Command(node, "testdata/universe.test.cjs").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+}
+
+func TestUniverseAutomaticPreview(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("no static server")
+	}
+	a, _ := universeFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	ready := false
+	err := previewUniverse(ctx, a, nil, func(url string) {
+		defer cancel()
+		resp, err := http.Get(url)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer resp.Body.Close()
+		ready = resp.StatusCode == http.StatusOK
+	})
+	if err != nil || !ready {
+		t.Fatal(err, ready)
 	}
 }

@@ -32,7 +32,7 @@ Each machine's sessions are listed beside your own, marked with the host they ru
 
 A sleeping laptop or a lost link shows the host as disconnected rather than losing its sessions; **Reconnect Host** brings them back. **Disconnect Host** leaves them running on the machine. The host's `hylad` can be restarted from the app, and a host whose Hyla is older than yours says so, with the update a menu item away.
 
-A host's programs can drive this app only when it is allowed: **Settings › Remote** has the switch, and the host's `remote-control` key is the same one.
+A host's programs can drive this app only when it is allowed: **Settings › Agents** has the switch, and the host's `remote-control` key is the same one.
 
 ## Remote Desktop
 
@@ -65,7 +65,7 @@ A `tcp://` listener is the one a browser opens: `http://<address>:<port>/pocket/
 
 [Tailcat](https://github.com/smallnest/tailcat) connects two machines without an account and without installing Tailscale: the listener shows a **pair code**, you paste it into the other machine, and the two find each other through a relay. Once they do, the data goes directly between them when the network allows it, and through the relay when it does not.
 
-Hyla listens only when you ask it to: `listen = tailcat://:7473` in the configuration file, or the listener in **Settings › Remote**. It is off by default.
+Hyla listens only when you ask it to: `listen = tailcat://:7473` in the configuration file, or the listener in **Settings › Remote Connection**. It is off by default.
 
 ## BeaconTower
 
@@ -78,4 +78,4 @@ curl -fsSL https://github.com/smallnest/hyla/releases/latest/download/install-be
 beacontower -listen :7474 -token your-relay-secret
 ```
 
-Then configure your relay endpoint (for example `your-vps:7474`, `tls://relay.example.com:7474`, or `wss://relay.example.com/ws`) under **Settings › Remote › BeaconTower** or via `hyla beacontower enable your-vps:7474 --token your-relay-secret`. See [Deploy a BeaconTower Relay Server](./beacontower.md) for the full setup and [BeaconTower Design](./beacontower-design.md) for the protocol specification.
+Then configure your relay endpoint (for example `your-vps:7474`, `tls://relay.example.com:7474`, or `wss://relay.example.com/ws`) under **Settings › Remote Connection › BeaconTower** or via `hyla beacontower enable your-vps:7474 --token your-relay-secret`. See [Deploy a BeaconTower Relay Server](./beacontower.md) for the full setup and [BeaconTower Design](./beacontower-design.md) for the protocol specification.

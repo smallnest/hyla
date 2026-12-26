@@ -168,7 +168,7 @@ hyla resume 13b9                 # 恢复一个对话：用 ID、ID 的前缀或
 hyla resume fix-login -f         # 恢复并在 app 中显示
 ```
 
-`hyla resume` 会在对话的目录和项目中启动一个恢复该对话的会话，并打印会话的 ID。如果某个窗格仍在运行这个对话，则返回那个会话。参见 [过去的对话](./sessions.md#past-conversations)。
+`hyla resume` 会在对话的目录和项目中启动一个恢复该对话的会话，并打印会话的 ID。如果某个窗格仍在运行这个对话，则返回那个会话。参见[过去的对话](./sessions.md#past-conversations)。
 
 ## 状态
 
@@ -206,23 +206,40 @@ hyla mq approve <lane-id>
 hyla claim add "internal/auth/*" --mode block
 hyla clash check --base main --branches feat/a,feat/b --cmd "go test ./..."
 
-hyla checkpoint ls
-hyla checkpoint create --label "before refactor"
-hyla checkpoint restore <checkpoint-id>
-hyla checkpoint fork <checkpoint-id> --branch exp/alt
-hyla checkpoint cherry-pick <checkpoint-id> [--target pane|dir]
-hyla checkpoint rebase <to-id> [--from <id>] [--base main] [--branch name]
-hyla checkpoint bisect --cmd "go test ./..." [--from <id>] [--to <id>] [--timeout 5m]
-hyla checkpoint replay <checkpoint-id> [--agent codex] [--prompt "…"]
-hyla checkpoint blame internal/daemon/factory.go:154
 hyla rule add "禁止拼接未参数化 SQL" --file internal/db/query.go
 
-hyla factory start --issues 17,20 --agent claude --cmd "go test ./..." --auto-enqueue
+hyla universe start --agents claude,codex "<prompt>"
+hyla universe preview <arena-id> --pane
+hyla universe preview <arena-id> --cmd "npm run dev -- --port {port}" --pane
+hyla universe combine <arena-id> "<request>"
+
+hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream start --at 23:00 --agent claude --max-tokens 80000 --max-cost-usd 2 --dry-run
+hyla dream ls
+hyla dream report [run-id] --pane
+hyla dream review [run-id] [--pane] [--json]
+hyla dream replay <run-id> [task|index] [--agent codex]
+hyla dream stop <run-id>
+
+hyla wormhole pack ../transfer [--repo .] [--from <pane>] [--task "<task>"]
+hyla wormhole open ./transfer ./new-project [--agent claude]
+
+hyla swarm init "Auth Migration" --goal "Move sessions to JWT"
+hyla swarm add api --role "Backend Engineer" --agent claude --files "internal/auth/*" "Implement JWT middleware"
+hyla swarm add ui --role "Frontend Engineer" --agent codex --workspace worktree "Update login flow"
+hyla swarm status
+hyla swarm wait --mentions --timeout 20m
+hyla swarm board --unread
+hyla swarm send api "Use 15m token expiry"
+hyla swarm overview --open
+hyla swarm done "Auth migration shipped"
+
+hyla factory start --issues 17,20 --agent claude --max-memory-mb 2048 --max-cpu-percent 300 --cmd "go test ./..." --auto-enqueue
 hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-参见 [多智能体竞技场与交叉审查](./arena.md)、[Parallel Universe 平行宇宙编程](./universe.md)、[Dream Mode 做梦模式](./dream.md)、[Git for AI](./git-for-ai.md)、[本地合并队列与浏览器回归门禁](./merge-queue.md) 与 [多智能体护栏、时间旅行与夜间工厂](./factory.md)。
+参见 [多智能体竞技场与交叉审查](./arena.md)、[Parallel Universe 平行宇宙编程](./universe.md)、[Dream Mode 做梦模式](./dream.md)、[Agent Wormhole](./wormhole.md)、[Hyla Swarm](./swarm.md)、[本地合并队列与浏览器回归门禁](./merge-queue.md) 与 [多智能体护栏、否决并立规与夜间工厂](./factory.md)。
 
 ## 配置与设置
 
@@ -235,6 +252,13 @@ hyla config check                # 报告未知的配置项和无效的值
 hyla doctor                      # 检查本机的 Hyla，以及怎样修
 hyla projects                    # 列出项目
 hyla skill setup                 # 教编程智能体使用 hyla
+hyla skill status
+hyla skill show hyla
+hyla skill show universe
+hyla skill show dream
+hyla skill show wormhole
+hyla skill show pane-swarm
+hyla do workspace.open           # 打开 AI 工作台
 hyla daemon status|stop|restart  # 管理 hylad
 hyla daemon install-service      # 让 hylad 随系统启动（systemd、launchd）
 hyla daemon serve                # 在前台运行 hylad，供服务管理器使用
@@ -293,13 +317,28 @@ hyla pocket token                #   和密码
 
 ## 执行 app 操作
 
-`hyla do` 可以执行 app 的任意操作，与菜单中的操作相同。它需要 **远程控制**，该选项在 **设置 › 智能体** 中默认开启。
+运行 `hyla actions` 查看可通过 `hyla do` 执行的应用操作。它需要 **远程控制**，该选项在 **设置 › 智能体** 中默认开启。
 
 ```sh
 hyla actions                     # 列出所有操作
 hyla do pane.split.right
 hyla do pane.browser url=localhost:3000
 hyla do sidebar.toggle
+hyla do dream.open
+hyla do swarm.open
+```
+
+## 查看图片
+
+`hyla view` 通过 Kitty 图形协议在终端中显示图片（PNG、JPEG、GIF、WebP、BMP、TIFF），并在保持宽高比的前提下自动缩小大图以适应终端。
+
+```sh
+hyla view photo.jpg              # 适应终端大小
+hyla view -w 60 photo.jpg        # 限制在 60 列以内
+hyla view --height 20 photo.jpg  # 限制在 20 行以内
+hyla view -s 60x20 photo.jpg     # 限制在 60×20 个字符格内
+hyla view --original icon.png    # 按原始 1:1 像素大小显示
+cat chart.png | hyla view        # 从标准输入读取（或传入 "-"）
 ```
 
 ## 帮助与补全

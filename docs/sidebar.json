@@ -27,18 +27,19 @@
       "arena",
       "merge-queue",
       "factory",
+      "swarm",
       "feishu",
       "plugin-tutorial",
       "plugins",
       "universe",
-      "dream",
-      "git-for-ai"
+      "dream"
     ]
   },
   {
     "title": "Other machines & phones",
     "items": [
       "remote",
+      "wormhole",
       "beacontower",
       "pocket",
       "sync"

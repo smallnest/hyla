@@ -714,6 +714,8 @@ func run(args []string) error {
 		}
 		return nil
 
+	case "wormhole":
+		return wormholeCmd(c, st, args)
 	case "browser":
 		return browserCmd(c, st, args)
 
@@ -736,9 +738,6 @@ func run(args []string) error {
 	case "clash":
 		return clashCmd(c, st, args)
 
-	case "checkpoint":
-		return checkpointCmd(c, st, args)
-
 	case "rule":
 		return ruleCmd(c, st, args)
 
@@ -750,6 +749,9 @@ func run(args []string) error {
 
 	case "context":
 		return contextBoardCmd(c, st, args)
+
+	case "swarm":
+		return swarmCmd(c, st, args)
 
 	case "notify":
 		f, err := parse(args, map[string]string{"session": "target", "s": "target", "title": "title"}, nil)

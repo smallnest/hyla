@@ -88,6 +88,35 @@ func TestUserPromptSubmitContextDelta(t *testing.T) {
 	}
 }
 
+func TestUserPromptSubmitSwarmDelta(t *testing.T) {
+	if got := FormatSwarmDelta(proto.SwarmBoardResult{SwarmID: "sw_1", Member: "coordinator"}); got != "" {
+		t.Fatalf("expected empty swarm delta with no unread messages, got %q", got)
+	}
+	out, ok := userPromptSubmitCombinedOutput(
+		proto.ContextDeltaResult{
+			SessionID: "ses_1",
+			Entries:   []proto.ContextEntry{{Key: "api", Content: "REST v2"}},
+		},
+		proto.SwarmBoardResult{
+			SwarmID: "sw_1",
+			Title:   "Auth refactor",
+			Member:  "coordinator",
+			Messages: []proto.SwarmMessage{
+				{Seq: 5, From: "backend", Channel: "auth", Body: "@coordinator JWT tests pass"},
+			},
+		},
+	)
+	if !ok {
+		t.Fatal("expected combined UserPromptSubmit output")
+	}
+	s := string(out)
+	for _, want := range []string{"hyla-session-context", "REST v2", "hyla-swarm", `id=\"sw_1\"`, "#5", "#auth", "@backend", "JWT tests pass"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("expected %q in output %s", want, s)
+		}
+	}
+}
+
 func TestShouldRunSessionStart(t *testing.T) {
 	cases := []struct {
 		name                         string

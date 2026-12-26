@@ -32,11 +32,12 @@ description: 在 SSH 主机、WSL 发行版、Kubernetes Pod 或另一台 Hyla �
 
 笔记本休眠或网络断了，主机显示为未连接，而不是丢掉会话；**Reconnect Host** 把它们接回来，**Disconnect Host** 让它们继续在那边跑。主机的 `hylad` 可以从应用里重启；主机的 Hyla 比你的旧时，应用会提示，更新就在菜单里。
 
-主机上的程序能不能驱动这个应用，取决于你有没有允许：**设置 › 远程** 里有开关，主机的 `remote-control` 键是同一个意思。
+主机上的程序能不能驱动这个应用，取决于你有没有允许：**设置 › 智能体** 里有开关，主机的 `remote-control` 键是同一个意思。
 
+<a id="remote-desktop"></a>
 ## 远程桌面
 
-已连上的 BeaconTower 主机，在边栏菜单和它的设置页里都有 **Remote Desktop**（远程桌面）。打开后，在浏览器窗格里实时看到主机的屏幕：本机的鼠标、键盘和剪贴板都可以操作主机，在主机上复制的文字也会进入本机剪贴板。
+已连上的 BeaconTower 主机，在边栏菜单和它的设置页里都有 **远程桌面**。打开后，在浏览器窗格里实时看到主机的屏幕：本机的鼠标、键盘和剪贴板都可以操作主机，在主机上复制的文字也会进入本机剪贴板。
 
 视图里有 **Fit**（适应窗口）和 **Full**（全屏），有 **Paste** 把本机剪贴板发送到主机，还有 **Reconnect**（重连）。工具栏的箭头可以把它收缩为只显示状态点和机器名，再点箭头或双击工具栏展开。按住工具栏可以拖动，避免挡住后面的桌面。主机有多块显示器时，可以用菜单选择显示哪一块。手机尺寸的窗口会在屏幕下方显示 **Keyboard**、**Esc**、**Tab** 和 **R-Click** 按钮。
 
@@ -59,11 +60,13 @@ description: 在 SSH 主机、WSL 发行版、Kubernetes Pod 或另一台 Hyla �
 
 用 Tailcat 配对码或地址加密码连到这台机器的手机，可以在同一个监听上打开 `/pocket/desktop`：同一个视图，在手机浏览器里，用的是这台机器上的同一套权限。HylaPocket 从 `/pocket/api/hello` 的 `desktop` 字段知道这个路径存在。
 
+浏览器直接打开的是 `tcp://` 监听：`http://<address>:<port>/pocket/desktop?token=<监听密码>`。监听方从第一个请求中取走密码，因此查看器自己的连接不会携带它。Tailcat 配对码已经允许了连接，那里的查看器也不需要 token。
+
 ## Tailcat
 
 [Tailcat](https://github.com/smallnest/tailcat) 不需要账号、也不用装 Tailscale 就能连起两台机器：监听方给出一个**配对码**，你在另一台机器上贴上，两者通过中继找到彼此。找到之后，网络允许时数据直接在两者之间走，不允许时才经过中继。
 
-Hyla 只在你要求时监听：在配置文件里写 `listen = tailcat://:7473`，或者在**设置 › 远程**里打开监听。默认关闭。
+Hyla 只在你要求时监听：在配置文件里写 `listen = tailcat://:7473`，或者在**设置 › 远程连接**里打开监听。默认关闭。
 
 ## BeaconTower（烽火台）
 
@@ -76,4 +79,4 @@ curl -fsSL https://github.com/smallnest/hyla/releases/latest/download/install-be
 beacontower -listen :7474 -token your-relay-secret
 ```
 
-随后在 **设置 › 远程连接 › BeaconTower** 中填入中继地址（支持 `your-vps:7474`、`tls://relay.example.com:7474` 或 `wss://relay.example.com/ws`）及可选令牌，开启服务后复制生成的 `beacontower://bt1_…` 配对码给其他设备即可（或执行 `hyla beacontower enable your-vps:7474 --token your-relay-secret`）。完整部署步骤见[部署 BeaconTower 中继服务器](./beacontower.md)，协议细节见 [BeaconTower 设计文档](../beacontower-design.md)。
+随后在 **设置 › 远程连接 › BeaconTower** 中填入中继地址（支持 `your-vps:7474`、`tls://relay.example.com:7474` 或 `wss://relay.example.com/ws`）及可选令牌，开启服务后复制生成的 `beacontower://bt1_…` 配对码给其他设备即可（或执行 `hyla beacontower enable your-vps:7474 --token your-relay-secret`）。完整部署步骤见[部署 BeaconTower 中继服务器](./beacontower.md)，协议细节见 [BeaconTower 设计文档](./beacontower-design.md)。

@@ -212,31 +212,40 @@ hyla mq approve <lane-id>
 hyla claim add "internal/auth/*" --mode block
 hyla clash check --base main --branches feat/a,feat/b --cmd "go test ./..."
 
-hyla checkpoint ls
-hyla checkpoint create --label "before refactor"
-hyla checkpoint restore <checkpoint-id>
-hyla checkpoint fork <checkpoint-id> --branch exp/alt
-hyla checkpoint cherry-pick <checkpoint-id> [--target pane|dir]
-hyla checkpoint rebase <to-id> [--from <id>] [--base main] [--branch name]
-hyla checkpoint bisect --cmd "go test ./..." [--from <id>] [--to <id>] [--timeout 5m]
-hyla checkpoint replay <checkpoint-id> [--agent codex] [--prompt "…"]
-hyla checkpoint blame internal/daemon/factory.go:154
 hyla rule add "Never bypass SQL params" --file internal/db/query.go
 
+hyla universe start --agents claude,codex "<prompt>"
+hyla universe preview <arena-id> --pane
 hyla universe preview <arena-id> --cmd "npm run dev -- --port {port}" --pane
-hyla universe combine <arena-id> "A's navigation bar, B's layout"
+hyla universe combine <arena-id> "<request>"
 
 hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream start --at 23:00 --agent claude --max-tokens 80000 --max-cost-usd 2 --dry-run
+hyla dream ls
 hyla dream report [run-id] --pane
 hyla dream review [run-id] [--pane] [--json]
 hyla dream replay <run-id> [task|index] [--agent codex]
+hyla dream stop <run-id>
 
-hyla factory start --issues 17,20 --agent claude --cmd "go test ./..." --auto-enqueue
+hyla wormhole pack ../transfer [--repo .] [--from <pane>] [--task "<task>"]
+hyla wormhole open ./transfer ./new-project [--agent claude]
+
+hyla swarm init "Auth Migration" --goal "Move sessions to JWT"
+hyla swarm add api --role "Backend Engineer" --agent claude --files "internal/auth/*" "Implement JWT middleware"
+hyla swarm add ui --role "Frontend Engineer" --agent codex --workspace worktree "Update login flow"
+hyla swarm status
+hyla swarm wait --mentions --timeout 20m
+hyla swarm board --unread
+hyla swarm send api "Use 15m token expiry"
+hyla swarm overview --open
+hyla swarm done "Auth migration shipped"
+
+hyla factory start --issues 17,20 --agent claude --max-memory-mb 2048 --max-cpu-percent 300 --cmd "go test ./..." --auto-enqueue
 hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-See [Multi-Agent Arena & Cross-Review](./arena.md), [Parallel Universe](./universe.md), [Dream Mode](./dream.md), [Git for AI](./git-for-ai.md), [Merge Queue & Browser Verification Gate](./merge-queue.md), and [Guardrails, Checkpoints & Overnight Factory](./factory.md).
+See [Multi-Agent Arena & Cross-Review](./arena.md), [Parallel Universe](./universe.md), [Dream Mode](./dream.md), [Agent Wormhole](./wormhole.md), [Hyla Swarm](./swarm.md), [Merge Queue & Browser Verification Gate](./merge-queue.md), and [Guardrails, Deny-to-Teach & Overnight Factory](./factory.md).
 
 ## Configuration and setup
 
@@ -249,6 +258,13 @@ hyla config check                # report unknown keys and bad values
 hyla doctor                      # check this machine's Hyla, and what fixes it
 hyla projects                    # list projects
 hyla skill setup                 # teach coding agents to use hyla
+hyla skill status
+hyla skill show hyla
+hyla skill show universe
+hyla skill show dream
+hyla skill show wormhole
+hyla skill show pane-swarm
+hyla do workspace.open           # open the AI Workspace
 hyla daemon status|stop|restart  # manage hylad
 hyla daemon install-service      # run hylad with the machine (systemd, launchd)
 hyla daemon serve                # run hylad in the foreground, for a service manager
@@ -307,13 +323,15 @@ hyla pocket token                #   and the password
 
 ## Running app actions
 
-`hyla do` runs any of the app's actions, the same ones as its menus. It needs Remote Control, which is on by default in **Settings › Agents**.
+Use `hyla actions` to list the app actions available through `hyla do`. It needs Remote Control, which is on by default in **Settings › Agents**.
 
 ```sh
 hyla actions                     # list them
 hyla do pane.split.right
 hyla do pane.browser url=localhost:3000
 hyla do sidebar.toggle
+hyla do dream.open
+hyla do swarm.open
 ```
 
 ## Viewing images

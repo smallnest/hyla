@@ -25,6 +25,11 @@ Hyla 是一款面向编程智能体的终端，支持 macOS、Windows 和 Linux�
 ## 不止是终端
 
 - **[文件](./files.md)**：侧面板里看文件，或者把它拖进窗格，不用离开窗口。
+- **[子代理](./subagents.md)**：编程智能体把工作交给了哪些子代理、每个被交代了什么，以及现在运行的步骤。
+- **[Parallel Universe](./universe.md)**：并排比较不同实现。
+- **[Dream Mode](./dream.md)**：预约实验并评审结果。
+- **[Agent Wormhole](./wormhole.md)**：在另一台机器的工作目录中继续任务。
+- **[Hyla Swarm](./swarm.md)**：当前智能体在相邻窗格中带领你选定的智能体，各司其职，共享一块消息板。
 - **[拖放](./drops.md)**：文件拖进窗格，窗格拖到窗格上，目录拖到边栏。
 - **[远程机器](./remote.md)**：SSH、WSL、Kubernetes Pod，或者另一台 Hyla，和本机会话并排。
 - **[Hyla Pocket](./pocket.md)**：同一批会话，在 Android 手机上。

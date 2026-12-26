@@ -58,7 +58,7 @@ dl.metrics dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: an
 <header>
 <h1>Parallel Universe</h1>
 <code>{{.ID}}</code>
-<label><input type="checkbox" id="sync" autocomplete="off"> Mirror scroll, clicks and marked searches from the first pane</label>
+<label><input type="checkbox" id="sync" autocomplete="off"> Mirror scroll, clicks, typing and navigation from the first pane</label>
 </header>
 <main>
 {{range $i, $lane := .Lanes}}
@@ -121,7 +121,7 @@ window.addEventListener("message", event => {
     frame.parentNode.querySelector(".state").textContent = "· Sync available";
     enable();
   } else if (frame === frames[0] && sync.checked &&
-             ["hyla-scroll","hyla-click","hyla-search"].includes(event.data.type)) {
+             ["hyla-scroll","hyla-click","hyla-focus","hyla-field","hyla-nav"].includes(event.data.type)) {
     for (const follower of frames.slice(1)) deliver(follower, event.data);
   }
 });

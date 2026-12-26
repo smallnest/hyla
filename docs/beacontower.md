@@ -134,7 +134,7 @@ On the machine you want to reach, enable BeaconTower and point it at your relay:
 hyla beacontower enable your-vps-ip:7474 --token your-relay-secret
 ```
 
-This starts `hylad`'s `beacontower://` listener, using the configured relay, and generates this machine's key and pair code on first use. The same switches live in **Settings › Remote Connection › BeaconTower**: enter the relay address and token, then turn on **Provide BeaconTower service**.
+This starts `hylad`'s `beacontower://` listener, using the configured relay, and generates this machine's key and pair code on first use. The same switches live in **Settings › Remote Connection › BeaconTower**: enter the relay address and token, then turn on **Provide BeaconTower Service**.
 
 The relay address accepts `host:port`, `tls://host:port`, `ws://host:port/path` or `wss://host/path`. In the [configuration file](./configuration.md) the same settings are:
 

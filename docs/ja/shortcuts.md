@@ -24,9 +24,13 @@ Windows と Linux では、<kbd>Ctrl</kbd> と文字キーの組み合わせは�
 | 新規セッション               | <kbd>⌘</kbd> <kbd>T</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>T</kbd> | `session.new`       |
 | ホームで新規セッション       | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>T</kbd> | –                                             | `session.newHome`   |
 | ワークツリーで新規セッション… | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>T</kbd> | –                                             | `session.newWorktree` |
+| [AI ワークスペース](./agents.md) | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>I</kbd> | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>I</kbd> | `workspace.open` |
+| マルチエージェント・アリーナ | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>A</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>A</kbd> | `arena.open` |
+| マージキュー | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>M</kbd> | `mq.open` |
+| [夢のレビュー](./dream.md) | – | – | `dream.open` |
+| [Swarm ボード](./swarm.md) | – | – | `swarm.open` |
 | プロジェクトを開く…          | <kbd>⌘</kbd> <kbd>O</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> | `project.open`      |
 | セッションへ移動…            | <kbd>⌘</kbd> <kbd>P</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | `palette.open`      |
-| 会話を再開…                  | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd> | –                                             | `conversation.resume` |
 | 対応が必要なセッションへ移動 | <kbd>⌘</kbd> <kbd>J</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>J</kbd> | `session.attention` |
 | 次のセッション               | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> | <kbd>Ctrl</kbd> <kbd>PgDn</kbd>               | `session.next`      |
 | 前のセッション               | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>[</kbd> | <kbd>Ctrl</kbd> <kbd>PgUp</kbd>               | `session.previous`  |
@@ -68,7 +72,7 @@ Windows と Linux では、<kbd>Ctrl</kbd> と文字キーの組み合わせは�
 
 ## クイックターミナル
 
-クイックターミナルは Hyla のペインの上に降りてきます。幅はペインと同じ、高さはウインドウの半分で、左上から始まり、ショートカットをもう一度押すか別の場所をクリックすると戻ります。Hyla のウインドウが隠れている・最小化されている・別のスペースにあるときは、画面の上端から降りてきます。ショートカットは Ghostty と同じく既定で <kbd>Control</kbd> <kbd>`</kbd> で、どのアプリでも効きます。**設定 › キーボード** か[設定ファイル](./configuration.md#キーボード)で変えたり外したりできます:
+クイックターミナルは Hyla のペインの上に降りてきます。幅はペインと同じ、高さはウインドウの半分で、左上から始まり、ショートカットをもう一度押すか別の場所をクリックすると戻ります。Hyla のウインドウが隠れている・最小化されている・別のスペースにあるときは、画面の上端から降りてきます。ショートカットは Ghostty と同じく既定で <kbd>Control</kbd> <kbd>`</kbd> で、どのアプリでも効きます。**設定 › キーボード** か[設定ファイル](./configuration.md#keyboard)で変えたり外したりできます:
 
 ```ini
 keybind = global:ctrl+`=quickTerminal.toggle

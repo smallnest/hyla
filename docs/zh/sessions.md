@@ -24,7 +24,6 @@ Hyla 将你的工作分为两层：项目（文件夹）包含会话（任务）
 | 新建会话                   | <kbd>⌘</kbd> <kbd>T</kbd>                    |
 | 在主目录新建会话           | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>T</kbd>       |
 | 前往会话…                  | <kbd>⌘</kbd> <kbd>P</kbd>                    |
-| 恢复对话…                  | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd>       |
 | 跳到需要你的会话           | <kbd>⌘</kbd> <kbd>J</kbd>                    |
 | 下一个 / 上一个会话        | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>[</kbd> |
 | 重命名会话                 | <kbd>⌘</kbd> <kbd>R</kbd>                    |
@@ -95,14 +94,33 @@ hyla daemon restart      # 重启它（会话会重新启动）
 hyla daemon stop         # 停止它，并结束所有会话
 ```
 
+<a id="quitting"></a>
 ### 退出
 
-退出 Hyla 后，会话继续运行，再次打开时原样呈现。若希望退出时一并结束它们（与**退出并结束所有会话**相同），请设置 `quit-ends-sessions = true`：此后无论是点关闭按钮、按 ⌘Q 还是使用菜单，退出都会结束本机的全部会话及其中的程序，并停止 hylad；有程序在运行时，会按 `confirm-close` 的设置先确认。其他机器上的会话继续运行。
+退出 Hyla 后，会话继续运行，再次打开时原样呈现。若希望退出时一并结束它们（与**退出并结束所有会话…**相同），请设置 `quit-ends-sessions = true`：此后无论是点关闭按钮、按 ⌘Q 还是使用菜单，退出都会结束本机的全部会话及其中的程序，并停止 hylad；有程序在运行时，会按 `confirm-close` 的设置先确认。其他机器上的会话继续运行。
 
 ```ini
 quit-ends-sessions = true
 ```
 
+<a id="past-conversations"></a>
+## 过去的对话
+
+为智能体设置好 [Hyla 的技能](./agents.md#install-the-skill)后，Hyla 会记住在它的窗格中运行过的 Claude Code、Codex、Pi、Pigo、OpenCode、Antigravity 和 DeepSeek Harness 对话，这样即使会话已经关闭，你也能接着继续。
+
+- <kbd>⌘</kbd> <kbd>P</kbd> 在**最近的对话**下列出最近几个，输入时也能找到更早的。
+
+选中一个，Hyla 会在它当初运行的目录和项目中、用当时会话的名字启动一个会话，并像智能体自带的恢复选项那样接着对话。如果某个窗格仍在运行这个对话，则会跳到那个窗格。对话以会话的名字显示，没有名字时显示标题：Claude Code 自己的标题，或智能体显示为窗格标题的内容。
+
+hylad 在状态文件旁的 `conversations.json` 中保留最近 200 个对话，每台主机各自保留自己的。
+
+```sh
+hyla history             # 所有对话，最近运行的在前
+hyla history login       # 与 “login” 匹配的对话
+hyla resume 13b9         # 用 ID、ID 的前缀或名字恢复
+```
+
+<a id="ended-sessions"></a>
 ### 已结束的会话
 
 在“设置 › 通用 › **会话历史**”中开启，或设置 `session-history = true`，Hyla 会把当前没有窗格在运行的对话列在侧边栏底部。对话再次运行时，就会离开这个列表（[详情](#past-conversations)）。**已结束**显示最新的 5 条，点击标题展开，或点击**显示全部**列出全部。每台主机保留最近 50 条。其他主机的对话也在其中，带有主机名标签。

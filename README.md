@@ -19,7 +19,7 @@ Hyla groups the sessions by project in a sidebar that shows which are
 working, which need you and which are done. It keeps them in a daemon of its
 own, so closing the window does not stop them. And it gives the agents the
 tools that parallel work needs: isolated worktrees, an arena to race them, a
-merge queue to land their branches, and checkpoints to go back.
+merge queue to land their branches.
 
 Hyla started as a fork of [Kero](https://kero.sh) — `smallnest/kero`, itself a
 fork of `egoist/kero` — and has since gone its own way: a name and a look of
@@ -40,8 +40,6 @@ questions:
   Antigravity, Pi and Pigo on one prompt and picks the winner.
 - **Is the merge safe?** The Merge Queue lands branches in trains, with tests,
   a browser replay and an anti-cheat diff guard.
-- **My agent broke something.** Time-Travel Checkpoints restore the tree from
-  the start of any turn.
 - **I am away from my computer.** Hyla Pocket shows the live session on your
   phone, and the Feishu bot runs turns from a chat.
 
@@ -105,19 +103,30 @@ hyla diff fix-login --turn
 ```
 
 `hyla ls --json` and `hyla status --json` give scripts structured data.
-`hyla do <action>` runs any app action, such as `hyla do settings.open` or
+`hyla actions` lists the actions available through `hyla do <action>`, such as `hyla do settings.open` or
 `hyla do palette.open`.
+
+### Agent workflows
+
+Run `hyla skill setup` to install [Hyla and four workflow skills](docs/agents.md).
+Open **Session → AI Workspace** with **Cmd/Ctrl+Shift+I**, describe a task
+and paste the suggested prompt into your agent. Try `/dream plan overnight tests`.
+Use `hyla skill show hyla` and `hyla skill show pane-swarm` to inspect the
+guides bundled with your installed build. The [roadmap](docs/roadmap.md)
+tracks the current source.
+
+- Compare competing solutions in [Parallel Universe](docs/universe.md) or split roles across a [Pane Swarm](docs/swarm.md).
+- Schedule experiments with [Dream Mode](docs/dream.md).
+- Move a checkout between machines with [Agent Wormhole](docs/wormhole.md).
 
 ## Multi-agent work, without the chaos
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/readme/arena.jpg" alt="The Multi-Agent Arena dialog: a prompt, the agents to race, a test command and a directory"></td>
-<td width="50%"><img src="docs/images/readme/checkpoints.jpg" alt="The Time-Travel Checkpoints dialog lists snapshots taken at each turn"></td>
+<td><img src="docs/images/readme/arena.jpg" alt="The Multi-Agent Arena dialog: a prompt, the agents to race, a test command and a directory"></td>
 </tr>
 <tr>
 <td><em><b>Arena</b> (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>A</kbd>): race agents in isolated worktrees, run the tests on each, and merge the winner.</em></td>
-<td><em><b>Time-Travel Checkpoints</b> (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>H</kbd>): go back to the start of any turn, or fork it into a new worktree.</em></td>
 </tr>
 </table>
 
@@ -170,9 +179,6 @@ work safe:
 - **Deny and Teach:** choose Deny in the Changes panel, and Hyla reverts the
   change and appends a rule to `AGENTS.md` or `.hyla/rules.md`, so that the
   agent does not make it again.
-- **Checkpoints:** Hyla takes a git snapshot at the start of every agent turn,
-  plus any snapshot you label. Restore one with a safety backup, or fork it
-  into a new worktree.
 - **Factory:** `hyla factory start --issues 17,20,23` runs GitHub issues
   overnight in isolated worktrees, with a limit on time, output size and
   repeated errors. Verified branches go straight into the merge queue, and a

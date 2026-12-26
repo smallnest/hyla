@@ -1,11 +1,11 @@
 ---
 title: 機能ロードマップ
-description: Hyla が次に目指すもの——5 のアイデアと、それぞれが今どこまで実装されているか。
+description: Hyla が次に目指すもの——4 のアイデアと、それぞれが今どこまで実装されているか。
 ---
 
 # 機能ロードマップ
 
-Hyla はすでにマルチエージェント協働の基盤を持っています。Arena、Worktree、Browser、Replay、Merge Queue、Factory、クロスモデル Review、Pocket、Feishu ボット…… 以下の 5 のアイデアは、その次のステップ——プログラマーと AI の協働のしかたを再定義する——を探るものです。
+[AI ワークスペース](./agents.md) · Cmd/Ctrl+Shift+I で「検索画面の案を3つ比較」と入力し、おすすめの指示をエージェントに貼り付けます。例は現在のソースに対応しています。
 
 各機能には現在の実装状況を記しています：
 
@@ -21,9 +21,8 @@ Hyla はすでにマルチエージェント協働の基盤を持っています
 | --- | --- | --- | --- |
 | 1 | Parallel Universe（並列宇宙プログラミング） | 一部実装 | `hyla arena`、`hyla universe` · [ドキュメント](./universe.md) |
 | 2 | Dream Mode（夢見モード） | 一部実装 | `hyla dream` · [ドキュメント](./dream.md) |
-| 3 | Git for AI（AI 作業の Git） | 一部実装 | `hyla checkpoint`、`hyla handoff`、`hyla review` · [ドキュメント](./git-for-ai.md) |
-| 4 | Show Me（AI に指し示す） | 未着手 | — |
-| 5 | Agent Wormhole（マシン間の作業移行） | 未着手 | — |
+| 3 | Agent Wormhole（マシン間の作業移行） | 一部実装 | `hyla wormhole` · [Agent Wormhole](./wormhole.md) |
+| 4 | Hyla Swarm（マルチエージェント・スウォーム） | 実装済み | `hyla swarm` · [ドキュメント](./swarm.md) |
 
 ## 1. Parallel Universe（並列宇宙プログラミング）
 
@@ -43,17 +42,12 @@ Write once. Explore every possibility.
 
 - `hyla arena start`：複数エージェントを同じプロンプトで隔離 worktree の中で並列競走させる（[マルチエージェント・アリーナ & クロスレビュー](./arena.md) を参照）。
 - `hyla universe start` は `hyla arena start` の別名（[並列宇宙プログラミング](./universe.md) を参照）。
-- `hyla universe preview <id> --cmd '…'`：各 worktree でフォアグラウンドのサーバーを動かし、各レーンのライブプレビューを並べたページを開く。
-- そのページの「Mirror scroll, clicks and marked searches from the first pane」が操作同期の第一歩。
+- `hyla universe preview <id> [--cmd '…']`：各 worktree でフォアグラウンドのサーバーを動かし、各レーンのライブプレビューを並べたページを開く。`--cmd` を省くと起動コマンドを worktree から読む（`package.json`、`deno.json`、`Makefile`、Django、Cargo、Go、`index.html` だけの構成）。予約ポートは `PORT` と `HOST` で渡す。
+- そのページの「Mirror scroll, clicks, typing and navigation from the first pane」は、スクロール比率、一意な `button`/`a[href]` のクリック、id・name・DOM パスで特定した同期対象のフォーム項目（フォーカスを含む）、そして各ペインの遷移（`pushState` も含む）を同期する。
 - `hyla universe preview <id> --cmd '…' --pane` はプレビューページを Hyla のブラウザーペインで開く（`HYLA_PANE` があれば現在のペインの隣に split、なければ新しいセッション）。検証結果がまだなければアリーナの `--test` コマンドが自動実行され、`--test "<cmd>"` で明示指定もできる。
 - メトリクスパネル：各レーンにテスト結果、メモリ（RSS）、レイテンシ、変更行数、コミット数を表示し、2 秒ごとに `/universe/metrics` から更新する。
 - リクエスト比較：ページから同じリクエスト（`/universe/request`）を各レーンへ送り、ステータス・レイテンシ・本文を並べて表示し、応答が同一かどうかを示す。
 - `Combine`：ページのフォーム（または `hyla universe combine <id> "…" [--agent …]`）が、エージェントにブランチ `arena/<id>/combine` で 4 つ目のバージョンを合成させ、新しい Hyla セッションとして開く。
-
-**未実装**
-
-- 汎用的なフォーム入力同期（ログイン入力など）と SPA／URL 遷移の同期。現在はスクロール比率、一意な `button`/`a[href]` のクリック、明示マーク付きの `input[type="search"][data-hyla-sync][id]` のみを同期。
-- `--cmd` なしでビルド・起動コマンドを自動検出する機能。
 
 ## 2. Dream Mode（夢見モード）
 
@@ -76,93 +70,24 @@ Write once. Explore every possibility.
 
 **実装済み**
 
-- `hyla dream start [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--dry-run] [--json]`
+- `hyla dream start [--at HH:MM] [--max-tokens N] [--max-cost-usd N] [--repo dir] [--agent claude] [--modes quality,testing] [--cmd check] [--max-minutes 45] [--max-parallel 1] [--max-output-kb 4096] [--max-repeat-errors 5] [--max-memory-mb N] [--max-cpu-percent N] [--dry-run] [--json]`
 - `hyla dream ls`、`hyla dream report [id]`、`hyla dream stop <id>`。
-- 6 つのモードすべてが利用可能。各タスクは Factory の worktree で実行され、自動マージはしない（[Dream Mode](./dream.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
+- 6 つのモードすべてが利用可能。各タスクは Factory の worktree で実行され、自動マージはしない（[Dream Mode](./dream.md)、[ガードレール、却下してルール化 & 夜間ファクトリ](./factory.md) を参照）。
 - 朝のレポート：`hyla dream report [id]` は `Found: N tasks · N candidates · N clean · N failed` とタスクごとの 1 行要約を先頭に表示し、続けて詳細を並べる。`--pane` はレポートをファイルに書き、Hyla のファイルペインで開く（現在のペインの隣に split、または新しいセッション）。
 - `Review Dreams`：`hyla dream review [id] [--json] [--pane]` はタスクごとの状態、判定、変更ファイル、行数、コミット数、ブランチと review／replay コマンドを表示する。`--pane` はレビュー表をファイルペインで開く。
 - 実験のリプレイ：`hyla dream replay <run> [task] [--agent …] [--prompt …]` は新しい worktree で実験を再実行し、元の実験の要約を表示するファイルペインを横に split で開く。
 - カエルの睡眠アニメーション：Dream の実行中、カエルは目を閉じて呼吸しながら眠り、頭上の思考バブルに研究中の問いを表示する（`petme`、`proto.State.Dream`）。
+- リソース上限：`--max-memory-mb N` と `--max-cpu-percent N` は、タスクのプロセスツリーが上限を超えたときにそのタスクを中断する。分数や出力上限と同じ扱い。
 
-**未実装**
+- 次のローカル時刻 23:00 に一度実行するには `hyla dream start --at 23:00 --max-tokens 80000 --max-cost-usd 2` を使います。デーモンを起動したままにしてください。`hyla dream stop <id>` で取り消せます。予算は Claude のタスクごとに適用されます。費用は Claude が制限します。入力、出力、キャッシュのトークンはメッセージ単位の報告で確認するため、最後の応答で超過する場合があります。「セッション → 夢のレビュー」で状態、ブランチ、使用量を確認し、再実行できます。
 
-- トークン／費用予算と CPU／メモリ上限（現在の制限項目は分数、出力 KB、並列数、繰り返しエラー回数）。
-- 夜間やアイドル時の自動スケジュール実行。
-- ファイルペインとカエルの睡眠アニメーション以外の専用デスクトップレビュー UI。
-
-## 3. Git for AI（AI 作業の Git）
+## 3. Agent Wormhole（マシン間の作業移行）
 
 **状態：一部実装**
 
-Hyla の Checkpoint を、AI の作業履歴の全体へ発展させます。AI によるコーディングの過程を、操作できる 1 本のツリーとして整理します。
+送信元で `hyla wormhole pack ../transfer --from <pane> --task "レビューを続ける"` を実行し、内容を確認して安全に転送します。HEAD の履歴、ステージ済み・未ステージの変更、無視されていない未追跡ファイル、タイムラインのターンを含みます。`--from` を省くと履歴の会話は含みません。信頼できる移行先で `hyla wormhole open ./transfer ./new-project` を実行し、必要なら `--agent claude` で新しいセッションを開始します。元のタスクは継続します。サブモジュールの作業ツリー、認証情報、実行中のプロセスは個別には移行しません。
 
-```text
-● ユーザー認証の実装を開始
-│
-├── ● Claude が JWT を実装
-│   ├── ● リフレッシュ機構を追加
-│   │   └── ● テスト失敗
-│   └── ● 短期トークンに切り替え
-│       └── ● テスト通過
-│
-└── ● Codex がセッションを実装
-    ├── ● Redis ストレージ
-    └── ● SQLite ストレージ
-        └── ★ 現在のバージョン
-```
-
-対応する操作：
-
-- **Fork**——任意の履歴ノードから作業を続ける。
-- **Cherry-pick**——あるターンのエージェントの変更だけを選び出す。
-- **Rebase**——ある区間の作業を新しいベースの上でやり直す。
-- **Bisect**——どのターンがバグを入れたかを特定する。
-- **Replay**——別のモデルで過去のタスクを再試行する。
-- **Blame**——コードの行をクリックし、それを生んだユーザー指示・エージェントのセッション・意思決定を見る。
-
-従来の Git が「コードがどう変わったか」を記録するなら、これは「なぜそう変わったか」を記録します。
-
-**実装済み**
-
-- `hyla checkpoint ls|create|restore|fork`：ターンごとの working tree スナップショット——restore は working tree を戻し、fork はスナップショットから隔離 worktree のセッションを開く（[Git for AI](./git-for-ai.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照）。
-- `hyla handoff`：ペインの直近のタイムラインのターン、git の変更、共有コンテキストボードを別のエージェントやペインへ渡す（[ペイン間の連携](./pane-collaboration.md) を参照）。
-- `hyla review`：ペインの隣に読み取り専用の対抗クロスレビューを split で開く。
-- `hyla checkpoint cherry-pick <id> [--target pane|dir]`：手動の安全スナップショットを取ってから、あるターンの変更を対象の working tree に適用する。
-- `hyla checkpoint rebase <id> [--from <id>] [--base ref] [--branch name]`：新しいベースの上に、新しい worktree セッションでターンの範囲を再適用する。
-- `hyla checkpoint bisect [--from <id>] [--to <id>] --cmd '…'`：各チェックポイントのツリーに対して検証コマンドを実行し、最初の悪いターンと最後の良いターンを二分探索で見つける。
-- `hyla checkpoint replay <id> [--agent …] [--prompt …] [--branch …]`：チェックポイントのツリーを新しい worktree に復元し、そこでエージェントを起動する（既定のプロンプトはセッションのタイムラインから元の指示を取る）。
-- `hyla checkpoint blame <file>:<line> [--target pane|dir]`：その行を生んだターンと、そのセッション・ペイン・エージェント・意思決定ラベル・ユーザー指示を報告する。
-
-**未実装**
-
-- `cherry-pick`、`rebase`、`bisect`、`replay`、`blame` のデスクトップ UI（現在のチェックポイントダイアログは list/create/restore/fork のみ対応）。
-- 視覚的な分岐ツリー表示とエディター内クリック式 Blame。
-- 永続化された親子リンク付き DAG（現在はフラットなメモリ内リスト）。
-- ターン単位で再適用する Rebase（現在は 1 つのスカッシュ済み diff を適用）。
-- 行番号のずれに耐える Blame（現在は同じ行番号での完全一致テキストのみ照合）。
-
-## 4. Show Me（AI に指し示す）
-
-**状態：未着手**
-
-ショートカットを押して画面上の領域を丸で囲み、要求を話します：
-
-```text
-┌──────────────────────────────────────┐
-│      ┌───────────────────────┐       │
-│      │   このボタンはダサい   │ ←─── 手書きで囲む
-│      └───────────────────────┘       │
-│                                      │
-│    🎙 角丸にして、少し左に、          │
-│       ホバー時に影を追加して。         │
-└──────────────────────────────────────┘
-```
-
-Hyla は選択領域と関連する UI 情報を撮り、対応するアプリで DOM・コンポーネント・ソースを特定し、スクリーンショット・注釈・要望をエージェントに渡して、コードを変更しホットリロードし、その場で変更前後の比較を表示します。操作を録画して（「ここを押して、次にここを押すと固まる、直して」）操作ログ・ログ・スクリーンショットをエージェントに渡し、回帰テストを作らせることもできます。Hyla 自身のようなネイティブ GUI なら、MyGo のデバッグ情報で UI 要素とソースを対応づけられます。
-
-## 5. Agent Wormhole（マシン間の作業移行）
-
-**状態：未着手**
+**今後の構想**
 
 あるマシンで動いているコーディングタスクを、別のマシンへドラッグして続けます：
 
@@ -180,26 +105,42 @@ Hyla は選択領域と関連する UI 情報を撮り、対応するアプリ�
 
 Hyla にはすでに daemon、[Remote](./remote.md)、[Pocket](./pocket.md)、[BeaconTower](./beacontower.md)、[Sync](./sync.md) があり、この方向性とよく合っています。
 
+## 4. Hyla Swarm（マルチエージェント・スウォーム）
+
+**状態：実装済み**
+
+Antigravity の `/swarm` スラッシュコマンドの仕組みを基盤に、**現在のペインの coding agent（`$HYLA_PANE`）をコーディネーター（`@coordinator`）**として、隣接ペインで複数の異なる役割・モデルの coding agent（`claude`、`codex`、`agy`、`opencode`、`pi`、`pigo`）を `#seq` 共有メッセージボード経由で協調させます（[Hyla Swarm](./swarm.md) を参照）。
+
+**実装済み**
+
+- `hyla swarm init [title…] [--goal text] [--role role]` で現在のペインを `@coordinator` として登録（べき等。最初の `add` でも自動初期化）。
+- 独立した組み込み `/pane-swarm` skill（`~/.claude/skills/pane-swarm`、`~/.agents/skills/pane-swarm`）。`hyla skill setup` でインストール・自動同期され、`hyla skill show pane-swarm` で確認可能。
+- `hyla swarm add <name> [--role …] [--agent …] [--model …] [--workspace inherit|worktree] [--base ref] [--fork member] [--files a,b] [--channels c1,c2] [--direction …] [--anchor …] [--count N | --tasks a,b] <brief…>` でペイン自動分割・独立ブリーフ作成・`HYLA_SWARM`/`HYLA_SWARM_MEMBER`/`HYLA_SWARM_ROLE` 注入・Path Claim 自動登録・git worktree 隔離・クロスエージェント fork ハンドオフを実現。
+- `#seq`・`@mention`・`#channel` 対応のメッセージボード（`post`、`send`、`board`、ブロッキング型 `wait`）。
+- 停滞検出（`unread_coordinator`、`unanswered_mention`、`exited_silent`、`all_idle`）。
+- `hyla swarm overview [--open]` による Markdown 概要の file pane 表示と、`SessionStart` / `UserPromptSubmit` hook による差分注入。
+- ヘルパー権限の制限と、`done` / `close` 時のコーディネーターペイン保護。
+
+- 「セッション → Swarm ボード」で活動中のグループ、メンバーと最近の投稿を確認し、更新や投稿ができます。
+
 ## 優先度
 
-下表は元のリストによる 5 のアイデアの主観的な順位に現在の状態を併記したものです。難易度は最初の使える版の目安です。
+下表は元のリストによる各アイデアの主観的な順位に現在の状態を併記したものです。難易度は最初の使える版の目安です。
 
 | # | 機能 | 状態 | 目を引く度 | 実用性 | 実装難易度 |
 | --- | --- | --- | :---: | :---: | :---: |
 | 1 | 並列宇宙プログラミング | 一部実装 | ★★★★★ | ★★★★★ | 中 |
 | 2 | 夢見モード | 一部実装 | ★★★★★ | ★★★★ | 中 |
-| 3 | AI 作業の Git | 一部実装 | ★★★★ | ★★★★★ | 高 |
-| 4 | AI に指し示す | 未着手 | ★★★★★ | ★★★★★ | 中〜高 |
-| 5 | マシン間の作業移行 | 未着手 | ★★★★ | ★★★★ | 高 |
+| 3 | マシン間の作業移行 | 一部実装 | ★★★★ | ★★★★ | 高 |
+| 4 | Hyla Swarm（マルチエージェント・スウォーム） | 実装済み | ★★★★★ | ★★★★★ | 中 |
 
 > # Hyla 4.0 — Explore the possibilities.
 >
 > 昼は、あなたと AI がソフトウェアのいろいろな未来を探る。
 > 夜は、AI がソフトウェアをより良くする可能性を探し続ける。
 
-**Parallel Universe**、**Dream Mode**、**Git for AI** の CLI 基盤は動作しています。
+[Hyla スキル](./agents.md)は 4 つの作業手順を含み、それぞれ専用スキルもあるため `/universe`、`/dream`、`/wormhole`、`/pane-swarm` を単独で呼び出せます。`hyla skill show hyla` でインストール済みのガイドを確認できます。
 
 ### 次の一手
 
-- **既存 3 機能の深化：** Git for AI のデスクトップ UI、Dream Mode のトークン予算と自動スケジュール、Parallel Universe の汎用フォーム・遷移同期。
-- **次に取り組む未着手の 2 項目：** **Agent Wormhole (#5)**（daemon・Remote・Pocket・BeaconTower・Sync を直接活用）と **Show Me (#4)**（まずは Hyla 内蔵ブラウザーペインから、スクリーンショット・DOM・ログをそのままエージェントに渡し、UI 修正の手間を減らす）。
+今後はアイドル検出、独自ビルドの自動化、ホスト間の直接転送に取り組みます。

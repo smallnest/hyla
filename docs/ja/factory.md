@@ -1,9 +1,9 @@
 ---
-title: ガードレール、タイムトラベル & 夜間ファクトリ
-description: パス占有宣言、衝突レーダー、ターン毎のタイムトラベルチェックポイント、却下してルール化、Web ゲーム、夜間自律ファクトリで安全に並列運用します。
+title: ガードレール、却下してルール化 & 夜間ファクトリ
+description: パス占有宣言、衝突レーダー、却下してルール化、Web ゲーム、夜間自律ファクトリで安全に並列運用します。
 ---
 
-# ガードレール、タイムトラベル & 夜間ファクトリ
+# ガードレール、却下してルール化 & 夜間ファクトリ
 
 Hyla は複数のコーディングエージェントを同時かつ自律的に動かすための 4 つの安全・自動化機能を備えています。
 
@@ -19,16 +19,11 @@ hyla claim release <claim-id>
 hyla clash check --base main --branches feat/a,feat/b --cmd "go test ./..."
 ```
 
-## 2. タイムトラベルチェックポイント & 却下してルール化 (`#23`)
+## 2. 却下してルール化 (`#23`)
 
-- **GUI**: **セッション › タイムトラベルチェックポイント…**（`⌘⇧H` / `Ctrl+Alt+H`）からスナップショット保存・安全バックアップ付き復元・ワークツリー分岐が可能です。
 - **却下してルール化**: **Changes** パネルのコード差分ハンクで **却下してルール化** を押すと、差分を戻して `AGENTS.md` または `.hyla/rules.md` に恒久ルールを追記します。
 
 ```sh
-hyla checkpoint ls
-hyla checkpoint create --label "before refactor"
-hyla checkpoint restore <checkpoint-id>
-hyla checkpoint fork <checkpoint-id> --branch exp/alt
 hyla rule add "生 SQL 文字列連結を禁止する" --file internal/db/query.go --dest agents
 ```
 
@@ -40,6 +35,8 @@ hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 hyla factory stop <run-id>
 ```
+
+Factory と [Dream Mode](./dream.md) ではタスクごとに `--max-memory-mb 2048 --max-cpu-percent 300` を設定できます。互換性のある `ps` が必要です。RSS が 1 回、CPU が連続 4 回上限を超えた場合や計測に失敗した場合にタスクを停止します。
 
 ## 4. Web ゲームペイン (`#17`)
 

@@ -14,6 +14,7 @@ When you split a session across several coding agents — for example, Claude Co
 | **3. Fork Agent Session** | Branching the exact same conversation onto a new track | Same agent | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd> | — |
 | **4. Cross-Review** | Read-only adversarial review of diffs by another agent | Yes | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | `hyla review` |
 | **5. CLI & Path Claims** | Driving sibling shells/tests and preventing concurrent file collisions | Yes | — | `hyla read` / `prompt` / `claim` |
+| **6. Hyla Swarm** | Coordinator agent leading role-specialized workers across panes over a `#seq` board | Yes | — | `hyla swarm` · [docs](./swarm.md) |
 
 ---
 

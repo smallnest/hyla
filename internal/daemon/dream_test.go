@@ -115,3 +115,45 @@ func TestDreamReplayAndState(t *testing.T) {
 		t.Fatal("expected error for unknown run")
 	}
 }
+
+func TestDreamMeter(t *testing.T) {
+	stream := []byte(`{"type":"assistant","message":{"id":"a","usage":{"input_tokens":2,"output_tokens":1}}}
+{"type":"assistant","message":{"id":"a","usage":{"input_tokens":2,"output_tokens":4}}}
+{"type":"assistant","message":{"id":"b","usage":{"cache_read_input_tokens":7}}}
+`)
+	stream = []byte(strings.ReplaceAll(string(stream), "input_tokens", "input_\x1b[0mtokens"))
+	if n, _ := dreamMeter(stream); n != 13 {
+		t.Fatal(n)
+	}
+	run := &proto.FactoryRun{MaxTokens: 12, Tasks: make([]proto.FactoryTask, 1)}
+	if reason := testDaemon(t).checkDreamBudget(run, 0, stream, false); reason == "" {
+		t.Fatal("budget ignored")
+	}
+	if n, c := dreamMeter(append(stream, []byte(`{"type":"result","usage":{"input_tokens":50},"total_cost_usd":0.5}`)...)); n != 50 || c != 0.5 {
+		t.Fatal(n, c)
+	}
+}
+func TestScheduledDreamCancel(t *testing.T) {
+	if !marksExit(userShell()) {
+		t.Skip()
+	}
+	d := testDaemon(t)
+	run, err := d.factoryStart(proto.FactoryStartParams{Dream: true, Agent: "true", Tasks: []string{"wait"}, Repo: initTestGitRepo(t), StartAt: time.Now().Add(time.Hour).UnixMilli()})
+	if err != nil || run.Status != "scheduled" {
+		t.Fatal(run, err)
+	}
+	if err = d.factoryStop(run.ID); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 200; i++ {
+		d.mu.Lock()
+		done := len(d.factoryCancels) == 0
+		d.mu.Unlock()
+		if done {
+			time.Sleep(40 * time.Millisecond)
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("scheduled task still waiting")
+}

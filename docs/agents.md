@@ -15,14 +15,14 @@ hyla skill setup
 
 This installs two things:
 
-- A **skill** that teaches agents the CLI. Claude Code reads it from `~/.claude/skills/hyla`; Codex, OpenCode and other agents from `~/.agents/skills/hyla`.
+- The **hyla** skill routes everyday requests to four standalone skills. Claude Code reads from `~/.claude/skills/` and other supported agents share `~/.agents/skills/`.
 - A **hook** that runs as an agent starts a session. It tells the agent which Hyla session and pane it's in, so it doesn't spend time finding out, and has it name an unnamed session after its task, such as `fix-login-redirect`, so you don't have to. It also tells Hyla the agent's own session, so that after hylad restarts, as after a reboot, the agent [picks up its conversation](./sessions.md#hylad).
 
 The hook goes where each agent looks for one, for the agents you have installed:
 
 | Agent       | Where the hook goes                                   |
 | ----------- | ----------------------------------------------------- |
-| Claude Code | A `SessionStart` hook in `~/.claude/settings.json`     |
+| Claude Code | `SessionStart`, `UserPromptSubmit`, `Stop`, `SubagentStart` and `SubagentStop` hooks in `~/.claude/settings.json` |
 | Codex       | A `SessionStart` hook in `~/.codex/hooks.json`         |
 | Pi          | An extension, `~/.pi/agent/extensions/hyla.ts`         |
 | OpenCode    | A plugin, `~/.config/opencode/plugins/hyla`            |
@@ -38,7 +38,8 @@ Hylad also installs the hook itself the first time it sees an agent start withou
 
 ```sh
 hyla skill status    # what's installed, and whether it's current
-hyla skill show      # print the skill
+hyla skill show hyla
+hyla skill show pane-swarm
 hyla skill remove    # uninstall the skill and the hooks
 ```
 
@@ -51,6 +52,21 @@ The hook works only in agent sessions started after setup, and agents may ask fi
 OpenCode runs an agent's commands in its background service rather than in the pane, so they don't have `HYLA_SESSION` and `HYLA_PANE`. Hyla tells the agent its pane instead, for it to name as the target. For the same reason, `hyla report` from an OpenCode agent doesn't reach its pane.
 
 Outside Hyla, the hook does nothing.
+
+## Choose an agent workflow
+
+**Session → AI Workspace** · Press Cmd/Ctrl+Shift+I and type “compare three search designs”. Copy the suggested prompt into your agent. These examples follow the current source.
+
+Run `hyla skill setup` and start a fresh agent session. The workspace highlights a suggestion using local keywords. Choose any row to copy your task or leave the field empty to copy an example. Review it before sending. If your agent uses a different skill syntax, invoke the same name in its skill picker.
+
+The tool buttons open separately. Arena sets up a comparison, Dreams and Swarm show existing work. Wormhole copies `hyla help wormhole` without sending files. Use `hyla skill status` to check your build. A `conflict` leaves an existing skill alone. Read the bundled guide with `hyla skill show dream`.
+
+| Agent prompt | Guide | First command |
+| --- | --- | --- |
+| `/universe Compare three search designs` | [Parallel Universe](./universe.md) | `hyla universe preview <id> --pane` |
+| `/dream Plan a test run for 23:00` | [Dream Mode](./dream.md) | `hyla dream start --at 23:00 --dry-run` |
+| `/wormhole Continue on my laptop` | [Agent Wormhole](./wormhole.md) | `hyla help wormhole` |
+| `/pane-swarm Split API and test work` | [Hyla Swarm](./swarm.md) | `hyla swarm status` |
 
 ## What agents can do
 

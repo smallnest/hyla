@@ -5,6 +5,8 @@ description: Let Hyla find, try and verify its own improvements overnight in iso
 
 # Dream Mode
 
+Use `hyla dream start --at 23:00 --max-tokens 80000 --max-cost-usd 2` to queue one run for the next local 23:00. Keep the daemon running. Cancel with `hyla dream stop <id>`. Each Claude task has its own budget. Claude enforces the dollar limit. Hyla checks reported input, output and cache tokens after messages, so the final message can exceed the token budget. Open **Session → Review Dreams** to see task states, branches, reported usage and replay actions.
+
 While you sleep, Hyla finds problems worth solving. Factory needs an issue from you; Dream Mode picks its own tasks from the project, works in isolated worktrees, and leaves a morning report. Nothing merges or publishes by default.
 
 ## When to use it
@@ -26,7 +28,7 @@ While you sleep, Hyla finds problems worth solving. Factory needs an issue from 
 
 ## How it works
 
-Each task runs an agent in a Factory worktree with per-task limits: minutes, output size and repeated errors. An optional `--cmd` check verifies the result. Every task ends in one of three verdicts:
+Each task runs an agent in a Factory worktree with per-task limits: minutes, output size and repeated errors, plus optional `--max-memory-mb` and `--max-cpu-percent` caps that trip the task whose process tree passes them. An optional `--cmd` check verifies the result. Every task ends in one of three verdicts:
 
 - **candidate** — the agent changed files (and the check passed, if one was set).
 - **clean** — nothing needed changing.
@@ -64,11 +66,14 @@ Replay reruns one dream task in a fresh worktree with the agent of your choice (
 
 ```sh
 hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream start --modes performance --max-memory-mb 2048 --max-cpu-percent 300
 hyla dream ls
 hyla dream report --pane
 hyla dream review
 hyla dream replay <run-id> 2 --agent codex --focus
 ```
+
+These limits require a compatible `ps`. Hyla stops the task after one high RSS sample, four consecutive high CPU samples or a sampling failure. Peaks between samples may escape detection.
 
 The review table looks like this:
 

@@ -1,9 +1,9 @@
 ---
-title: Guardrails, Checkpoints & Overnight Factory
-description: Coordinate parallel agents safely with Path Claims, Clash Radar, per-turn Time-Travel Checkpoints, Deny-to-Teach rules, Web Games, and Overnight Autonomous Factory.
+title: Guardrails, Deny-to-Teach & Overnight Factory
+description: Coordinate parallel agents safely with Path Claims, Clash Radar, Deny-to-Teach rules, Web Games, and Overnight Autonomous Factory.
 ---
 
-# Guardrails, Checkpoints & Overnight Factory
+# Guardrails, Deny-to-Teach & Overnight Factory
 
 Hyla includes four coordinated workflows for running multiple agents unsupervised without colliding edits, irreversible mistakes, or runaway loops.
 
@@ -21,18 +21,11 @@ hyla clash check --base main --branches feat/a,feat/b --cmd "go test ./..."
 
 When Claude Code or another hook-enabled agent attempts a write tool inside Hyla, `PreToolUse` queries `claim.check` and injects a context warning (`warn`) or returns `permissionDecision: deny` (`block`).
 
-## 2. Universal Turn Time-Travel Checkpoints & Deny-to-Teach (`#23`)
+## 2. Deny-to-Teach (`#23`)
 
-Hyla captures a git tree snapshot automatically at every turn start across all coding agents, and lets you create manual snapshots, roll back safely (saving a pre-restore safety backup), or fork a worktree from any point:
-
-- **Native GUI**: Open **Session › Time-Travel Checkpoints…** (`⌘⇧H` on macOS / `Ctrl+Alt+H` on Windows & Linux) to save manual checkpoints, restore safely, or fork an isolated worktree session.
 - **Deny & Teach**: In the **Changes** panel, click **Deny & Teach** on any turn diff hunk to revert that change and permanently append a rule to `AGENTS.md` or `.hyla/rules.md`.
 
 ```sh
-hyla checkpoint ls
-hyla checkpoint create --label "before refactor"
-hyla checkpoint restore <checkpoint-id>
-hyla checkpoint fork <checkpoint-id> --branch exp/alt
 hyla rule add "Never bypass parameterized SQL" --file internal/db/query.go --dest agents
 ```
 
@@ -48,6 +41,8 @@ hyla factory stop <run-id>
 ```
 
 Verified branches can auto-enqueue straight into `hyla mq`, and `hyla factory digest` summarizes verified, failed, and circuit-breaker tripped tasks to stdout and Feishu.
+
+Factory and [Dream Mode](./dream.md) accept `--max-memory-mb 2048 --max-cpu-percent 300` per task. Both require a compatible `ps`. One high RSS sample, four consecutive high CPU samples or a sampling failure stops the task.
 
 ## 4. Built-in Web Games Plugin (`#17`)
 

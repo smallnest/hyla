@@ -302,7 +302,7 @@ func matchesAgentFilter(assetAgent, filter string) bool {
 }
 
 func pluginSkillTargetDir(agent, name string) (string, bool) {
-	if name == "" || name == "hyla" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+	if _, builtin := lookupBuiltinSkill(name); name == "" || builtin || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
 		return "", false
 	}
 	home := paths.Home()

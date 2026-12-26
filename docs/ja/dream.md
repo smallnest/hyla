@@ -5,6 +5,8 @@ description: あなたが眠っている間に Hyla が隔離された worktree 
 
 # Dream Mode（夢見モード）
 
+次のローカル時刻 23:00 に一度実行するには `hyla dream start --at 23:00 --max-tokens 80000 --max-cost-usd 2` を使います。デーモンを起動したままにしてください。`hyla dream stop <id>` で取り消せます。予算は Claude のタスクごとに適用されます。費用は Claude が制限します。入力、出力、キャッシュのトークンはメッセージ単位の報告で確認するため、最後の応答で超過する場合があります。「セッション → 夢のレビュー」で状態、ブランチ、使用量を確認し、再実行できます。
+
 あなたが眠っている間に、Hyla が解決する価値のある問題を自分で見つけます。Factory はユーザーから Issue を受け取るのに対し、Dream Mode はプロジェクトからタスクを自ら選び、隔離された worktree で作業し、朝のレポートを残します。既定では何もマージも公開もしません。
 
 ## 使う場面
@@ -26,7 +28,7 @@ description: あなたが眠っている間に Hyla が隔離された worktree 
 
 ## 仕組み
 
-各タスクは Factory の worktree でエージェントを動かし、タスクごとの上限（分数、出力サイズ、繰り返しエラーの回数）がかかります。任意の `--cmd` 検証コマンドで結果を確認できます。各タスクの結論は次の 3 つです：
+各タスクは Factory の worktree でエージェントを動かし、タスクごとの上限（分数、出力サイズ、繰り返しエラーの回数）に加えて、任意の `--max-memory-mb` と `--max-cpu-percent` がかかります。プロセスツリーが上限を超えるとそのタスクは中断されます。任意の `--cmd` 検証コマンドで結果を確認できます。各タスクの結論は次の 3 つです：
 
 - **candidate**：エージェントがファイルを変更した（検証コマンドを設定した場合は、それも通過した）。
 - **clean**：変更は必要なかった。
@@ -64,11 +66,14 @@ hyla dream replay <run-id> [task|index] [--agent name] [--prompt text] [--focus]
 
 ```sh
 hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream start --modes performance --max-memory-mb 2048 --max-cpu-percent 300
 hyla dream ls
 hyla dream report --pane
 hyla dream review
 hyla dream replay <run-id> 2 --agent codex --focus
 ```
+
+リソース制限には互換性のある `ps` が必要です。RSS の上限超過が 1 回、CPU の上限超過が連続 4 回、または計測の失敗でタスクが停止します。計測間隔内の短いピークは検出できない場合があります。
 
 レビューの表は次のようになります：
 

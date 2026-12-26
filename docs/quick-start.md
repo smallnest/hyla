@@ -26,7 +26,7 @@ On Windows, sessions run in PowerShell 7 when it is installed, else Windows Powe
 
 ### Install the command line tool
 
-Choose **Hyla › Install Command Line Tool…** to put `hyla` on your `PATH`: a link in `/usr/local/bin` on macOS, in `~/.local/bin` on Linux, and on Windows Hyla's `bin` folder added to your user `PATH`, for terminals you open from then on. Run it in any terminal to check:
+Choose **Hyla › Install Command Line Tool…** to put `hyla` on your `PATH`: a link in `/opt/homebrew/bin` or `/usr/local/bin` on macOS, in `~/.local/bin` on Linux, and on Windows Hyla's `bin` folder added to your user `PATH`, for terminals you open from then on. Run it in any terminal to check:
 
 ```sh
 hyla help
@@ -69,3 +69,5 @@ Press <kbd>⌘</kbd> <kbd>Q</kbd>. Your sessions keep running in hylad. Open Hyl
 
 - [Panes](./panes.md): split a session to run a dev server beside your agent
 - [Coding Agents](./agents.md): run `hyla skill setup` so agents learn to use Hyla
+- **Session → AI Workspace** · Press Cmd/Ctrl+Shift+I and type “compare three search designs”. Copy the suggested prompt into your agent. These examples follow the current source. [Skills](./agents.md)
+- Run `hyla skill show hyla` for the bundled workflows and `hyla skill show pane-swarm` for the [coordinator guide](./swarm.md).

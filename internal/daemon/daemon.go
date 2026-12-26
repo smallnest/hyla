@@ -108,11 +108,15 @@ type Daemon struct {
 	arenas         []*proto.Arena
 	mergeLanes     []*proto.MergeLane
 	pathClaims     []*proto.PathClaim
-	checkpoints    []*proto.Checkpoint
 	contextBoards  map[string]*sessionContextBoard
+	swarms         []*swarmRecord
 	factoryRuns    []*proto.FactoryRun
 	factoryCancels map[string]context.CancelFunc
 	fetchIssue     func(ctx context.Context, repo string, issue int) (title, body string, err error)
+	// processUsage reads a process tree's resident megabytes and CPU
+	// percentage, which a factory or dream run's caps watch; nil reads the
+	// machine's processes.
+	processUsage func(pid int) (rssMB, cpuPercent float64, err error)
 	// hooksTried are the agents whose hook Hyla installed after seeing
 	// them start without one, by the agent.
 	hooksTried map[string]bool
@@ -261,6 +265,7 @@ func Run(opts Options) error {
 	d.loadDreams()
 	d.loadMergeQueue()
 	d.loadContextBoards()
+	d.loadSwarms()
 	d.restore()
 	d.ensureDefaultProject()
 	// The bot connects last, on the sessions it finds restored: the first
@@ -651,7 +656,7 @@ func (d *Daemon) environment(sid, pid, shell string, extra []string) []string {
 		switch {
 		case k == "CLAUDECODE", k == "TERM_PROGRAM", k == "TERM_PROGRAM_VERSION", k == "TERM_SESSION_ID",
 			k == "ITERM_SESSION_ID", k == "WINDOWID", k == "KITTY_WINDOW_ID", k == "LC_TERMINAL", k == "LC_TERMINAL_VERSION",
-			k == "HYLA_SESSION", k == "HYLA_PANE", k == "HYLA_HOST", k == "HYLA_ZDOTDIR", k == takeoverEnv, k == "HYLA_SERVICE", k == "INVOCATION_ID", k == "MYGO_GHOSTTY_VT", k == "TMUX", k == "TMUX_PANE", k == resumeTokenEnv,
+			k == "HYLA_SESSION", k == "HYLA_PANE", k == "HYLA_HOST", k == "HYLA_ZDOTDIR", k == "HYLA_SWARM", k == "HYLA_SWARM_MEMBER", k == "HYLA_SWARM_ROLE", k == takeoverEnv, k == "HYLA_SERVICE", k == "INVOCATION_ID", k == "MYGO_GHOSTTY_VT", k == "TMUX", k == "TMUX_PANE", k == resumeTokenEnv,
 			strings.HasPrefix(k, "CLAUDE_CODE_"), strings.HasPrefix(k, "GHOSTTY_"),
 			strings.HasPrefix(k, "VSCODE_"), strings.HasPrefix(k, "__CF"), k == "XPC_SERVICE_NAME":
 			continue

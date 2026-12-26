@@ -17,7 +17,7 @@ Parallel Universe 把同一个 prompt 同时交给多个 Agent。每个 Agent �
 
 ## 工作原理
 
-每个 lane 都是一个独立 worktree 中的 Agent 会话（分支 `arena/<id>/<agent>`）。`hyla universe preview` 打开的页面可以在各 lane 之间同步滚动、点击和标记搜索，页面上还提供：
+每个 lane 都是一个独立 worktree 中的 Agent 会话（分支 `arena/<id>/<agent>`）。`hyla universe preview` 打开的页面可以在各 lane 之间同步滚动、点击、输入和跳转，页面上还提供：
 
 - **指标面板**：每个 lane 显示测试结果、内存（RSS）、延迟、改动行数和提交数，每两秒从 `/universe/metrics` 刷新。
 - **请求对比**：填写请求方法和路径（可带 body），Hyla 把请求发给每个 lane，并排显示状态码、延迟和响应体，并标出所有 lane 响应是否一致。
@@ -32,7 +32,9 @@ Parallel Universe 把同一个 prompt 同时交给多个 Agent。每个 Agent �
 hyla arena start --agents claude,codex,opencode --test "go test ./..." \
   "重新设计首页，给我三个完全不同的方案"
 
-# 每个 lane 需要一个启动命令；{port} 会按 lane 替换。
+# --cmd 指定每个 lane 的启动命令，{port} 会按 lane 替换；不传时 Hyla 从 worktree
+# 里读启动命令（package.json、deno.json、Makefile、Django、Cargo、Go，或只有一个
+# index.html），并用 PORT 与 HOST 把端口交给它。
 # 若各 lane 尚无检查结果，会自动执行 arena 的 --test 命令；也可用 --test "<cmd>" 显式指定。
 hyla universe preview <arena-id> --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --pane
 
@@ -42,9 +44,10 @@ hyla universe combine <arena-id> "A 的导航栏、B 的布局、C 的配色"
 
 在预览页中：
 
-1. 对比每个 lane 卡片里的 **Tests**、**Memory**、**Latency**、**Changes** 和 **Commits**。
-2. 对比后端时，在 **Request** 中填写方法和路径（以及可选的 body），点击 **Send**。
-3. 在 **Combine** 中写下从每个 lane 取什么，点击 **Combine**，Hyla 会输出新的会话、pane、分支和 worktree。
+1. 勾选 **Mirror scroll, clicks, typing and navigation from the first pane**，在其余 lane 里重复第一个 lane 的操作、输入与跳转。密码、隐藏和文件输入框不参与同步。可用 `data-hyla-sync="off"` 排除指定字段或表单。跳转会携带查询参数和片段，请仅对可信的 lane 使用测试数据。
+2. 对比每个 lane 卡片里的 **Tests**、**Memory**、**Latency**、**Changes** 和 **Commits**。
+3. 对比后端时，在 **Request** 中填写方法和路径（以及可选的 body），点击 **Send**。
+4. 在 **Combine** 中写下从每个 lane 取什么，点击 **Combine**，Hyla 会输出新的会话、pane、分支和 worktree。
 
 ## 示例
 

@@ -15,8 +15,8 @@ description: Read and drive this machine's sessions from an Android phone, over 
 
 The phone reaches this machine's `hylad` in one of two ways:
 
-- **A Tailcat pair code.** This machine shows the code in **Settings › Remote**; type or scan it on the phone and the two find each other, without an account and without a relay in the middle when the network allows a direct link. See [Remote Machines](./remote.md#tailcat).
-- **An address and a password.** Turn on the network listener in **Settings › Remote**, then give the phone the address it shows, its port and the password. This works on any network the phone can reach, and needs nothing else installed.
+- **A Tailcat pair code.** This machine shows the code in **Settings › Remote Connection › Tailcat**; type or scan it on the phone and the two find each other, without an account and without a relay in the middle when the network allows a direct link. See [Remote Machines](./remote.md#tailcat).
+- **An address and a password.** Turn on the network listener in **Settings › Remote Connection › P2P**, then give the phone the address it shows, its port and the password. This works on any network the phone can reach, and needs nothing else installed.
 
 The phone and the computer must speak the same protocol: a phone from an older release says so rather than opening sessions it does not understand. Update the APK when the app asks for it.
 

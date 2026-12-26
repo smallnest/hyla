@@ -70,7 +70,7 @@ func TestDreamPreviewAndStart(t *testing.T) {
 
 func TestDreamInvalidPlansNeverStart(t *testing.T) {
 	for _, args := range []string{
-		"start --max-minutes -1", "start --modes unknown", "start --modes wild,wild", "start --agent --dry-run",
+		"start --at 29:61", "start --max-cost-usd NaN", "start --max-tokens 0", "start --agent codex --max-cost-usd 1", "start --max-minutes -1", "start --modes unknown", "start --modes wild,wild", "start --agent --dry-run",
 		"start --max-output-kb 0", "start --max-parallel 0", "start --max-repeat-errors 1", "start --max-minutes abc",
 		"start --agent ../untrusted", "start --auto-enqueue", "start extra", "stop", "stop id extra", "ls bad",
 	} {
@@ -262,5 +262,17 @@ func TestDreamReviewPane(t *testing.T) {
 	}
 	if !strings.Contains(content, "Review Dreams · fac_pane") || !strings.Contains(content, "TASK") {
 		t.Fatalf("unexpected review pane content %q", content)
+	}
+}
+
+func TestDreamScheduleAndBudget(t *testing.T) {
+	repo, _ := newDreamRepo(t)
+	var plan proto.FactoryStartParams
+	err := runDream(func(method string, params, out any) error {
+		plan = params.(proto.FactoryStartParams)
+		return nil
+	}, []string{"start", "--repo", repo, "--at", "23:15", "--max-cost-usd", "1.25", "--max-tokens", "4000", "--max-memory-mb", "1024", "--max-cpu-percent", "160"})
+	if err != nil || plan.StartAt == 0 || plan.MaxCostUSD != 1.25 || plan.MaxTokens != 4000 || plan.MaxMemoryMB != 1024 || plan.MaxCPUPercent != 160 {
+		t.Fatal(plan, err)
 	}
 }

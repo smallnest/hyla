@@ -207,7 +207,7 @@ func TestHandoffInSessionAndPaneMenus(t *testing.T) {
 	if !hasHandoff(sessionItems) {
 		t.Fatalf("expected pane.handoff in %q menu", locales.MenuSession())
 	}
-	if len(sessionItems) < 6 {
+	if len(sessionItems) < 7 {
 		t.Fatalf("session menu unexpectedly short: %d items", len(sessionItems))
 	}
 	wantHead := []string{"project.open", "session.new", "session.newHome", "session.newWorktree"}
@@ -217,10 +217,10 @@ func TestHandoffInSessionAndPaneMenus(t *testing.T) {
 		}
 	}
 	if sessionItems[4].Type != mygo.MenuItemSeparator {
-		t.Fatalf("session menu[4].Type = %v, want separator before arena.open", sessionItems[4].Type)
+		t.Fatalf("session menu[4].Type = %v, want separator before workspace.open", sessionItems[4].Type)
 	}
-	if sessionItems[5].ID != "arena.open" {
-		t.Fatalf("session menu[5].ID = %q, want arena.open", sessionItems[5].ID)
+	if sessionItems[5].ID != "workspace.open" || sessionItems[6].ID != "arena.open" {
+		t.Fatalf("expected workspace then arena, got %q and %q", sessionItems[5].ID, sessionItems[6].ID)
 	}
 
 	paneItems := submenuItems(locales.MenuPane())

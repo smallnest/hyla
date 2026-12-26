@@ -26,7 +26,7 @@ brew install --cask hyla
 
 ### 安装命令行工具
 
-选择 **Hyla › 安装命令行工具…**，将 `hyla` 加入 `PATH`：在 macOS 上是 `/usr/local/bin` 中的一个链接，在 Linux 上是 `~/.local/bin` 中的链接，在 Windows 上则会把 Hyla 的 `bin` 文件夹加入用户 `PATH`，之后新打开的终端即可使用。在任意终端中运行以下命令检查：
+选择 **Hyla › 安装命令行工具…**，将 `hyla` 加入 `PATH`：在 macOS 上是 `/opt/homebrew/bin` 或 `/usr/local/bin` 中的一个链接，在 Linux 上是 `~/.local/bin` 中的链接，在 Windows 上则会把 Hyla 的 `bin` 文件夹加入用户 `PATH`，之后新打开的终端即可使用。在任意终端中运行以下命令检查：
 
 ```sh
 hyla help
@@ -69,3 +69,5 @@ hyla new -n fix-login -- claude
 
 - [窗格](./panes.md)：拆分会话，在智能体旁边运行开发服务器
 - [编程智能体](./agents.md)：运行 `hyla skill setup`，让智能体学会使用 Hyla
+- **会话 → AI 工作台** · 按 Cmd/Ctrl+Shift+I，输入“给我三个搜索方案”，复制推荐的提示词，粘贴给智能体。以下示例对应当前源码。 [Skills](./agents.md)
+- 运行 `hyla skill show hyla` 查看内置工作流，用 `hyla skill show pane-swarm` 查看[协作群指南](./swarm.md)。

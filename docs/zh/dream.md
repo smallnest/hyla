@@ -5,6 +5,8 @@ description: 让 Hyla 在你睡觉时自己在隔离 worktree 中发现、尝试
 
 # Dream Mode 做梦模式
 
+运行 `hyla dream start --at 23:00 --max-tokens 80000 --max-cost-usd 2`，在本地时间下一个 23:00 启动一次。等待期间需保持 daemon 运行，用 `hyla dream stop <id>` 取消。每个 Claude 任务各有一份预算。费用上限由 Claude 执行，Hyla 根据消息中报告的输入、输出及缓存 token 检查用量，最后一条消息可能超额。打开「会话 → 梦境评审」查看任务状态、分支和用量，或重放实验。
+
 你睡觉的时候，Hyla 自己寻找值得解决的问题。Factory 需要你提供 Issue，Dream Mode 则从项目中主动挑选任务，在隔离的 worktree 中完成，并留下一份晨报。默认既不合并也不发布任何东西。
 
 ## 适用场景
@@ -26,7 +28,7 @@ description: 让 Hyla 在你睡觉时自己在隔离 worktree 中发现、尝试
 
 ## 工作原理
 
-每个任务在 Factory worktree 中运行一个 Agent，并受每个任务的上限约束：分钟数、输出大小和重复错误次数。可选的 `--cmd` 检查用来验证结果。每个任务最终得到三种结论之一：
+每个任务在 Factory worktree 中运行一个 Agent，并受每个任务的上限约束：分钟数、输出大小和重复错误次数，以及可选的 `--max-memory-mb` 与 `--max-cpu-percent`（进程树越过上限即中断该任务）。可选的 `--cmd` 检查用来验证结果。每个任务最终得到三种结论之一：
 
 - **candidate**：Agent 改了文件（如果设置了检查命令，检查也通过）。
 - **clean**：不需要改任何东西。
@@ -64,11 +66,14 @@ hyla dream replay <run-id> [task|index] [--agent name] [--prompt text] [--focus]
 
 ```sh
 hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream start --modes performance --max-memory-mb 2048 --max-cpu-percent 300
 hyla dream ls
 hyla dream report --pane
 hyla dream review
 hyla dream replay <run-id> 2 --agent codex --focus
 ```
+
+资源限制依赖兼容的 `ps`。RSS 一次超限、CPU 连续四次超限或采样失败都会中断任务。采样间隔内的短暂峰值可能不会被检测到。
 
 Review 表格大致如下：
 

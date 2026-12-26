@@ -24,9 +24,13 @@ description: Hyla 的默认键盘快捷键，以及用于重新绑定的操作 i
 | 新建会话                    | <kbd>⌘</kbd> <kbd>T</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>T</kbd> | `session.new`       |
 | 在主目录新建会话            | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>T</kbd> | –                                             | `session.newHome`   |
 | 在工作树中新建会话…         | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>T</kbd> | –                                             | `session.newWorktree` |
+| [AI 工作台](./agents.md) | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>I</kbd> | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>I</kbd> | `workspace.open` |
+| 多智能体竞技场 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>A</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>A</kbd> | `arena.open` |
+| 合并队列 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>M</kbd> | `mq.open` |
+| [梦境评审](./dream.md) | – | – | `dream.open` |
+| [Swarm 消息板](./swarm.md) | – | – | `swarm.open` |
 | 打开项目…                   | <kbd>⌘</kbd> <kbd>O</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> | `project.open`      |
 | 前往会话…                   | <kbd>⌘</kbd> <kbd>P</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | `palette.open`      |
-| 恢复对话…                   | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd> | –                                             | `conversation.resume` |
 | 跳到需要你的会话            | <kbd>⌘</kbd> <kbd>J</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>J</kbd> | `session.attention` |
 | 下一个会话                  | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> | <kbd>Ctrl</kbd> <kbd>PgDn</kbd>               | `session.next`      |
 | 上一个会话                  | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>[</kbd> | <kbd>Ctrl</kbd> <kbd>PgUp</kbd>               | `session.previous`  |
@@ -68,7 +72,7 @@ description: Hyla 的默认键盘快捷键，以及用于重新绑定的操作 i
 
 ## 快速终端
 
-快速终端从 Hyla 的窗格上方落下，宽度与窗格相同、高度为主窗口的一半，起点在窗格左上角；再按一次快捷键或点击别处时收起。Hyla 窗口隐藏、最小化或在其他空间时，改为从屏幕顶部落下。窗格标题栏里的放大按钮会把面板放大到与 Hyla 窗口一样大、贴在窗口上；再按一次，恢复成刚打开时的大小。它的快捷键默认是 <kbd>Control</kbd> <kbd>`</kbd>（与 Ghostty 相同），在所有应用中都有效；可以在**设置 › 键盘**或[配置文件](./configuration.md#键盘)中改掉或取消：
+快速终端从 Hyla 的窗格上方落下，宽度与窗格相同、高度为主窗口的一半，起点在窗格左上角；再按一次快捷键或点击别处时收起。Hyla 窗口隐藏、最小化或在其他空间时，改为从屏幕顶部落下。窗格标题栏里的放大按钮会把面板放大到与 Hyla 窗口一样大、贴在窗口上；再按一次，恢复成刚打开时的大小。它的快捷键默认是 <kbd>Control</kbd> <kbd>`</kbd>（与 Ghostty 相同），在所有应用中都有效；可以在**设置 › 键盘**或[配置文件](./configuration.md#keyboard)中改掉或取消：
 
 ```ini
 keybind = global:ctrl+`=quickTerminal.toggle

@@ -4,9 +4,10 @@ import (
 	"reflect"
 	"testing"
 
+	"hyla/internal/ui/aiworkspace"
 	"hyla/internal/ui/arenadialog"
+	"hyla/internal/ui/boardsdialog"
 	"hyla/internal/ui/changesview"
-	"hyla/internal/ui/checkpointdialog"
 	"hyla/internal/ui/confirm"
 	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/k8sdialog"
@@ -30,7 +31,8 @@ func TestHasModalOpenCoversEveryDialog(t *testing.T) {
 		{"k8s", func(s *Stack) { s.K8sAsk = &k8sdialog.Ask{Open: true} }},
 		{"arena", func(s *Stack) { s.ArenaAsk = &arenadialog.Ask{Open: true} }},
 		{"mq", func(s *Stack) { s.MQAsk = &mqdialog.Ask{Open: true} }},
-		{"checkpoint", func(s *Stack) { s.CheckpointAsk = &checkpointdialog.Ask{Open: true} }},
+		{"workspace", func(s *Stack) { s.Workspace = aiworkspace.State{Open: true} }},
+		{"boards", func(s *Stack) { s.BoardsAsk = &boardsdialog.State{Open: true} }},
 		{"handoff", func(s *Stack) { s.HandoffAsk = &handoffdialog.Ask{Open: true} }},
 		{"replay", func(s *Stack) { s.ReplayAsk = &webpane.ReplayAsk{Open: true} }},
 	}

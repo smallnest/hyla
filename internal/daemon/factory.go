@@ -10,6 +10,7 @@ import (
 	"hyla/internal/git"
 	"hyla/internal/processgroup"
 	"hyla/internal/proto"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -60,6 +61,14 @@ func defaultFetchIssue(ctx context.Context, repo string, issue int) (string, str
 }
 
 func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, error) {
+	if p.MaxMemoryMB < 0 || p.MaxMemoryMB > 1048576 || p.MaxCPUPercent < 0 || p.MaxCPUPercent > 10000 {
+		return proto.FactoryRun{}, errors.New("factory.start: invalid memory or CPU cap")
+	}
+	if (p.MaxMemoryMB > 0 || p.MaxCPUPercent > 0) && d.processUsage == nil {
+		if _, _, err := processTreeUsage(os.Getpid()); err != nil {
+			return proto.FactoryRun{}, fmt.Errorf("factory.start: resource caps require compatible ps: %w", err)
+		}
+	}
 	if len(p.Issues) == 0 && len(p.Tasks) == 0 {
 		return proto.FactoryRun{}, errors.New("factory.start: at least one issue or task prompt is required")
 	}
@@ -105,6 +114,12 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 	}
 	if agent == "" {
 		agent = "claude"
+	}
+	if p.MaxTokens < 0 || p.MaxCostUSD < 0 || ((p.MaxTokens > 0 || p.MaxCostUSD > 0) && (!p.Dream || agent != "claude")) {
+		return proto.FactoryRun{}, errors.New("token and cost budgets require Claude Dream tasks")
+	}
+	if p.StartAt != 0 && (!p.Dream || p.StartAt > time.Now().Add(26*time.Hour).UnixMilli()) {
+		return proto.FactoryRun{}, errors.New("invalid dream start time")
 	}
 	maxParallel := p.MaxParallel
 	if maxParallel <= 0 {
@@ -179,7 +194,7 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 	}
 
 	run := &proto.FactoryRun{
-		Dream:           p.Dream,
+		Dream: p.Dream, StartAt: p.StartAt, MaxTokens: p.MaxTokens, MaxCostUSD: p.MaxCostUSD,
 		ID:              runID,
 		Repo:            repo,
 		Base:            base,
@@ -192,12 +207,17 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 		MaxMinutes:      maxMinutes,
 		MaxOutputKB:     maxOutputKB,
 		MaxRepeatErrors: maxRepeatErrors,
+		MaxMemoryMB:     p.MaxMemoryMB,
+		MaxCPUPercent:   p.MaxCPUPercent,
 		AutoEnqueue:     p.AutoEnqueue,
 		Status:          "running",
 		CreatedAt:       time.Now().UnixMilli(),
 		Tasks:           tasks,
 	}
 
+	if run.StartAt > time.Now().UnixMilli() {
+		run.Status = "scheduled"
+	}
 	runCtx, runCancel := context.WithCancel(context.Background())
 	d.mu.Lock()
 	if d.factoryCancels == nil {
@@ -219,6 +239,20 @@ func (d *Daemon) factoryStart(p proto.FactoryStartParams) (proto.FactoryRun, err
 }
 
 func (d *Daemon) executeFactoryRun(ctx context.Context, run *proto.FactoryRun, maxDur time.Duration) {
+	if run.StartAt > 0 {
+		timer := time.NewTimer(time.Until(time.UnixMilli(run.StartAt)))
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+		case <-timer.C:
+		}
+		d.mu.Lock()
+		if run.Status == "scheduled" {
+			run.Status = "running"
+		}
+		d.mu.Unlock()
+		d.changed()
+	}
 	sem := make(chan struct{}, run.MaxParallel)
 	var wg sync.WaitGroup
 
@@ -285,6 +319,8 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	autoEnqueue := run.AutoEnqueue
 	maxOutputKB := run.MaxOutputKB
 	maxRepeatErrors := run.MaxRepeatErrors
+	maxMemoryMB := run.MaxMemoryMB
+	maxCPUPercent := run.MaxCPUPercent
 	d.mu.Unlock()
 
 	if ctx.Err() != nil {
@@ -292,7 +328,7 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	}
 	command := agentPromptCommand(agent, task.Prompt)
 	if run.Dream {
-		command = dreamCommand(agent, task.Prompt)
+		command = budgetCommand(run, task.Prompt)
 	}
 	started := time.Now()
 	sess, err := d.create(proto.CreateParams{
@@ -331,7 +367,7 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	d.mu.Unlock()
 	d.changed()
 
-	tripReason, failure := d.monitorFactoryPane(ctx, started, sess.Pane.ID, maxDur, maxOutputKB, maxRepeatErrors)
+	tripReason, failure := d.monitorFactoryPane(ctx, started, sess.Pane.ID, maxDur, maxOutputKB, maxRepeatErrors, maxMemoryMB, maxCPUPercent, run, idx)
 	if failure != nil {
 		d.mu.Lock()
 		if run.Tasks[idx].Status != "stopped" {
@@ -411,13 +447,14 @@ func (d *Daemon) runFactoryTask(ctx context.Context, run *proto.FactoryRun, idx 
 	d.changed()
 }
 
-func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, paneID string, maxDur time.Duration, maxOutputKB, maxRepeatErrors int) (string, error) {
+func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, paneID string, maxDur time.Duration, maxOutputKB, maxRepeatErrors, maxMemoryMB, maxCPUPercent int, run *proto.FactoryRun, idx int) (string, error) {
 	poll := 250 * time.Millisecond
 	if maxDur > 0 && maxDur < 2*time.Second {
 		poll = 40 * time.Millisecond
 	}
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
+	cpuHigh := 0
 
 	for {
 		select {
@@ -432,13 +469,20 @@ func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, pane
 		}
 
 		var histBytes int
+		var history []byte
 		pn.mu.Lock()
 		closed, exit := pn.closed || pn.info.Status == proto.Exited, pn.info.CommandExit
 		if pn.term != nil {
-			histBytes = len(pn.term.History())
+			history = pn.term.History()
+			histBytes = len(history)
 		}
 		pn.mu.Unlock()
 
+		if run.MaxTokens > 0 || run.MaxCostUSD > 0 {
+			if reason := d.checkDreamBudget(run, idx, history, exit != nil && *exit == 0); reason != "" {
+				return reason, nil
+			}
+		}
 		if exit != nil {
 			if *exit != 0 {
 				return "", fmt.Errorf("agent exited with status %d", *exit)
@@ -459,6 +503,29 @@ func (d *Daemon) monitorFactoryPane(ctx context.Context, started time.Time, pane
 			text := pn.readText(true, 100)
 			if dup := repeatedErrorLine(text, maxRepeatErrors); dup != "" {
 				return fmt.Sprintf("repeated error loop (%dx): %s", maxRepeatErrors, dup), nil
+			}
+		}
+		if maxMemoryMB > 0 || maxCPUPercent > 0 {
+			pn.mu.Lock()
+			pid := pn.shellPID
+			if pid == 0 && pn.proc != nil {
+				pid = pn.proc.PID()
+			}
+			pn.mu.Unlock()
+			rssMB, cpu, err := d.usageOf(pid)
+			if err != nil {
+				return fmt.Sprintf("resource sampling failed: %v", err), nil
+			}
+			if maxMemoryMB > 0 && rssMB > float64(maxMemoryMB) {
+				return fmt.Sprintf("memory cap exceeded (%.0f MB > %d MB)", rssMB, maxMemoryMB), nil
+			}
+			if maxCPUPercent > 0 && cpu > float64(maxCPUPercent) {
+				cpuHigh++
+				if cpuHigh >= 4 {
+					return fmt.Sprintf("CPU cap exceeded (%.0f%% > %d%%)", cpu, maxCPUPercent), nil
+				}
+			} else {
+				cpuHigh = 0
 			}
 		}
 	}

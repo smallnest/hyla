@@ -26,6 +26,10 @@ Quitting Hyla (<kbd>⌘</kbd> <kbd>Q</kbd>) leaves your sessions running. To end
 
 - **[Files](./files.md)** in the side panel: look at a file, or drag it into a pane, without leaving the window.
 - **[Subagents](./subagents.md)**: the agents a coding agent gave its work to, what each was asked, and the step it runs now.
+- **[Parallel Universe](./universe.md)** — Compare alternative implementations side by side.
+- **[Dream Mode](./dream.md)** — Schedule an experiment and review its results.
+- **[Agent Wormhole](./wormhole.md)** — Resume work in a checkout on another machine.
+- **[Hyla Swarm](./swarm.md)**: your current agent leads agents of your choosing in sibling panes, each with a role, over a shared message board.
 - **[Drag & drop](./drops.md)**: files into panes, panes onto panes, folders onto the sidebar.
 - **[Remote machines](./remote.md)**: SSH, WSL, a Kubernetes pod or another Hyla, listed beside your own sessions.
 - **[Hyla Pocket](./pocket.md)**: the same sessions on an Android phone.

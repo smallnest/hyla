@@ -8,8 +8,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"hyla/internal/ui/aiworkspace"
 	"hyla/internal/ui/arenadialog"
-	"hyla/internal/ui/checkpointdialog"
+	"hyla/internal/ui/boardsdialog"
 	"hyla/internal/ui/handoffdialog"
 	"hyla/internal/ui/menus"
 	"hyla/internal/ui/mqdialog"
@@ -72,8 +73,12 @@ func (a *App) run(id string, args map[string]string) {
 		arenadialog.Open(a)
 	case "mq.open":
 		mqdialog.Open(a)
-	case "checkpoint.open":
-		checkpointdialog.Open(a)
+	case "dream.open":
+		boardsdialog.OpenBoard(a, true)
+	case "workspace.open":
+		a.Workspace = aiworkspace.State{Open: true}
+	case "swarm.open":
+		boardsdialog.OpenBoard(a, false)
 	case "project.open":
 		a.OpenProjectDialog()
 	case "palette.open":

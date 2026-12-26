@@ -1,9 +1,9 @@
 ---
-title: 多智能体护栏、时间旅行与夜间工厂
-description: 通过路径认领与冲突雷达、逐轮时间旅行检查点、否决并立规（Deny-to-Teach）、内置网页游戏与夜间自治工厂熔断机制，安全并行驱动多智能体。
+title: 多智能体护栏、否决并立规与夜间工厂
+description: 通过路径认领与冲突雷达、否决并立规（Deny-to-Teach）、内置网页游戏与夜间自治工厂熔断机制，安全并行驱动多智能体。
 ---
 
-# 多智能体护栏、时间旅行与夜间工厂
+# 多智能体护栏、否决并立规与夜间工厂
 
 Hyla 提供四项协同机制，让你放心同时运行多个编程智能体甚至夜间无人值守批处理，杜绝互相踩踏、不可逆改坏与死循环烧钱。
 
@@ -21,18 +21,11 @@ hyla clash check --base main --branches feat/a,feat/b --cmd "go test ./..."
 
 当 Hyla 窗格内的 Claude Code 等智能体触发写操作时，`PreToolUse` Hook 会实时查询 `claim.check`：命中 `warn` 模式会注入冲突警告，命中 `block` 模式直接返回拒绝拦截。
 
-## 2. 全智能体时间旅行检查点与“否决并立规”（`#23`）
+## 2. 否决并立规（Deny-to-Teach）（`#23`）
 
-Hyla 会在每个智能体每轮对话开始时自动记录一次 Git working tree 快照（并可随时手动保存），支持带安全备份的零损耗回滚或原地分叉实验工作树：
-
-- **桌面端 GUI**：通过 **会话 › 时间旅行检查点…**（macOS `⌘⇧H` / Windows 与 Linux `Ctrl+Alt+H`）打开面板，一键保存、回滚或分叉。
 - **否决并立规（Deny & Teach）**：在 **Changes** 面板的任意代码 hunk 上点击 **否决并立规**，立即回退该改动并把避坑原因永久追加到 `AGENTS.md` 或 `.hyla/rules.md`。
 
 ```sh
-hyla checkpoint ls
-hyla checkpoint create --label "before refactor"
-hyla checkpoint restore <checkpoint-id>
-hyla checkpoint fork <checkpoint-id> --branch exp/alt
 hyla rule add "禁止拼接未参数化 SQL" --file internal/db/query.go --dest agents
 ```
 
@@ -48,6 +41,8 @@ hyla factory stop <run-id>
 ```
 
 通过验收的分支可自动入队 `hyla mq`，并在结束时向终端与飞书发送结构化晨报。
+
+Factory 和 [Dream Mode](./dream.md) 都支持按任务设置 `--max-memory-mb 2048 --max-cpu-percent 300`，需有兼容的 `ps`。进程树 RSS 一次超限、CPU 连续四次超限或采样失败都会中断任务。
 
 ## 4. 内置网页小游戏窗格（`#17`）
 

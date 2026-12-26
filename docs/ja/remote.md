@@ -19,7 +19,7 @@ description: SSH ホスト、WSL ディストリビューション、Kubernetes 
 | ------------- | ------------------------------------------------- |
 | SSH           | `me@devbox`、または `ssh://me@devbox:2222`        |
 | WSL           | `wsl://Ubuntu`                                    |
-| もう一つの Hyla | `tailcat://` とその[ペアコード](./remote.md#tailcat) |
+| もう一つの Hyla | `beacontower://` のペアコード（セルフホストの高速 E2EE リレー）、または `tailcat://` とその[ペアコード](./remote.md#tailcat) |
 | K8s Pod       | Pod の名前空間と名前                              |
 
 そのマシンに Hyla が必要です。入っていない、あるいは手元より古いときは、接続越しにインストールや更新を申し出ます。ホストはアプリが自分で覚えます。[設定ファイル](./configuration.md#hosts)に `host` というキーはありません。`hyla p2p` と `hyla pocket` は、他のマシンからこのマシンへ繋ぐ話で、その逆ではありません。
@@ -32,11 +32,12 @@ description: SSH ホスト、WSL ディストリビューション、Kubernetes 
 
 ノートが眠ったり回線が切れたりすると、ホストは未接続として表示され、セッションは失われません。**Reconnect Host** で戻り、**Disconnect Host** ならそのまま動かし続けます。ホストの `hylad` はアプリから再起動でき、ホストの Hyla が古ければその旨と更新がメニューに出ます。
 
-ホストのプログラムがこのアプリを動かせるかは、許したときだけです: **設定 › リモート** にスイッチがあり、ホスト側の `remote-control` キーも同じ意味です。
+ホストのプログラムがこのアプリを動かせるかは、許したときだけです: **設定 › エージェント** にスイッチがあり、ホスト側の `remote-control` キーも同じ意味です。
 
+<a id="remote-desktop"></a>
 ## リモートデスクトップ
 
-接続済みの BeaconTower ホストには、サイドバーのメニューとその設定ページに **Remote Desktop**（リモートデスクトップ）があります。開くとブラウザのペインにホストの画面が映り、このパソコンのマウス、キーボード、クリップボードでホストを操作でき、ホストでコピーした文字がこのパソコンのクリップボードに入ります。
+接続済みの BeaconTower ホストには、サイドバーのメニューとその設定ページに **リモートデスクトップ** があります。開くとブラウザのペインにホストの画面が映り、このパソコンのマウス、キーボード、クリップボードでホストを操作でき、ホストでコピーした文字がこのパソコンのクリップボードに入ります。
 
 画面には **Fit**（収める）と **Full**（全画面）、このパソコンのクリップボードをホストへ送る **Paste**、**Reconnect** があります。ツールバーの矢印で状態の点とマシン名だけに畳め、矢印をもう一度押すかツールバーをダブルクリックするとまた開きます。ツールバーをドラッグすると後ろの画面を隠さない場所へ動かせます。ホストのディスプレイが複数あるときは、表示するものをメニューで選べます。スマートフォン幅のウィンドウでは、画面の下に **Keyboard**、**Esc**、**Tab**、**R-Click** のボタンが出ます。
 
@@ -59,8 +60,23 @@ description: SSH ホスト、WSL ディストリビューション、Kubernetes 
 
 Tailcat のペアコード、またはアドレスとパスワードでこのマシンに繋いだスマートフォンは、同じ待ち受けで `/pocket/desktop` を開けます: 同じビューを、スマートフォンのブラウザで、このマシンの同じ許可のまま使います。HylaPocket は `/pocket/api/hello` の `desktop` から、このパスがあることを知ります。
 
+ブラウザから開けるのは `tcp://` の待ち受けです: `http://<address>:<port>/pocket/desktop?token=<待ち受けのパスワード>`。待ち受け側は最初のリクエストからパスワードを受け取るので、ビューア自身の接続がパスワードを運ぶことはありません。Tailcat のペアコードはすでに接続を許可しているので、そちらのビューアにもトークンは不要です。
+
 ## Tailcat
 
 [Tailcat](https://github.com/smallnest/tailcat) はアカウントも Tailscale もなしに二台をつなぎます: 待ち受ける側が**ペアコード**を出し、もう一台に貼ると、リレーを通して互いを見つけます。見つかったあとは、ネットワークが許せばデータは二者の間を直接流れ、許さなければリレーを通ります。
 
-Hyla は頼まれたときだけ待ち受けます: 設定ファイルの `listen = tailcat://:7473`、または **設定 › リモート** の待ち受けです。既定では切っています。
+Hyla は頼まれたときだけ待ち受けます: 設定ファイルの `listen = tailcat://:7473`、または **設定 › リモート接続** の待ち受けです。既定では切っています。
+
+## BeaconTower
+
+BeaconTower（`cmd/beacontower`）は、公開の DERP/Tailcat リレーに代わる、Hyla の高速でゼロトラストなエンドツーエンド暗号化リレーです。各クライアントは X25519 + PSK + ChaCha20-Poly1305 の暗号化トンネルを 1 本だけ持ち、ストリーム多重化を内蔵しているので、制御 RPC とターミナルペインが同じセッション上で開き、ハンドシェイクを繰り返しません。
+
+任意の VPS に単体のリレーをインストールして起動します:
+
+```sh
+curl -fsSL https://github.com/smallnest/hyla/releases/latest/download/install-beacontower.sh | sh
+beacontower -listen :7474 -token your-relay-secret
+```
+
+次に、リレーのエンドポイント（`your-vps:7474`、`tls://relay.example.com:7474`、`wss://relay.example.com/ws` など）を **設定 › リモート接続 › BeaconTower** で設定するか、`hyla beacontower enable your-vps:7474 --token your-relay-secret` で有効にします。詳しい手順は [BeaconTower リレーサーバーをデプロイする](./beacontower.md)、プロトコルの仕様は [BeaconTower の設計](./beacontower-design.md)を参照してください。

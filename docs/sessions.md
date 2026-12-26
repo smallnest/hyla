@@ -24,7 +24,6 @@ While an agent runs, its own mark sits before the session's name — Claude Code
 | New session                | <kbd>⌘</kbd> <kbd>T</kbd>                    |
 | New session in home folder | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>T</kbd>       |
 | Go to session…             | <kbd>⌘</kbd> <kbd>P</kbd>                    |
-| Resume a conversation…     | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd>       |
 | Jump to session needing you | <kbd>⌘</kbd> <kbd>J</kbd>                   |
 | Next / previous session    | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>[</kbd> |
 | Rename session             | <kbd>⌘</kbd> <kbd>R</kbd>                    |
@@ -96,8 +95,32 @@ hyla daemon stop         # stop it and end every session
 
 ### Quitting
 
-Quitting Hyla keeps the sessions running, so that opening it again shows them, as they were. To have quitting end them, as **Quit and End All Sessions** does, set `quit-ends-sessions = true`. Then every quit ends this machine's sessions and their programs, and stops hylad. This applies to the close button, ⌘Q and the menu. Hyla asks first while a program runs, as `confirm-close` says. Sessions on other machines keep running.
+Quitting Hyla keeps the sessions running, so that opening it again shows them, as they were. To have quitting end them, as **Quit and End All Sessions…** does, set `quit-ends-sessions = true`. Then every quit ends this machine's sessions and their programs, and stops hylad. This applies to the close button, ⌘Q and the menu. Hyla asks first while a program runs, as `confirm-close` says. Sessions on other machines keep running.
 
 ```ini
 quit-ends-sessions = true
 ```
+
+## Past conversations
+
+Hyla remembers the conversations of Claude Code, Codex, Pi, Pigo, OpenCode, Antigravity and DeepSeek Harness that ran in its panes, once [Hyla's skill](./agents.md#install-the-skill) is set up for the agent, so you can pick one up after its session is closed.
+
+- <kbd>⌘</kbd> <kbd>P</kbd> lists the last few under **Recent Conversations**, and finds older ones as you type.
+
+Picking one starts a session in the directory and project it ran in, under the name its session had, and resumes it as the agent's own resume option would. A conversation a pane still runs takes you to that pane instead. Each conversation shows by its session's name, else by its title: Claude Code's own, or what the agent showed as the pane's title.
+
+hylad keeps the last 200, in `conversations.json` beside its state, and each host keeps its own.
+
+```sh
+hyla history             # the conversations, the last to run first
+hyla history login       # those matching "login"
+hyla resume 13b9         # resume one by its id, a prefix of it, or its name
+```
+
+### Ended sessions
+
+Turn on Settings › General › **Session history**, or `session-history = true`, to list the conversations no pane runs now at the bottom of the sidebar. A conversation leaves the list [when it runs again](#past-conversations), from any of the places that resume it. **Ended** shows the five newest. Click its header to unfold it, or **Show all** to list them all. Ended keeps the last 50 of each host. The conversations of your other hosts are among them, tagged with the host name.
+
+- Click one to start a session in its folder and project, under its session name, that resumes the conversation, as the palette does.
+- Hover over a conversation and click the archive button. The conversation moves to **Archived**.
+- Right-click a conversation to resume, archive, or delete it. You can also copy its id or folder, or show its folder. Right-click **Ended** to archive them all, or **Archived** to delete them all. Deleting a conversation only removes it from Hyla. The agent keeps its own files.

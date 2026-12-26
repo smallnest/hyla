@@ -17,7 +17,7 @@ Parallel Universe は 1 つのプロンプトを複数のエージェントに�
 
 ## 仕組み
 
-各レーンは独自の worktree にあるエージェントセッションです（ブランチ `arena/<id>/<agent>`）。`hyla universe preview` が開くページでは、各レーンのスクロール・クリック・マーク付き検索を同期でき、さらに次の機能があります。
+各レーンは独自の worktree にあるエージェントセッションです（ブランチ `arena/<id>/<agent>`）。`hyla universe preview` が開くページでは、各レーンのスクロール・クリック・入力・遷移を同期でき、さらに次の機能があります。
 
 - **メトリクスパネル**：各レーンにテスト結果、メモリ（RSS）、レイテンシ、変更行数、コミット数を表示し、2 秒ごとに `/universe/metrics` から更新します。
 - **リクエスト比較**：メソッドとパス（必要なら本文）を入力すると、Hyla がすべてのレーンに同じリクエストを送り、ステータス・レイテンシ・応答本文を並べて表示します。すべてのレーンで応答が同じ場合はそのように示します。
@@ -32,7 +32,9 @@ Parallel Universe は 1 つのプロンプトを複数のエージェントに�
 hyla arena start --agents claude,codex,opencode --test "go test ./..." \
   "ホームページをまったく違う 3 案にデザインし直して"
 
-# 各レーンに必要な起動コマンド。{port} はレーンごとに置き換えられる。
+# --cmd は各レーンの起動コマンド。{port} はレーンごとに置き換えられる。省略すると
+# worktree から起動コマンドを読む（package.json、deno.json、Makefile、Django、
+# Cargo、Go、index.html だけの構成）。ポートは PORT と HOST でも渡す。
 # 検証結果がまだなければアリーナの --test コマンドが自動実行される。--test "<cmd>" で明示指定もできる。
 hyla universe preview <arena-id> --cmd "go run ./cmd/web -addr 127.0.0.1:{port}" --pane
 
@@ -42,9 +44,10 @@ hyla universe combine <arena-id> "A のナビゲーションバー、B のレイ
 
 プレビューページでは：
 
-1. 各レーンカードの **Tests**、**Memory**、**Latency**、**Changes**、**Commits** を比べます。
-2. バックエンドを比べるには、**Request** にメソッドとパス（必要なら本文）を入力し、**Send** を押します。
-3. **Combine** に各レーンから取りたいものを書き、**Combine** を押します。Hyla は新しいセッション、ペイン、ブランチ、worktree を表示します。
+1. **Mirror scroll, clicks, typing and navigation from the first pane** を有効にすると、最初のレーンの操作・入力・遷移が他のレーンにも反映されます。パスワード、隠し項目、ファイル入力は除外されます。`data-hyla-sync="off"` で項目やフォームを除外できます。遷移にはクエリとフラグメントが含まれるため、信頼できるレーンでテストデータだけを使ってください。
+2. 各レーンカードの **Tests**、**Memory**、**Latency**、**Changes**、**Commits** を比べます。
+3. バックエンドを比べるには、**Request** にメソッドとパス（必要なら本文）を入力し、**Send** を押します。
+4. **Combine** に各レーンから取りたいものを書き、**Combine** を押します。Hyla は新しいセッション、ペイン、ブランチ、worktree を表示します。
 
 ## 例
 

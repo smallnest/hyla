@@ -23,10 +23,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && node scripts/copy-images.mjs",
+    "build": "vite build && node scripts/copy-images.mjs && node scripts/sitemap.mjs && node scripts/check-docs.mjs",
     "preview": "vite preview",
-    "deploy": "vite build && wrangler deploy",
-    "typecheck": "tsc"
+    "deploy": "bun run build && wrangler deploy",
+    "typecheck": "tsc",
+    "check:docs": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@tanstack/solid-router": "^1.170.42",

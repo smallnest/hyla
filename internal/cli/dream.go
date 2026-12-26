@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -75,6 +76,9 @@ func dreamPlan(f *flags) (proto.FactoryStartParams, error) {
 		{"max-parallel", &p.MaxParallel, 1, len(dreamGoals)},
 		{"max-output-kb", &p.MaxOutputKB, 1, 1048576},
 		{"max-repeat-errors", &p.MaxRepeatErrors, 2, 1000},
+		{"max-tokens", &p.MaxTokens, 1, 1000000000},
+		{"max-memory-mb", &p.MaxMemoryMB, 1, 1048576},
+		{"max-cpu-percent", &p.MaxCPUPercent, 1, 10000},
 	} {
 		if raw, ok := f.vals[limit.name]; ok {
 			n, err := strconv.Atoi(raw)
@@ -83,6 +87,28 @@ func dreamPlan(f *flags) (proto.FactoryStartParams, error) {
 			}
 			*limit.ptr = n
 		}
+	}
+	if raw, ok := f.vals["max-cost-usd"]; ok {
+		n, e := strconv.ParseFloat(raw, 64)
+		if e != nil || !(n > 0) || math.IsInf(n, 0) {
+			return p, usageErr("--max-cost-usd needs a positive amount")
+		}
+		p.MaxCostUSD = n
+	}
+	if (p.MaxTokens > 0 || p.MaxCostUSD > 0) && p.Agent != "claude" {
+		return p, usageErr("token and cost budgets require --agent claude")
+	}
+	if raw, ok := f.vals["at"]; ok {
+		clock, e := time.Parse("15:04", raw)
+		if e != nil {
+			return p, usageErr("--at needs local HH:MM")
+		}
+		now := time.Now()
+		next := time.Date(now.Year(), now.Month(), now.Day(), clock.Hour(), clock.Minute(), 0, 0, now.Location())
+		if !next.After(now) {
+			next = next.AddDate(0, 0, 1)
+		}
+		p.StartAt = next.UnixMilli()
 	}
 	modes, ok := f.vals["modes"]
 	if !ok {
@@ -134,7 +160,7 @@ func runDream(call dreamCall, args []string) error {
 	switch sub {
 	case "start":
 		valued = map[string]string{}
-		for _, name := range []string{"modes", "repo", "agent", "cmd", "max-minutes", "max-parallel", "max-output-kb", "max-repeat-errors"} {
+		for _, name := range []string{"modes", "repo", "agent", "cmd", "max-minutes", "max-parallel", "max-output-kb", "max-repeat-errors", "max-memory-mb", "max-cpu-percent", "max-tokens", "max-cost-usd", "at"} {
 			valued[name] = name
 		}
 		boolean["dry-run"] = "dry-run"
@@ -178,7 +204,7 @@ func runDream(call dreamCall, args []string) error {
 			return fmt.Errorf("%s is not a dream run", pos[0])
 		}
 		if sub == "stop" {
-			if run.Status != "running" {
+			if run.Status != "running" && run.Status != "scheduled" {
 				return fmt.Errorf("%s is already %s", run.ID, run.Status)
 			}
 			return call("factory.stop", proto.FactoryStopParams{ID: run.ID}, nil)
@@ -418,6 +444,15 @@ func startDream(call dreamCall, f *flags) error {
 		}
 		fmt.Printf("Preview only · %s @ %s (committed files only)\n", p.Repo, p.Base)
 		fmt.Printf("Agent %s runs with its configured permissions. Up to %d at once, %d min, %d KB and %d repeated errors per task.\n", p.Agent, p.MaxParallel, p.MaxMinutes, p.MaxOutputKB, p.MaxRepeatErrors)
+		if p.MaxMemoryMB > 0 || p.MaxCPUPercent > 0 {
+			fmt.Printf("Caps per task: memory %d MB, CPU %d%% (zero means no cap).\n", p.MaxMemoryMB, p.MaxCPUPercent)
+		}
+		if p.StartAt > 0 {
+			fmt.Println("Scheduled:", time.UnixMilli(p.StartAt))
+		}
+		if p.MaxTokens > 0 || p.MaxCostUSD > 0 {
+			fmt.Printf("Per task: %d tokens, $%g (zero means uncapped)\n", p.MaxTokens, p.MaxCostUSD)
+		}
 		if p.CheckCmd != "" {
 			fmt.Println("Check:", p.CheckCmd)
 		}
@@ -432,6 +467,10 @@ func startDream(call dreamCall, f *flags) error {
 	}
 	if f.set["json"] {
 		return printJSON(run)
+	}
+	if run.Status == "scheduled" {
+		fmt.Println("Scheduled", run.ID, time.UnixMilli(run.StartAt))
+		return nil
 	}
 	fmt.Printf("Started %s · %d tasks from %s · %s uses its configured permissions\n", run.ID, len(p.Tasks), p.Base, p.Agent)
 	fmt.Printf("hyla dream report %s\nhyla dream stop %s\n", run.ID, run.ID)
@@ -469,6 +508,9 @@ func dreamReport(run proto.FactoryRun) string {
 		title, _, _ := strings.Cut(task.Prompt, "\n")
 		status := dreamTaskStatus(run, task)
 		fmt.Fprintf(&b, "\n%s · %s · %s\n", title, status, task.Branch)
+		if task.Tokens > 0 || task.CostUSD > 0 {
+			fmt.Fprintf(&b, "  %d tokens · $%.4f\n", task.Tokens, task.CostUSD)
+		}
 		for _, detail := range []string{task.TripReason, task.Error} {
 			if detail != "" {
 				fmt.Fprintln(&b, detail)

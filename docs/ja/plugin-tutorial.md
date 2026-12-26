@@ -16,7 +16,7 @@ Hyla のプラグインは、Hyla 自体を作り直さずに拡張します。�
 このページで各層を一つずつ作ります。リファレンスは[プラグイン](./plugins.md)にあります——マニフェストの全フィールド、RPC メソッド、UI ノード、権限スコープ、エラーコード。
 
 ::: tip
-完成したプラグインを最短で見るなら、プラグインマーケットプレイスの公式プラグイン **`hyla.magpie`** です。情報パネルにカードを描き、パレットのアクションと設定を持っています。ソースは [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins) の `plugins/magpie`。
+完成したプラグインを最短で見るなら、プラグインマーケットの公式プラグイン **`hyla.magpie`** です。情報パネルにカードを描き、パレットのアクションと設定を持っています。ソースは [smallnest/hyla-plugins](https://github.com/smallnest/hyla-plugins) の `plugins/magpie`。
 :::
 
 ## はじめる前に

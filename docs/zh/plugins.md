@@ -187,6 +187,7 @@ CUSTOM_FLAG = "1"
 
 `[[actions]]` 里的动作会自动限定为 `<plugin-id>.<action-id>`（若 `id` 已以 `<plugin-id>.` 或 `plugin.` 开头则不变）。全局动作和快捷键可以直接引用这个限定后的 ID，无需改动 Hyla 的静态动作表。
 
+<a id="permission-scopes"></a>
 ### 权限范围
 
 每个从插件到宿主的 RPC 都经过宿主 RPC 网关，网关按 `plugins.json` 里的 `grantedPermissions` 校验，未授予时返回 JSON-RPC 错误 `-32001`（`ErrCodePermissionDenied`）。
@@ -546,7 +547,7 @@ cd inspector-webview
 hyla plugin link . --grant-all
 ```
 
-在 Hyla 里打开 **插件** 菜单或命令面板（`Cmd+K`），运行 **Open inspector-webview**。`web/index.html` 里的页面通过 `/_hyla/theme.css` 自动继承 Hyla 的实时主题，并通过 `/_hyla/bridge.js` 调用 `await window.hyla.rpc("ping", { hello: "hyla" })`，由 `src/plugin.ts` 里的 `webview.rpc` 处理。
+在 Hyla 里打开 **插件** 菜单或命令面板（<kbd>⌘</kbd> <kbd>P</kbd>），运行 **Open inspector-webview**。`web/index.html` 里的页面通过 `/_hyla/theme.css` 自动继承 Hyla 的实时主题，并通过 `/_hyla/bridge.js` 调用 `await window.hyla.rpc("ping", { hello: "hyla" })`，由 `src/plugin.ts` 里的 `webview.rpc` 处理。
 
 ---
 

@@ -26,7 +26,7 @@ A click on a subagent goes to its pane. The ones that still run come first; the 
 
 Hyla reads the agent's own records: Claude Code's transcript of the session, where each `Agent` call is a subagent, OpenCode's store, where a subtask is one, and Pigo's `task` calls. Pigo also publishes live snapshots of its subagents' status, which show what a running one does now. A subagent that has not finished yet shows as running, because its result is not in the transcript.
 
-Claude Code also tells Hyla as each subagent starts and ends, through the hooks `hyla skill setup` installs (`SubagentStart` and `SubagentStop`). That is what makes a subagent show the step it runs now: Hyla reads the subagent's own transcript, which the hook points it at. Hyla works without those hooks too, from the records alone, one read behind; **Settings › Integrations** says when the hooks an older Hyla installed want updating.
+Claude Code also tells Hyla as each subagent starts and ends, through the hooks `hyla skill setup` installs (`SubagentStart` and `SubagentStop`). That is what makes a subagent show the step it runs now: Hyla reads the subagent's own transcript, which the hook points it at. Hyla works without those hooks too, from the records alone, one read behind; **Settings › Agents** says when the hooks an older Hyla installed want updating.
 
 ## What it does not show
 

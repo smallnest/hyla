@@ -57,7 +57,7 @@ func HookCmd(args []string) error {
 		return preToolUseHook(agent, pane, in.Cwd, in.ToolName, in.ToolInput)
 	}
 	if in.Event == "UserPromptSubmit" {
-		return nil // cli.UserPromptSubmitHook, which agenthooks cannot importpane, os.Getenv("HYLA_SESSION"))
+		return userPromptSubmitHook(pane, os.Getenv("HYLA_SESSION"))
 	}
 	// A subagent's start and its end: the agents the pane's agent gave its
 	// work to, which the Subagents view lists.
@@ -340,19 +340,60 @@ func hookContext(c *client.Client, pane, sid string, away bool) string {
 				b.WriteString(ctxBlock)
 			}
 		}
+		var swarm proto.SwarmBoardResult
+		if c.Call("swarm.board", proto.SwarmBoardParams{Session: sid, Pane: pane, UnreadOnly: true}, &swarm) == nil {
+			if swBlock := FormatSwarmContext(swarm, true); swBlock != "" {
+				b.WriteByte('\n')
+				b.WriteString(swBlock)
+			}
+		}
 	}
 	return b.String()
 }
 
+func userPromptSubmitHook(pane, sid string) error {
+	if pane == "" && sid == "" {
+		return nil
+	}
+	c, err := client.Connect(true)
+	if err != nil {
+		return nil
+	}
+	defer c.Close()
+
+	var delta proto.ContextDeltaResult
+	if sid != "" {
+		_ = c.Call("context.delta", proto.ContextDeltaParams{Session: sid, Pane: pane}, &delta)
+	}
+	var swarm proto.SwarmBoardResult
+	_ = c.Call("swarm.board", proto.SwarmBoardParams{Session: sid, Pane: pane, UnreadOnly: true}, &swarm)
+	out, ok := userPromptSubmitCombinedOutput(delta, swarm)
+	if !ok {
+		return nil
+	}
+	_, err = os.Stdout.Write(append(out, '\n'))
+	return err
+}
+
 func userPromptSubmitOutput(delta proto.ContextDeltaResult) ([]byte, bool) {
-	block := FormatContextDelta(delta)
-	if block == "" {
+	return userPromptSubmitCombinedOutput(delta, proto.SwarmBoardResult{})
+}
+
+func userPromptSubmitCombinedOutput(delta proto.ContextDeltaResult, swarm proto.SwarmBoardResult) ([]byte, bool) {
+	var parts []string
+	if block := FormatContextDelta(delta); block != "" {
+		parts = append(parts, block)
+	}
+	if block := FormatSwarmDelta(swarm); block != "" {
+		parts = append(parts, block)
+	}
+	if len(parts) == 0 {
 		return nil, false
 	}
 	b, err := json.Marshal(map[string]any{
 		"hookSpecificOutput": map[string]string{
 			"hookEventName":     "UserPromptSubmit",
-			"additionalContext": block,
+			"additionalContext": strings.Join(parts, "\n"),
 		},
 	})
 	if err != nil {
@@ -502,4 +543,59 @@ func FormatContextDelta(delta proto.ContextDeltaResult) string {
 	}
 	b.WriteString("</hyla-session-context>")
 	return b.String()
+}
+
+// FormatSwarmDelta formats unread swarm board updates for incremental injection.
+func FormatSwarmDelta(res proto.SwarmBoardResult) string {
+	if res.SwarmID == "" || len(res.Messages) == 0 {
+		return ""
+	}
+	return FormatSwarmContext(res, false)
+}
+
+// FormatSwarmContext formats swarm membership and unread board posts.
+func FormatSwarmContext(res proto.SwarmBoardResult, includeRoster bool) string {
+	if res.SwarmID == "" {
+		return ""
+	}
+	if !includeRoster && len(res.Messages) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "<hyla-swarm id=%q", res.SwarmID)
+	if res.Title != "" {
+		fmt.Fprintf(&b, " title=%q", res.Title)
+	}
+	if res.Member != "" {
+		fmt.Fprintf(&b, " member=%q", res.Member)
+	}
+	b.WriteString(">\n")
+	if includeRoster && len(res.Members) > 0 {
+		b.WriteString("Swarm roster:\n")
+		for _, m := range res.Members {
+			if m.State == "killed" {
+				continue
+			}
+			fmt.Fprintf(&b, "- @%s (%s, %s, %s)\n", m.Name, cmpSwarmOr(m.Role, "member"), cmpSwarmOr(m.Agent, "agent"), m.State)
+		}
+	}
+	if len(res.Messages) > 0 {
+		b.WriteString("Unread swarm board messages:\n")
+		for _, msg := range res.Messages {
+			ch := ""
+			if msg.Channel != "" {
+				ch = " [#" + msg.Channel + "]"
+			}
+			fmt.Fprintf(&b, "- #%d%s @%s: %s\n", msg.Seq, ch, msg.From, msg.Body)
+		}
+	}
+	b.WriteString("</hyla-swarm>")
+	return b.String()
+}
+
+func cmpSwarmOr(a, b string) string {
+	if strings.TrimSpace(a) != "" {
+		return a
+	}
+	return b
 }

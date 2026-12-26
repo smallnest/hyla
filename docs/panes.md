@@ -90,7 +90,7 @@ It splits beside the pane you are in and shows that pane's agent, and it stays w
 
 Hyla reads Claude Code's, Codex's, DeepSeek Harness's, OpenCode's and Pigo's records, beside the agent's conversation. OpenCode keeps its conversations in a database of its own, which Hyla opens read only, so a running agent goes on writing it. A pane that runs no agent Hyla reads says so in place of the turns. The agents an agent gave its work to have a [view of their own](./subagents.md), and a pane.
 
-From a shell, or an agent, `hyla do timeline.open` splits one.
+From a shell, or an agent, `hyla do hyla.timeline.open` splits one.
 
 ## Subagents panes
 
@@ -108,11 +108,9 @@ From a shell, or an agent, `hyla do subagents.open` splits one. The pane's steps
 
 A chat pane shows the session's conversation with its agent as a chat: what you asked, the words and reasoning the agent wrote, and the tools it ran, each with how long it took, from the agent's own records. Tools the agent ran one after another fold into one row, which a click opens; a step that runs now shows its length and a button that stops it.
 
-| Action      | Shortcut                               |
-| ----------- | -------------------------------------- |
-| Toggle Chat | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>C</kbd> |
+Choose **Toggle Chat** in the command palette (<kbd>⌘</kbd> <kbd>P</kbd>) to give the pane in front the chat in place of its terminal, and back. No menu lists it, it has no shortcut, and `hyla do` cannot run it.
 
-The prompt at its foot goes to the pane's terminal, as one typed there would: the agent runs it in a turn of its own. A pane whose agent runs without a terminal, as a Feishu chat's does, shows the chat as it opens, and `hyla do pane.chat` toggles it, as Pane › Toggle Chat does.
+The prompt at its foot goes to the pane's terminal, as one typed there would: the agent runs it in a turn of its own. A pane whose agent runs without a terminal, as a Feishu chat's does, shows the chat as it opens.
 
 ## The Info view
 
@@ -125,7 +123,7 @@ The side panel shows an Info view of the session's pane. The view shows:
 
 ## Working across panes
 
-Panes keep isolated conversations by default, and coordinate intentionally through five interaction modes — **Cross-Pane Handoff** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd>), the **Shared Context Board** (`hyla context`), **Fork Agent Session** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd>), **Cross-Review** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd>), and direct **`hyla` CLI & path claims**. See [Working Across Panes](./pane-collaboration.md).
+Panes keep isolated conversations by default, and coordinate intentionally through six interaction modes — **Cross-Pane Handoff** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd>), the **Shared Context Board** (`hyla context`), **Fork Agent Session** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>F</kbd>), **Cross-Review** (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd>), **[Hyla Swarm](./swarm.md)** (`hyla swarm`), and direct **`hyla` CLI & path claims**. See [Working Across Panes](./pane-collaboration.md).
 
 When the **Magpie** plugin (`hyla.magpie`, installable from **Settings › Plugins › Plugin Marketplace**) is installed and Magpie runs on this machine, the view shows its card. Magpie is a gateway for coding agents. The card shows:
 

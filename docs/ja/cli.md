@@ -207,23 +207,40 @@ hyla mq approve <lane-id>
 hyla claim add "internal/auth/*" --mode block
 hyla clash check --base main --branches feat/a,feat/b --cmd "go test ./..."
 
-hyla checkpoint ls
-hyla checkpoint create --label "before refactor"
-hyla checkpoint restore <checkpoint-id>
-hyla checkpoint fork <checkpoint-id> --branch exp/alt
-hyla checkpoint cherry-pick <checkpoint-id> [--target pane|dir]
-hyla checkpoint rebase <to-id> [--from <id>] [--base main] [--branch name]
-hyla checkpoint bisect --cmd "go test ./..." [--from <id>] [--to <id>] [--timeout 5m]
-hyla checkpoint replay <checkpoint-id> [--agent codex] [--prompt "…"]
-hyla checkpoint blame internal/daemon/factory.go:154
 hyla rule add "生 SQL 連結を禁止" --file internal/db/query.go
 
-hyla factory start --issues 17,20 --agent claude --cmd "go test ./..." --auto-enqueue
+hyla universe start --agents claude,codex "<prompt>"
+hyla universe preview <arena-id> --pane
+hyla universe preview <arena-id> --cmd "npm run dev -- --port {port}" --pane
+hyla universe combine <arena-id> "<request>"
+
+hyla dream start --modes quality,testing --cmd "go test ./..." --max-minutes 45
+hyla dream start --at 23:00 --agent claude --max-tokens 80000 --max-cost-usd 2 --dry-run
+hyla dream ls
+hyla dream report [run-id] --pane
+hyla dream review [run-id] [--pane] [--json]
+hyla dream replay <run-id> [task|index] [--agent codex]
+hyla dream stop <run-id>
+
+hyla wormhole pack ../transfer [--repo .] [--from <pane>] [--task "<task>"]
+hyla wormhole open ./transfer ./new-project [--agent claude]
+
+hyla swarm init "Auth Migration" --goal "Move sessions to JWT"
+hyla swarm add api --role "Backend Engineer" --agent claude --files "internal/auth/*" "Implement JWT middleware"
+hyla swarm add ui --role "Frontend Engineer" --agent codex --workspace worktree "Update login flow"
+hyla swarm status
+hyla swarm wait --mentions --timeout 20m
+hyla swarm board --unread
+hyla swarm send api "Use 15m token expiry"
+hyla swarm overview --open
+hyla swarm done "Auth migration shipped"
+
+hyla factory start --issues 17,20 --agent claude --max-memory-mb 2048 --max-cpu-percent 300 --cmd "go test ./..." --auto-enqueue
 hyla factory status <run-id>
 hyla factory digest <run-id> --feishu-chat <chat-id>
 ```
 
-[マルチエージェント・アリーナ & クロスレビュー](./arena.md)、[Parallel Universe（並列宇宙プログラミング）](./universe.md)、[Dream Mode（夢見モード）](./dream.md)、[Git for AI](./git-for-ai.md)、[マージキュー & ブラウザ検証ゲート](./merge-queue.md)、[ガードレール、タイムトラベル & 夜間ファクトリ](./factory.md) を参照してください。
+[マルチエージェント・アリーナ & クロスレビュー](./arena.md)、[Parallel Universe（並列宇宙プログラミング）](./universe.md)、[Dream Mode（夢見モード）](./dream.md)、[Agent Wormhole](./wormhole.md)、[Hyla Swarm](./swarm.md)、[マージキュー & ブラウザ検証ゲート](./merge-queue.md)、[ガードレール、却下してルール化 & 夜間ファクトリ](./factory.md) を参照してください。
 
 ## 構成とセットアップ
 
@@ -236,6 +253,13 @@ hyla config check                # 不明なキーと不正な値を報告
 hyla doctor                      # このマシンの Hyla を調べ、直し方を示す
 hyla projects                    # プロジェクトを一覧
 hyla skill setup                 # コーディングエージェントに hyla の使い方を教える
+hyla skill status
+hyla skill show hyla
+hyla skill show universe
+hyla skill show dream
+hyla skill show wormhole
+hyla skill show pane-swarm
+hyla do workspace.open           # AI ワークスペースを開く
 hyla daemon status|stop|restart  # hylad を管理
 hyla daemon install-service      # マシンの起動とともに hylad を実行（systemd、launchd）
 hyla daemon serve                # サービスマネージャ向けに hylad をフォアグラウンドで実行
@@ -294,13 +318,28 @@ hyla pocket token                #   とパスワード
 
 ## アプリのアクションを実行する
 
-`hyla do` は、メニューと同じアプリのアクションをどれでも実行します。**設定 › エージェント** のリモート操作（デフォルトでオン）が必要です。
+`hyla actions` で `hyla do` から実行可能な操作を確認できます。**設定 › エージェント** のリモート操作（デフォルトでオン）が必要です。
 
 ```sh
 hyla actions                     # 一覧を表示
 hyla do pane.split.right
 hyla do pane.browser url=localhost:3000
 hyla do sidebar.toggle
+hyla do dream.open
+hyla do swarm.open
+```
+
+## 画像を表示する
+
+`hyla view` は Kitty グラフィックスプロトコルで画像（PNG、JPEG、GIF、WebP、BMP、TIFF）をターミナルに表示します。大きな画像は縦横比を保ったまま自動的に縮小してターミナルに収めます。
+
+```sh
+hyla view photo.jpg              # ターミナルに収める
+hyla view -w 60 photo.jpg        # 60 列以内に収める
+hyla view --height 20 photo.jpg  # 20 行以内に収める
+hyla view -s 60x20 photo.jpg     # 60×20 セル以内に収める
+hyla view --original icon.png    # 元の 1:1 ピクセルサイズで表示
+cat chart.png | hyla view        # 標準入力から読む（または "-" を渡す）
 ```
 
 ## ヘルプと補完

@@ -1483,120 +1483,6 @@ type (
 		DurationMs    int64    `json:"durationMs"`
 	}
 
-	// Checkpoint records a recoverable turn/manual git tree snapshot for time-travel.
-	Checkpoint struct {
-		ID             string `json:"id"`
-		SessionID      string `json:"sessionId,omitempty"`
-		PaneID         string `json:"paneId,omitempty"`
-		Agent          string `json:"agent,omitempty"`
-		AgentSessionID string `json:"agentSessionId,omitempty"`
-		Root           string `json:"root"`
-		Tree           string `json:"tree"`
-		Label          string `json:"label,omitempty"`
-		Auto           bool   `json:"auto,omitempty"`
-		At             int64  `json:"at"`
-	}
-	CheckpointListParams struct {
-		Target string `json:"target,omitempty"` // pane, session, or repo root
-		Limit  int    `json:"limit,omitempty"`
-	}
-	CheckpointCreateParams struct {
-		Target string `json:"target,omitempty"`
-		Label  string `json:"label,omitempty"`
-	}
-	CheckpointRestoreParams struct {
-		ID    string `json:"id"`
-		Force bool   `json:"force,omitempty"`
-	}
-	CheckpointRestoreResult struct {
-		Restored       Checkpoint `json:"restored"`
-		SafetyBackupID string     `json:"safetyBackupId,omitempty"`
-	}
-	CheckpointForkParams struct {
-		ID     string `json:"id"`
-		Branch string `json:"branch,omitempty"`
-	}
-	CheckpointForkResult struct {
-		Session    Session    `json:"session"`
-		Checkpoint Checkpoint `json:"checkpoint"`
-		Branch     string     `json:"branch"`
-	}
-	CheckpointCherryPickParams struct {
-		ID     string `json:"id"`
-		Target string `json:"target,omitempty"` // pane/session or directory; default the checkpoint's repo
-	}
-	CheckpointCherryPickResult struct {
-		Checkpoint     Checkpoint `json:"checkpoint"`
-		Root           string     `json:"root"`
-		Patch          string     `json:"patch"`
-		Files          []string   `json:"files"`
-		SafetyBackupID string     `json:"safetyBackupId,omitempty"`
-	}
-	CheckpointRebaseParams struct {
-		From   string `json:"from,omitempty"` // checkpoint starting the segment; default the one before To
-		To     string `json:"to"`
-		Base   string `json:"base,omitempty"` // branch or commit to replay onto; default the repo's default branch
-		Branch string `json:"branch,omitempty"`
-	}
-	CheckpointRebaseResult struct {
-		Session Session    `json:"session"`
-		From    Checkpoint `json:"from"`
-		To      Checkpoint `json:"to"`
-		Branch  string     `json:"branch"`
-		Files   []string   `json:"files"`
-	}
-	CheckpointBisectParams struct {
-		Target    string `json:"target,omitempty"` // pane/session or directory
-		From      string `json:"from,omitempty"`   // oldest checkpoint id to test
-		To        string `json:"to,omitempty"`     // newest checkpoint id to test
-		Check     string `json:"check"`            // shell command: exit 0 is good, anything else is bad
-		TimeoutMs int    `json:"timeoutMs,omitempty"`
-	}
-	CheckpointBisectStep struct {
-		Checkpoint Checkpoint `json:"checkpoint"`
-		OK         bool       `json:"ok"`
-		ExitCode   int        `json:"exitCode"`
-		Output     string     `json:"output,omitempty"`
-	}
-	CheckpointBisectResult struct {
-		Total    int                    `json:"total"`
-		FirstBad *Checkpoint            `json:"firstBad,omitempty"`
-		LastGood *Checkpoint            `json:"lastGood,omitempty"`
-		Steps    []CheckpointBisectStep `json:"steps"`
-		AllGood  bool                   `json:"allGood,omitempty"`
-		AllBad   bool                   `json:"allBad,omitempty"`
-	}
-	CheckpointReplayParams struct {
-		ID     string `json:"id"`
-		Agent  string `json:"agent,omitempty"`  // default the checkpoint's agent
-		Prompt string `json:"prompt,omitempty"` // default the instruction recorded in the timeline
-		Branch string `json:"branch,omitempty"`
-	}
-	CheckpointReplayResult struct {
-		Session    Session    `json:"session"`
-		Checkpoint Checkpoint `json:"checkpoint"`
-		Branch     string     `json:"branch"`
-		Agent      string     `json:"agent"`
-		Prompt     string     `json:"prompt"`
-	}
-	CheckpointBlameParams struct {
-		Target string `json:"target,omitempty"` // pane/session or directory
-		Path   string `json:"path"`             // slash-separated, relative to the repo root
-		Line   int    `json:"line"`             // 1-based
-	}
-	CheckpointBlameResult struct {
-		Path           string      `json:"path"`
-		Line           int         `json:"line"`
-		Text           string      `json:"text"`
-		Checkpoint     *Checkpoint `json:"checkpoint,omitempty"`
-		Instruction    string      `json:"instruction,omitempty"`
-		InstructionAt  int64       `json:"instructionAt,omitempty"`
-		SessionID      string      `json:"sessionId,omitempty"`
-		PaneID         string      `json:"paneId,omitempty"`
-		Agent          string      `json:"agent,omitempty"`
-		AgentSessionID string      `json:"agentSessionId,omitempty"`
-		Decision       string      `json:"decision,omitempty"`
-	}
 	RuleAddParams struct {
 		Target  string `json:"target,omitempty"` // pane/session or dir
 		Dir     string `json:"dir,omitempty"`
@@ -1613,22 +1499,27 @@ type (
 
 	// FactoryTask tracks a single overnight autonomous task/issue run.
 	FactoryTask struct {
-		ID         string `json:"id"`
-		Issue      int    `json:"issue,omitempty"`
-		Title      string `json:"title,omitempty"`
-		Prompt     string `json:"prompt"`
-		Branch     string `json:"branch,omitempty"`
-		SessionID  string `json:"sessionId,omitempty"`
-		PaneID     string `json:"paneId,omitempty"`
-		Worktree   string `json:"worktree,omitempty"`
-		LaneID     string `json:"laneId,omitempty"`
-		Status     string `json:"status"` // "queued", "running", "verified", "failed", "tripped", "stopped"
-		TripReason string `json:"tripReason,omitempty"`
-		Error      string `json:"error,omitempty"`
-		StartedAt  int64  `json:"startedAt,omitempty"`
-		EndedAt    int64  `json:"endedAt,omitempty"`
+		Tokens     int     `json:"tokens,omitempty"`
+		CostUSD    float64 `json:"costUsd,omitempty"`
+		ID         string  `json:"id"`
+		Issue      int     `json:"issue,omitempty"`
+		Title      string  `json:"title,omitempty"`
+		Prompt     string  `json:"prompt"`
+		Branch     string  `json:"branch,omitempty"`
+		SessionID  string  `json:"sessionId,omitempty"`
+		PaneID     string  `json:"paneId,omitempty"`
+		Worktree   string  `json:"worktree,omitempty"`
+		LaneID     string  `json:"laneId,omitempty"`
+		Status     string  `json:"status"` // "queued", "running", "verified", "failed", "tripped", "stopped"
+		TripReason string  `json:"tripReason,omitempty"`
+		Error      string  `json:"error,omitempty"`
+		StartedAt  int64   `json:"startedAt,omitempty"`
+		EndedAt    int64   `json:"endedAt,omitempty"`
 	}
 	FactoryRun struct {
+		MaxTokens       int           `json:"maxTokens,omitempty"`
+		MaxCostUSD      float64       `json:"maxCostUsd,omitempty"`
+		StartAt         int64         `json:"startAt,omitempty"`
 		Dream           bool          `json:"dream,omitempty"`
 		ID              string        `json:"id"`
 		Repo            string        `json:"repo"`
@@ -1642,6 +1533,8 @@ type (
 		MaxMinutes      int           `json:"maxMinutes"`
 		MaxOutputKB     int           `json:"maxOutputKb"`
 		MaxRepeatErrors int           `json:"maxRepeatErrors"`
+		MaxMemoryMB     int           `json:"maxMemoryMb,omitempty"`
+		MaxCPUPercent   int           `json:"maxCpuPercent,omitempty"`
 		AutoEnqueue     bool          `json:"autoEnqueue,omitempty"`
 		Status          string        `json:"status"` // "running", "done", "stopped"
 		CreatedAt       int64         `json:"createdAt"`
@@ -1649,6 +1542,9 @@ type (
 		Tasks           []FactoryTask `json:"tasks"`
 	}
 	FactoryStartParams struct {
+		MaxTokens       int      `json:"maxTokens,omitempty"`
+		MaxCostUSD      float64  `json:"maxCostUsd,omitempty"`
+		StartAt         int64    `json:"startAt,omitempty"`
 		Dream           bool     `json:"dream,omitempty"`
 		Repo            string   `json:"repo,omitempty"`
 		Base            string   `json:"base,omitempty"`
@@ -1664,6 +1560,8 @@ type (
 		MaxDurationMs   int64    `json:"maxDurationMs,omitempty"`
 		MaxOutputKB     int      `json:"maxOutputKb,omitempty"`
 		MaxRepeatErrors int      `json:"maxRepeatErrors,omitempty"`
+		MaxMemoryMB     int      `json:"maxMemoryMb,omitempty"`
+		MaxCPUPercent   int      `json:"maxCpuPercent,omitempty"`
 		AutoEnqueue     bool     `json:"autoEnqueue,omitempty"`
 	}
 	FactoryStatusParams struct {

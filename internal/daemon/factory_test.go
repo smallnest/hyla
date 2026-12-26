@@ -95,3 +95,69 @@ func TestFactoryRunCircuitBreakerAndDigest(t *testing.T) {
 		t.Fatalf("unexpected digest:\n%s", dig.Markdown)
 	}
 }
+
+// A run's memory and CPU caps trip the task whose process tree passes them,
+// like the wall-clock and output limits do.
+func TestFactoryRunMemoryAndCPUCaps(t *testing.T) {
+	cases := []struct {
+		name   string
+		usage  func(int) (float64, float64, error)
+		params proto.FactoryStartParams
+		want   string
+	}{
+		{
+			name:   "unavailable",
+			usage:  func(int) (float64, float64, error) { return 0, 0, context.DeadlineExceeded },
+			params: proto.FactoryStartParams{MaxMemoryMB: 1024},
+			want:   "resource sampling failed",
+		}, {
+			name:   "memory",
+			usage:  func(int) (float64, float64, error) { return 4096, 0, nil },
+			params: proto.FactoryStartParams{MaxMemoryMB: 1024},
+			want:   "memory cap exceeded",
+		},
+		{
+			name:   "cpu",
+			usage:  func(int) (float64, float64, error) { return 0, 400, nil },
+			params: proto.FactoryStartParams{MaxCPUPercent: 100},
+			want:   "CPU cap exceeded",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := testDaemon(t)
+			repo := initTestGitRepo(t)
+			d.processUsage = tc.usage
+			p := tc.params
+			p.Repo, p.Base, p.Agent, p.Tasks, p.MaxParallel = repo, "main", "sleep", []string{"30"}, 1
+			p.MaxDurationMs = 8000
+			run, err := d.factoryStart(p)
+			if err != nil {
+				t.Fatalf("factoryStart: %v", err)
+			}
+			deadline := time.Now().Add(8 * time.Second)
+			var final proto.FactoryRun
+			for time.Now().Before(deadline) {
+				st, err := d.factoryStatus(run.ID)
+				if err == nil && st.Status == "done" {
+					final = st
+					break
+				}
+				time.Sleep(40 * time.Millisecond)
+			}
+			t.Cleanup(func() {
+				for _, task := range final.Tasks {
+					if task.SessionID != "" {
+						_ = d.closeSession(proto.CloseParams{ID: task.SessionID, RemoveWorktree: true, Force: true})
+					}
+				}
+			})
+			if len(final.Tasks) != 1 || final.Tasks[0].Status != "tripped" || !strings.Contains(final.Tasks[0].TripReason, tc.want) {
+				t.Fatalf("expected a tripped task naming %q, got %+v", tc.want, final)
+			}
+			if final.MaxMemoryMB != p.MaxMemoryMB || final.MaxCPUPercent != p.MaxCPUPercent {
+				t.Fatalf("caps not kept on the run: %+v", final)
+			}
+		})
+	}
+}
