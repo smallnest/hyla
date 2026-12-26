@@ -9,8 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test
+  tests:
+    name: Test (${{ matrix.mode }})
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [standard, race]
     needs: native
     runs-on: ubuntu-latest
     steps:
@@ -18,6 +22,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - uses: ./.github/actions/go-build-cache
+        with:
+          workload: test-${{ matrix.mode }}
       # The copy of hylad's code that package buildinfo embeds.
       - run: go generate ./internal/buildinfo
       # libghostty-vt, which the tests' terminals load, comes from the
@@ -40,34 +47,71 @@ jobs:
       # A cache hit is the native job's: its file, under its SHA-256.
       - name: Check the library
         run: echo "${{ steps.lib.outputs.sha }}  $HOME/.cache/mygo/natives/${{ steps.lib.outputs.sha }}/${{ steps.lib.outputs.name }}" | sha256sum -c -
-      - name: Vet
-        run: go vet ./...
       - name: Test
-        run: go test ./internal/...
+        if: matrix.mode == 'standard'
+        run: go test -count=1 ./internal/...
       - name: Test (race)
+        if: matrix.mode == 'race'
         run: |
           set -eu
-          go test -race $(go list ./internal/... | grep -v '^hyla/internal/app/window$')
-          go test -race -short ./internal/app/window
-      - name: Build for every platform
-        run: |
-          set -eu
-          for os in linux darwin windows; do
-            GOOS=$os go build ./...
-          done
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/hyla-server
+          go list ./internal/... > "$RUNNER_TEMP/packages"
+          grep -vxF 'hyla/internal/app/window' "$RUNNER_TEMP/packages" > "$RUNNER_TEMP/non-window"
+          mapfile -t packages < "$RUNNER_TEMP/non-window"
+          go test -race -count=1 "${packages[@]}"
+          go test -race -count=1 -short ./internal/app/window
+
+  compile:
+    name: Build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux, darwin, windows, linux-arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: ./.github/actions/go-build-cache
+        with:
+          workload: build-${{ matrix.target }}
+      - run: go generate ./internal/buildinfo
+      - name: Vet
+        if: matrix.target == 'linux'
+        run: go vet ./...
+      - name: Build
+        if: matrix.target != 'linux-arm64'
+        run: GOOS=${{ matrix.target }} go build ./...
+      - name: Build ARM64 server
+        if: matrix.target == 'linux-arm64'
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/hyla-server
       - name: Check the install scripts
+        if: matrix.target == 'linux'
         run: |
           sh -n scripts/install-server.sh
           sh -n scripts/build-server.sh
           sh -n scripts/build-beacontower.sh
           sh -n scripts/install-beacontower.sh
+          sh -n scripts/build-dev.sh
+          # PowerShell expands the variables inside this argument.
+          # shellcheck disable=SC2016
           pwsh -NoProfile -Command '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/install-server.ps1), [ref]$null, [ref]$e) | Out-Null; if ($e) { $e; exit 1 }'
+
+  # Preserve the existing Test check for branch protection.
+  test:
+    name: Test
+    needs: [tests, compile]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = success && test "${{ needs.compile.result }}" = success
 
   # The server build, built and run on each of its platforms.
   server:
     name: Server
     uses: ./.github/workflows/server.yml
+    with:
+      parallel: true
 
   # Go plugin SDK: vetted and tested with -race.
   sdk:
@@ -128,10 +172,12 @@ jobs:
           # https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.
           jq -r '.libraries[] | select(.name == "libghostty-vt") | .files["linux-amd64"].url' "$dir/mygo-plugin.json" > "$RUNNER_TEMP/url"
           sed 's|.*/releases/download/||; s|/.*||' "$RUNNER_TEMP/url" > "$RUNNER_TEMP/tag"
-          echo "sha=$(cat "$RUNNER_TEMP/sha")" >> "$GITHUB_OUTPUT"
-          echo "asset=$(cat "$RUNNER_TEMP/asset")" >> "$GITHUB_OUTPUT"
-          echo "name=$(cat "$RUNNER_TEMP/name")" >> "$GITHUB_OUTPUT"
-          echo "tag=$(cat "$RUNNER_TEMP/tag")" >> "$GITHUB_OUTPUT"
+          {
+            echo "sha=$(cat "$RUNNER_TEMP/sha")"
+            echo "asset=$(cat "$RUNNER_TEMP/asset")"
+            echo "name=$(cat "$RUNNER_TEMP/name")"
+            echo "tag=$(cat "$RUNNER_TEMP/tag")"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: cache
         with:

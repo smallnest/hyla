@@ -8,6 +8,11 @@ name: Server build
 # requests; release.yml before it signs what it built.
 on:
   workflow_call:
+    inputs:
+      parallel:
+        description: Build separate platform artifacts in CI
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -15,18 +20,35 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    name: Build (${{ matrix.target }})
+    # Release signing downloads a single artifact named server.
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.parallel && '["linux-amd64","linux-arm64","darwin-amd64","darwin-arm64","windows-amd64","windows-arm64"]' || '["all"]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - uses: ./.github/actions/go-build-cache
+        if: inputs.parallel
+        with:
+          workload: server-${{ matrix.target }}
       - name: Build
-        run: sh scripts/build-server.sh
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [[ "$TARGET" == all ]]; then
+            sh scripts/build-server.sh
+          else
+            sh scripts/build-server.sh "${TARGET/-//}"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: server
+          name: ${{ inputs.parallel && format('server-{0}', matrix.target) || 'server' }}
           path: |
             build/server/*.tar.gz
             build/server/*.zip
@@ -52,7 +74,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
-          name: server
+          name: ${{ inputs.parallel && format('server-{0}-{1}', matrix.os, matrix.arch) || 'server' }}
           path: build/server
       - name: Install Rosetta
         if: matrix.as != ''

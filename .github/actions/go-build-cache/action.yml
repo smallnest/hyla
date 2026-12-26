@@ -1,0 +1,17 @@
+name: Go build cache
+description: Keep compiled packages for each Linux CI workload separate.
+inputs:
+  workload:
+    description: Compilation mode and target
+    required: true
+runs:
+  using: composite
+  steps:
+    # setup-go shares the module download cache. Give each workload its own
+    # GOCACHE so the first job to finish cannot fill every job's cache.
+    - shell: bash
+      run: echo "GOCACHE=$RUNNER_TEMP/hyla-go-build" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/hyla-go-build
+        key: hyla-go-${{ runner.os }}-${{ runner.arch }}-${{ inputs.workload }}-${{ hashFiles('go.mod', 'go.sum') }}
