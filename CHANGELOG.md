@@ -4,15 +4,18 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
-## Unreleased
+## 3.54.0
 
-- **AI Workspace** (Cmd/Ctrl+Shift+I) suggests prompts for four workflows. Skill setup preserves conflicting third-party skills.
-
-- `hyla wormhole pack` and `open` transfer a Git checkout and optional task history through a private directory.
-- Dream runs support one-time scheduling and per-task Claude budgets. The Session menu now includes Review Dreams and Swarm Board.
-
-- **Parallel Universe previews start themselves and mirror more**: `hyla universe preview <id>` reads the dev command from each worktree when `--cmd` is omitted (`package.json` scripts with the lockfile's package manager, `deno.json` tasks, a `Makefile` dev/serve/start target, Django, Cargo, Go, or a lone `index.html`), and passes the reserved port in `PORT` and `HOST` (`--port` for Vite). "Mirror" now syncs eligible form fields by id, name or DOM path with focus, and the route each pane moves to, `pushState` included. (see [Parallel Universe](./docs/universe.md))
-- **A dream can cap memory and CPU**: `hyla dream start --max-memory-mb N --max-cpu-percent N` trips a task whose process tree passes the cap, as the minute, output, concurrency and repeated-error limits do. (see [Dream Mode](./docs/dream.md))
+- **AI Workspace** (Cmd/Ctrl+Shift+I) suggests prompts for four workflows (Swarm, Wormhole, Universe and Dream). Skill setup preserves conflicting third-party skills, and the retired AI history and screen selection workflows are gone.
+- **Checkpoints can cherry-pick, rebase, bisect, replay and blame**: `hyla checkpoint cherry-pick <id>` applies one turn's changes to a working tree, `rebase` replays a segment on a new base, `bisect` finds the first checkpoint where a check fails, `replay` retries a recorded instruction in a worktree with an agent pane, and `blame <file>[:line]` links a line to its checkpoint, instruction and session.
+- **`hyla goal` starts and resumes Goal Workflow sessions**: `hyla goal install|status|setup|plan|execute|resume` finds the agent's goal skill, inspects the repository contract and checkpoints, and starts the agent session with the right `/goal` prompt.
+- `hyla wormhole pack` and `open` transfer a Git checkout and optional task history through a private directory. (see [Wormhole](./docs/wormhole.md))
+- **More ways to explore in Parallel Universe and Arena**: `hyla universe` shows live metrics (tests, memory, latency, changes), compares a request across lanes, and `hyla universe combine` starts an agent that synthesizes a version from the existing lanes; Arena previews live worktrees together and can mirror browser actions. (see [Parallel Universe](./docs/universe.md), [Arena](./docs/arena.md))
+- **Parallel Universe previews start themselves and mirror more**: `hyla universe preview <id>` reads the dev command from each worktree when `--cmd` is omitted (`package.json` scripts with the lockfile's package manager, `deno.json` tasks, a `Makefile` dev/serve/start target, Django, Cargo, Go, or a lone `index.html`), and passes the reserved port in `PORT` and `HOST` (`--port` for Vite). "Mirror" now syncs eligible form fields by id, name or DOM path with focus, and the route each pane moves to, `pushState` included.
+- **Dreams report in the morning, replay tasks and run in Factory worktrees**: Dream runs support one-time scheduling and per-task Claude budgets, `hyla dream report` summarizes what was found, fixed and failed, `hyla dream review` gives a per-task verdict and changed files, `hyla dream replay` retries a task in a fresh worktree with another agent, and the Session menu now includes Review Dreams and Swarm Board. A dream can cap memory and CPU with `hyla dream start --max-memory-mb N --max-cpu-percent N`. (see [Dream Mode](./docs/dream.md))
+- **`hyla evolve` gains budgets, parallel agents, fuzz checks and a binary goal**: `--agents` asks several agents in parallel and keeps the best candidate, `--budget` caps estimated spend, `--fuzz` runs a fuzz target, and `--goal binary` measures the compiled test binary; it compares three samples of a benchmark and saves `best.patch` on an improvement.
+- **A tighter sidebar**: session rows are shorter and sit slightly indented under their project header, so a long list fits more sessions on screen.
+- Codex, Antigravity and OpenCode sessions fork and resume reliably from Hyla, including agents without hooks and OpenCode v2 sessions.
 
 ## 3.53.0
 
