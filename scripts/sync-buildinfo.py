@@ -9,6 +9,7 @@ The copy is no package of this module: go list names it ./hyladSource,
 not ./..., and go vet and go test take the same list.
 """
 
+import filecmp
 import json
 import os
 import shutil
@@ -36,8 +37,9 @@ def main():
     ).stdout.decode()
 
     dst_root = os.path.join(OUT, DIR)
-    shutil.rmtree(dst_root, ignore_errors=True)
-    os.makedirs(dst_root)
+    if os.path.islink(dst_root):
+        sys.exit("sync-buildinfo: refusing to write through a symlink")
+    expected = {}
 
     dec = json.JSONDecoder()
     i = 0
@@ -57,8 +59,28 @@ def main():
             if not os.path.isfile(src):
                 continue
             dst = os.path.join(dst_root, rel, f)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(src, dst)
+            expected[dst] = src
+
+    # Prune before copying so a file can become a directory and vice versa.
+    for directory, dirs, files in os.walk(dst_root, topdown=False):
+        for name in files:
+            path = os.path.join(directory, name)
+            if path not in expected or os.path.islink(path):
+                os.remove(path)
+        for name in dirs:
+            path = os.path.join(directory, name)
+            if os.path.islink(path):
+                os.unlink(path)
+            elif not os.listdir(path):
+                os.rmdir(path)
+
+    for dst, src in expected.items():
+        if os.path.isfile(dst):
+            if filecmp.cmp(src, dst, shallow=False):
+                continue
+            os.remove(dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
 
 
 if __name__ == "__main__":

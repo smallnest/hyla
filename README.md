@@ -341,6 +341,18 @@ See the [docs](docs/index.md) for more, and the
 
 Hyla was called **Kero** up to 2.1.37. Apps of those releases (`smallnest/kero`) do not update to Hyla on their own either: install Hyla once. Hyla keeps its own directory (`~/.config/hyla`, `~/Library/Application Support/hyla` on macOS) and configuration, and leaves a Kero's where they are, so the two can live side by side.
 
+## Local desktop build
+
+With Go and Python 3 installed, run `./scripts/build-dev.sh` from a POSIX
+shell. Run `build/dev/hyla` to open the app or `build/dev/hyla help` to
+check the CLI. Repeat the build command after edits. It refreshes the
+embedded daemon sources and reuses Go's build cache.
+
+This development binary omits VCS metadata, the symbol table and DWARF
+debug information. It disables optimization and inlining for the window,
+CLI and daemon packages, which can slow execution. For debugging or
+profiling use `go generate ./internal/buildinfo && go build ./cmd/hyla`.
+
 ## Prior art
 
 - [**Rex**](https://www.superlogical.com/rex/docs/installation): a native terminal and multiplexer in one app, with sessions that persist through a server and a scriptable CLI.
