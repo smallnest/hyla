@@ -8,10 +8,16 @@ import (
 	"hyla/internal/proto"
 )
 
+// lockOffset is past the pid written at offset 0 of hylad.lock: Windows
+// LockFileEx locks are mandatory, so locking byte 0 prevents other
+// processes (such as client.LockedPID) from reading the pid. Must match
+// client.lockOffset.
+const lockOffset = 0x1000
+
 // lockFile takes an exclusive lock of f, failing when another process has
 // it.
 func lockFile(f *os.File) error {
-	var o windows.Overlapped
+	o := windows.Overlapped{Offset: lockOffset}
 	return windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &o)
 }
 

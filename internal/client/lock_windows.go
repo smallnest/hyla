@@ -8,16 +8,21 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// lockOffset matches daemon.lockOffset: past the pid written at offset 0
+// of hylad.lock so Windows mandatory byte-range locks do not block
+// LockedPID from reading the pid.
+const lockOffset = 0x1000
+
 // lockFile takes the lock of f without waiting, failing when another
 // process has it: the daemon's (daemon.lockFile).
 func lockFile(f *os.File) error {
-	var o windows.Overlapped
+	o := windows.Overlapped{Offset: lockOffset}
 	return windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &o)
 }
 
 // UnlockFile lets go of f's lock.
 func UnlockFile(f *os.File) {
-	var o windows.Overlapped
+	o := windows.Overlapped{Offset: lockOffset}
 	windows.UnlockFileEx(windows.Handle(f.Fd()), 0, 1, 0, &o)
 }
 
