@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.55.3
+
+- Window recordings now show shortcuts such as Ctrl+B and Command+L in larger text on a darker background for two seconds. Long shortcuts scale down to fit narrow windows.
+
 ## 3.55.2
 
 - Window recordings now show terminal shortcuts such as Ctrl+B even when you release the keys between frames.
