@@ -80,6 +80,12 @@ func (s *pane) tick(now time.Time) (changed bool) {
 	if s.closed || s.info.Status == proto.Exited || s.switchTo != nil {
 		return false
 	}
+	if s.proc != nil {
+		if noEcho := s.proc.NoEcho(); noEcho != s.info.NoEcho {
+			s.info.NoEcho = noEcho
+			changed = true
+		}
+	}
 	if s.proc != nil { // a program runs: a browser's and a file's have none
 		pg := s.proc.Foreground()
 		s.fgPGID = pg

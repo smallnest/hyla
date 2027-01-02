@@ -303,6 +303,10 @@ type Pane struct {
 	Cols     int  `json:"cols"`
 	Rows     int  `json:"rows"`
 	PID      int  `json:"pid,omitempty"`
+	// NoEcho is true while the terminal reads the keys without echoing
+	// them, as a password prompt does (sudo, ssh, read -s): the prompt
+	// box stays out of the way while it does.
+	NoEcho bool `json:"noEcho,omitempty"`
 	// Git is the git worktree the pane works in (WorkDir), nil for none,
 	// or while the configuration's git-status is off.
 	Git *GitInfo `json:"git,omitempty"`

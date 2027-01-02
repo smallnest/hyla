@@ -226,6 +226,7 @@ func (s *pane) startFor(command []string, env []string, line bool) error {
 	s.info.Dir = dir
 	s.info.Shell = name
 	s.info.CommandExit = nil
+	s.info.NoEcho = false
 	s.awaiting = len(command) > 0 && marksExit(shell)
 	s.mu.Unlock()
 	go s.pump(proc)

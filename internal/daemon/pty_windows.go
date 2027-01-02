@@ -290,6 +290,12 @@ func (p *ptyProc) resize(cols, rows int) error {
 
 func (p *ptyProc) PID() int { return p.pid }
 
+// NoEcho reports whether the console reads the keys without echoing them.
+// A console's mode is a console's own, which this does not read: a
+// password prompt is a program of the pane, which the pane's process
+// already says is there.
+func (p *ptyProc) NoEcho() bool { return false }
+
 // ptySignalClearWindow is the signal that clears a console's screen and
 // scrollback above the cursor's line, which moves to the top, as
 // ClearPseudoConsole sends it; kernel32 has no ClearPseudoConsole.
