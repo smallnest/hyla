@@ -95,7 +95,9 @@ func shot(t *testing.T, tt *ui.Tester, name string) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	png.Encode(f, tt.Image())
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func testDropApp(t *testing.T) *App {
@@ -734,6 +736,11 @@ func TestNestedSplitKeys(t *testing.T) {
 			t.Errorf("no pane %s; texts %q", title, tt.Texts())
 		}
 	}
+	shot(t, tt, "split-light")
+	tt.SetDark(true)
+	tt.Advance(time.Second)
+	tt.Frame()
+	shot(t, tt, "split-dark")
 }
 
 // A browser pane shows a toolbar over its page, as its header, with an
