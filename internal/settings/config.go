@@ -353,6 +353,14 @@ var keys = append([]key{
 		}},
 	numberKey("scrollback-limit", "the output each pane keeps, in megabytes; 0 for none", func(s *Settings) float64 { return float64(s.Scrollback) }, func(s *Settings, n float64) { s.Scrollback = int(n) }),
 
+	boolKey("prompt-box", "a box under a pane's terminal while its shell waits at a prompt, which takes several lines", func(s *Settings) *bool { return &s.PromptBox }),
+	boolKey("prompt-complete", "the prompt box offers the files and folders of the pane's directory", func(s *Settings) *bool { return &s.PromptComplete }),
+	boolKey("prompt-suggest", "the prompt box asks a model how the command may go on", func(s *Settings) *bool { return &s.PromptSuggest }),
+	boolKey("prompt-suggest-output", "the prompt box sends the end of the pane's screen with what it asks", func(s *Settings) *bool { return &s.PromptSuggestOutput }),
+	stringKey("prompt-suggest-url", "the endpoint the prompt box asks, an OpenAI-compatible base URL", func(s *Settings) *string { return &s.PromptSuggestURL }),
+	stringKey("prompt-suggest-key", "the key the prompt box asks with, as OpenAI's sk-…", func(s *Settings) *string { return &s.PromptSuggestKey }),
+	stringKey("prompt-suggest-model", "the model the prompt box asks, as gpt-5", func(s *Settings) *string { return &s.PromptSuggestModel }),
+
 	boolKey("notify-on-waiting", "when a session needs you", func(s *Settings) *bool { return &s.NotifyWaiting }),
 	boolKey("notify-on-done", "when an agent finishes", func(s *Settings) *bool { return &s.NotifyDone }),
 	chimeSoundKey("chime-waiting-sound", "the sound of the chime that rings when a session needs the user: Hyla's, one of the system's (Ping, Glass, …), a file's name in Hyla's sounds folder, or none", func(s *Settings) *When { return &s.Chimes.WhenWaiting }),

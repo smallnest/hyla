@@ -130,6 +130,22 @@ type Settings struct {
 	// system's own.
 	HTTPProxy string `json:"httpProxy,omitempty"`
 
+	// Prompt box: the box a pane shows under its terminal while its shell
+	// waits at a prompt, which takes several lines.
+	PromptBox bool `json:"promptBox"`
+	// PromptComplete offers the files and folders of the pane's own
+	// directory in the box.
+	PromptComplete bool `json:"promptComplete"`
+	// PromptSuggest asks a model how the command may go on, through
+	// PromptSuggestURL with PromptSuggestKey and PromptSuggestModel.
+	PromptSuggest bool `json:"promptSuggest"`
+	// PromptSuggestOutput sends the end of the pane's screen with the
+	// request, and not only what is typed.
+	PromptSuggestOutput bool   `json:"promptSuggestOutput"`
+	PromptSuggestURL    string `json:"promptSuggestURL"`
+	PromptSuggestKey    string `json:"promptSuggestKey"`
+	PromptSuggestModel  string `json:"promptSuggestModel"`
+
 	// Feishu's cards
 	FeishuCards      bool `json:"feishuCards"`      // a turn's card updates as the agent works
 	FeishuMarkdown   bool `json:"feishuMarkdown"`   // cards' text as Markdown
@@ -306,6 +322,8 @@ func Default() Settings {
 		ScrollPrecision:     1,
 		ScrollDiscrete:      3,
 		Scrollback:          4,
+		PromptComplete:      true,
+		PromptSuggestURL:    "https://api.openai.com/v1",
 		NotifyWaiting:       true,
 		NotifyDone:          true,
 		NotifyFailed:        true,
