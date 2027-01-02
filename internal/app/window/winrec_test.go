@@ -296,6 +296,24 @@ func TestWindowRecordShowsPressedKeys(t *testing.T) {
 		t.Fatal("expected the recording to have started")
 	}
 
+	// Tap Ctrl+B without holding any keys through the frame.
+	if a.Terms.TermOptions("a", nil).OnKey(ui.Ctrl, ui.KeyB) {
+		t.Fatal("recording consumed Ctrl+B")
+	}
+	tt.Frame()
+	want := "Ctrl+B"
+	if runtime.GOOS == "darwin" {
+		want = "⌃B"
+	}
+	if _, ok := tt.Find(want); !ok {
+		t.Fatalf("missing terminal tap %q", want)
+	}
+	tt.Advance(2 * time.Second)
+	tt.Frame()
+	if _, ok := tt.Find(want); ok {
+		t.Fatal("terminal tap did not expire")
+	}
+
 	// The combination pressed shows in the window's centre.
 	hold()
 	tt.Frame()

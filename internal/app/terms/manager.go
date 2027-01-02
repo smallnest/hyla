@@ -51,7 +51,8 @@ type Host interface {
 
 // Manager owns one app's terminals.
 type Manager struct {
-	host Host
+	ObserveKey func(ui.Modifiers, ui.Key)
+	host       Host
 
 	// Entries is the attached terminal of each pane.
 	Entries Registry
@@ -410,6 +411,9 @@ func (m *Manager) TermOptions(id string, conn *Gated) terminal.Options {
 		// Control+E, which shells take as kill-line, beginning-of-line and
 		// end-of-line.
 		OnKey: func(mods ui.Modifiers, key ui.Key) bool {
+			if m.ObserveKey != nil {
+				m.ObserveKey(mods, key)
+			}
 			if runtime.GOOS != "darwin" || mods != ui.Super {
 				return false
 			}

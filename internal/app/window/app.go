@@ -194,6 +194,7 @@ func newApp() *App {
 	}
 	a.loop = windowLoop{a}
 	a.Terms = terms.NewManager(termsHost{a: a})
+	a.Terms.ObserveKey = a.recordTerminalKey
 	a.Runtime = pluginrt.New(pluginRuntimeHost{a: a})
 	a.pluginViewer = pluginview.New(pluginViewHost{a: a}, a.Runtime)
 	a.pluginSettings = pluginsettings.New(pluginSettingsHost{a: a}, a.Runtime, a.pluginViewer)

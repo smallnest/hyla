@@ -31,9 +31,10 @@ type winRecState struct {
 	startFn  func(winrec.Options) (windowRecorder, error)
 	// The shortcut a user pressed, drawn in the window's centre for a moment,
 	// and the combination the last frame found held, which starts the show.
-	keys      string
-	keysSeen  string
-	keysUntil time.Time
+	keys         string
+	keysSeen     string
+	pendingCombo string
+	keysUntil    time.Time
 }
 
 // WindowRecording reports whether window recording is active or starting.
@@ -407,6 +408,7 @@ func (a *App) winRecHUDView(c *ui.Context) {
 // time a key press asks no frame of its own.
 func (a *App) RecordKeys(c *ui.Context) {
 	if !a.WindowRecording() {
+		a.rec.pendingCombo = ""
 		a.rec.keys, a.rec.keysSeen, a.rec.keysUntil = "", "", time.Time{}
 		return
 	}
@@ -424,6 +426,10 @@ func (a *App) RecordKeys(c *ui.Context) {
 			a.rec.keys, a.rec.keysUntil = combo, now.Add(winRecKeyShow)
 		}
 	}
+	if a.rec.pendingCombo != "" {
+		a.rec.keys, a.rec.keysUntil = a.rec.pendingCombo, now.Add(winRecKeyShow)
+		a.rec.pendingCombo = ""
+	}
 	if a.rec.keys == "" {
 		return
 	}
@@ -440,4 +446,17 @@ func (a *App) RecordKeys(c *ui.Context) {
 				TextColor(ui.RGBA(255, 255, 255, 0.92))
 		})
 	})
+}
+
+// A terminal shortcut can be pressed and released between window frames.
+func (a *App) recordTerminalKey(mods ui.Modifiers, key ui.Key) {
+	if !a.WindowRecording() {
+		return
+	}
+	if combo := uisettings.KeyCombo(mods, key); combo != "" {
+		a.rec.pendingCombo = combo
+		if a.Win != nil {
+			a.Win.Invalidate()
+		}
+	}
 }
