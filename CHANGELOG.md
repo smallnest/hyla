@@ -4,6 +4,12 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.55.4
+
+- With automatic sync enabled, Hyla syncs settings 30 seconds after your last change, even when the window is idle. Changes due during a sync run as soon as it finishes.
+- Visible terminals reconnect after you change settings that require a new connection. A delayed close request for a pane that has already disappeared leaves the remaining pane open.
+- Find in a browser pane keeps what you type and selects the previous query when you reopen it.
+
 ## 3.55.3
 
 - Window recordings now show shortcuts such as Ctrl+B and Command+L in larger text on a darker background for two seconds. Long shortcuts scale down to fit narrow windows.
