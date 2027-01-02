@@ -4,6 +4,10 @@ This is smallnest's fork of Kero, which Hyla was called. A fork release
 takes a number above upstream's, so it never takes an upstream tag's
 number; the notes of the upstream releases it includes follow its own.
 
+## 3.55.2
+
+- Window recordings now show terminal shortcuts such as Ctrl+B even when you release the keys between frames.
+
 ## 3.55.1
 
 - **The app ends an unresponsive hylad on Windows again.** A lock Windows takes of a file's bytes holds for every other process, where Unix's is advisory, and hylad took its lock of the bytes its pid is written in. So while hylad ran, another process reading that pid failed with "another process has locked a portion of the file", and the stop of an unresponsive hylad 3.55.0 added could not tell which process it was (issue #30). The lock is kept past the pid now, so the pid reads while the lock is held, and it still turns away a hylad of an earlier version, which kept those bytes, as one starts beside it during an upgrade.
