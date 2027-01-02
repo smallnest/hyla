@@ -16,6 +16,9 @@ type Entry struct {
 	Stream  *client.Stream
 	Err     string
 	Started time.Time
+	// Conn is what the terminal reads and writes hylad's stream through,
+	// which the prompt box holds the keys back with.
+	Conn *Gated
 }
 
 // Registry maps pane ids to their attached terminals.

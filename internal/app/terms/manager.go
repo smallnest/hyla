@@ -4,10 +4,12 @@
 package terms
 
 import (
+	"io"
 	"runtime"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
@@ -162,6 +164,7 @@ func (m *Manager) Ensure(id string) {
 				return
 			}
 			e.Term, e.Stream = term, stream
+			e.Conn = g
 			m.host.TerminalChanged(id)
 			// Shown, it takes the size of the view that shows it: the
 			// window's (claimShown), or the quick terminal's panel.
@@ -537,11 +540,72 @@ func (m *Manager) TermFor(id string) *terminal.Terminal {
 type Gated struct {
 	*client.Stream
 	Ready chan struct{}
+	// held is true while the user's own keys belong to the prompt box,
+	// which writes what they run itself.
+	held atomic.Bool
 }
 
 func (g *Gated) Read(p []byte) (int, error) {
 	<-g.Ready
 	return g.Stream.Read(p)
+}
+
+// Write sends the terminal's own keys to hylad, unless the prompt box
+// holds them: the keys of the frame the focus moves could otherwise be
+// left behind. hylad's answers to the terminal's queries (DA, DSR, the
+// colors) are not the user's, and go as they are.
+func (g *Gated) Write(p []byte) (int, error) {
+	if g.held.Load() && !terminalReply(p) {
+		return len(p), nil
+	}
+	if g.Stream == nil {
+		return 0, io.ErrClosedPipe
+	}
+	return g.Stream.Write(p)
+}
+
+// Hold keeps the user's keys out of the terminal, or lets them go.
+func (g *Gated) Hold(on bool) { g.held.Store(on) }
+
+// terminalReply reports whether p is a terminal's answer to a query of
+// the pane's program, and not the user's own typing.
+func terminalReply(p []byte) bool {
+	if len(p) < 3 || p[0] != 0x1b {
+		return false
+	}
+	switch p[1] {
+	case '[':
+		// The focus reports, and the answers to DA, DSR, CPR and the
+		// terminal's own size.
+		if len(p) == 3 && (p[2] == 'I' || p[2] == 'O') {
+			return true
+		}
+		switch p[len(p)-1] {
+		case 'c', 'R', 'n', 't', 'u', 'm':
+			for _, b := range p[2 : len(p)-1] {
+				if (b < '0' || b > '9') && b != ';' && b != '?' && b != '>' && b != '=' {
+					return false
+				}
+			}
+			return len(p) > 3
+		}
+		return false
+	case ']':
+		// The answers to the color queries (OSC 4, 10, 11, 12).
+		return len(p) > 4 && (p[2] == '4' || p[2] == '1')
+	case 'P':
+		// A DCS answer.
+		return true
+	}
+	return false
+}
+
+// Hold keeps the user's keys out of a pane's terminal, or lets them go,
+// while the prompt box takes them.
+func (m *Manager) Hold(id string, on bool) {
+	if e := m.Entries[id]; e != nil && e.Conn != nil {
+		e.Conn.Hold(on)
+	}
 }
 
 // ShownPanes returns the panes of a session the window shows, as panes lays
