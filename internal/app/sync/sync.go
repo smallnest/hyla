@@ -34,8 +34,8 @@ type State struct {
 	// a sync runs.
 	Loaded bool
 	Busy   bool
-	// Pulled tells that the launch pull is done, and Applied that the
-	// settings being applied are a pull's, not a change.
+	// Pulled records the launch check. Applied suppresses automatic pushes
+	// while installing a pull.
 	Pulled  bool
 	Applied bool
 	// Due is when a change's push waits for, and At when the last attempt
@@ -45,15 +45,19 @@ type State struct {
 	Action string
 	Host   string
 	Err    string
+
+	// Timer callbacks only post work. All scheduler state belongs to the UI loop.
+	timer   *time.Timer
+	stopped bool
+	cancel  context.CancelFunc
 }
 
-// Hosts is what the state reads of the app: whether its state came, and
-// what it does with a message and with settings a pull brought.
+// Hosts delivers sync completions and applies the settings a pull brought.
 type Hosts interface {
-	// StateCame reports whether a state came from hylad.
-	StateCame() bool
-	// Update runs fn on the main thread, and draws.
-	Update(fn func())
+	// SyncChanged refreshes the status on the Settings page.
+	SyncChanged()
+	// Main serializes completions even while the app is tray-only.
+	Main(fn func())
 	// Toast shows a line to the user.
 	Toast(msg string)
 	// ToastSyncKept says that the server's configuration before a pull is
@@ -69,59 +73,98 @@ type Hosts interface {
 // Ensure reads the configuration from the file, once.
 func (st *State) Ensure() {
 	if !st.Loaded {
-		st.Cfg, st.Saved, st.Loaded = hylasync.Load(), hylasync.Load(), true
+		st.Cfg = hylasync.Load()
+		st.Saved, st.Loaded = st.Cfg, true
 	}
 }
 
-// Tick pulls at launch, and pushes a change once it waited.
-func (st *State) Tick(h Hosts) {
+// Ready handles the first state from hylad. A manual sync already running
+// at startup also satisfies the launch check.
+func (st *State) Ready(h Hosts) {
+	if st.stopped || st.Pulled {
+		return
+	}
 	st.Ensure()
-	if !hylasync.Configured(st.Cfg) || st.Busy {
-		return
-	}
-	if !st.Pulled && h.StateCame() {
-		st.Pulled = true
-		st.Run(h, "")
-		return
-	}
-	if st.Due.IsZero() || time.Now().Before(st.Due) {
-		return
-	}
-	st.Due = time.Time{}
+	st.Pulled = true
 	st.Run(h, "")
 }
 
-// Soon marks the configuration changed, for a push once the change
-// settled.
-func (st *State) Soon() {
-	if st.Applied || !st.Cfg.Auto || !hylasync.Configured(st.Cfg) {
+func (st *State) runDue(h Hosts) {
+	if st.Cfg.Auto && !st.Due.IsZero() && !time.Now().Before(st.Due) {
+		st.Run(h, "")
+	}
+}
+
+func (st *State) unschedule() {
+	if st.timer != nil {
+		st.timer.Stop()
+		st.timer = nil
+	}
+	st.Due = time.Time{}
+}
+
+// Soon debounces local changes. A timer already posted to the main loop
+// checks the current deadline, so it cannot send a more recent edit early.
+func (st *State) Soon(h Hosts) {
+	if st.stopped || st.Applied {
+		return
+	}
+	st.Ensure()
+	st.unschedule()
+	if !st.Cfg.Auto || !hylasync.Configured(st.Cfg) {
 		return
 	}
 	st.Due = time.Now().Add(Delay)
+	st.timer = time.AfterFunc(Delay, func() {
+		h.Main(func() { st.runDue(h) })
+	})
+}
+
+// Stop cancels pending work on application quit, including callbacks that
+// reached the main queue just before the timer was stopped.
+func (st *State) Stop() {
+	st.stopped = true
+	st.unschedule()
+	if st.cancel != nil {
+		st.cancel()
+	}
 }
 
 // Run syncs now, way being "" to decide by what both sides did, or
 // "push"/"pull".
 func (st *State) Run(h Hosts, way string) {
-	if st.Busy || !hylasync.Configured(st.Cfg) {
+	if st.stopped || st.Busy || !hylasync.Configured(st.Cfg) {
 		return
 	}
+	st.unschedule()
 	cfg := st.Cfg
-	st.Busy, st.At, st.Due = true, time.Now(), time.Time{}
+	ctx, cancel := context.WithTimeout(context.Background(), Wait)
+	st.Busy, st.At, st.cancel = true, time.Now(), cancel
+	h.SyncChanged()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), Wait)
 		defer cancel()
 		res, out, err := hylasync.Run(ctx, cfg, way, MachineName())
-		if err == nil {
-			err = hylasync.Save(out)
-		}
-		h.Update(func() {
-			st.Busy = false
+		h.Main(func() {
+			st.Busy, st.cancel = false, nil
+			if st.stopped {
+				return
+			}
+			// A push may have become due while we were busy, even on failure.
+			defer st.runDue(h)
+			defer h.SyncChanged()
+			// Settings can be edited during a sync. Serialize writes to sync.json
+			// with Save, and never replace a newly configured server with the old one.
+			if st.Cfg != cfg {
+				return
+			}
+			if err == nil {
+				err = hylasync.Save(out)
+			}
 			if err != nil {
 				st.Err, st.Action = err.Error(), ""
 				return
 			}
-			st.Cfg, st.Err, st.Action, st.Host = out, "", res.Action, res.Host
+			st.Cfg, st.Saved, st.Err, st.Action, st.Host = out, out, "", res.Action, res.Host
 			if res.Action == "pulled" {
 				// The configuration the server had is this machine's now:
 				// applying it is no change to send back.
@@ -147,7 +190,7 @@ func (st *State) Save(h Hosts) bool {
 		return false
 	}
 	st.Saved, st.Loaded, st.Err = st.Cfg, true, ""
-	st.Soon()
+	st.Soon(h)
 	return true
 }
 

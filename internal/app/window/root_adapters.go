@@ -35,9 +35,7 @@ var _ root.App = (*App)(nil)
 func (a *App) AppSettings() *settings.Settings { return &a.settingsIn }
 
 func (a *App) BorderlessTheme(c *ui.Context, pal *theme.Palette) *ui.Theme { return borderless(c, pal) }
-func (a *App) Tick()                                                       { a.State.Tick(a) }
-
-func (a *App) TitleBar(bar ui.TitleBar) { a.Bar = bar }
+func (a *App) TitleBar(bar ui.TitleBar)                                    { a.Bar = bar }
 
 func (a *App) ChromeNow() layout.Chrome { return a.ChromeState }
 
@@ -141,7 +139,7 @@ func (a *App) TakeToast() (string, bool) {
 	return msg, true
 }
 
-func (a *App) EndFrame(c *ui.Context) {
+func (a *App) EndFrame() {
 	// A preview that showed no more fades in anew next time.
 	if !a.PreviewDrawn {
 		a.PreviewPane = ""
@@ -149,9 +147,6 @@ func (a *App) EndFrame(c *ui.Context) {
 	a.PreviewDrawn = false
 	// An image previewed no more closes, and lets go of its bitmap.
 	a.endPeek()
-	if a.drainLater() {
-		c.Invalidate()
-	}
 }
 
 func (a *App) view(c *ui.Context) { root.View(a, c) }

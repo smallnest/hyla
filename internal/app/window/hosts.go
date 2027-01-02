@@ -47,8 +47,9 @@ func (a *App) ReselectNow() {
 	}
 	ids := sidebar.VisibleOrder(a.order())
 	switch {
-	case len(ids) == 0 && a.AllLoaded():
+	case len(ids) == 0 && a.AllLoaded() && a.Selected != "":
 		a.Selected = ""
+		a.changed(selectionChanged)
 	case len(ids) > 0 && (a.Selected == "" || a.AllLoaded()):
 		a.selectSession(ids[0])
 	}

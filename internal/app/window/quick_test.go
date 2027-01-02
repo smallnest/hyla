@@ -68,9 +68,8 @@ func TestQuickPanelClosesToHide(t *testing.T) {
 	if err := tt.Click(close.Name); err != nil {
 		t.Fatalf("click %q: %v", close.Name, err)
 	}
-	for i := 0; i < 3; i++ {
-		tt.Frame()
-	}
+	// Closing must not require a frame in either window.
+	a.drainPump()
 	if a.quick.Shown {
 		t.Error("closing the panel's last pane leaves the panel shown")
 	}
@@ -95,9 +94,7 @@ func TestQuickPanelZoomButton(t *testing.T) {
 				if err := tt.Click(it.Name); err != nil {
 					t.Fatalf("click %q: %v", it.Name, err)
 				}
-				for i := 0; i < 3; i++ {
-					tt.Frame()
-				}
+				a.drainPump()
 				return
 			}
 		}
@@ -107,6 +104,7 @@ func TestQuickPanelZoomButton(t *testing.T) {
 	if !a.quick.Big {
 		t.Error("the panel's zoom button leaves the panel its size")
 	}
+	tt.Frame() // render the changed button label
 	click(locales.QuickBack())
 	if a.quick.Big {
 		t.Error("the panel's zoom button does not take the panel back")

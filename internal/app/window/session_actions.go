@@ -150,6 +150,7 @@ func (a *App) addPending(h *host.Host, s proto.Session) {
 	if a.project(s.Project) == nil {
 		a.St.Projects = append(a.St.Projects, proto.Project{ID: s.Project, Name: labels.DirName(s.Dir), Dir: s.Dir})
 	}
+	a.changed(sessionsChanged)
 }
 
 // OpenProjectDialog asks for a folder, and starts a session there, in its
@@ -274,15 +275,18 @@ func (a *App) EndSession(id string, p proto.CloseParams) {
 		} else if i > 0 {
 			next = ids[i-1]
 		}
-		a.Selected = next
 		if next != "" {
 			a.selectSession(next)
+		} else {
+			a.Selected = ""
+			a.changed(selectionChanged)
 		}
 	}
 	for _, p := range s.Panes {
 		a.Terms.Drop(p.ID)
 	}
 	a.St.Sessions = slices.DeleteFunc(a.St.Sessions, func(x proto.Session) bool { return x.ID == id })
+	a.changed(sessionsChanged)
 	a.callOn(h, "close", p, nil)
 }
 

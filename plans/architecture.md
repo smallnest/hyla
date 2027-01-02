@@ -50,10 +50,21 @@ added directly to `App`.
 
 ## Event loop and rendering
 
-Production callbacks run through `mainLoop` (`internal/app/window/events.go`):
-`windowLoop` posts `Update` and `Main` callbacks to the mygo window loop.
-Headless tests inject a queue loop (`_test.go` only); the production view
-never drains test queues and contains no test-only fields.
+Production callbacks run through `mainLoop` (`internal/app/window/events.go`).
+`RunLater` posts to the same main loop as background completions. Deferred
+handlers capture stable IDs and look up current panes when they run.
+Headless tests advance the queue with `drainPump` or `waitPump` even when
+neither window renders a frame.
+
+`windowLoop.Changed` routes session, selection, terminal and settings changes
+to the windows that display them. The terminal manager reports attachment,
+success, failure and removal on the main loop. Settings that require new
+terminals schedule a check of the visible panes after the handler returns.
+
+`internal/app/sync` checks for a launch sync on the first daemon snapshot.
+Local edits reset a 30-second timer. Its callback posts to the main loop and
+checks the latest deadline. An edit that comes due during a sync runs when
+that sync completes. Application quit stops the timer and cancels the job.
 
 View construction must be free of side effects such as dialing hosts or
 creating terminals. Terminals are attached when a session becomes visible
@@ -76,6 +87,12 @@ merged state.
 - `go test ./internal/proto` and `TestProtoNoHeavyDeps` keep the wire package
   off `mygo` and the Feishu SDK.
 - `TestRenderDoesNotAttachTerminals` guards side-effect-free rendering.
+- `TestTerminalReconnectWithoutFrames` exercises a terminal against a local
+  test daemon through disconnect, reconnect and a settings change.
+- `./scripts/check-window-baseline.sh` renders nine fixtures and compares them
+  with `internal/app/window/testdata/baseline` (MyGo v0.11.1, macOS arm64).
+  The script keeps differing images for inspection. Fonts and platforms can
+  affect the result, so this check runs separately from CI.
 - `TestHasModalOpenCoversEveryDialog` verifies `modals.Stack.AnyOpen` stays
   exhaustive over all fields of `modals.Stack` without runtime reflection.
 - `.github/workflows/ci.yml` and `scripts/prepush-check.sh` run build, vet,

@@ -38,7 +38,7 @@ func (a *App) applySettings(s settings.Settings) {
 	remote.SetRelay(s.TailcatRelay)
 	a.apply(s, true)
 	a.rememberEnv()
-	a.State.Soon()
+	a.State.Soon(a)
 }
 
 // rememberEnv keeps this window's environment, which hylad runs the
@@ -105,15 +105,22 @@ func (a *App) apply(s settings.Settings, save bool) {
 			t.SetCopyOnSelect(mode)
 		}
 	}
+	dropped := false
 	for id, e := range a.Terms.Entries {
 		if e.Term == nil {
 			continue
 		}
 		if anew {
-			a.Terms.Drop(id) // attached again as it shows
+			a.Terms.Drop(id)
+			dropped = true
 			continue
 		}
 		retune(e.Term)
+	}
+	if dropped {
+		// Settings can change during a build. Reattach only panes still visible
+		// when the loop next runs, without waiting for another daemon snapshot.
+		a.RunLater(a.ensureVisibleTerms)
 	}
 	if old.Appearance != s.Appearance && a.Win != nil {
 		// Only in the running app: before it runs, the call waits for it.
@@ -165,18 +172,7 @@ func (a *App) apply(s settings.Settings, save bool) {
 	if a.Win != nil && feishuRestartNeeded(old, s, save) {
 		a.restartFeishu()
 	}
-	if a.Win != nil {
-		a.Win.Invalidate()
-	}
-	if a.Pet.Win != nil {
-		a.Pet.Win.Invalidate()
-	}
-	if a.SetWin != nil {
-		a.SetWin.Invalidate()
-	}
-	if a.quick.Win != nil {
-		a.quick.Win.Invalidate()
-	}
+	a.changed(settingsChanged)
 }
 
 // feishuSettingsChanged reports whether settings fields consumed by the

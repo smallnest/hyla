@@ -159,16 +159,18 @@ func TestViewerImageAndOpen(t *testing.T) {
 	if fv.St != nil {
 		t.Error("an image shows as text")
 	}
-	for _, id := range []string{"files-edit", "files-editor"} {
+	for i, id := range []string{"files-edit", "files-editor"} {
 		if err := tt.Click(a.tip(map[string]string{"files-edit": locales.FilesOpenInPane(), "files-editor": locales.FilesOpenInEditor()}[id], id)); err != nil {
 			t.Fatalf("click %s: %v", id, err)
 		}
+		// Each action launches its own RPC goroutine. Observe the first request
+		// before the next click so their arrival order identifies the buttons.
+		a.waitPump(t, 2*time.Second, func() bool {
+			splitsMu.Lock()
+			defer splitsMu.Unlock()
+			return len(splits) >= i+1
+		})
 	}
-	a.waitPumpFrame(t, tt, 2*time.Second, func() bool {
-		splitsMu.Lock()
-		defer splitsMu.Unlock()
-		return len(splits) >= 2
-	})
 	splitsMu.Lock()
 	gotSplits := slices.Clone(splits)
 	splitsMu.Unlock()

@@ -480,32 +480,26 @@ func browserError(a App, c *ui.Context, pal *theme.Palette, e *Entry) {
 	})
 }
 
-// find is the find bar's field: its query, and the field the bar binds.
-type find struct {
-	q     string
-	input *ui.Handle
-}
-
 // Find is the find bar over a browser's page, as over a terminal.
 func Find(a App, c *ui.Context, pal *theme.Palette, e *Entry) {
-	f := &find{q: a.FindQuery(), input: a.FindInput()}
-	if e.FindText != f.q {
-		FindInPage(a, e, false, false)
-	}
+	query, input, focus := a.FindField()
 	bar := ui.Row(c.Key("find")).Absolute().Top(8).Right(12).Height(36).Padding(0, 4, 0, 12).Gap(4).
 		AlignItems(ui.Center).Radius(10).Background(pal.Popover).Label(locales.FindLabel())
 	style.Floating(bar, pal).Children(func() {
 		ui.Icon(c, glyph.Search).Size(13, 13).TextColor(pal.TextMuted).Shrink(0)
-		in := ui.TextInputBase(c.Key("q"), &f.q).Width(180).FontSize(style.T(13)).Placeholder(locales.FindPlaceholder()).Bind(f.input)
-		// The bar opens with its query selected, which the field takes at
-		// its place, out of the build.
-		a.RunLater(func() { in.Focus().SetTextSelection(0, utf8.RuneCountInString(f.q)) })
+		in := ui.TextInputBase(c.Key("q"), query).Width(180).FontSize(style.T(13)).Placeholder(locales.FindPlaceholder()).Bind(input)
+		if focus {
+			in.Focus().SetTextSelection(0, utf8.RuneCountInString(*query))
+		}
+		if e.FindText != *query {
+			FindInPage(a, e, false, false)
+		}
 		if in.Submitted() {
 			FindInPage(a, e, true, c.Modifiers()&ui.Shift != 0)
 		}
 		count := ""
 		switch {
-		case f.q == "":
+		case *query == "":
 		case e.Found.Matches == 0:
 			count = locales.FindNoMatches()
 		default:

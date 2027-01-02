@@ -30,6 +30,7 @@ func (a *App) LocalHost() *host.Host { return a.Local() }
 func (a *App) QuickSession() string { return a.Prefs.QuickSession }
 func (a *App) SetQuickSession(id string) {
 	a.Prefs.QuickSession = id
+	a.changed(selectionChanged)
 	if a.quick.Shown {
 		a.ensureTermsOf(a.session(id))
 	}

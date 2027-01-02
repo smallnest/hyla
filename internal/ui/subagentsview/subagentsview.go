@@ -215,7 +215,12 @@ func subagentRow(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, ps 
 		row.Background(pal.RowHover)
 	}
 	if row.Clicked() {
-		x.AfterFrame(func() { x.SetFocus(s, ps.Pane) })
+		sid := s.ID
+		x.AfterFrame(func() {
+			if cur := x.SelectedSession(); cur != nil && cur.ID == sid && cur.PaneByID(ps.Pane) != nil {
+				x.SetFocus(cur, ps.Pane)
+			}
+		})
 	}
 	row.Children(func() {
 		stateDot(c, pal, sb.State)

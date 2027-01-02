@@ -50,7 +50,8 @@ func (h termsHost) InvalidateWindow() {
 		h.a.Win.Invalidate()
 	}
 }
-func (h termsHost) FindPane() string { return h.a.Find.Pane }
+func (h termsHost) TerminalChanged(id string) { h.a.changed(terminalChanged) }
+func (h termsHost) FindPane() string          { return h.a.Find.Pane }
 func (h termsHost) ClearFindPane(id string) {
 	if h.a.Find.Pane == id {
 		h.a.Find.Pane = ""

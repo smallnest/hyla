@@ -25,8 +25,9 @@ func newQueueLoop() *queueLoop { return &queueLoop{notify: make(chan struct{}, 1
 
 func newChannelLoop(ch chan func()) *queueLoop { return &queueLoop{mainCh: ch} }
 
-func (l *queueLoop) Update(fn func()) { l.post(fn) }
-func (l *queueLoop) Main(fn func())   { l.post(fn) }
+func (l *queueLoop) Changed(viewChange) {}
+func (l *queueLoop) Update(fn func())   { l.post(fn) }
+func (l *queueLoop) Main(fn func())     { l.post(fn) }
 
 func (l *queueLoop) post(fn func()) {
 	if fn == nil {

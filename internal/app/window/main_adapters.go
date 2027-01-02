@@ -81,6 +81,7 @@ func (a *App) BeforeQuit(e *mygo.QuitEvent) {
 // WillQuit destroys the tray's icon, which Windows would leave in the
 // notification area until the pointer passes over it.
 func (a *App) WillQuit() {
+	a.State.Stop()
 	a.shutdownWindowRecord()
 	a.shutdownPlugins()
 	if a.Tray != nil {
@@ -119,6 +120,9 @@ func (a *App) openWindow() {
 		Vibrancy:  vibrancyFor(a.settingsIn),
 		Content:   ui.View(a.view),
 	}, layout.TopBar, layout.BarMid))
+	if loop, ok := a.loop.(*windowLoop); ok {
+		loop.target.Store(a.Win)
+	}
 	a.WinOpen = true
 	a.UpdateTitle()
 	a.Win.OnFocus(func() { a.UpdateNow(func() { a.setFocused(true); a.Terms.ClaimShown(); a.ReportViewNow() }) })

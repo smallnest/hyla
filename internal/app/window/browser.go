@@ -33,7 +33,11 @@ func (a *App) ChromeStateOf() panes.Chrome {
 
 func (a *App) FindQuery() string { return a.Find.Query }
 
-func (a *App) FindInput() *ui.Handle { return &a.Find.Input }
+func (a *App) FindField() (*string, *ui.Handle, bool) {
+	focus := a.Find.Focus
+	a.Find.Focus = false
+	return &a.Find.Query, &a.Find.Input, focus
+}
 
 func (a *App) SetFindText(q string) {
 	a.Find.Query = q

@@ -9,7 +9,7 @@ import (
 // The app as the sync state reads it: the run's own work on the main
 // thread, and the lines it says.
 
-func (a *App) StateCame() bool { return a.StateLoaded }
+func (a *App) SyncChanged() { a.changed(syncChanged) }
 
 func (a *App) Toast(msg string) { a.toast(msg) }
 

@@ -32,12 +32,10 @@ type App interface {
 	PaneRef(id string) *ui.Handle
 	CallPane(id, method string, params any, done func(err error))
 	PaneMessage(c *ui.Context, pal *theme.Palette, title, detail, action string, fn func())
-	// The find bar's pane and query, which SetFind sets, the CloseFind
-	// that closes it, and Tip.
 	FindPane() string
 	FindQuery() string
-	// FindInput is the find bar's field.
-	FindInput() *ui.Handle
+	// FindField binds the shared query and consumes the request to select it.
+	FindField() (query *string, input *ui.Handle, focus bool)
 	CloseFindBar()
 	Tip(title, id string) string
 	// B2F is a bool as 0 or 1, for an animation's value.

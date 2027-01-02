@@ -139,9 +139,6 @@ type App struct {
 	// machine or a pod.
 	UndoMessage string
 	UndoAction  func()
-	// later are actions that change what the view is building, run once
-	// it is built.
-	Later []func()
 
 	// from is the host whose program asked for the action being run (hyla
 	// do), nil for the user's.
@@ -192,7 +189,7 @@ func newApp() *App {
 		Focus:            map[string]string{},
 		interactionState: interactionState{ArrivedPanes: map[string]bool{}},
 	}
-	a.loop = windowLoop{a}
+	a.loop = &windowLoop{a: a}
 	a.Terms = terms.NewManager(termsHost{a: a})
 	a.Terms.ObserveKey = a.recordTerminalKey
 	a.Runtime = pluginrt.New(pluginRuntimeHost{a: a})
@@ -439,11 +436,12 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 		a.selectSession(a.Selected)
 	}
 	a.ensureVisibleTerms()
+	if first {
+		a.State.Ready(a)
+	}
 	a.notify(first)
 	a.UpdateTitle()
-	if h.Remote() && a.SetWin != nil {
-		a.SetWin.Invalidate()
-	}
+	a.changed(sessionsChanged)
 }
 
 func (a *App) session(id string) *proto.Session {
@@ -506,6 +504,7 @@ func (a *App) selectSession(id string) {
 	a.ReportViewNow()
 	a.UpdateTitle()
 	if changed {
+		a.changed(selectionChanged)
 		a.savePrefs()
 	}
 }

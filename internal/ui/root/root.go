@@ -17,10 +17,7 @@ type App interface {
 	// edge-less content draws with.
 	AppSettings() *settings.Settings
 	BorderlessTheme(c *ui.Context, pal *theme.Palette) *ui.Theme
-	// Shortcuts takes the frame's keyboard shortcuts, and Tick syncs this
-	// machine's configuration.
 	Shortcuts(c *ui.Context)
-	Tick()
 	// TitleBar keeps the window's title bar, as the frame drew it, and
 	// Chrome is where the sidebar's slide leaves things, which SetChrome
 	// keeps.
@@ -79,8 +76,8 @@ type App interface {
 	Undo() (msg, undo string, act func(), ok bool)
 	TakeToast() (msg string, ok bool)
 	// EndFrame ends the frame: a preview no pane showed goes, the image's
-	// peek closes, and the actions the view asked for after it run.
-	EndFrame(c *ui.Context)
+	// peek closes.
+	EndFrame()
 }
 
 // View draws the app's window.
@@ -95,7 +92,6 @@ func View(x App, c *ui.Context) {
 	}
 
 	x.Shortcuts(c)
-	x.Tick()
 
 	bar := c.TitleBar()
 	row := ui.Row(c).Fill().AlignItems(ui.Stretch)
@@ -165,5 +161,5 @@ func View(x App, c *ui.Context) {
 	x.BrowserReplay(c, pal)
 	x.PluginFloatingFooter(c, pal, shown)
 	x.RecordKeys(c)
-	x.EndFrame(c)
+	x.EndFrame()
 }

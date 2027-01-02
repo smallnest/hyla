@@ -323,12 +323,13 @@ func ClosePane(x App, s *proto.Session, pane string, ask bool) {
 	if s == nil {
 		return
 	}
-	if len(s.Panes) <= 1 {
-		x.CloseSession(s.ID, ask)
-		return
-	}
 	p := s.PaneByID(pane)
 	if p == nil {
+		return
+	}
+	// A deferred close can arrive after the original pane has gone.
+	if len(s.Panes) <= 1 {
+		x.CloseSession(s.ID, ask)
 		return
 	}
 	if ask && x.Settings().ConfirmClose && p.Status != proto.Exited && p.Process != "" {

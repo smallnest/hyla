@@ -43,6 +43,7 @@ type Host interface {
 	Toast(msg string)
 	HasWindow() bool
 	InvalidateWindow()
+	TerminalChanged(id string)
 	FindPane() string
 	ClearFindPane(id string)
 	TermFamily() string
@@ -94,6 +95,7 @@ func (m *Manager) Drop(id string) {
 			e.Stream.Close()
 		}
 		delete(m.Entries, id)
+		m.host.TerminalChanged(id)
 	}
 	if m.host.FindPane() == id {
 		m.host.ClearFindPane(id)
@@ -125,6 +127,7 @@ func (m *Manager) Ensure(id string) {
 	}
 	e := &Entry{Started: time.Now()}
 	m.Entries[id] = e
+	m.host.TerminalChanged(id)
 	dialer := h.Dialer()
 	g := &Gated{Ready: make(chan struct{})}
 	o := m.TermOptions(id, g)
@@ -137,11 +140,7 @@ func (m *Manager) Ensure(id string) {
 		stream, err := client.AttachVia(dialer, id)
 		if err != nil {
 			m.host.Log("pane %s: attach failed: %v", id, err)
-			m.host.UpdateNow(func() {
-				if m.Entries[id] == e {
-					e.Err = err.Error()
-				}
-			})
+			m.attachFailed(id, e, err)
 			return
 		}
 		m.host.Log("pane %s: attached", id)
@@ -150,23 +149,20 @@ func (m *Manager) Ensure(id string) {
 		if err != nil {
 			m.host.Log("pane %s: its terminal failed: %v", id, err)
 			stream.Close()
-			m.host.UpdateNow(func() {
-				if m.Entries[id] == e {
-					e.Err = err.Error()
-				}
-			})
+			m.attachFailed(id, e, err)
 			return
 		}
 		term.Resize(stream.Welcome.Cols, stream.Welcome.Rows)
 		stream.OnResized = term.Resize
 		close(g.Ready)
-		m.host.UpdateNow(func() {
+		m.host.Main(func() {
 			if m.Entries[id] != e {
 				term.Close()
 				stream.Close()
 				return
 			}
 			e.Term, e.Stream = term, stream
+			m.host.TerminalChanged(id)
 			// Shown, it takes the size of the view that shows it: the
 			// window's (claimShown), or the quick terminal's panel.
 			if m.quickShowsPane(id) {
@@ -183,6 +179,15 @@ func (m *Manager) Ensure(id string) {
 			go m.Watch(id, e, termEnded(term, stream))
 		})
 	}()
+}
+
+func (m *Manager) attachFailed(id string, e *Entry, err error) {
+	m.host.Main(func() {
+		if m.Entries[id] == e {
+			e.Err = err.Error()
+			m.host.TerminalChanged(id)
+		}
+	})
 }
 
 // termEnded is a terminal's end, or its stream's: either says that the

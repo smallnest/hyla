@@ -443,7 +443,8 @@ func dropFiles(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *pr
 	files := body.DroppedFiles()
 	over := body.FileDragOver()
 	if len(files) > 0 {
-		x.RunLater(func() { x.PasteDrop(p.ID, files) })
+		pid := p.ID
+		x.RunLater(func() { x.PasteDrop(pid, files) })
 	}
 	return over
 }
@@ -506,7 +507,7 @@ func dropPreview(x App, c *ui.Context, pal *theme.Palette, target string, zone Z
 // movePane puts a pane dropped on another beside it, or in its place.
 func movePane(x App, sid, pane, target string, zone Zone) {
 	s := x.Session(sid)
-	if s == nil || s.Layout == nil || zone == ZoneNone {
+	if s == nil || s.Layout == nil || zone == ZoneNone || s.PaneByID(pane) == nil || s.PaneByID(target) == nil {
 		return
 	}
 	if zone == ZoneSwap {
@@ -749,7 +750,7 @@ func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 			if ref.Focused(c) && x.FocusOf(s) != p.ID {
 				sid, pid := s.ID, p.ID
 				x.RunLater(func() {
-					if sess := x.Session(sid); sess != nil && x.FocusOf(sess) != pid {
+					if sess := x.Session(sid); sess != nil && sess.PaneByID(pid) != nil && x.FocusOf(sess) != pid {
 						x.SetFocus(sess, pid)
 					}
 				})
@@ -785,10 +786,12 @@ func exitedBar(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *pr
 		ui.Text(c, locales.PaneExitedDetail()).FontSize(style.T(11.5)).TextColor(pal.TextMuted).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 		ui.Spacer(c)
 		if style.Button(c, "restart-"+p.ID, locales.CommonRestart(), "", true, pal) {
-			x.RunLater(func() { x.RestartSession(p.ID) })
+			pid := p.ID
+			x.RunLater(func() { x.RestartSession(pid) })
 		}
 		if style.Button(c, "close-exited-"+p.ID, locales.PaneClose(), "", false, pal) {
-			x.RunLater(func() { ClosePane(x, s, p.ID, false) })
+			sid, pid := s.ID, p.ID
+			x.RunLater(func() { ClosePane(x, x.Session(sid), pid, false) })
 		}
 	})
 }

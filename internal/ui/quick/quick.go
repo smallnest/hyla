@@ -319,7 +319,6 @@ func makeSession(a App) {
 			a.AddPending(h, s)
 			a.SetQuickSession(s.ID)
 			a.SavePrefs()
-			a.Update(func() {}) // the sidebar shows it
 		})
 	}()
 }
@@ -340,12 +339,22 @@ type refs struct{ App }
 
 func (r refs) PaneRef(id string) *ui.Handle { return r.App.PaneRef("quick:" + id) }
 
+// RunLater also wakes the panel when the main window took the callback.
+func (r refs) RunLater(fn func()) {
+	r.App.RunLater(func() {
+		fn()
+		if w := r.Quick().Win; w != nil {
+			w.Invalidate()
+		}
+	})
+}
+
 // ZoomControl is the panel's zoom button: the panel grows to the window's
 // frame and lies over it, and pressed again, goes back to the frame it came
 // with, rather than a pane filling the panel alone, which it already does
 // while the session has one.
 func (r refs) ZoomControl(c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
-	grow := func() { r.App.RunLater(func() { Grow(r.App) }) }
+	grow := func() { r.RunLater(func() { Grow(r.App) }) }
 	if r.App.Quick().Big {
 		paints.IconButton(c, "zoom", glyph.Unzoom, locales.QuickBack(), pal, grow)
 		return
@@ -401,11 +410,6 @@ func view(a App, c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
 		panes.LayoutNode(refs{a}, c, pal, ui.TitleBar{}, 1, s, l, "quick", true, false, false)
 	})
-	// The panel's actions, split and zoom and close, run with its own frame:
-	// the window's end of frame may never come.
-	if a.DrainLater() && q.Win != nil {
-		q.Win.Invalidate()
-	}
 	if q.WantFocus {
 		// The panes are the panel's own now: the keyboard goes to the one
 		// the session is in.

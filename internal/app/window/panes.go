@@ -59,6 +59,7 @@ func (a *App) setFocus(s *proto.Session, pane string) {
 	}
 	a.Terms.Ensure(pane)
 	a.Terms.Touch(pane)
+	a.changed(selectionChanged)
 	a.Call(s.ID, "focus", proto.FocusParams{Session: s.ID, Pane: pane}, nil)
 }
 
@@ -172,31 +173,11 @@ func (a *App) ReplaceSession(h *host.Host, ns proto.Session) {
 	for i := range a.St.Sessions {
 		if a.St.Sessions[i].ID == ns.ID {
 			a.St.Sessions[i] = ns
+			a.changed(sessionsChanged)
 			return
 		}
 	}
 	a.addPending(h, ns)
-}
-
-// RunLater runs fn once the view is built: for actions that change the
-// panes or sessions being built.
-func (a *App) RunLater(fn func()) { a.Later = append(a.Later, fn) }
-
-// DrainLater runs what the panes' handlers queued, as split, zoom and close
-// do, and reports whether any ran: the panel's own end of frame takes them,
-// where the window's may never come.
-func (a *App) DrainLater() bool { return a.drainLater() }
-
-func (a *App) drainLater() bool {
-	later := a.Later
-	if len(later) == 0 {
-		return false
-	}
-	a.Later = nil
-	for _, fn := range later {
-		fn()
-	}
-	return true
 }
 
 // closeFocused closes the pane the user is in, or the session with its

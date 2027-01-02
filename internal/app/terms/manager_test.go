@@ -31,6 +31,7 @@ type fakeHost struct {
 	toasts       []string
 	logs         []string
 	pump         chan func()
+	changes      []string
 }
 
 func newFakeHost() *fakeHost {
@@ -79,6 +80,7 @@ func (f *fakeHost) PasteImage(string, transfer.Data) bool { return false }
 func (f *fakeHost) Toast(msg string)                      { f.toasts = append(f.toasts, msg) }
 func (f *fakeHost) HasWindow() bool                       { return false }
 func (f *fakeHost) InvalidateWindow()                     {}
+func (f *fakeHost) TerminalChanged(id string)             { f.changes = append(f.changes, id) }
 func (f *fakeHost) FindPane() string                      { return f.findPane }
 func (f *fakeHost) ClearFindPane(id string) {
 	if f.findPane == id {
@@ -353,5 +355,33 @@ func TestShownPanes(t *testing.T) {
 	s.Panes, s.Focus = nil, ""
 	if got := ShownPanes(s); got != nil {
 		t.Fatalf("ShownPanes(empty) = %q, want nil", got)
+	}
+}
+
+func TestAttachNotifications(t *testing.T) {
+	h := newFakeHost()
+	h.hosts["p"] = &host.Host{Name: "dead", Addr: deadLoopbackAddr(t), Conn: host.StateReady}
+	m := NewManager(h)
+	m.Ensure("p")
+	m.Ensure("p")
+	if !slices.Equal(h.changes, []string{"p"}) {
+		t.Fatalf("attaching: %v", h.changes)
+	}
+	select {
+	case fn := <-h.pump:
+		fn()
+	case <-time.After(3 * time.Second):
+		t.Fatal("no attach result")
+	}
+	e := m.Entries.Get("p")
+	if e.Err == "" || len(h.changes) != 2 {
+		t.Fatalf("no error notification: %v", h.changes)
+	}
+	m.Drop("p")
+	m.Drop("p")
+	m.attachFailed("p", e, net.ErrClosed)
+	h.drain()
+	if len(h.changes) != 3 || m.Entries.Get("p") != nil {
+		t.Fatalf("stale failure published: %v", h.changes)
 	}
 }
