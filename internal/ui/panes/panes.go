@@ -11,6 +11,7 @@ import (
 	ui "github.com/egoist/mygo/ui"
 
 	"hyla/internal/app/host"
+	"hyla/internal/app/prompt"
 	"hyla/internal/proto"
 	"hyla/internal/settings"
 	"hyla/internal/ui/confirm"
@@ -94,6 +95,11 @@ type App interface {
 	ImagePeek(pane, link string, at, term ui.Rect)
 	FindPane() string
 	FindBar(c *ui.Context, pal *theme.Palette, p *proto.Pane, t *terminal.Terminal)
+	// PromptBox is the prompt box of the panes: the box it draws under a
+	// terminal while the shell waits at a prompt, and what it acts
+	// through.
+	PromptBox() (*prompt.State, prompt.Host)
+
 	// PaneMessage says what a pane cannot show.
 	PaneMessage(c *ui.Context, pal *theme.Palette, title, detail, action string, fn func())
 

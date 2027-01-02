@@ -17,6 +17,7 @@ import (
 	apphosts "hyla/internal/app/hosts"
 	"hyla/internal/app/paneinfo"
 	"hyla/internal/app/prefs"
+	"hyla/internal/app/prompt"
 	"hyla/internal/app/quit"
 	configsync "hyla/internal/app/sync"
 	"hyla/internal/app/terms"
@@ -101,14 +102,16 @@ type App struct {
 	Ss         uisettings.State
 	Selected   string
 	Terms      *terms.Manager
-	Webs       map[string]*webpane.Entry             // browser panes' pages, by pane
-	Files      filepane.Panes                        // file panes' files, by pane
-	mdPanes    map[string]*mdeditor.State            // Markdown editor state for Markdown file panes, by pane
-	rdBridges  map[string]*remotedesktop.LocalBridge // BeaconTower remote desktop local bridges, by host name
-	Ads        adblock.State                         // what their pages block
-	IconsCache favicon.Cache                         // and the icons they show
-	Refs       map[string]*ui.Handle                 // panes' terminals, and splits, by id
-	Focus      map[string]string                     // the pane the user is in, by session
+	// PromptBoxes are the prompt boxes, by pane: the box a pane shows under its terminal while its shell waits at a prompt.
+	PromptBoxes prompt.State
+	Webs        map[string]*webpane.Entry             // browser panes' pages, by pane
+	Files       filepane.Panes                        // file panes' files, by pane
+	mdPanes     map[string]*mdeditor.State            // Markdown editor state for Markdown file panes, by pane
+	rdBridges   map[string]*remotedesktop.LocalBridge // BeaconTower remote desktop local bridges, by host name
+	Ads         adblock.State                         // what their pages block
+	IconsCache  favicon.Cache                         // and the icons they show
+	Refs        map[string]*ui.Handle                 // panes' terminals, and splits, by id
+	Focus       map[string]string                     // the pane the user is in, by session
 	// PaneChatMap are the panes the palette gave their session's chat in
 	// their terminal's place (toggleChat).
 	PaneChatMap map[string]bool
@@ -436,6 +439,7 @@ func (a *App) TakeStateOf(h *host.Host, st proto.State) {
 		a.selectSession(a.Selected)
 	}
 	a.ensureVisibleTerms()
+	a.dropPromptBoxes()
 	if first {
 		a.State.Ready(a)
 	}

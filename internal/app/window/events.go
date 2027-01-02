@@ -58,6 +58,7 @@ const (
 	terminalChanged
 	settingsChanged
 	syncChanged
+	promptChanged
 )
 
 func (a *App) changed(change viewChange) {
@@ -85,5 +86,8 @@ func (l *windowLoop) Changed(change viewChange) {
 	}
 	if change == settingsChanged && a.Pet.Win != nil {
 		a.Pet.Win.Invalidate()
+	}
+	if change == promptChanged && a.SetWin != nil {
+		a.SetWin.Invalidate()
 	}
 }

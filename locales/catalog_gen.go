@@ -1668,6 +1668,76 @@ func (msgs Messages) ChatSendFailed(error string) string {
 	return Catalog.Format(msgs.locale, "chatSendFailed", map[string]any{"error": error})
 }
 
+// PromptPlaceholder says "Type a command…"
+// in the language the app shows.
+func PromptPlaceholder() string { return In(i18n.Locale()).PromptPlaceholder() }
+
+// PromptPlaceholder says "Type a command…"
+// in the language of msgs.
+func (msgs Messages) PromptPlaceholder() string {
+	return Catalog.Format(msgs.locale, "promptPlaceholder", nil)
+}
+
+// PromptHint says "Return runs · Shift+Return breaks the line · Tab takes the suggestion"
+// in the language the app shows.
+func PromptHint() string { return In(i18n.Locale()).PromptHint() }
+
+// PromptHint says "Return runs · Shift+Return breaks the line · Tab takes the suggestion"
+// in the language of msgs.
+func (msgs Messages) PromptHint() string {
+	return Catalog.Format(msgs.locale, "promptHint", nil)
+}
+
+// PromptSuggestion says "Suggestion"
+// in the language the app shows.
+func PromptSuggestion() string { return In(i18n.Locale()).PromptSuggestion() }
+
+// PromptSuggestion says "Suggestion"
+// in the language of msgs.
+func (msgs Messages) PromptSuggestion() string {
+	return Catalog.Format(msgs.locale, "promptSuggestion", nil)
+}
+
+// PromptRun says "Run"
+// in the language the app shows.
+func PromptRun() string { return In(i18n.Locale()).PromptRun() }
+
+// PromptRun says "Run"
+// in the language of msgs.
+func (msgs Messages) PromptRun() string {
+	return Catalog.Format(msgs.locale, "promptRun", nil)
+}
+
+// PromptAsking says "Asking…"
+// in the language the app shows.
+func PromptAsking() string { return In(i18n.Locale()).PromptAsking() }
+
+// PromptAsking says "Asking…"
+// in the language of msgs.
+func (msgs Messages) PromptAsking() string {
+	return Catalog.Format(msgs.locale, "promptAsking", nil)
+}
+
+// PromptNotConfigured says "No endpoint and model are set for suggestions, in Settings › Shell."
+// in the language the app shows.
+func PromptNotConfigured() string { return In(i18n.Locale()).PromptNotConfigured() }
+
+// PromptNotConfigured says "No endpoint and model are set for suggestions, in Settings › Shell."
+// in the language of msgs.
+func (msgs Messages) PromptNotConfigured() string {
+	return Catalog.Format(msgs.locale, "promptNotConfigured", nil)
+}
+
+// PromptNotConnected says "The pane ran no terminal to send this to."
+// in the language the app shows.
+func PromptNotConnected() string { return In(i18n.Locale()).PromptNotConnected() }
+
+// PromptNotConnected says "The pane ran no terminal to send this to."
+// in the language of msgs.
+func (msgs Messages) PromptNotConnected() string {
+	return Catalog.Format(msgs.locale, "promptNotConnected", nil)
+}
+
 // ChatOutput says "Output"
 // in the language the app shows.
 func ChatOutput() string { return In(i18n.Locale()).ChatOutput() }
@@ -4274,6 +4344,136 @@ func SetShellGroupDetail() string { return In(i18n.Locale()).SetShellGroupDetail
 // in the language of msgs.
 func (msgs Messages) SetShellGroupDetail() string {
 	return Catalog.Format(msgs.locale, "setShellGroupDetail", nil)
+}
+
+// SetPromptGroup says "Prompt box"
+// in the language the app shows.
+func SetPromptGroup() string { return In(i18n.Locale()).SetPromptGroup() }
+
+// SetPromptGroup says "Prompt box"
+// in the language of msgs.
+func (msgs Messages) SetPromptGroup() string {
+	return Catalog.Format(msgs.locale, "setPromptGroup", nil)
+}
+
+// SetPromptGroupDetail says "A box under a pane's terminal while its shell waits at a prompt: the files and folders of the pane's directory, and, …"
+// in the language the app shows.
+func SetPromptGroupDetail() string { return In(i18n.Locale()).SetPromptGroupDetail() }
+
+// SetPromptGroupDetail says "A box under a pane's terminal while its shell waits at a prompt: the files and folders of the pane's directory, and, …"
+// in the language of msgs.
+func (msgs Messages) SetPromptGroupDetail() string {
+	return Catalog.Format(msgs.locale, "setPromptGroupDetail", nil)
+}
+
+// SetPromptBox says "Show the prompt box"
+// in the language the app shows.
+func SetPromptBox() string { return In(i18n.Locale()).SetPromptBox() }
+
+// SetPromptBox says "Show the prompt box"
+// in the language of msgs.
+func (msgs Messages) SetPromptBox() string {
+	return Catalog.Format(msgs.locale, "setPromptBox", nil)
+}
+
+// SetPromptBoxDetail says "At the foot of the pane you are in, while its shell waits at a prompt. Return runs what it holds, and Shift+Return br…"
+// in the language the app shows.
+func SetPromptBoxDetail() string { return In(i18n.Locale()).SetPromptBoxDetail() }
+
+// SetPromptBoxDetail says "At the foot of the pane you are in, while its shell waits at a prompt. Return runs what it holds, and Shift+Return br…"
+// in the language of msgs.
+func (msgs Messages) SetPromptBoxDetail() string {
+	return Catalog.Format(msgs.locale, "setPromptBoxDetail", nil)
+}
+
+// SetPromptComplete says "Offer paths"
+// in the language the app shows.
+func SetPromptComplete() string { return In(i18n.Locale()).SetPromptComplete() }
+
+// SetPromptComplete says "Offer paths"
+// in the language of msgs.
+func (msgs Messages) SetPromptComplete() string {
+	return Catalog.Format(msgs.locale, "setPromptComplete", nil)
+}
+
+// SetPromptCompleteDetail says "List the files and folders of the pane's directory as you type a path."
+// in the language the app shows.
+func SetPromptCompleteDetail() string { return In(i18n.Locale()).SetPromptCompleteDetail() }
+
+// SetPromptCompleteDetail says "List the files and folders of the pane's directory as you type a path."
+// in the language of msgs.
+func (msgs Messages) SetPromptCompleteDetail() string {
+	return Catalog.Format(msgs.locale, "setPromptCompleteDetail", nil)
+}
+
+// SetPromptSuggest says "Suggest commands"
+// in the language the app shows.
+func SetPromptSuggest() string { return In(i18n.Locale()).SetPromptSuggest() }
+
+// SetPromptSuggest says "Suggest commands"
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggest() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggest", nil)
+}
+
+// SetPromptSuggestDetail says "Ask a model, once the typing stops, how the command may go on: Tab takes what it says."
+// in the language the app shows.
+func SetPromptSuggestDetail() string { return In(i18n.Locale()).SetPromptSuggestDetail() }
+
+// SetPromptSuggestDetail says "Ask a model, once the typing stops, how the command may go on: Tab takes what it says."
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggestDetail() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggestDetail", nil)
+}
+
+// SetPromptSuggestURL says "Endpoint"
+// in the language the app shows.
+func SetPromptSuggestURL() string { return In(i18n.Locale()).SetPromptSuggestURL() }
+
+// SetPromptSuggestURL says "Endpoint"
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggestURL() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggestURL", nil)
+}
+
+// SetPromptSuggestKey says "Key"
+// in the language the app shows.
+func SetPromptSuggestKey() string { return In(i18n.Locale()).SetPromptSuggestKey() }
+
+// SetPromptSuggestKey says "Key"
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggestKey() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggestKey", nil)
+}
+
+// SetPromptSuggestModel says "Model"
+// in the language the app shows.
+func SetPromptSuggestModel() string { return In(i18n.Locale()).SetPromptSuggestModel() }
+
+// SetPromptSuggestModel says "Model"
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggestModel() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggestModel", nil)
+}
+
+// SetPromptSuggestOutput says "Send the screen"
+// in the language the app shows.
+func SetPromptSuggestOutput() string { return In(i18n.Locale()).SetPromptSuggestOutput() }
+
+// SetPromptSuggestOutput says "Send the screen"
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggestOutput() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggestOutput", nil)
+}
+
+// SetPromptSuggestOutputDetail says "Send the end of the pane's screen with the request, and not only what is typed."
+// in the language the app shows.
+func SetPromptSuggestOutputDetail() string { return In(i18n.Locale()).SetPromptSuggestOutputDetail() }
+
+// SetPromptSuggestOutputDetail says "Send the end of the pane's screen with the request, and not only what is typed."
+// in the language of msgs.
+func (msgs Messages) SetPromptSuggestOutputDetail() string {
+	return Catalog.Format(msgs.locale, "setPromptSuggestOutputDetail", nil)
 }
 
 // SetShell says "Shell"
@@ -9066,6 +9266,16 @@ func ActionToggleChat() string { return In(i18n.Locale()).ActionToggleChat() }
 // in the language of msgs.
 func (msgs Messages) ActionToggleChat() string {
 	return Catalog.Format(msgs.locale, "actionToggleChat", nil)
+}
+
+// ActionPromptBox says "Prompt Box"
+// in the language the app shows.
+func ActionPromptBox() string { return In(i18n.Locale()).ActionPromptBox() }
+
+// ActionPromptBox says "Prompt Box"
+// in the language of msgs.
+func (msgs Messages) ActionPromptBox() string {
+	return Catalog.Format(msgs.locale, "actionPromptBox", nil)
 }
 
 // InfoOpenEditor says "Open in {editor}"

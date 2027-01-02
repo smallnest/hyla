@@ -69,6 +69,7 @@ var All = []Action{
 	{ID: "pane.crossReview", Title: "Cross-Review with Another Agent", Menu: "Pane", Keys: "CmdOrCtrl+Shift+V", Remote: true, When: "pane.terminal"},
 	{ID: "pane.handoff", Title: "Handoff to Another Agent…", Menu: "Pane", Keys: "CmdOrCtrl+Shift+X", Remote: true, When: "pane.terminal"},
 	{ID: "pane.browser", Title: "New Browser Pane", Menu: "Pane", Keys: "CmdOrCtrl+Shift+B", Remote: true},
+	{ID: "prompt.toggle", Title: "Prompt Box", Menu: "Pane", Keys: "CmdOrCtrl+Shift+U"},
 	{ID: "pane.zoom", Title: "Zoom Pane", Menu: "Pane", Keys: "CmdOrCtrl+Shift+Enter", Remote: true},
 	{ID: "pane.next", Title: "Next Pane", Menu: "Pane", Keys: "CmdOrCtrl+]", Remote: true},
 	{ID: "pane.previous", Title: "Previous Pane", Menu: "Pane", Keys: "CmdOrCtrl+[", Remote: true},

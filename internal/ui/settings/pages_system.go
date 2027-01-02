@@ -63,6 +63,47 @@ func shellPage(x App, c *ui.Context, pal *theme.Palette) {
 			}, 130, pal)
 		})
 	})
+	kit.Group(c, pal, locales.SetPromptGroup(), locales.SetPromptGroupDetail(), func() {
+		kit.Row(c, pal, locales.SetPromptBox(), locales.SetPromptBoxDetail(), func() {
+			style.Toggle(c.Key("prompt-box"), &s.PromptBox, pal)
+		})
+		if !s.PromptBox {
+			return
+		}
+		kit.Row(c, pal, locales.SetPromptComplete(), locales.SetPromptCompleteDetail(), func() {
+			style.Toggle(c.Key("prompt-complete"), &s.PromptComplete, pal)
+		})
+		kit.Row(c, pal, locales.SetPromptSuggest(), locales.SetPromptSuggestDetail(), func() {
+			style.Toggle(c.Key("prompt-suggest"), &s.PromptSuggest, pal)
+		})
+		if !s.PromptSuggest {
+			return
+		}
+		kit.Row(c, pal, locales.SetPromptSuggestURL(), "", func() {
+			promptField(c, "prompt-url", &ss.PromptDraft[0], &ss.PromptEditing[0], &s.PromptSuggestURL, "https://api.openai.com/v1", pal)
+		})
+		kit.Row(c, pal, locales.SetPromptSuggestModel(), "", func() {
+			promptField(c, "prompt-model", &ss.PromptDraft[1], &ss.PromptEditing[1], &s.PromptSuggestModel, "gpt-5", pal)
+		})
+		kit.Row(c, pal, locales.SetPromptSuggestKey(), "", func() {
+			place := "sk-…"
+			if s.PromptSuggestKey != "" {
+				place = "••••••••"
+			}
+			in := controls.PasswordField(c, "prompt-key", ss.Secret("prompt-key"), &ss.PromptKeyDraft, place, 220, pal).
+				Label(locales.SetPromptSuggestKey())
+			save := func() {
+				if v := strings.TrimSpace(ss.PromptKeyDraft); v != "" {
+					s.PromptSuggestKey = v
+					ss.PromptKeyDraft = ""
+				}
+			}
+			in.OnSubmit(save)
+		})
+		kit.Row(c, pal, locales.SetPromptSuggestOutput(), locales.SetPromptSuggestOutputDetail(), func() {
+			style.Toggle(c.Key("prompt-output"), &s.PromptSuggestOutput, pal)
+		})
+	})
 	kit.Group(c, pal, locales.SetEnvironment(), locales.SetEnvironmentDetail(), func() {
 		for i, kv := range s.Env {
 			k, v, _ := strings.Cut(kv, "=")
@@ -88,6 +129,27 @@ func shellPage(x App, c *ui.Context, pal *theme.Palette) {
 			}
 		})
 	})
+}
+
+// promptField is a row's field over one of the prompt box's settings,
+// kept as a draft while it is edited, so that the configuration is
+// written as the field is submitted rather than at every key.
+func promptField(c *ui.Context, key string, draft *string, editing *bool, value *string, placeholder string, pal *theme.Palette) {
+	if !*editing {
+		*draft = *value
+	}
+	in := controls.TextField(c, key, draft, placeholder, 220, pal)
+	*editing = in.Focused()
+	set := func() {
+		if v := strings.TrimSpace(*draft); v != *value {
+			*value = v
+		}
+	}
+	in.OnSubmit(set)
+	// Kept as it is submitted, or as the field loses the focus.
+	if !*editing && strings.TrimSpace(*draft) != *value {
+		*value = strings.TrimSpace(*draft)
+	}
 }
 
 func notificationsPage(x App, c *ui.Context, pal *theme.Palette) {

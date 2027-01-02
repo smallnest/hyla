@@ -77,6 +77,12 @@ type State struct {
 	Secrets    map[string]*controls.Secret
 	EnvDraft   string
 	ShellDraft string
+	// PromptDraft and PromptEditing are the prompt box's endpoint and
+	// model as their fields have them, while one of them is edited, and
+	// PromptKeyDraft the key before it is saved.
+	PromptDraft    [2]string
+	PromptEditing  [2]bool
+	PromptKeyDraft string
 	// FeaturesDraft is font-feature as the field has it, while
 	// FeaturesEditing.
 	FeaturesDraft   string

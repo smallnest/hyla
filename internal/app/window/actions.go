@@ -158,6 +158,8 @@ func (a *App) run(id string, args map[string]string) {
 		}
 	case "pane.chat":
 		a.toggleChat()
+	case "prompt.toggle":
+		a.togglePromptBox()
 	case "pet.toggle":
 		a.settingsIn.Pet = !a.settingsIn.Pet
 		a.applySettings(a.settingsIn)

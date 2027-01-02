@@ -88,6 +88,14 @@ func Index() []Entry {
 		{"shell", locales.SetShell(), "command fish zsh bash login"},
 		{"shell", locales.SetScrollback(), "scrollback-limit history buffer lines memory"},
 		{"shell", locales.SetEnvironment(), "env variables path"},
+		{"shell", locales.SetPromptGroup(), "prompt-box prompt box command box compose multi-line enter shift 输入框 多行 命令 换行"},
+		{"shell", locales.SetPromptBox(), "prompt-box box under the terminal while the shell waits at a prompt 提示符 输入框 终端"},
+		{"shell", locales.SetPromptComplete(), "prompt-complete completions paths files folders tab 补全 路径 文件 文件夹"},
+		{"shell", locales.SetPromptSuggest(), "prompt-suggest ai suggest model command tab 建议 模型 命令"},
+		{"shell", locales.SetPromptSuggestURL(), "prompt-suggest-url endpoint base url openai anthropic 接口 地址"},
+		{"shell", locales.SetPromptSuggestModel(), "prompt-suggest-model model gpt claude 模型"},
+		{"shell", locales.SetPromptSuggestKey(), "prompt-suggest-key api key token secret 密钥"},
+		{"shell", locales.SetPromptSuggestOutput(), "prompt-suggest-output screen output terminal context 屏幕 输出 上下文"},
 
 		{"browser", locales.SetBlockAds(), "browser-block-ads browser-filter-list ad blocker adblock trackers filter lists easylist easyprivacy peter lowe fanboy cookie annoyances social china privacy web"},
 

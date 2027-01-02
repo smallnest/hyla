@@ -82,6 +82,7 @@ func (a *App) BeforeQuit(e *mygo.QuitEvent) {
 // notification area until the pointer passes over it.
 func (a *App) WillQuit() {
 	a.State.Stop()
+	a.PromptBoxes.Stop()
 	a.shutdownWindowRecord()
 	a.shutdownPlugins()
 	if a.Tray != nil {

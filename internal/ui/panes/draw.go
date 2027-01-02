@@ -10,6 +10,7 @@ import (
 	"hyla/internal/proto"
 	"hyla/internal/ui/glyph"
 	"hyla/internal/ui/paints"
+	"hyla/internal/ui/promptbox"
 	"hyla/internal/ui/style"
 	"hyla/internal/ui/theme"
 
@@ -314,7 +315,10 @@ func PaneCard(x App, c *ui.Context, pal *theme.Palette, bar ui.TitleBar, shown f
 				x.ChatBody(c, pal, s, p)
 			} else {
 				dropping = dropFiles(x, c, pal, s, p)
-				paneTerminal(x, c, pal, s, p)
+				paneTerminal(x, c, pal, s, p, focused)
+				// The prompt box, under the terminal, while the shell
+				// waits at a prompt (promptbox).
+				promptbox.Box(x, c, pal, s, p, focused)
 			}
 		}
 		if multi && !p.Shown() && x.Settings().DimUnfocused {
@@ -727,10 +731,11 @@ func paneChips(x App, c *ui.Context, pal *theme.Palette, p *proto.Pane, icon boo
 
 // paneTerminal is a pane's terminal, under its header, or why it shows
 // none.
-func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane) {
+func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p *proto.Pane, focused bool) {
 	// The terminal fills the card under the header: its own padding
 	// takes the colors of the cells beside it, so that a full-screen
 	// program's background reaches the card's edges.
+	box := promptbox.Shows(x, p, focused)
 	ui.Box(c.Key("body")).Grow(1).MinHeight(0).Children(func() {
 		var term *terminal.Terminal
 		attaching, err, started := false, "", time.Time{}
@@ -740,7 +745,18 @@ func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 		switch {
 		case term != nil:
 			ref := x.PaneRef(p.ID)
-			terminal.View(c.Key("term"), term).Fill().Bind(ref)
+			tv := terminal.View(c.Key("term"), term).Fill().Bind(ref)
+			if box {
+				// The box has the keys: a press on the terminal would
+				// take them for a frame, and type them there.
+				tv.InputMethod(false).KeepFocus()
+				if tv.Pressed() {
+					if x.FocusOf(s) != p.ID {
+						x.SetFocus(s, p.ID)
+					}
+					promptFocus(x, p.ID)
+				}
+			}
 			if p.Status == proto.Exited {
 				exitedBar(x, c, pal, s, p)
 			}
@@ -754,6 +770,11 @@ func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 						x.SetFocus(sess, pid)
 					}
 				})
+			}
+			if ref.Focused(c) && box {
+				// The box and not the terminal: in the same frame, so
+				// that the terminal never draws a cursor of its own.
+				promptFocus(x, p.ID)
 			}
 			if x.FindPane() == p.ID {
 				x.FindBar(c, pal, p, term)
@@ -774,6 +795,14 @@ func paneTerminal(x App, c *ui.Context, pal *theme.Palette, s *proto.Session, p 
 			}
 		}
 	})
+}
+
+// promptFocus asks a pane's prompt box for the keyboard, as a press on its
+// terminal does, and as the terminal's own focus did not.
+func promptFocus(x App, pane string) {
+	if st, _ := x.PromptBox(); st != nil {
+		st.Box(pane).WantFocus = true
+	}
 }
 
 // exitedBar says, over the last of the pane's screen, that its shell exited,
