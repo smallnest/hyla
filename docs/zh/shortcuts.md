@@ -49,6 +49,7 @@ description: Hyla 的默认键盘快捷键，以及用于重新绑定的操作 i
 | 向下拆分      | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> | <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>-</kbd>      | `pane.split.down`  |
 | 新建浏览器面板 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>B</kbd> | <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>B</kbd>     | `pane.browser`     |
 | 放大窗格      | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd> | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> | `pane.zoom`        |
+| 命令输入框    | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>U</kbd> | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>U</kbd> | `prompt.toggle`   |
 | 下一个窗格    | <kbd>⌘</kbd> <kbd>]</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>]</kbd>     | `pane.next`        |
 | 上一个窗格    | <kbd>⌘</kbd> <kbd>[</kbd>              | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>[</kbd>     | `pane.previous`    |
 | 左侧窗格      | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>←</kbd> | <kbd>Alt</kbd> <kbd>←</kbd>                       | `pane.left`        |

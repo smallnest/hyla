@@ -103,6 +103,13 @@ hyla config check             # 不明なキーと不正な値を報告
 | `command`          |            | 新しいペインのシェル。空欄ならログインシェル                   |
 | `env`              |            | `NAME=value` として、すべてのペインの環境変数に追加する。繰り返して指定する |
 | `scrollback-limit` | `4`        | 各ペインが保持する出力（メガバイト単位）。`0` で保持しない     |
+| `prompt-box`       | `false`    | シェルがプロンプトで待っている間、ペインの下に出す入力ボックス（複数行可） |
+| `prompt-complete`  | `true`     | 入力ボックスがペインのディレクトリのファイルとフォルダを提示する（Tab で取り込む） |
+| `prompt-suggest`   | `false`    | 入力ボックスが、続きのコマンドをモデルに尋ねる                   |
+| `prompt-suggest-url` | `https://api.openai.com/v1` | 入力ボックスが尋ねるエンドポイント（OpenAI 互換の base URL） |
+| `prompt-suggest-key` | | 入力ボックスが尋ねるときのキー（OpenAI の `sk-…` など）         |
+| `prompt-suggest-model` | | 入力ボックスが尋ねるモデル（`gpt-5` など）                   |
+| `prompt-suggest-output` | `false` | 尋ねるときにペインの画面末尾も送る                          |
 
 ## 通知
 

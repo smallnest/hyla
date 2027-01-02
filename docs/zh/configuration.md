@@ -112,6 +112,13 @@ hyla config check             # 报告未知的配置项和无效的值
 | `command`          |         | 新窗格使用的 shell；留空则使用你的登录 shell                    |
 | `env`              |         | 以 `NAME=value` 形式加入每个窗格的环境变量；可重复多行          |
 | `scrollback-limit` | `4`     | 每个窗格保留的回滚缓冲大小，单位 MB；`0` 表示不保留             |
+| `prompt-box`       | `false` | shell 等待输入时，在窗格下方显示的命令输入框，可写多行            |
+| `prompt-complete`  | `true`  | 输入框提示窗格所在目录下的文件和文件夹，按 Tab 取用               |
+| `prompt-suggest`   | `false` | 输入框询问模型命令接下来可能怎么写                               |
+| `prompt-suggest-url` | `https://api.openai.com/v1` | 输入框询问的接口地址，OpenAI 兼容的 base URL |
+| `prompt-suggest-key` | | 输入框询问时使用的密钥，如 OpenAI 的 `sk-…`                     |
+| `prompt-suggest-model` | | 输入框询问的模型，如 `gpt-5`                                 |
+| `prompt-suggest-output` | `false` | 询问时一并发送窗格屏幕末尾的内容                          |
 
 ## 通知
 

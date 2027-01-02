@@ -110,6 +110,13 @@ hyla config check             # report unknown keys and bad values
 | `command`          |         | The shell of new panes; empty for your login shell             |
 | `env`              |         | Added to every pane's environment as `NAME=value`; repeat it   |
 | `scrollback-limit` | `4`     | The output each pane keeps, in megabytes; `0` for none         |
+| `prompt-box`       | `false` | A box under a pane's terminal while its shell waits at a prompt, which takes several lines |
+| `prompt-complete`  | `true`  | The prompt box offers the files and folders of the pane's directory, as Tab takes them |
+| `prompt-suggest`   | `false` | The prompt box asks a model how the command may go on            |
+| `prompt-suggest-url` | `https://api.openai.com/v1` | The endpoint the prompt box asks, an OpenAI-compatible base URL |
+| `prompt-suggest-key` | | The key the prompt box asks with, as OpenAI's `sk-…`           |
+| `prompt-suggest-model` | | The model the prompt box asks, as `gpt-5`                     |
+| `prompt-suggest-output` | `false` | The prompt box sends the end of the pane's screen with what it asks |
 
 ## Notifications
 
