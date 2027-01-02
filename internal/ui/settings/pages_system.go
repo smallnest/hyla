@@ -479,16 +479,32 @@ func modAccel(mods ui.Modifiers) []string {
 	return parts
 }
 
-// KeyCombo writes the combination of mods and key as the system's menus show
-// it, "⇧⌘P" on macOS and "Ctrl+Shift+P" elsewhere, for a view showing the keys
-// a user pressed. It is empty for a key no shortcut names, and for one whose
-// mods hold none of Cmd, Ctrl or Alt, whose key types alone instead.
+// KeyCombo labels a recorded shortcut for viewers who may not know the
+// Mac's menu symbols. Ordinary typing and unnamed keys stay private.
 func KeyCombo(mods ui.Modifiers, key ui.Key) string {
 	name, ok := keyNames[key]
 	if !ok || mods&(ui.Super|ui.Ctrl|ui.Alt) == 0 {
 		return ""
 	}
-	return actions.Glyphs(strings.Join(append(modAccel(mods), name), "+"))
+	if runtime.GOOS != "darwin" {
+		return actions.Glyphs(strings.Join(append(modAccel(mods), name), "+"))
+	}
+	// Keep the modifier order of the Mac's menus.
+	var label strings.Builder
+	if mods&ui.Ctrl != 0 {
+		label.WriteString("Ctrl+")
+	}
+	if mods&ui.Alt != 0 {
+		label.WriteString("Option+")
+	}
+	if mods&ui.Shift != 0 {
+		label.WriteString("Shift+")
+	}
+	if mods&ui.Super != 0 {
+		label.WriteString("Command+")
+	}
+	label.WriteString(name)
+	return label.String()
 }
 
 // setShortcut binds an action, taking the keys from any other that had

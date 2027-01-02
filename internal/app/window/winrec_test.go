@@ -236,9 +236,24 @@ func TestWinRecHUDPosition(t *testing.T) {
 	}
 }
 
+func TestWindowRecordLongShortcutFits(t *testing.T) {
+	a := testApp(t)
+	a.rec.recorder = &fakeWindowRecorder{}
+	const combo = "Ctrl+Option+Shift+Command+Backspace"
+	a.rec.pendingCombo = combo
+	const width = 560 // minimum main window width
+	tt := newUITester(t, a.RecordKeys, width, 360)
+	tt.Frame()
+	r, ok := tt.Find(combo)
+	if !ok || r.X < 20 || r.X+r.W > width-20 || r.H > 40 {
+		t.Fatalf("expected the full shortcut on one line inside the window, got %+v", r)
+	}
+	shot(t, tt, "winrec-long")
+}
+
 // TestWindowRecordShowsPressedKeys checks the shortcut a user presses while a
-// recording runs: it appears in the middle of the window, stays about a
-// second, and follows the keys held rather than any shortcut the app binds.
+// recording runs: it appears in the middle of the window, stays about
+// two seconds, and follows the keys held rather than any shortcut the app binds.
 func TestWindowRecordShowsPressedKeys(t *testing.T) {
 	a := testApp(t)
 	mainCh := make(chan func(), 16)
@@ -265,7 +280,7 @@ func TestWindowRecordShowsPressedKeys(t *testing.T) {
 	// so the overlay is the only thing in the window spelling it.
 	combo := "Ctrl+Alt+K"
 	if runtime.GOOS == "darwin" {
-		combo = "⌃⌥K"
+		combo = "Ctrl+Option+K"
 	}
 	// The overlay draws the combination as its own text, where a menu tip is
 	// a title with it in brackets ("Go to Session… (Ctrl+Shift+P)"): only an
@@ -301,14 +316,16 @@ func TestWindowRecordShowsPressedKeys(t *testing.T) {
 		t.Fatal("recording consumed Ctrl+B")
 	}
 	tt.Frame()
-	want := "Ctrl+B"
-	if runtime.GOOS == "darwin" {
-		want = "⌃B"
-	}
+	const want = "Ctrl+B"
 	if _, ok := tt.Find(want); !ok {
 		t.Fatalf("missing terminal tap %q", want)
 	}
-	tt.Advance(2 * time.Second)
+	tt.Advance(1900 * time.Millisecond)
+	tt.Frame()
+	if _, ok := tt.Find(want); !ok {
+		t.Fatal("terminal tap disappeared before two seconds")
+	}
+	tt.Advance(100 * time.Millisecond)
 	tt.Frame()
 	if _, ok := tt.Find(want); ok {
 		t.Fatal("terminal tap did not expire")
@@ -331,15 +348,15 @@ func TestWindowRecordShowsPressedKeys(t *testing.T) {
 
 	// Letting go keeps it for its moment, and a second press shows it again.
 	release()
-	tt.Advance(500 * time.Millisecond)
+	tt.Advance(1500 * time.Millisecond)
 	tt.Frame()
 	if !shown() {
-		t.Fatalf("expected %q to stay for about a second, texts=%v", combo, tt.Texts())
+		t.Fatalf("expected %q to stay for two seconds, texts=%v", combo, tt.Texts())
 	}
 	tt.Advance(600 * time.Millisecond)
 	tt.Frame()
 	if shown() {
-		t.Fatalf("expected %q to go after a second, texts=%v", combo, tt.Texts())
+		t.Fatalf("expected %q to go after two seconds, texts=%v", combo, tt.Texts())
 	}
 	hold()
 	tt.Frame()
@@ -349,7 +366,7 @@ func TestWindowRecordShowsPressedKeys(t *testing.T) {
 
 	// A key that types alone is no combination: the overlay stays away.
 	release()
-	tt.Advance(time.Second)
+	tt.Advance(2 * time.Second)
 	tt.Frame()
 	tt.Key(0, ui.KeyA)
 	tt.Frame()

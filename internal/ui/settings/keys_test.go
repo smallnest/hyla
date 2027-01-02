@@ -7,8 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestKeyCombo checks the shortcut the window shows while recording: the
-// system's own spelling of a combination, and nothing for keys that type alone.
+// Recordings spell out modifiers even on systems that use menu symbols.
 func TestKeyCombo(t *testing.T) {
 	tests := []struct {
 		name            string
@@ -16,9 +15,11 @@ func TestKeyCombo(t *testing.T) {
 		key             ui.Key
 		mac, everywhere string
 	}{
-		{"the shortcut modifier and shift", ui.Cmd | ui.Shift, ui.KeyP, "⇧⌘P", "Ctrl+Shift+P"},
-		{"control and alt", ui.Ctrl | ui.Alt, ui.KeyK, "⌃⌥K", "Ctrl+Alt+K"},
-		{"a function key with a modifier", ui.Cmd, ui.KeyF5, "⌘F5", "Ctrl+F5"},
+		{"terminal control key", ui.Ctrl, ui.KeyB, "Ctrl+B", "Ctrl+B"},
+		{"command", ui.Cmd, ui.KeyL, "Command+L", "Ctrl+L"},
+		{"the shortcut modifier and shift", ui.Cmd | ui.Shift, ui.KeyP, "Shift+Command+P", "Ctrl+Shift+P"},
+		{"control and alt", ui.Ctrl | ui.Alt, ui.KeyK, "Ctrl+Option+K", "Ctrl+Alt+K"},
+		{"a function key with a modifier", ui.Cmd, ui.KeyF5, "Command+F5", "Ctrl+F5"},
 		{"a function key alone", 0, ui.KeyF5, "", ""},
 		{"a key typed alone", 0, ui.KeyA, "", ""},
 		{"a letter with shift alone", ui.Shift, ui.KeyA, "", ""},

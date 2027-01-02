@@ -261,7 +261,7 @@ const (
 	winRecHUDHeight = 36
 	winRecHUDMargin = 16
 	// winRecKeyShow is how long a shortcut a user pressed stays in the window.
-	winRecKeyShow = time.Second
+	winRecKeyShow = 2 * time.Second
 )
 
 func winRecHUDPosition(b mygo.Rectangle) (int, int) {
@@ -438,12 +438,20 @@ func (a *App) RecordKeys(c *ui.Context) {
 		return
 	}
 	c.After(a.rec.keysUntil.Sub(now))
+	// Fit even Ctrl+Option+Shift+Command+Backspace on a narrow window.
+	const pad = 20
+	label := ui.Span{Text: a.rec.keys, Font: "monospace", Size: style.T(30), Weight: 600}
+	width, _ := c.Size()
+	available := width - 2*pad - 24
+	if w, _ := c.MeasureText(0, label); w > available && available > 0 {
+		label.Size *= available / w
+	}
 	ui.Row(c.Key("winrec-keys")).Absolute().Left(0).Top(0).Right(0).Bottom(0).
 		AlignItems(ui.Center).Justify(ui.Center).PassThrough().Children(func() {
-		ui.Row(c).Radius(12).Padding(9, 18).PassThrough().
-			Background(ui.RGBA(61, 61, 66, 0.66)).Children(func() {
-			ui.Text(c, a.rec.keys).Font("monospace").FontSize(style.T(24)).FontWeight(600).
-				TextColor(ui.RGBA(255, 255, 255, 0.92))
+		ui.Row(c).Radius(12).Padding(10, pad).PassThrough().
+			Background(ui.RGBA(38, 38, 42, 0.88)).Children(func() {
+			ui.Text(c, label.Text).Font(label.Font).FontSize(label.Size).FontWeight(label.Weight).
+				TextColor(ui.Hex("#ffffff"))
 		})
 	})
 }
